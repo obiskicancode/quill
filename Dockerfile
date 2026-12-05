@@ -50,6 +50,28 @@ FROM builder AS migrator
 
 WORKDIR /app
 
+# Standalone background process. tsx resolves the application's TypeScript aliases.
+FROM base AS worker
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs
+
+COPY --from=deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --chown=nextjs:nodejs package.json tsconfig.json ./
+COPY --chown=nextjs:nodejs config ./config
+COPY --chown=nextjs:nodejs constants ./constants
+COPY --chown=nextjs:nodejs db ./db
+COPY --chown=nextjs:nodejs lib ./lib
+COPY --chown=nextjs:nodejs types ./types
+COPY --chown=nextjs:nodejs schemas ./schemas
+COPY --chown=nextjs:nodejs scripts/lifecycle-worker.ts ./scripts/lifecycle-worker.ts
+
+USER nextjs
+CMD ["node", "--import", "tsx", "scripts/lifecycle-worker.ts"]
+
 # Production runtime
 FROM base AS runner
 

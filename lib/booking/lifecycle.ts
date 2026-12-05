@@ -16,6 +16,7 @@ import { processQueuedNotifications } from '@/lib/notifications/worker';
 import { logStructured } from '@/lib/observability';
 import { isPaymentProviderId } from '@/lib/payments';
 import { processPendingProviderRefunds } from '@/lib/payments/refund-worker';
+import { runJobs } from '@/lib/workers/jobs';
 
 import { completeOnlinePayment } from './store';
 
@@ -123,20 +124,18 @@ export async function reconcilePaidPayments(): Promise<number> {
 }
 
 /**
- * Runs every lifecycle job in order and returns the per-job counts for the cron
- * response and logs.
+ * Runs lifecycle jobs in order, isolating failures between independent tasks.
+ * On shutdown, finish the active task and skip the remaining tasks.
  */
-export async function runLifecycleJobs() {
-  const expiredHolds = await expireStaleHolds();
-  const expiredChanges = await expireStaleChanges();
-  const reconciledPayments = await reconcilePaidPayments();
-  const processedRefunds = await processPendingProviderRefunds();
-  const sentNotifications = await processQueuedNotifications();
-  return {
-    expiredHolds,
-    expiredChanges,
-    reconciledPayments,
-    processedRefunds,
-    sentNotifications,
-  };
+export async function runLifecycleJobs(signal?: AbortSignal) {
+  return runJobs(
+    {
+      expiredHolds: expireStaleHolds,
+      expiredChanges: expireStaleChanges,
+      reconciledPayments: reconcilePaidPayments,
+      processedRefunds: processPendingProviderRefunds,
+      sentNotifications: processQueuedNotifications,
+    },
+    signal,
+  );
 }

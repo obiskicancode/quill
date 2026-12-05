@@ -34,3 +34,10 @@ export const db = new Proxy({} as NodePgDatabase<typeof schema>, {
 });
 
 export { schema };
+
+/** Release database connections when a standalone script shuts down. */
+export async function closeDb(): Promise<void> {
+  await globalForDb.conn?.end();
+  globalForDb.conn = undefined;
+  globalForDb.client = undefined;
+}

@@ -13,6 +13,9 @@ export const config = {
     NAME: process.env.NEXT_PUBLIC_SITE_NAME ?? 'Quill Apartments',
     URL: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3002',
   },
+  WORKER: {
+    LIFECYCLE_INTERVAL_MS: process.env.LIFECYCLE_INTERVAL_MS ?? '60000',
+  },
   DB: {
     URL: process.env.DATABASE_URL || '',
   },
@@ -46,9 +49,6 @@ export const config = {
       process.env.PAYMENT_PROVIDER_BASE_URL ?? 'https://api.paystack.co',
     PUBLIC_KEY: process.env.PAYMENT_PROVIDER_PUBLIC_KEY,
     SECRET_KEY: process.env.PAYMENT_PROVIDER_SECRET_KEY,
-  },
-  CRON: {
-    SECRET: process.env.CRON_SECRET,
   },
   NOTIFICATIONS: {
     WEBHOOK_URL: process.env.NOTIFICATION_WEBHOOK_URL,

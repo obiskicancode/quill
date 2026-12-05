@@ -20,5 +20,35 @@ services:
       retries: 10
       start_period: 10s
 
+  worker:
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      ['node', '--watch', '--import', 'tsx', 'scripts/lifecycle-worker.ts']
+    volumes:
+      - ./config:/app/config:ro
+      - ./constants:/app/constants:ro
+      - ./db:/app/db:ro
+      - ./lib:/app/lib:ro
+      - ./schemas:/app/schemas:ro
+      - ./types:/app/types:ro
+      - ./scripts/lifecycle-worker.ts:/app/scripts/lifecycle-worker.ts:ro
+    stop_grace_period: 5m
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
 volumes:
   postgres-data:

@@ -22,6 +22,26 @@ services:
       options:
         max-size: '10m'
         max-file: '5'
+  worker:
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    networks:
+      - backend
+    stop_grace_period: 5m
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
   migrate:
     build:
       context: .
