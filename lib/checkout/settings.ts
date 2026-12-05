@@ -3,6 +3,7 @@
  * settings. A missing hotel row is a configuration error, not an empty default.
  */
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { AfterDeadlineRuleSchema } from '@/schemas/settings-admin.schema';
 import type {
   CheckoutOverrides,
   CheckoutSettings,
@@ -45,6 +46,9 @@ export async function getCheckoutSettings(
   const paymentMode: PaymentMode = manage.paymentMode ?? 'full';
 
   return {
+    lateCancellationRule: AfterDeadlineRuleSchema.safeParse(
+      row.afterDeadlineRule,
+    ).data ?? { kind: 'first_night' },
     paymentMode,
     depositPercent: row.depositBps / 100,
     acceptedMethods: methods,
@@ -69,10 +73,13 @@ export async function getCheckoutSettings(
           }
         : null,
     otherLevy:
-      manage.levyPercent && manage.levyPercent > 0
+      (manage.levyMinor ?? 0) > 0 || (manage.levyPercent ?? 0) > 0
         ? {
             label: manage.levyLabel ?? 'Tourism levy',
-            percent: manage.levyPercent,
+            percent: manage.levyPercent ?? 0,
+            ...((manage.levyMinor ?? 0) > 0
+              ? { amountMinor: manage.levyMinor }
+              : {}),
           }
         : null,
     checkInTime24: hotel.checkInTime,

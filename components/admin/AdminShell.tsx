@@ -62,14 +62,6 @@ const icons = {
   '/admin/audit': History,
 };
 
-// Sections wired to the "next build phase" stub in app/admin/(shell)/[section].
-// Hidden from the sidebar so staff are not sent to a page with no live records.
-const UNBUILT_ADMIN_SECTIONS = new Set([
-  '/admin/enquiries',
-  '/admin/content',
-  '/admin/settings',
-]);
-
 interface AdminSidebarProps {
   user: AdminIdentity;
   role: AdminRole;
@@ -95,10 +87,8 @@ function AdminSidebar({
     ? []
     : ADMIN_NAV.map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) =>
-            permissions.includes(item.permission) &&
-            !UNBUILT_ADMIN_SECTIONS.has(item.href),
+        items: group.items.filter((item) =>
+          permissions.includes(item.permission),
         ),
       })).filter((group) => group.items.length > 0);
 

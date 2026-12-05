@@ -1,12 +1,10 @@
-import { eq } from 'drizzle-orm';
-
 import { config } from '@/config';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { reservationChanges } from '@/db/schema';
 import { CHECKOUT_ACTIONABLE_STATUSES } from '@/lib/booking/recovery';
 import { getAccess } from '@/lib/booking/session';
 import {
+  attachChangePayment,
   commitPaymentInit,
   ensureBankTransferPayment,
   insertPayment,
@@ -323,10 +321,7 @@ export async function POST(req: Request) {
       if (change) {
         change.method = 'online';
         change.status = 'awaiting_payment';
-        await tx
-          .update(reservationChanges)
-          .set({ paymentId, updatedAt: new Date() })
-          .where(eq(reservationChanges.id, change.changeId));
+        await attachChangePayment(change.changeId, paymentId, tx);
         await saveStoredReservation(fresh, tx);
       }
       return { response: { kind: 'redirect', url: plan.url } };

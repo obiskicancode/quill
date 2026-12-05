@@ -1,6 +1,6 @@
 import { Figtree, Young_Serif } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { ConsentBanner } from '@/components/ConsentBanner';
@@ -15,6 +15,7 @@ import {
   getHotelSettings,
   getPublicSite,
 } from '@/lib/content/data';
+import { getContrastRatio } from '@/lib/settings/contrast';
 import { ConsentProvider } from '@/providers/consent.provider';
 import { QueryProvider } from '@/providers/query.provider';
 import { SiteProvider } from '@/providers/site.provider';
@@ -44,6 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${site.name}`,
     },
     description: site.description,
+    ...(site.faviconUrl ? { icons: { icon: site.faviconUrl } } : {}),
     openGraph: {
       title: site.name,
       description: site.description,
@@ -70,9 +72,37 @@ export default async function RootLayout({
     getPublicSite(),
   ]);
   const analytics = settings.analytics;
+  const validColor = (value: string | null | undefined) =>
+    value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : undefined;
+  const primary = validColor(site.brandColors?.primary);
+  const secondary = validColor(site.brandColors?.secondary);
+  const foreground = (color: string) =>
+    getContrastRatio(color, '#1c2126') >= getContrastRatio(color, '#ffffff')
+      ? '#1c2126'
+      : '#ffffff';
+  const brandStyle: CSSProperties & Record<`--${string}`, string | undefined> =
+    {
+      '--primary': primary,
+      '--brand': primary,
+      '--primary-foreground': primary ? foreground(primary) : undefined,
+      '--brand-hover': primary
+        ? `color-mix(in srgb, ${primary}, black 6%)`
+        : undefined,
+      '--brand-pressed': primary
+        ? `color-mix(in srgb, ${primary}, black 15%)`
+        : undefined,
+      '--brand-ink': primary
+        ? `color-mix(in srgb, ${primary}, black 50%)`
+        : undefined,
+      '--secondary': secondary,
+      '--secondary-foreground': secondary ? foreground(secondary) : undefined,
+    };
   return (
     <html lang="en-NG" className={`${display.variable} ${body.variable}`}>
-      <body className="min-w-62.5 font-sans text-body antialiased">
+      <body
+        style={brandStyle}
+        className="min-w-62.5 font-sans text-body antialiased"
+      >
         <QueryProvider>
           <SiteProvider site={site}>
             <ConsentProvider>

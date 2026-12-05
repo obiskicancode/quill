@@ -2,6 +2,8 @@ import type { ISODate } from '@/types/dates.types';
 import type { ExtraPricingUnit } from '@/types/inventory.types';
 import type { StayQuote } from '@/types/stay.types';
 
+import { AfterDeadlineRule } from './booking.types';
+
 /**
  * API contract for checkout. Money is always integer minor units (kobo); the UI divides by 100.
  * The server is the only authority on prices, taxes, deposit amount and availability.
@@ -42,10 +44,12 @@ export interface CheckoutOverrides {
   discountPercent?: number;
   discountLabel?: string;
   levyPercent?: number;
+  levyMinor?: number;
   levyLabel?: string;
 }
 
 export interface CheckoutSettings {
+  lateCancellationRule?: AfterDeadlineRule;
   paymentMode: PaymentMode;
   depositPercent: number;
   acceptedMethods: PaymentMethod[];
@@ -55,7 +59,7 @@ export interface CheckoutSettings {
   bank: BankDetails;
   extras: ExtraItem[];
   discount: { label: string; percent: number } | null;
-  otherLevy: { label: string; percent: number } | null;
+  otherLevy: { label: string; percent: number; amountMinor?: number } | null;
   /** 24-hour check-in time used to work out the cancellation deadline. */
   checkInTime24: string;
   nonRefundable: boolean;

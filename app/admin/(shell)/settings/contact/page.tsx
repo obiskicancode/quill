@@ -1,0 +1,601 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  MessageCircle,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import { adminService } from '@/app/api/services/admin.service';
+import { ServiceError } from '@/app/api/services/base.service';
+import { PageHeader } from '@/components/admin/PageHeader';
+import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsNav } from '@/components/admin/settings/SettingsNav';
+import { SocialLinksManager } from '@/components/admin/settings/SocialLinksManager';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/components/ui/toast';
+import type { SocialLink } from '@/db/types';
+import { normalizePhone } from '@/schemas/checkout.schema';
+import type { AdminHotelSettings as HotelSettings } from '@/types/settings-admin.types';
+
+export default function ContactSettingsPage() {
+  const router = useRouter();
+
+  const [settings, setSettings] = useState<Partial<HotelSettings>>({});
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [publicPhones, setPublicPhones] = useState<string[]>([]);
+  const [initialVersion, setInitialVersion] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [staleError, setStaleError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const [settingsRes, socialRes] = await Promise.all([
+          adminService.getAdminSettings(),
+          adminService.listSocialLinks(),
+        ]);
+
+        const settingsData = settingsRes;
+        const socialData = socialRes;
+
+        if (cancelled) return;
+
+        if (settingsData.data?.settings) {
+          setSettings(settingsData.data.settings);
+          setPublicPhones(settingsData.data.settings.publicPhones || []);
+          setInitialVersion(settingsData.data.settings.updatedAt);
+        }
+
+        if (socialData.data) {
+          setSocialLinks(socialData.data);
+        }
+      } catch (error) {
+        if (error instanceof ServiceError && error.status === 409)
+          setStaleError(error.message);
+        if (!cancelled) {
+          toast.add({
+            title: 'Error',
+            description:
+              error instanceof Error
+                ? error.message
+                : 'Failed to load contact data.',
+            type: 'error',
+          });
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function refreshSocialLinks() {
+    try {
+      const res = await adminService.listSocialLinks();
+      const data = res;
+      if (data.data) {
+        setSocialLinks(data.data);
+      }
+    } catch (error) {
+      if (error instanceof ServiceError && error.status === 409)
+        setStaleError(error.message);
+      // silently ignore refresh error
+    }
+  }
+
+  function updateField<K extends keyof HotelSettings>(
+    key: K,
+    value: HotelSettings[K],
+  ) {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+    setIsDirty(true);
+    setStaleError(null);
+  }
+
+  function handleAddPhone() {
+    setPublicPhones((prev) => [...prev, '']);
+    setIsDirty(true);
+  }
+
+  function handleUpdatePhone(index: number, val: string) {
+    setPublicPhones((prev) => {
+      const copy = [...prev];
+      copy[index] = val;
+      return copy;
+    });
+    setIsDirty(true);
+  }
+
+  function handleRemovePhone(index: number) {
+    setPublicPhones((prev) => prev.filter((_, i) => i !== index));
+    setIsDirty(true);
+  }
+
+  function handleReorderPhone(index: number, direction: 'up' | 'down') {
+    const target = direction === 'up' ? index - 1 : index + 1;
+    if (target < 0 || target >= publicPhones.length) return;
+
+    setPublicPhones((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return copy;
+    });
+    setIsDirty(true);
+  }
+
+  function testWhatsAppLink() {
+    const rawNum = settings.whatsappNumber || '';
+    const norm = normalizePhone(rawNum, 'NG');
+    if (!norm) {
+      toast.add({
+        title: 'Invalid WhatsApp Number',
+        description: 'Enter a valid phone number first.',
+        type: 'error',
+      });
+      return;
+    }
+    const cleanDigits = norm.replace(/\D/g, '');
+    const msg = encodeURIComponent(
+      settings.whatsappPrefillMessage ||
+        'Hello, I would like to enquire about a room.',
+    );
+    window.open(`https://wa.me/${cleanDigits}?text=${msg}`, '_blank');
+  }
+
+  async function handleSave() {
+    setIsSaving(true);
+    setStaleError(null);
+
+    // Filter and normalize phone numbers
+    const cleanedPhones: string[] = [];
+    for (const phone of publicPhones) {
+      if (!phone.trim()) continue;
+      const normalized = normalizePhone(phone, 'NG');
+      if (!normalized) {
+        toast.add({
+          title: 'Invalid phone number',
+          description: `"${phone}" is not a valid phone number. Please format as international E.164 (e.g. +2348012345678).`,
+          type: 'error',
+        });
+        setIsSaving(false);
+        return;
+      }
+      cleanedPhones.push(normalized);
+    }
+
+    try {
+      const res = await adminService.saveAdminSettings(
+        'contact',
+        {
+          version: initialVersion,
+          address: settings.address,
+          city: settings.city,
+          state: settings.state,
+          country: settings.country || 'NG',
+          latitude: settings.latitude ? Number(settings.latitude) : null,
+          longitude: settings.longitude ? Number(settings.longitude) : null,
+          googleMapsUrl: settings.googleMapsUrl,
+          googleMapsEmbedUrl: settings.googleMapsEmbedUrl,
+          directionsText: settings.directionsText,
+          nearestAirportNote: settings.nearestAirportNote,
+          publicPhones: cleanedPhones,
+          whatsappNumber: settings.whatsappNumber,
+          whatsappPrefillMessage: settings.whatsappPrefillMessage,
+          publicEmail: settings.publicEmail,
+          contactFormRecipient: settings.contactFormRecipient,
+          receptionHours: settings.receptionHours,
+          googleReviewsUrl: settings.googleReviewsUrl,
+          googleBusinessUrl: settings.googleBusinessUrl,
+        },
+        initialVersion,
+      );
+
+      const data = res;
+
+      toast.add({ title: 'Contact details saved', type: 'success' });
+      setIsDirty(false);
+      setInitialVersion(data.data.settings.updatedAt);
+      router.refresh();
+    } catch (error) {
+      if (error instanceof ServiceError && error.status === 409)
+        setStaleError(error.message);
+      toast.add({
+        title: 'Error',
+        description:
+          error instanceof Error
+            ? error.message
+            : 'Could not connect to server.',
+        type: 'error',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        Loading contact details...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Contact & Location Settings"
+        description="Public guest contact methods, map coordinates, WhatsApp links and social handles."
+      />
+
+      <SettingsNav />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSave();
+        }}
+        className="space-y-6"
+      >
+        {/* Physical Address & Coordinates */}
+        <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
+          <h2 className="font-display text-base font-semibold">
+            Location &amp; Address
+          </h2>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label htmlFor="address">Street Address *</Label>
+              <Input
+                id="address"
+                value={settings.address || ''}
+                onChange={(e) => updateField('address', e.target.value)}
+                placeholder="Plot 14 Victoria Island, Off Adeola Odeku Street"
+                className="mt-1 min-h-11"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="city">City *</Label>
+              <Input
+                id="city"
+                value={settings.city || ''}
+                onChange={(e) => updateField('city', e.target.value)}
+                placeholder="Lagos"
+                className="mt-1 min-h-11"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="state">State</Label>
+              <Input
+                id="state"
+                value={settings.state || ''}
+                onChange={(e) => updateField('state', e.target.value)}
+                placeholder="Lagos State"
+                className="mt-1 min-h-11"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="country">Country Code (ISO 2-letter) *</Label>
+              <Input
+                id="country"
+                maxLength={2}
+                value={settings.country || 'NG'}
+                onChange={(e) =>
+                  updateField('country', e.target.value.toUpperCase())
+                }
+                placeholder="NG"
+                className="mt-1 min-h-11 font-mono uppercase"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="receptionHours">Reception Hours</Label>
+              <Input
+                id="receptionHours"
+                value={settings.receptionHours || ''}
+                onChange={(e) => updateField('receptionHours', e.target.value)}
+                placeholder="24/7 Front Desk Daily"
+                className="mt-1 min-h-11"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="latitude">Latitude (Decimal)</Label>
+              <Input
+                id="latitude"
+                type="number"
+                step="0.000001"
+                min={-90}
+                max={90}
+                value={settings.latitude || ''}
+                onChange={(e) =>
+                  updateField('latitude', String(e.target.value))
+                }
+                placeholder="6.428100"
+                className="mt-1 min-h-11 font-mono"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="longitude">Longitude (Decimal)</Label>
+              <Input
+                id="longitude"
+                type="number"
+                step="0.000001"
+                min={-180}
+                max={180}
+                value={settings.longitude || ''}
+                onChange={(e) =>
+                  updateField('longitude', String(e.target.value))
+                }
+                placeholder="3.421900"
+                className="mt-1 min-h-11 font-mono"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="googleMapsUrl">Google Maps Link (HTTPS)</Label>
+              <Input
+                id="googleMapsUrl"
+                value={settings.googleMapsUrl || ''}
+                onChange={(e) => updateField('googleMapsUrl', e.target.value)}
+                placeholder="https://maps.google.com/?q=Dela+Apartments"
+                className="mt-1 min-h-11"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="googleMapsEmbedUrl">
+                Google Maps Embed URL (HTTPS)
+              </Label>
+              <Input
+                id="googleMapsEmbedUrl"
+                value={settings.googleMapsEmbedUrl || ''}
+                onChange={(e) =>
+                  updateField('googleMapsEmbedUrl', e.target.value)
+                }
+                placeholder="https://www.google.com/maps/embed?pb=..."
+                className="mt-1 min-h-11"
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Must be hosted on Google Maps or OpenStreetMap.
+              </p>
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="directionsText">Directions &amp; Landmarks</Label>
+              <Textarea
+                id="directionsText"
+                rows={2}
+                value={settings.directionsText || ''}
+                onChange={(e) => updateField('directionsText', e.target.value)}
+                placeholder="Turn right after Eko Hotel roundabout, 3rd building on the left."
+                className="mt-1"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="nearestAirportNote">Nearest Airport Note</Label>
+              <Input
+                id="nearestAirportNote"
+                value={settings.nearestAirportNote || ''}
+                onChange={(e) =>
+                  updateField('nearestAirportNote', e.target.value)
+                }
+                placeholder="Murtala Muhammed International Airport (LOS) - approx. 45 mins drive."
+                className="mt-1 min-h-11"
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Public Phones & WhatsApp */}
+        <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">
+                Public Phone Numbers
+              </h2>
+              <p className="text-small text-muted-foreground">
+                Displayed on the website header and footer. Normalised to E.164.
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleAddPhone}
+              className="min-h-11"
+            >
+              <Plus className="mr-1.5 size-4" /> Add Phone
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            {publicPhones.map((phone, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <Input
+                  value={phone}
+                  onChange={(e) => handleUpdatePhone(idx, e.target.value)}
+                  placeholder="+234 1 234 5678"
+                  className="min-h-11 font-mono"
+                />
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => handleReorderPhone(idx, 'up')}
+                  className="inline-flex size-11 items-center justify-center rounded-control border border-line text-muted-foreground hover:bg-ink/5 disabled:opacity-30"
+                  aria-label="Move phone up"
+                >
+                  <ArrowUp className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === publicPhones.length - 1}
+                  onClick={() => handleReorderPhone(idx, 'down')}
+                  className="inline-flex size-11 items-center justify-center rounded-control border border-line text-muted-foreground hover:bg-ink/5 disabled:opacity-30"
+                  aria-label="Move phone down"
+                >
+                  <ArrowDown className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRemovePhone(idx)}
+                  className="inline-flex size-11 items-center justify-center rounded-control text-destructive hover:bg-destructive/10"
+                  aria-label="Remove phone"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+            ))}
+            {publicPhones.length === 0 && (
+              <p className="text-small text-muted-foreground">
+                No public phones added yet.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-4 border-t border-line pt-4">
+            <h3 className="font-display text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+              WhatsApp Direct
+            </h3>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="whatsappNumber">WhatsApp Business Number</Label>
+                <Input
+                  id="whatsappNumber"
+                  value={settings.whatsappNumber || ''}
+                  onChange={(e) =>
+                    updateField('whatsappNumber', e.target.value)
+                  }
+                  placeholder="+2348012345678"
+                  className="mt-1 min-h-11 font-mono"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={testWhatsAppLink}
+                  className="min-h-11 w-full"
+                >
+                  <MessageCircle className="mr-2 size-4 text-emerald-600" />
+                  Test WhatsApp link
+                  <ExternalLink className="ml-1.5 size-3.5" />
+                </Button>
+              </div>
+
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="whatsappPrefillMessage">
+                    Pre-filled WhatsApp Message (Max 300 chars)
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    {(settings.whatsappPrefillMessage || '').length} / 300
+                  </span>
+                </div>
+                <Input
+                  id="whatsappPrefillMessage"
+                  value={settings.whatsappPrefillMessage || ''}
+                  onChange={(e) =>
+                    updateField(
+                      'whatsappPrefillMessage',
+                      e.target.value.slice(0, 300),
+                    )
+                  }
+                  placeholder="Hello, I would like to enquire about a room at Dela Apartments."
+                  className="mt-1 min-h-11"
+                />
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Public Emails & Contact Form */}
+        <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
+          <h2 className="font-display text-base font-semibold">
+            Email Addresses
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="publicEmail">Public Guest Email *</Label>
+              <Input
+                id="publicEmail"
+                type="email"
+                value={settings.publicEmail || ''}
+                onChange={(e) => updateField('publicEmail', e.target.value)}
+                placeholder="info@delahotel.com"
+                className="mt-1 min-h-11"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="contactRecipient">
+                Contact Form Recipient Email *
+              </Label>
+              <Input
+                id="contactRecipient"
+                type="email"
+                value={settings.contactFormRecipient || ''}
+                onChange={(e) =>
+                  updateField('contactFormRecipient', e.target.value)
+                }
+                placeholder="enquiries@delahotel.com"
+                className="mt-1 min-h-11"
+                required
+              />
+            </div>
+          </div>
+        </Card>
+
+        {/* Social Links Manager */}
+        <Card className="rounded-card border-line bg-card p-5 shadow-xs">
+          <SocialLinksManager
+            links={socialLinks}
+            onRefresh={refreshSocialLinks}
+          />
+        </Card>
+
+        {/* Save Bar */}
+        <SaveBar
+          isDirty={isDirty}
+          isSaving={isSaving}
+          staleError={staleError}
+          onSave={handleSave}
+          onReviewStale={() => window.location.reload()}
+          scopeNote="Applies immediately to public website contact sections and booking confirmation vouchers."
+        />
+      </form>
+    </div>
+  );
+}

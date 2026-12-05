@@ -444,6 +444,18 @@ export async function saveStoredReservation(
   await inTransaction(executor, (tx) => writeStoredReservation(r, tx));
 }
 
+/** Attaches a newly created payment row to a reservation date-change request. */
+export async function attachChangePayment(
+  changeId: string,
+  paymentId: string,
+  executor: Pick<typeof db, 'update'> = db,
+): Promise<void> {
+  await executor
+    .update(reservationChanges)
+    .set({ paymentId, updatedAt: new Date() })
+    .where(eq(reservationChanges.id, changeId));
+}
+
 async function writeStoredReservation(
   r: StoredReservation,
   executor: QueryExecutor,

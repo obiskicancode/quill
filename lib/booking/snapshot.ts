@@ -69,10 +69,10 @@ export async function buildSnapshot(
           ? [`Quiet hours: ${policies.houseRules.quietHours}.`]
           : []),
       ].filter(Boolean),
-      idRequired: true,
+      idRequired: policies.houseRules.idRequiredAtCheckin,
       idText:
         'A valid government-issued photo ID is required for every adult at check-in.',
-      afterDeadline: { kind: 'first_night' },
+      afterDeadline: settings.lateCancellationRule ?? { kind: 'first_night' },
       freeCancellationHours: settings.freeCancellationHours,
     },
     hotel: {

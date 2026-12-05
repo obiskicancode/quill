@@ -66,6 +66,8 @@ export interface TrustItem {
 }
 
 export interface SiteConfig {
+  faviconUrl?: string | null;
+  brandColors?: { primary: string | null; secondary: string | null };
   name: string;
   shortName: string;
   description: string;
@@ -111,7 +113,7 @@ export interface SiteConfig {
     image: ImageAsset;
     learnMoreHref: string;
   };
-  cta: { heading: string; text: string };
+  cta: { heading: string; text: string; buttonLabel?: string };
 }
 
 export interface SearchState {

@@ -156,7 +156,8 @@ export async function buildCheckoutQuote(
     (subtotal * q.serviceChargePercent) / 100,
   );
   const levyMinor = settings.otherLevy
-    ? Math.round((subtotal * settings.otherLevy.percent) / 100)
+    ? (settings.otherLevy.amountMinor ??
+      Math.round((subtotal * settings.otherLevy.percent) / 100))
     : 0;
   const taxable = subtotal + serviceChargeMinor + levyMinor;
   const rate = q.taxPercent / 100;

@@ -76,6 +76,10 @@ export function calculateRefund(i: RefundInput): RefundResult {
       retained = Math.min(paid, roundToNaira(i.firstNightMinor));
       rule =
         'The free cancellation window has ended, so the first night is kept.';
+    } else if (after.kind === 'refund_percent') {
+      retained =
+        paid - Math.min(paid, roundToNaira((paid * after.percent) / 100));
+      rule = `The free cancellation window has ended, so ${after.percent}% of the amount paid is refunded.`;
     } else if (after.kind === 'percent') {
       retained = Math.min(
         paid,

@@ -16,34 +16,43 @@ import type {
 import type { AdminRole } from '@/types/auth.types';
 
 /** Inserts one audit row. */
-export async function createAuditLog(data: NewAuditLog): Promise<AuditLog> {
-  const [row] = await db.insert(auditLogs).values(data).returning();
+export async function createAuditLog(
+  data: NewAuditLog,
+  executor: Pick<typeof db, 'insert'> = db,
+): Promise<AuditLog> {
+  const [row] = await executor.insert(auditLogs).values(data).returning();
   return row;
 }
 
 /** Records an audit event with optional actor, reason, diff and request metadata. */
-export async function recordAuditLog(data: {
-  actorId?: string | null;
-  actorRole?: AdminRole | null;
-  entity: string;
-  entityId: string;
-  action: string;
-  reason?: string | null;
-  changes?: Record<string, unknown> | null;
-  ipAddress?: string | null;
-  userAgent?: string | null;
-}): Promise<AuditLog> {
-  return createAuditLog({
-    actorId: data.actorId ?? null,
-    actorRole: data.actorRole ?? null,
-    entity: data.entity,
-    entityId: data.entityId,
-    action: data.action,
-    reason: data.reason ?? null,
-    changes: data.changes ?? null,
-    ipAddress: data.ipAddress ?? null,
-    userAgent: data.userAgent ?? null,
-  });
+export async function recordAuditLog(
+  data: {
+    actorId?: string | null;
+    actorRole?: AdminRole | null;
+    entity: string;
+    entityId: string;
+    action: string;
+    reason?: string | null;
+    changes?: Record<string, unknown> | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+  },
+  executor: Pick<typeof db, 'insert'> = db,
+): Promise<AuditLog> {
+  return createAuditLog(
+    {
+      actorId: data.actorId ?? null,
+      actorRole: data.actorRole ?? null,
+      entity: data.entity,
+      entityId: data.entityId,
+      action: data.action,
+      reason: data.reason ?? null,
+      changes: data.changes ?? null,
+      ipAddress: data.ipAddress ?? null,
+      userAgent: data.userAgent ?? null,
+    },
+    executor,
+  );
 }
 
 /** Lists the newest audit rows, up to `limit`. */

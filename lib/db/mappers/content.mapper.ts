@@ -37,6 +37,7 @@ import type { ImageAsset, SiteConfig, Testimonial } from '@/types/site.types';
 type PageContent = {
   page?: Record<string, unknown>;
   body?: unknown;
+  structured?: Record<string, unknown>;
 };
 
 const image = (
@@ -150,6 +151,8 @@ export function mapPublicSite(
     : (stored.logo ?? null);
 
   return {
+    faviconUrl: row.faviconUrl,
+    brandColors: { primary: row.primaryColor, secondary: row.secondaryColor },
     name: row.displayName,
     shortName: stored.shortName?.trim() || row.displayName,
     description: row.description ?? stored.description ?? '',
@@ -224,10 +227,23 @@ export function mapSitePage(row: DbSitePage): SitePage {
       row.heroImageAlt ?? (page.heroImage as ImageAsset | undefined)?.alt,
     ) ?? { src: '', alt: '' },
     body: (content.body ?? page.body ?? []) as SitePage['body'],
-    content: (page.content ?? {
-      valueCards: [],
-      images: [],
-    }) as SitePage['content'],
+    content: {
+      ...((page.content ?? {
+        valueCards: [],
+        images: [],
+      }) as SitePage['content']),
+      ...(content.structured ?? {}),
+      ...(Array.isArray(content.structured?.supportingImages)
+        ? {
+            images: content.structured.supportingImages.map(
+              (item: { url: string; alt: string }) => ({
+                src: item.url,
+                alt: item.alt,
+              }),
+            ),
+          }
+        : {}),
+    } as SitePage['content'],
     metaTitle: row.metaTitle,
     metaDescription: row.metaDescription,
     ogImage: image(

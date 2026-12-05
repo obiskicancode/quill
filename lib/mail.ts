@@ -4,6 +4,7 @@
  * logging failure never blocks the caller's request.
  */
 import { config } from '@/config';
+import type { db } from '@/db';
 import type { StaffUser } from '@/db/types';
 import { createNotificationLog } from '@/lib/db/repositories/notifications.repo';
 import { formatMinorExact } from '@/lib/format';
@@ -101,13 +102,16 @@ export interface SecurityAlertEmail {
 }
 
 /** Queues a security alert to every owner for a sensitive staff action. */
-export async function sendSecurityAlertEmail({
-  toOwnerEmails,
-  action,
-  targetStaffName,
-  actorName,
-  ipAddress,
-}: SecurityAlertEmail): Promise<void> {
+export async function sendSecurityAlertEmail(
+  {
+    toOwnerEmails,
+    action,
+    targetStaffName,
+    actorName,
+    ipAddress,
+  }: SecurityAlertEmail,
+  executor?: Pick<typeof db, 'insert'>,
+): Promise<void> {
   const timestamp = new Date().toISOString();
 
   if (config.isDev) {
@@ -121,15 +125,19 @@ export async function sendSecurityAlertEmail({
 
   for (const recipient of toOwnerEmails) {
     try {
-      await createNotificationLog({
-        templateKey: 'security_alert',
-        channel: 'email',
-        recipient,
-        subject: `Security Alert: ${action} on ${targetStaffName}`,
-        body: `A sensitive security action was executed:\n\nAction: ${action}\nTarget: ${targetStaffName}\nPerformed by: ${actorName}\nIP Address: ${ipAddress || 'unknown'}\nTimestamp: ${timestamp}`,
-        status: 'queued',
-      });
+      await createNotificationLog(
+        {
+          templateKey: 'security_alert',
+          channel: 'email',
+          recipient,
+          subject: `Security Alert: ${action} on ${targetStaffName}`,
+          body: `A sensitive security action was executed:\n\nAction: ${action}\nTarget: ${targetStaffName}\nPerformed by: ${actorName}\nIP Address: ${ipAddress || 'unknown'}\nTimestamp: ${timestamp}`,
+          status: 'queued',
+        },
+        executor,
+      );
     } catch (error) {
+      if (executor) throw error;
       console.error('Could not queue security alert email', {
         recipient,
         error: error instanceof Error ? error.message : 'unknown',

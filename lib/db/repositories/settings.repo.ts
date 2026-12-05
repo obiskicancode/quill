@@ -4,10 +4,18 @@
  * include inactive rows.
  */
 
-import { eq } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { bankAccounts, hotelSettings, socialLinks } from '@/db/schema';
+import {
+  bankAccounts,
+  hotelSettings,
+  notificationLogs,
+  notificationRecipients,
+  roomTypes,
+  sitePages,
+  socialLinks,
+} from '@/db/schema';
 import type {
   BankAccount,
   HotelSettings,
@@ -16,6 +24,7 @@ import type {
   NewSocialLink,
   SocialLink,
 } from '@/db/types';
+import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 
 /** Returns the singleton hotel settings row, or null if not yet created. */
 export async function getHotelSettings(): Promise<HotelSettings | null> {
@@ -25,6 +34,132 @@ export async function getHotelSettings(): Promise<HotelSettings | null> {
     .where(eq(hotelSettings.id, 1))
     .limit(1);
   return row ?? null;
+}
+
+/** Reads the data-backed counts used by the admin go-live checklist. */
+export async function getAdminSettingsChecklistStats(since: Date) {
+  const [activeRooms, activeBanks, activeRecipients, testEmails, policies] =
+    await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(roomTypes)
+        .where(
+          and(eq(roomTypes.isActive, true), isNotNull(roomTypes.coverImageUrl)),
+        ),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(bankAccounts)
+        .where(eq(bankAccounts.isActive, true)),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(notificationRecipients)
+        .where(
+          and(
+            eq(notificationRecipients.isActive, true),
+            isNotNull(notificationRecipients.email),
+          ),
+        ),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(notificationLogs)
+        .where(
+          and(
+            eq(notificationLogs.channel, 'email'),
+            eq(notificationLogs.status, 'sent'),
+            inArray(notificationLogs.templateKey, [
+              'test_email',
+              'recipient_test_alert',
+            ]),
+            gte(notificationLogs.createdAt, since),
+          ),
+        ),
+      db
+        .select({ slug: sitePages.slug })
+        .from(sitePages)
+        .where(
+          and(
+            inArray(sitePages.slug, [
+              'terms',
+              'privacy',
+              'cancellation-policy',
+              'house-rules',
+            ]),
+            eq(sitePages.status, 'published'),
+          ),
+        ),
+    ]);
+
+  return {
+    activeRoomTypesWithCoverPhotoCount: Number(activeRooms[0]?.count ?? 0),
+    activeBankAccountsCount: Number(activeBanks[0]?.count ?? 0),
+    activeAlertEmailRecipientsCount: Number(activeRecipients[0]?.count ?? 0),
+    lastTestEmailSentWithin30Days: Number(testEmails[0]?.count ?? 0) > 0,
+    policiesPublished: policies.length === 4,
+  };
+}
+
+/** Updates a settings section with row locking, version checking and audit logging. */
+export async function updateHotelSettingsSection(params: {
+  expectedVersion: string;
+  fields: Partial<NewHotelSettings>;
+  requireActiveBankAccount?: boolean;
+  audit: {
+    actorId: string;
+    actorRole: Parameters<typeof recordAuditLog>[0]['actorRole'];
+    action: string;
+    reason: Parameters<typeof recordAuditLog>[0]['reason'];
+    changes: Record<string, unknown>;
+    ipAddress: Parameters<typeof recordAuditLog>[0]['ipAddress'];
+    userAgent: Parameters<typeof recordAuditLog>[0]['userAgent'];
+  };
+}): Promise<
+  | { kind: 'missing' }
+  | { kind: 'conflict'; settings: HotelSettings; serverVersion: string }
+  | { kind: 'bank-required' }
+  | { kind: 'updated'; settings: HotelSettings }
+> {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(hotelSettings)
+      .where(eq(hotelSettings.id, 1))
+      .for('update');
+    if (!current) return { kind: 'missing' };
+
+    const serverVersion = new Date(current.updatedAt).toISOString();
+    if (serverVersion !== new Date(params.expectedVersion).toISOString()) {
+      return { kind: 'conflict', settings: current, serverVersion };
+    }
+
+    if (params.requireActiveBankAccount) {
+      const [activeBank] = await tx
+        .select({ id: bankAccounts.id })
+        .from(bankAccounts)
+        .where(eq(bankAccounts.isActive, true))
+        .limit(1);
+      if (!activeBank) return { kind: 'bank-required' };
+    }
+
+    const [updated] = await tx
+      .update(hotelSettings)
+      .set({ ...params.fields, updatedAt: new Date() })
+      .where(eq(hotelSettings.id, 1))
+      .returning();
+    await recordAuditLog(
+      {
+        ...params.audit,
+        entity: 'hotel_settings',
+        entityId: '1',
+        changes: {
+          before: current,
+          after: updated,
+          ...params.audit.changes,
+        },
+      },
+      tx,
+    );
+    return { kind: 'updated', settings: updated };
+  });
 }
 
 /**
@@ -101,6 +236,18 @@ export async function deleteBankAccount(
     .where(eq(bankAccounts.id, id))
     .returning();
   return row ?? null;
+}
+
+/** Reorders bank accounts atomically. */
+export async function reorderBankAccounts(ids: string[]): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const [sortOrder, id] of ids.entries()) {
+      await tx
+        .update(bankAccounts)
+        .set({ sortOrder, updatedAt: new Date() })
+        .where(eq(bankAccounts.id, id));
+    }
+  });
 }
 
 /** Lists social links, active-only by default. */

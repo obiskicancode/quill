@@ -91,7 +91,7 @@ export async function getRoomRelations(): Promise<RoomRelations> {
   }
   const imagesByRoom = new Map<string, GalleryImage[]>();
   for (const image of galleryRows) {
-    if (!image.roomTypeId) continue;
+    if (!image.roomTypeId || !image.isActive) continue;
     const list = imagesByRoom.get(image.roomTypeId) ?? [];
     list.push(image);
     imagesByRoom.set(image.roomTypeId, list);

@@ -19,6 +19,7 @@ import {
   listTeamMembers,
 } from '@/lib/db/repositories/content.repo';
 import { listExtras } from '@/lib/db/repositories/extras.repo';
+import { HomeStructuredContentSchema } from '@/schemas/content-admin.schema';
 import type { ExtraItem } from '@/types/checkout.types';
 import type {
   AnalyticsSettings,
@@ -92,7 +93,33 @@ export const getPublicSite = cache(async (): Promise<SiteConfig> => {
     social(),
     roomTypes(),
   ]);
-  return mapPublicSite(row, links, rooms.length, config.SITE.URL);
+  const site = mapPublicSite(row, links, rooms.length, config.SITE.URL);
+  const home = (await sitePages()).find(
+    (page) => page.slug === 'home' && page.status === 'published',
+  );
+  const structured = HomeStructuredContentSchema.safeParse(
+    (home?.content as { structured?: unknown } | null)?.structured,
+  );
+  if (structured.success) {
+    const content = structured.data;
+    site.intro = {
+      ...site.intro,
+      ...(content.introHeading !== undefined
+        ? { heading: content.introHeading }
+        : {}),
+      ...(content.introText !== undefined
+        ? { body: content.introText.split(/\n\s*\n/).filter(Boolean) }
+        : {}),
+    };
+    site.cta = {
+      ...site.cta,
+      ...(content.ctaText !== undefined ? { text: content.ctaText } : {}),
+      ...(content.ctaButtonLabel !== undefined
+        ? { buttonLabel: content.ctaButtonLabel }
+        : {}),
+    };
+  }
+  return site;
 });
 
 /**
