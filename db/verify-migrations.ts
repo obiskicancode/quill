@@ -5,12 +5,13 @@ import { sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { db } from '@/db';
 
+import { flushLogger, logger } from '../lib/logger';
+
 const migrationsDir = join(process.cwd(), 'db/migrations');
 const journalPath = join(migrationsDir, 'meta/_journal.json');
 
 function fail(message: string): never {
-  console.error(`migration verification failed: ${message}`);
-  process.exit(1);
+  throw new Error(`Migration verification failed: ${message}`);
 }
 
 async function main() {
@@ -50,7 +51,7 @@ async function main() {
     fail('0008_lifecycle_hardening.sql must add refund worker columns');
 
   if (!config.DB.URL) {
-    console.log(
+    logger.info(
       'migration journal verification passed (database checks skipped)',
     );
     return;
@@ -109,16 +110,22 @@ async function main() {
       if (!refundColumnNames.has(required))
         fail(`database is missing payments.${required}`);
     }
-    console.log('migration journal and database verification passed');
-    process.exit(0);
+    logger.info('migration journal and database verification passed');
+    return;
   } catch (error) {
-    console.error('database migration verification failed');
-    console.error(error);
-    process.exitCode = 1;
+    logger.error('db.verify-migrations.failed', { error });
+    await flushLogger();
+    process.exit(1);
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main()
+  .then(async () => {
+    await flushLogger();
+    process.exit(0);
+  })
+  .catch(async (error) => {
+    logger.error('db.verify-migrations.failed', { error });
+    await flushLogger();
+    process.exit(1);
+  });

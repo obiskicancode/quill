@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 
+import { logger } from '../lib/logger';
+
 type Report = { name: string; rows: unknown[] };
 
 async function runReport(name: string, query: ReturnType<typeof sql>) {
@@ -70,12 +72,13 @@ async function main() {
   ]);
 
   for (const report of reports) {
-    console.log(`\n## ${report.name} (${report.rows.length})`);
-    if (report.rows.length > 0) console.table(report.rows);
+    logger.info(`\n## ${report.name} (${report.rows.length})`);
+    if (report.rows.length > 0)
+      logger.info('database.report_rows', { rows: report.rows });
   }
 }
 
 main().catch((error) => {
-  console.error(error);
+  logger.error('db.reconcile.failed', { error: error });
   process.exitCode = 1;
 });

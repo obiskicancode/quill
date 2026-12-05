@@ -8,6 +8,7 @@ import {
 import { buildGuestReservation, loadReservation } from '@/lib/booking/view';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { manageOpts } from '@/lib/manage/auth';
 import { fieldErrorsFrom, holdUpdateSchema } from '@/schemas/checkout.schema';
 import type { BookingApiError } from '@/types/booking.types';
@@ -39,7 +40,13 @@ export async function GET(
     return apiOk(await buildGuestReservation(reservation, level, { manage }), {
       noCache: true,
     });
-  } catch {
+  } catch (cause) {
+    logger.error('api.request_failed', {
+      error: cause,
+      route: '/api/reservations/[reference]',
+      operation: 'GET',
+    });
+
     const error: BookingApiError = {
       code: ERROR_CODES.SERVER,
       message: ERROR_MESSAGES.BOOKING_LOAD_FAILED,

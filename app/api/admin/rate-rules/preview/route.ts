@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkRateRuleOverlap } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { RateRuleInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,12 @@ export async function POST(request: NextRequest) {
     const overlapResult = await checkRateRuleOverlap(parsed.data);
     return apiOk(overlapResult);
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/rate-rules/preview',
+      operation: 'POST',
+    });
+
     const message =
       error instanceof Error
         ? error.message

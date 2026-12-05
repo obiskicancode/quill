@@ -6,7 +6,7 @@ const config: NextConfig = {
 
   poweredByHeader: false,
   // argon2 ships a native binary; keep it out of the bundled server code.
-  serverExternalPackages: ['argon2'],
+  serverExternalPackages: ['argon2', 'winston'],
   async headers() {
     return [
       {

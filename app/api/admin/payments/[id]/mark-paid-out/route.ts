@@ -7,6 +7,7 @@ import { markManualRefundPaidOut } from '@/lib/db/repositories/payments.repo';
 import { formatMinor } from '@/lib/format';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { ManualRefundPayoutInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -68,7 +69,12 @@ export async function POST(
     reason: `Manual refund paid out: ${formatMinor(parsed.data.amountMinor)} via ${parsed.data.method}`,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/payments/[id]/mark-paid-out/route.ts',
+    });
+  });
 
   return apiOk(
     { success: true, message: SUCCESS_MESSAGES.REFUND_PAYOUT_MARKED_PAID },

@@ -3,7 +3,7 @@ import { and, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { config } from '@/config';
 import { db } from '@/db';
 import { notificationLogs } from '@/db/schema';
-import { logStructured } from '@/lib/observability';
+import { logger } from '@/lib/logger';
 
 const MAX_ATTEMPTS = 5;
 const RETRY_AFTER_MS = 5 * 60 * 1000;
@@ -91,18 +91,14 @@ export async function processQueuedNotifications(): Promise<number> {
           ),
         })
         .where(eq(notificationLogs.id, notification.id));
-      logStructured(
-        'notification.send_failed',
-        {
-          id: notification.id,
-          attempts,
-          error: error instanceof Error ? error.message : 'unknown',
-        },
-        'warn',
-      );
+      logger.warn('notification.send_failed', {
+        id: notification.id,
+        attempts,
+        error: error,
+      });
     }
   }
 
-  if (sent > 0) logStructured('notification.sent', { count: sent });
+  if (sent > 0) logger.info('notification.sent', { count: sent });
   return sent;
 }

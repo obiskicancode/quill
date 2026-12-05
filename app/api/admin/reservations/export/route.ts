@@ -9,6 +9,7 @@ import {
 } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, NO_STORE_HEADERS } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { reservationsListQuerySchema } from '@/schemas/reservation.schema';
 
@@ -156,7 +157,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Failed to export reservations CSV:', error);
+    logger.error('Failed to export reservations CSV:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GENERATE_CSV);
   }
 }

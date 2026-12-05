@@ -6,6 +6,7 @@ import { hotelClock } from '@/lib/dates';
 import { getCalendarDayData } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { calendarDayQuerySchema } from '@/schemas/calendar.schema';
 
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,12 @@ export async function GET(request: NextRequest) {
     const dayData = await getCalendarDayData(date);
     return apiOk(dayData, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/calendar/day',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message

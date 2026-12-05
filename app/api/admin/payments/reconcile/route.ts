@@ -5,6 +5,7 @@ import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { reconcilePaymentsBulk } from '@/lib/db/repositories/payments.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { ReconcileBulkInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,12 @@ export async function POST(request: Request) {
       parsed.data.note || `Bulk reconciled ${result.reconciledCount} payments`,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/payments/reconcile/route.ts',
+    });
+  });
 
   return apiOk(result, { noCache: true });
 }

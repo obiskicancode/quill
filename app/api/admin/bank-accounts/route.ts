@@ -9,6 +9,7 @@ import {
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { assertBankAccountStepUp } from '@/lib/settings/step-up';
 import { BankAccountInputSchema } from '@/schemas/settings-admin.schema';
 
@@ -88,7 +89,12 @@ export async function POST(request: Request) {
     },
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/bank-accounts/route.ts',
+    });
+  });
 
   return apiOk(created, { noCache: true });
 }

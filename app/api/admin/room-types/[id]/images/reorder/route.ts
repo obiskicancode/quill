@@ -5,6 +5,7 @@ import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { reorderRoomTypeImages } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { ReorderItemsInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,12 @@ export async function POST(
     await reorderRoomTypeImages(roomTypeId, parsed.data.items);
     return apiOk({ success: true, message: SUCCESS_MESSAGES.PHOTOS_REORDERED });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/room-types/[id]/images/reorder',
+      operation: 'POST',
+    });
+
     const message =
       error instanceof Error
         ? error.message

@@ -16,6 +16,7 @@ import {
   processRoomImage,
   validateImageMagicBytes,
 } from '@/lib/images/processor';
+import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
 import { GalleryCategoryEnum } from '@/schemas/content-admin.schema';
 import { MAX_GALLERY_BATCH_SIZE } from '@/types/content-admin.types';
@@ -160,6 +161,12 @@ export async function POST(request: NextRequest) {
       totalFailed: errors.length,
     });
   } catch (err) {
+    logger.error('api.request_failed', {
+      error: err,
+      route: '/api/admin/content/gallery/upload',
+      operation: 'POST',
+    });
+
     return apiFail(
       500,
       err instanceof Error ? err.message : 'Failed to process gallery upload.',

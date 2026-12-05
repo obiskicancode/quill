@@ -1,5 +1,6 @@
 import { db } from '@/db';
 
+import { flushLogger, logger } from '../../lib/logger';
 import { requiredEnv } from './lib/args';
 import { assertDemoAllowed, assertNotProduction } from './lib/guards';
 import { runResetDemo } from './lib/reset-demo';
@@ -13,14 +14,18 @@ async function main(): Promise<void> {
   });
 
   const result = await db.transaction((tx) => runResetDemo(tx));
-  console.log(
+  logger.info(
     `Demo reset complete: removed ${result.records} tracked rows across ${result.tables} tables.`,
   );
 }
 
 main()
-  .then(() => process.exit(0))
-  .catch((error) => {
-    console.error(error);
+  .then(async () => {
+    await flushLogger();
+    process.exit(0);
+  })
+  .catch(async (error) => {
+    logger.error('scripts.seed.reset-demo.failed', { error: error });
+    await flushLogger();
     process.exit(1);
   });

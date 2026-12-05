@@ -1,5 +1,7 @@
 'use client';
 
+import { reportClientError } from '@/lib/client-logger';
+
 import './globals.css';
 
 import { Figtree, Young_Serif } from 'next/font/google';
@@ -27,7 +29,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
 }) {
   useEffect(() => {
-    console.error(error);
+    reportClientError(error, 'global');
   }, [error]);
 
   return (

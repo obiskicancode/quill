@@ -7,7 +7,7 @@ import {
   reservations,
   reservationStatusHistory,
 } from '@/db/schema';
-import { logStructured } from '@/lib/observability';
+import { logger } from '@/lib/logger';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 
 import { createPaymentProvider as getPaymentProvider } from './factory';
@@ -92,22 +92,19 @@ export async function processPendingProviderRefunds(): Promise<number> {
       .limit(1);
     if (!original) {
       await releaseClaim(refund.id, 'Original payment missing');
-      logStructured(
-        'refund.original_payment_missing',
-        { refund: refund.reference },
-        'error',
-      );
+      logger.error('refund.original_payment_missing', {
+        refund: refund.reference,
+      });
       continue;
     }
 
     const provider = getPaymentProvider(refund.provider);
     if (!provider.isConfigured()) {
       await releaseClaim(refund.id, 'Refund provider is not configured');
-      logStructured(
-        'refund.provider_not_configured',
-        { refund: refund.reference, provider: refund.provider },
-        'warn',
-      );
+      logger.warn('refund.provider_not_configured', {
+        refund: refund.reference,
+        provider: refund.provider,
+      });
       continue;
     }
 
@@ -116,14 +113,20 @@ export async function processPendingProviderRefunds(): Promise<number> {
         reference: original.providerRef ?? original.reference,
         amountMinor: refund.amountMinor,
       })
-      .catch(() => false);
+      .catch((error: unknown) => {
+        logger.error('refund.request_failed', {
+          error,
+          refund: refund.reference,
+          provider: refund.provider,
+        });
+        return false;
+      });
     if (!ok) {
       await releaseClaim(refund.id, 'Provider refund failed');
-      logStructured(
-        'refund.provider_failed',
-        { refund: refund.reference, provider: refund.provider },
-        'warn',
-      );
+      logger.warn('refund.provider_failed', {
+        refund: refund.reference,
+        provider: refund.provider,
+      });
       continue;
     }
 
@@ -177,23 +180,26 @@ export async function processPendingProviderRefunds(): Promise<number> {
         });
         return true;
       });
-      if (completed) processed += 1;
+      if (completed) {
+        processed += 1;
+        logger.info('refund.completed', {
+          refund: refund.reference,
+          reservationId: refund.reservationId,
+          provider: refund.provider,
+        });
+      }
     } catch (error) {
       await releaseClaim(
         refund.id,
         error instanceof Error ? error.message : 'Refund finalisation failed',
       );
-      logStructured(
-        'refund.finalise_failed',
-        {
-          refund: refund.reference,
-          error: error instanceof Error ? error.message : 'unknown',
-        },
-        'error',
-      );
+      logger.error('refund.finalise_failed', {
+        refund: refund.reference,
+        error: error,
+      });
     }
   }
 
-  if (processed > 0) logStructured('refund.processed', { count: processed });
+  if (processed > 0) logger.info('refund.processed', { count: processed });
   return processed;
 }

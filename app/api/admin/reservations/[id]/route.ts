@@ -7,6 +7,7 @@ import { hotelClock } from '@/lib/dates';
 import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import type { ReservationDetail } from '@/types/reservation.types';
 
 export const dynamic = 'force-dynamic';
@@ -49,7 +50,7 @@ export async function GET(
 
     return apiOk<ReservationDetail>(detail, { noCache: true });
   } catch (error) {
-    console.error('Failed to load reservation detail:', error);
+    logger.error('Failed to load reservation detail:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATION_DETAIL);
   }
 }

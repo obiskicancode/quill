@@ -7,6 +7,7 @@ import {
 } from '@/lib/db/repositories/settings.repo';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
 import { SocialLinkInputSchema } from '@/schemas/settings-admin.schema';
 
@@ -73,7 +74,12 @@ export async function POST(request: Request) {
     ...parsed.data,
   });
 
-  await revalidatePublicSettings().catch(() => {});
+  await revalidatePublicSettings().catch((error: unknown) => {
+    logger.warn('cache.revalidation_failed', {
+      error,
+      source: 'app/api/admin/social-links/route.ts',
+    });
+  });
 
   return apiOk(created, { noCache: true });
 }

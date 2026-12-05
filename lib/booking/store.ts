@@ -37,7 +37,7 @@ import {
   findAvailableRoom,
   findRoomTypeBySlug,
 } from '@/lib/db/repositories/rooms.repo';
-import { logStructured } from '@/lib/observability';
+import { logger } from '@/lib/logger';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { GuestInfo, ReservationSnapshot } from '@/types/booking.types';
 import type {
@@ -1332,14 +1332,10 @@ export async function completeOnlinePayment(input: {
         'Payment received after checkout details changed',
       );
       await saveStoredReservation(r, tx);
-      logStructured(
-        'payment.hold_superseded',
-        {
-          reference: payment.reference,
-          reservation: r.reference,
-        },
-        'warn',
-      );
+      logger.warn('payment.hold_superseded', {
+        reference: payment.reference,
+        reservation: r.reference,
+      });
       return { ok: true };
     }
 
@@ -1367,16 +1363,12 @@ export async function completeOnlinePayment(input: {
           : 'Payment received after hold expiry',
       );
       await saveStoredReservation(r, tx);
-      logStructured(
-        'payment.unapplied',
-        {
-          reference: payment.reference,
-          reservation: r.reference,
-          reservationStatus: r.status,
-          alreadyPaid,
-        },
-        'warn',
-      );
+      logger.warn('payment.unapplied', {
+        reference: payment.reference,
+        reservation: r.reference,
+        reservationStatus: r.status,
+        alreadyPaid,
+      });
       return { ok: true, already: alreadyPaid || undefined };
     }
 
@@ -1389,15 +1381,11 @@ export async function completeOnlinePayment(input: {
         'Payment received after the change hold expired',
       );
       await saveStoredReservation(r, tx);
-      logStructured(
-        'payment.change_expired',
-        {
-          reference: payment.reference,
-          reservation: r.reference,
-          changeId: changeRow?.id,
-        },
-        'warn',
-      );
+      logger.warn('payment.change_expired', {
+        reference: payment.reference,
+        reservation: r.reference,
+        changeId: changeRow?.id,
+      });
       return { ok: true, already: alreadyPaid || undefined };
     }
 
@@ -1427,15 +1415,11 @@ export async function completeOnlinePayment(input: {
           .where(eq(reservationChanges.id, change.changeId));
         r.pendingChange = null;
         await saveStoredReservation(r, tx);
-        logStructured(
-          'payment.change_unavailable',
-          {
-            reference: payment.reference,
-            reservation: r.reference,
-            changeId: change.changeId,
-          },
-          'warn',
-        );
+        logger.warn('payment.change_unavailable', {
+          reference: payment.reference,
+          reservation: r.reference,
+          changeId: change.changeId,
+        });
         return { ok: true, already: alreadyPaid || undefined };
       }
 
@@ -1496,7 +1480,7 @@ export async function completeOnlinePayment(input: {
     }
     await saveStoredReservation(r, tx);
     if (alreadyPaid)
-      logStructured('payment.repaired', {
+      logger.info('payment.repaired', {
         reference: payment.reference,
         reservation: r.reference,
       });
@@ -1533,7 +1517,7 @@ export async function failOnlinePayment(input: {
       })
       .where(eq(payments.id, payment.id));
 
-    logStructured('payment.failed', {
+    logger.info('payment.failed', {
       reference: payment.reference,
       reservationId: payment.reservationId,
       provider: payment.provider,

@@ -4,6 +4,7 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { fetchAvailability } from '@/lib/rooms/availability';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,7 +54,13 @@ export async function GET(req: NextRequest) {
       rooms,
     );
     return apiOk(map, { noCache: true });
-  } catch {
+  } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/rooms/availability',
+      operation: 'GET',
+    });
+
     return apiFail(503, ERROR_MESSAGES.AVAILABILITY_UNAVAILABLE, {
       code: ERROR_CODES.UNAVAILABLE,
     });

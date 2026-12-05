@@ -8,6 +8,7 @@ import { generateCsvStream } from '@/lib/export/csv';
 import { formatMinorExact } from '@/lib/format';
 import { apiFail } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { PaymentsQuerySchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -78,7 +79,12 @@ export async function GET(request: Request) {
     reason: `Exported ${stream.totalExported} payment rows to CSV`,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/payments/export/route.ts',
+    });
+  });
 
   return new NextResponse(stream.csv, {
     status: 200,

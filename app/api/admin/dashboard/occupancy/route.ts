@@ -6,6 +6,7 @@ import { hotelClock } from '@/lib/dates';
 import { getDashboardOccupancy } from '@/lib/db/repositories/dashboard.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { dashboardOccupancyQuerySchema } from '@/schemas/dashboard.schema';
 import type { DashboardOccupancyResponse } from '@/types/dashboard.types';
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
     const response: DashboardOccupancyResponse = { days };
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load dashboard occupancy:', error);
+    logger.error('Failed to load dashboard occupancy:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_OCCUPANCY);
   }
 }

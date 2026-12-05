@@ -12,8 +12,8 @@ import {
   reservations,
   reservationStatusHistory,
 } from '@/db/schema';
+import { logger } from '@/lib/logger';
 import { processQueuedNotifications } from '@/lib/notifications/worker';
-import { logStructured } from '@/lib/observability';
 import { isPaymentProviderId } from '@/lib/payments';
 import { processPendingProviderRefunds } from '@/lib/payments/refund-worker';
 import { runJobs } from '@/lib/workers/jobs';
@@ -57,7 +57,7 @@ export async function expireStaleHolds(): Promise<number> {
         })),
       );
     if (rows.length > 0)
-      logStructured('lifecycle.holds_expired', { count: rows.length });
+      logger.info('lifecycle.holds_expired', { count: rows.length });
     return rows.length;
   });
 }
@@ -80,7 +80,7 @@ export async function expireStaleChanges(): Promise<number> {
     )
     .returning({ id: reservationChanges.id });
   if (rows.length > 0)
-    logStructured('lifecycle.changes_expired', { count: rows.length });
+    logger.info('lifecycle.changes_expired', { count: rows.length });
   return rows.length;
 }
 
@@ -119,7 +119,7 @@ export async function reconcilePaidPayments(): Promise<number> {
     if (result.ok) repaired += 1;
   }
   if (repaired > 0)
-    logStructured('lifecycle.payments_reconciled', { count: repaired });
+    logger.info('lifecycle.payments_reconciled', { count: repaired });
   return repaired;
 }
 

@@ -1,3 +1,4 @@
+import { logger } from '../../../lib/logger';
 import { DEMO_OVERRIDE_FLAG, hasFlag } from './args';
 
 export interface DemoGuardInput {
@@ -55,7 +56,7 @@ export function assertDemoAllowed(input: DemoGuardInput): DemoGuardResult {
   }
 
   if (hasFlag(input.argv ?? [], DEMO_OVERRIDE_FLAG)) {
-    console.warn(
+    logger.warn(
       `\n*** WARNING: ${DEMO_OVERRIDE_FLAG} bypassed DEMO_DB_HOST_ALLOWLIST for ${host}. ***\n` +
         '*** This will write fake demo data to that database. ***\n',
     );

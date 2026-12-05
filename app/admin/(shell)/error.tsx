@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AdminError } from '@/components/admin/AdminStates';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { reportClientError } from '@/lib/client-logger';
 
 /**
  * A server page under the admin shell that cannot render - a booking that
@@ -20,7 +21,7 @@ export default function AdminErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    reportClientError(error, 'admin');
   }, [error]);
 
   return (

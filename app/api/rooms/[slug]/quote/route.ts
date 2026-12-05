@@ -4,6 +4,7 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { hotelClock } from '@/lib/dates';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { parseRoomQuery } from '@/lib/rooms';
 import { getRoomDetail } from '@/lib/rooms/detail';
 import { getQuoteResponse } from '@/lib/rooms/pricing';
@@ -40,7 +41,13 @@ export async function GET(
       hotelClock(new Date()),
     );
     return apiOk(body, { noCache: true });
-  } catch {
+  } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/rooms/[slug]/quote',
+      operation: 'GET',
+    });
+
     return apiFail(503, ERROR_MESSAGES.PRICING_UNAVAILABLE, {
       code: ERROR_CODES.UNAVAILABLE,
     });

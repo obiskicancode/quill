@@ -1,5 +1,6 @@
 import { db } from '@/db';
 
+import { flushLogger, logger } from '../../lib/logger';
 import { requiredEnv } from './lib/args';
 import { runDemo } from './lib/demo';
 import { removeDemoImages } from './lib/demo-images';
@@ -22,15 +23,19 @@ async function main(): Promise<void> {
     }),
   );
 
-  console.log(
+  logger.info(
     `Demo seed complete: ${result.reservations} reservations, ${result.enquiries} enquiries, ${result.gallery} gallery images.`,
   );
 }
 
 main()
-  .then(() => process.exit(0))
+  .then(async () => {
+    await flushLogger();
+    process.exit(0);
+  })
   .catch(async (error) => {
     await removeDemoImages().catch(() => undefined);
-    console.error(error);
+    logger.error('scripts.seed.demo.failed', { error: error });
+    await flushLogger();
     process.exit(1);
   });

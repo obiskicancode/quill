@@ -9,6 +9,7 @@ import {
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { getActivePaymentProviderId } from '@/lib/payments';
 import { revalidatePublicSettings } from '@/lib/revalidation';
 import {
@@ -241,6 +242,11 @@ export async function PATCH(
       { noCache: true },
     );
 
-  await revalidatePublicSettings().catch(() => {});
+  await revalidatePublicSettings().catch((error: unknown) => {
+    logger.warn('cache.revalidation_failed', {
+      error,
+      source: 'app/api/admin/settings/[section]/route.ts',
+    });
+  });
   return apiOk({ success: true, settings: result.settings }, { noCache: true });
 }

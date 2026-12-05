@@ -2,6 +2,7 @@ import { config } from '@/config';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import {
   getActivePaymentProviderId,
   isPaymentProviderAvailable,
@@ -91,7 +92,13 @@ export async function POST(request: Request) {
         },
         { noCache: true },
       );
-    } catch {
+    } catch (error) {
+      logger.error('api.request_failed', {
+        error: error,
+        route: '/api/admin/settings/payments/test-connection',
+        operation: 'POST',
+      });
+
       return apiFail(
         500,
         'Failed to connect to Paystack verification endpoint.',

@@ -10,6 +10,7 @@ import {
 } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { updateBlockSchema } from '@/schemas/calendar.schema';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,12 @@ export async function PATCH(
 
     return apiOk(result.block, { noCache: true });
   } catch (error: unknown) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks/[id]',
+      operation: 'PATCH',
+    });
+
     const errObj = error as { code?: string; message?: string };
     if (errObj.code === '23P01') {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_UPDATE_CONFLICT, {
@@ -139,6 +146,12 @@ export async function DELETE(
       { noCache: true },
     );
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks/[id]',
+      operation: 'DELETE',
+    });
+
     const message =
       error instanceof Error
         ? error.message

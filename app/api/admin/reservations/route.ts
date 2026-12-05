@@ -15,6 +15,7 @@ import {
 } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import {
   createReservationSchema,
   reservationsListQuerySchema,
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
 
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load reservations list:', error);
+    logger.error('Failed to load reservations list:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS);
   }
 }

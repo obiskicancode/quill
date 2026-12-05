@@ -6,6 +6,7 @@ import { hotelClock } from '@/lib/dates';
 import { getReservationNeighbors } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { reservationsListQuerySchema } from '@/schemas/reservation.schema';
 import type { ReservationNeighbors } from '@/types/reservation.types';
 
@@ -64,7 +65,7 @@ export async function GET(
     );
     return apiOk<ReservationNeighbors>(neighbors, { noCache: true });
   } catch (error) {
-    console.error('Failed to get reservation neighbors:', error);
+    logger.error('Failed to get reservation neighbors:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GET_NEIGHBORS);
   }
 }

@@ -5,6 +5,8 @@ import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
 import { hashPassword, validatePassword } from '@/lib/auth/password';
 
+import { flushLogger, logger } from '../../../lib/logger';
+
 type OwnerExecutor = Pick<typeof db, 'select' | 'insert'>;
 
 function required(name: string): string {
@@ -32,7 +34,7 @@ export async function runOwnerSeed(
     .limit(1);
 
   if (existing) {
-    console.log(
+    logger.info(
       `Owner already exists (${existing.email}); leaving it unchanged.`,
     );
     return { created: false, email: existing.email };
@@ -62,8 +64,8 @@ export async function runOwnerSeed(
     })
     .returning({ id: staffUsers.id, email: staffUsers.email });
 
-  console.log(`Owner created: ${row!.email}`);
-  console.log('Two-factor remains unchanged. Set it up after signing in.');
+  logger.info(`Owner created: ${row!.email}`);
+  logger.info('Two-factor remains unchanged. Set it up after signing in.');
   return { created: true, email: row!.email };
 }
 
@@ -76,9 +78,13 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   main()
-    .then(() => process.exit(0))
-    .catch((error) => {
-      console.error(error);
+    .then(async () => {
+      await flushLogger();
+      process.exit(0);
+    })
+    .catch(async (error) => {
+      logger.error('scripts.seed.lib.create-owner.failed', { error: error });
+      await flushLogger();
       process.exit(1);
     });
 }

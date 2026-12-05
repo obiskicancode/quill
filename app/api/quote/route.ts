@@ -4,6 +4,7 @@ import { matchesRequestedStay } from '@/lib/booking/recovery';
 import { loadPendingReservations } from '@/lib/booking/view';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { fieldErrorsFrom, quoteRequestSchema } from '@/schemas/checkout.schema';
 import type { ApiError } from '@/types/checkout.types';
 
@@ -37,7 +38,13 @@ export async function POST(req: Request) {
       excludeReservationId: ownHold?.id,
     });
     return apiOk(quote, { noCache: true });
-  } catch {
+  } catch (cause) {
+    logger.error('api.request_failed', {
+      error: cause,
+      route: '/api/quote',
+      operation: 'POST',
+    });
+
     const error: ApiError = {
       code: ERROR_CODES.SERVER,
       message: ERROR_MESSAGES.PRICE_CALCULATION_FAILED,

@@ -1,5 +1,6 @@
 import { config } from '@/config';
 import { createNotificationLog } from '@/lib/db/repositories/notifications.repo';
+import { logger } from '@/lib/logger';
 import type {
   NotificationChannelProvider,
   SendMessagePayload,
@@ -38,8 +39,18 @@ export class EmailChannelProvider implements NotificationChannelProvider {
         dedupeKey: payload.dedupeKey,
         status: 'queued',
       });
+      logger.info('notification.queued', {
+        id: log.id,
+        templateKey: payload.templateKey,
+        channel: 'email',
+      });
       return { ok: true, messageId: log.id, status: 'queued' };
     } catch (err) {
+      logger.error('notification.queue_failed', {
+        error: err,
+        templateKey: payload.templateKey,
+        channel: 'email',
+      });
       return {
         ok: false,
         status: 'failed',

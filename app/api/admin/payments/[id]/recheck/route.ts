@@ -4,6 +4,7 @@ import { guardAdminApi } from '@/lib/auth/guards';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { recheckPayment } from '@/lib/db/repositories/payments.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,12 @@ export async function POST(
     entityId: id,
     action: 'recheck_refund',
     reason: `Manual status check: ${result.providerStatus}`,
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/payments/[id]/recheck/route.ts',
+    });
+  });
 
   if (!result.ok)
     return apiFail(

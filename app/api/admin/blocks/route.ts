@@ -10,6 +10,7 @@ import {
 } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import {
   blocksListQuerySchema,
   createBlockSchema,
@@ -52,6 +53,12 @@ export async function GET(request: NextRequest) {
     });
     return apiOk(list, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message
@@ -142,6 +149,12 @@ export async function POST(request: NextRequest) {
       { status: 201, noCache: true },
     );
   } catch (error: unknown) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks',
+      operation: 'POST',
+    });
+
     // Database exclusion constraint violation check (SQLSTATE 23P01)
     const errObj = error as { code?: string; message?: string };
     if (errObj.code === '23P01') {

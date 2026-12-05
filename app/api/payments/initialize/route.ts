@@ -18,8 +18,8 @@ import { createReference } from '@/lib/db/reference';
 import { getIdempotencyRecord } from '@/lib/db/repositories/idempotency.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { requireManage } from '@/lib/manage/auth';
-import { logStructured } from '@/lib/observability';
 import {
   tryGetPaymentProvider,
   type PaymentProviderAdapter,
@@ -36,15 +36,11 @@ function paymentInitFailed(input: {
   changeId?: string | null;
   message: string;
 }) {
-  logStructured(
-    'payment.init_failed',
-    {
-      reservationId: input.reservationId,
-      changeId: input.changeId ?? null,
-      reason: input.message,
-    },
-    'warn',
-  );
+  logger.warn('payment.init_failed', {
+    reservationId: input.reservationId,
+    changeId: input.changeId ?? null,
+    reason: input.message,
+  });
   return fail(409, {
     code: ERROR_CODES.PAYMENT_INIT_FAILED,
     message: input.message,

@@ -3,7 +3,7 @@ import { Client } from 'pg';
 import { assertDbUrl, config } from '../config';
 import { closeDb } from '../db';
 import { runLifecycleJobs } from '../lib/booking/lifecycle';
-import { logStructured } from '../lib/observability';
+import { logger } from '../lib/logger';
 import { withLifecycleLock } from '../lib/workers/lock';
 import { lifecycleInterval, runWorkerLoop } from '../lib/workers/loop';
 
@@ -12,7 +12,7 @@ async function main(): Promise<void> {
   const controller = new AbortController();
   const stop = (signal: NodeJS.Signals) => {
     if (controller.signal.aborted) return;
-    logStructured('lifecycle.worker_stopping', { signal });
+    logger.info('lifecycle.worker_stopping', { signal });
     controller.abort();
   };
   process.on('SIGTERM', stop);
@@ -20,7 +20,7 @@ async function main(): Promise<void> {
 
   try {
     const connectionString = assertDbUrl();
-    logStructured('lifecycle.worker_started', { intervalMs });
+    logger.info('lifecycle.worker_started', { intervalMs });
     await runWorkerLoop({
       signal: controller.signal,
       intervalMs,
@@ -33,13 +33,9 @@ async function main(): Promise<void> {
         // Losing the lock connection invalidates exclusivity. Exit immediately
         // so this process cannot continue issuing work after another takes over.
         client.on('error', (error) => {
-          logStructured(
-            'lifecycle.lock_connection_lost',
-            {
-              error,
-            },
-            'error',
-          );
+          logger.error('lifecycle.lock_connection_lost', {
+            error,
+          });
           process.exit(1);
         });
         try {
@@ -47,7 +43,7 @@ async function main(): Promise<void> {
           if (controller.signal.aborted) return;
           const ran = await withLifecycleLock(client, async () => {
             const result = await runLifecycleJobs(controller.signal);
-            logStructured(
+            logger.info(
               controller.signal.aborted
                 ? 'lifecycle.batch_stopped'
                 : 'lifecycle.job_completed',
@@ -55,36 +51,28 @@ async function main(): Promise<void> {
             );
           });
           if (!ran)
-            logStructured('lifecycle.batch_skipped', { reason: 'locked' });
+            logger.info('lifecycle.batch_skipped', { reason: 'locked' });
         } finally {
           await client.end();
         }
       },
       onError(error) {
-        logStructured(
-          'lifecycle.job_failed',
-          {
-            error: error,
-          },
-          'error',
-        );
+        logger.error('lifecycle.job_failed', {
+          error: error,
+        });
       },
     });
   } finally {
     await closeDb();
     process.off('SIGTERM', stop);
     process.off('SIGINT', stop);
-    logStructured('lifecycle.worker_stopped', {});
+    logger.info('lifecycle.worker_stopped');
   }
 }
 
 main().catch((error: unknown) => {
-  logStructured(
-    'lifecycle.worker_failed',
-    {
-      error: error,
-    },
-    'error',
-  );
+  logger.error('lifecycle.worker_failed', {
+    error: error,
+  });
   process.exitCode = 1;
 });

@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkBlockConflicts } from '@/lib/db/repositories/calendar-admin.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { blockCheckSchema } from '@/schemas/calendar.schema';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,12 @@ export async function POST(request: NextRequest) {
     const result = await checkBlockConflicts(parsed.data);
     return apiOk(result, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks/check',
+      operation: 'POST',
+    });
+
     const message =
       error instanceof Error
         ? error.message

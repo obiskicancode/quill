@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { flushLogger, logger } from '../../lib/logger';
 import { requiredEnv } from './lib/args';
 import { runBootstrap } from './lib/bootstrap';
 import {
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
   }
   const adminUrl = adminUrlFrom(templateUrl);
 
-  console.log(`Recreating E2E template database ${templateName}...`);
+  logger.info(`Recreating E2E template database ${templateName}...`);
   await dropDatabase(adminUrl, templateName);
   await createDatabase(adminUrl, templateName);
   await runMigrations(templateUrl);
@@ -58,13 +59,19 @@ async function main(): Promise<void> {
     await pool.end();
   }
 
-  console.log(`E2E template ready: ${templateUrl}`);
-  console.log('Set E2E_TEMPLATE_DATABASE_URL to this value for Playwright.');
+  logger.info('seed.e2e_template_ready', { database: templateName });
+  logger.info(
+    `Set E2E_TEMPLATE_DATABASE_URL to your DATABASE_URL with database name "${templateName}" for Playwright.`,
+  );
 }
 
 main()
-  .then(() => process.exit(0))
-  .catch((error) => {
-    console.error(error);
+  .then(async () => {
+    await flushLogger();
+    process.exit(0);
+  })
+  .catch(async (error) => {
+    logger.error('scripts.seed.e2e.failed', { error: error });
+    await flushLogger();
     process.exit(1);
   });

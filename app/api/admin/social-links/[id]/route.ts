@@ -6,6 +6,7 @@ import {
 } from '@/lib/db/repositories/settings.repo';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
 import { SocialLinkUpdateSchema } from '@/schemas/settings-admin.schema';
 
@@ -49,7 +50,12 @@ export async function PATCH(
   }
 
   const updated = await updateSocialLink(id, parsed.data);
-  await revalidatePublicSettings().catch(() => {});
+  await revalidatePublicSettings().catch((error: unknown) => {
+    logger.warn('cache.revalidation_failed', {
+      error,
+      source: 'app/api/admin/social-links/[id]/route.ts',
+    });
+  });
 
   return apiOk(updated, { noCache: true });
 }
@@ -73,7 +79,12 @@ export async function DELETE(
   }
 
   const deleted = await deleteSocialLink(id);
-  await revalidatePublicSettings().catch(() => {});
+  await revalidatePublicSettings().catch((error: unknown) => {
+    logger.warn('cache.revalidation_failed', {
+      error,
+      source: 'app/api/admin/social-links/[id]/route.ts',
+    });
+  });
 
   return apiOk(deleted, { noCache: true });
 }

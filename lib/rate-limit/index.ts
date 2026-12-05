@@ -1,6 +1,7 @@
 import { Redis } from '@upstash/redis';
 
 import { config } from '@/config';
+import { logger } from '@/lib/logger';
 
 /**
  * Fixed-window rate limiting. Uses Upstash Redis when configured and falls
@@ -27,6 +28,14 @@ class MemoryStore {
 
 const memory = new MemoryStore();
 let redis: Redis | null = null;
+let lastFallbackWarning = 0;
+
+function logFallback(error: unknown): void {
+  const now = Date.now();
+  if (now - lastFallbackWarning < 60_000) return;
+  lastFallbackWarning = now;
+  logger.warn('rate_limit.redis_fallback', { error, fallback: 'memory' });
+}
 
 function getRedis(): Redis | null {
   if (redis) return redis;
@@ -36,7 +45,8 @@ function getRedis(): Redis | null {
     try {
       redis = new Redis({ url, token });
       return redis;
-    } catch {
+    } catch (error) {
+      logFallback(error);
       redis = null;
       return null;
     }
@@ -63,7 +73,8 @@ export async function rateLimit(
         return { allowed: false, remaining: 0 };
       }
       return { allowed: true, remaining: Math.max(0, limit - count) };
-    } catch {
+    } catch (error) {
+      logFallback(error);
       // fallback to memory
       return memory.check(key, limit, windowMs);
     }

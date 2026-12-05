@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from '@/config';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { logger } from '@/lib/logger';
 
 import type {
   InitializedPayment,
@@ -134,7 +135,14 @@ export function createPaystackProvider(): PaymentProviderAdapter {
           status?: boolean;
           data?: { status?: string; amount?: number };
         } | null;
-        if (!res.ok || !body?.status || !body.data) return null;
+        if (!res.ok || !body?.status || !body.data) {
+          logger.warn('payment.verification_rejected', {
+            provider: 'paystack',
+            reference,
+            status: res.status,
+          });
+          return null;
+        }
         const status =
           body.data.status === 'success'
             ? 'paid'
@@ -146,7 +154,12 @@ export function createPaystackProvider(): PaymentProviderAdapter {
           amountMinor: Number(body.data.amount ?? 0),
           payload: body as Record<string, unknown>,
         };
-      } catch {
+      } catch (error) {
+        logger.error('payment.verification_failed', {
+          error,
+          provider: 'paystack',
+          reference,
+        });
         return null;
       }
     },
@@ -169,8 +182,20 @@ export function createPaystackProvider(): PaymentProviderAdapter {
         const body = (await res.json().catch(() => null)) as {
           status?: boolean;
         } | null;
-        return Boolean(res.ok && body?.status);
-      } catch {
+        const accepted = Boolean(res.ok && body?.status);
+        if (!accepted)
+          logger.warn('payment.refund_rejected', {
+            provider: 'paystack',
+            reference: input.reference,
+            status: res.status,
+          });
+        return accepted;
+      } catch (error) {
+        logger.error('payment.refund_request_failed', {
+          error,
+          provider: 'paystack',
+          reference: input.reference,
+        });
         return false;
       }
     },

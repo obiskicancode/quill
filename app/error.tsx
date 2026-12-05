@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { Button, ButtonLink } from '@/components/ui/button';
 import { PageHeading } from '@/components/ui/page-heading';
+import { reportClientError } from '@/lib/client-logger';
 
 export default function Error({
   error,
@@ -13,7 +14,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    reportClientError(error, 'page');
   }, [error]);
 
   return (

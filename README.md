@@ -73,3 +73,18 @@ To verify advisory lock contention against a test database, set
 `WORKER_TEST_DATABASE_URL` and run
 `node --import tsx --test tests/lifecycle-worker-lock.test.ts`. This check only
 acquires advisory locks; it does not read or modify application data.
+
+## Logging
+
+Server code and maintenance scripts use the shared Winston logger in
+`lib/logger.ts`. Logs are timestamped JSON on stdout, with warnings and errors on
+stderr, so both Compose services work with Docker's existing log rotation.
+Set `LOG_LEVEL=debug` for lifecycle task timings and diagnostic events; the default
+is `info`. Use `logger.info('event.name', { reservationId })` or
+`logger.error('event.failed', { error })` to retain error stacks and causes.
+
+Credentials, reset links, request bodies and sensitive metadata fields are
+redacted. Avoid passing entire requests, payment payloads or user records to the
+logger. Next.js instrumentation captures uncaught server errors; caught API
+failures log their route and operation. Browser error boundaries submit bounded,
+rate-limited reports to `/api/telemetry/errors`, which writes them through Winston.

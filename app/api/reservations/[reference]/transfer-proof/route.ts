@@ -8,6 +8,7 @@ import {
 import { loadReservation } from '@/lib/booking/view';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { requireManage } from '@/lib/manage/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { proofStorageConfigured, uploadProof } from '@/lib/storage/proofs';
@@ -93,7 +94,13 @@ export async function POST(
     let storageKey: string;
     try {
       storageKey = await uploadProof({ reference, file });
-    } catch {
+    } catch (error) {
+      logger.error('api.request_failed', {
+        error: error,
+        route: '/api/reservations/[reference]/transfer-proof',
+        operation: 'POST',
+      });
+
       return fail(502, {
         code: ERROR_CODES.SERVER,
         message: ERROR_MESSAGES.RECEIPT_STORAGE_FAILED,
@@ -138,7 +145,13 @@ export async function POST(
   let storageKey: string;
   try {
     storageKey = await uploadProof({ reference, file });
-  } catch {
+  } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/reservations/[reference]/transfer-proof',
+      operation: 'POST',
+    });
+
     return fail(502, {
       code: ERROR_CODES.SERVER,
       message: ERROR_MESSAGES.RECEIPT_STORAGE_FAILED,

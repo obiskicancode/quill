@@ -7,6 +7,7 @@ import {
   markWebhookProcessed,
 } from '@/lib/db/repositories/payment-webhooks.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
 import { tryGetPaymentProvider } from './factory';
@@ -28,7 +29,11 @@ export async function handlePaymentWebhook(
     rawBody: raw,
     headers: req.headers,
   });
-  if (!verification.ok)
+  if (!verification.ok) {
+    logger.warn('payment.webhook_rejected', {
+      provider: providerId,
+      reason: verification.reason,
+    });
     return verification.reason === ERROR_CODES.WEBHOOK_INVALID_SIGNATURE
       ? apiFail(401, ERROR_MESSAGES.INVALID_SIGNATURE, {
           code: ERROR_CODES.UNAUTHORIZED,
@@ -38,10 +43,17 @@ export async function handlePaymentWebhook(
           code: ERROR_CODES.VALIDATION,
           message: ERROR_MESSAGES.INVALID_EVENT,
         });
+  }
 
   const event = verification.event;
   const existing = await findWebhookEvent(provider.id, event.eventId);
-  if (existing?.processed) return apiOk({ received: true });
+  if (existing?.processed) {
+    logger.debug('payment.webhook_duplicate', {
+      provider: providerId,
+      eventId: event.eventId,
+    });
+    return apiOk({ received: true });
+  }
 
   const stored =
     existing ??
@@ -71,8 +83,18 @@ export async function handlePaymentWebhook(
       });
     }
     await markWebhookProcessed(stored.id);
+    logger.info('payment.webhook_processed', {
+      provider: providerId,
+      eventId: event.eventId,
+      status: event.status,
+    });
     return apiOk({ received: true });
   } catch (error) {
+    logger.error('payment.webhook_failed', {
+      error,
+      provider: providerId,
+      eventId: event.eventId,
+    });
     await markWebhookProcessed(
       stored.id,
       error instanceof Error ? error.message : ERROR_MESSAGES.WEBHOOK_FAILED,

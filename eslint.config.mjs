@@ -10,6 +10,16 @@ const eslintConfig = defineConfig([
       '@typescript-eslint/no-explicit-any': 'warn',
     },
   },
+  {
+    files: [
+      'app/**/*.{ts,tsx}',
+      'lib/**/*.ts',
+      'db/**/*.ts',
+      'scripts/**/*.ts',
+      'instrumentation.ts',
+    ],
+    rules: { 'no-console': 'error' },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -6,6 +6,7 @@ import { hotelClock } from '@/lib/dates';
 import { getDashboardRevenue } from '@/lib/db/repositories/dashboard.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { dashboardRevenueQuerySchema } from '@/schemas/dashboard.schema';
 import type { DashboardRevenueResponse } from '@/types/dashboard.types';
 
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     const response: DashboardRevenueResponse = { revenue };
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load dashboard revenue:', error);
+    logger.error('Failed to load dashboard revenue:', { error: error });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_REVENUE);
   }
 }

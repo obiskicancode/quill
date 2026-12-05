@@ -15,6 +15,7 @@ import type { StaffUser } from '@/db/types';
 import { generateAuditDiff } from '@/lib/audit/masking';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { generateCsvStream } from '@/lib/export/csv';
+import { logger } from '@/lib/logger';
 import type {
   AuditDetailResponse,
   AuditListItem,
@@ -339,7 +340,12 @@ export async function exportAuditCsvRepo(
     action: 'export',
     reason: `Exported ${stream.totalExported} audit log rows to CSV`,
     ipAddress,
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'lib/db/repositories/audit-admin.repo.ts',
+    });
+  });
 
   return stream;
 }

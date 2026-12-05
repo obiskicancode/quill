@@ -7,6 +7,7 @@ import { markAdminSessionVerified } from '@/lib/auth/session';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { StepUpAuthInputSchema } from '@/schemas/staff.schema';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +62,12 @@ export async function POST(request: Request) {
       reason: 'Failed step-up verification credentials',
       ipAddress: clientIp(request),
       userAgent: userAgent(request),
-    }).catch(() => {});
+    }).catch((error: unknown) => {
+      logger.warn('audit.write_failed', {
+        error,
+        source: 'app/api/admin/auth/step-up/route.ts',
+      });
+    });
 
     return apiFail(400, ERROR_MESSAGES.INVALID_PASSWORD_OR_2FA, undefined, {
       noCache: true,
@@ -79,7 +85,12 @@ export async function POST(request: Request) {
     reason: SUCCESS_MESSAGES.STEP_UP_VERIFIED,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/auth/step-up/route.ts',
+    });
+  });
 
   const now = new Date();
   return apiOk(

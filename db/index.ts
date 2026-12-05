@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
 import { assertDbUrl } from '../config';
+import { logger } from '../lib/logger';
 import * as schema from './schema';
 
 const globalForDb = globalThis as typeof globalThis & {
@@ -19,6 +20,11 @@ function connect(): NodePgDatabase<typeof schema> {
       connectionTimeoutMillis: 2000,
     });
 
+  if (!globalForDb.conn) {
+    pool.on('error', (error) => {
+      logger.error('database.pool_error', { error });
+    });
+  }
   globalForDb.conn = pool;
 
   return drizzle(pool, { schema });

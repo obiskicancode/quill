@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
 import type { AdminContext } from '@/lib/auth/session';
 import { requireStepUp, type StepUpCheckResult } from '@/lib/auth/step-up';
+import { logger } from '@/lib/logger';
 import { sendSecurityAlertEmail } from '@/lib/mail';
 
 /**
@@ -41,7 +42,9 @@ export async function assertBankAccountStepUp(
     }
   } catch (err) {
     if (executor !== db) throw err;
-    console.error('Failed to notify owners of bank account modification:', err);
+    logger.error('Failed to notify owners of bank account modification:', {
+      error: err,
+    });
   }
 
   return { ok: true };
