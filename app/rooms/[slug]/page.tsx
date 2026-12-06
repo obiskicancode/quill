@@ -17,7 +17,7 @@ import { TitleBlock } from '@/components/room-detail/TitleBlock';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { bookingHref, stayParams } from '@/lib/booking/links';
 import { getPublicSite } from '@/lib/content/data';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   baseGuests,
   bedTypeLabels,
@@ -162,7 +162,7 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
   let offerHref: string | null = null;
   let totalMinor: number | null = null;
   if (room.showPrice && initial.checkIn && initial.checkOut) {
-    const clock = hotelClock();
+    const clock = zonedClock(new Date(), hotelSettings.timeZone);
     const valid =
       validateStay(
         room,

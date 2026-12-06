@@ -18,11 +18,9 @@ export async function POST(request: Request) {
   const { context } = guard;
 
   if (
-    !(await rateLimit(
-      `admin-mfa-setup:user:${context.user.id}`,
-      5,
-      10 * 60_000,
-    ))
+    !(
+      await rateLimit(`admin-mfa-setup:user:${context.user.id}`, 5, 10 * 60_000)
+    ).allowed
   ) {
     return tooManyRequests(600);
   }

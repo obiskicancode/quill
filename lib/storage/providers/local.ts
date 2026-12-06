@@ -1,0 +1,47 @@
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { config } from '@/config';
+
+import type { StorageDestination, StorageProviderAdapter } from '../provider';
+
+/** Development storage: private receipts stay outside the public directory. */
+export function createLocalStorageProvider({
+  scope,
+}: StorageDestination): StorageProviderAdapter {
+  const root =
+    scope === 'private'
+      ? path.join(process.cwd(), '.uploads', 'private')
+      : path.join(process.cwd(), '.uploads', 'public');
+  function target(key: string) {
+    if (!config.STORAGE.LOCAL_ENABLED)
+      throw new Error('Local uploads are only available in development.');
+    const filename = path.resolve(root, key);
+    if (!filename.startsWith(`${root}${path.sep}`))
+      throw new Error('Invalid upload key.');
+    return filename;
+  }
+  return {
+    id: 'local',
+    isConfigured: () => config.STORAGE.LOCAL_ENABLED,
+    async putObject(input) {
+      const filename = target(input.key);
+      await mkdir(path.dirname(filename), { recursive: true });
+      await writeFile(filename, input.body);
+    },
+    async getObject(key) {
+      return { body: await readFile(target(key)) };
+    },
+    async deleteObject(key) {
+      await unlink(target(key)).catch((error) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+    },
+    publicUrl(key) {
+      if (scope !== 'public')
+        throw new Error('Private receipts have no public URL.');
+      target(key);
+      return `/uploads/${key.split('/').map(encodeURIComponent).join('/')}`;
+    },
+  };
+}

@@ -106,9 +106,7 @@ export const detailsPatchSchema = guestFields
 export type GuestInput = z.input<typeof guestSchema>;
 export type GuestDetails = z.output<typeof guestSchema>;
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.INVALID_DATE);
+const isoDate = z.iso.date(ERROR_MESSAGES.INVALID_DATE);
 
 export const extraSelectionSchema = z.object({
   id: z.string().min(1).max(40),

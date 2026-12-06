@@ -15,7 +15,7 @@ import {
   roomTypes,
   staffUsers,
 } from '@/db/schema';
-import { addDays, hotelClock, nightsBetween } from '@/lib/dates';
+import { addDays, nightsBetween, zonedClock } from '@/lib/dates';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import type {
   BlockCheckConflict,
@@ -45,7 +45,7 @@ export async function getCalendarData(options: {
     .from(hotelSettings)
     .limit(1);
   const timezone = settings?.timezone || 'Africa/Lagos';
-  const { today } = hotelClock(new Date(), timezone);
+  const { today } = zonedClock(new Date(), timezone);
 
   // 2. Query Rooms
   const roomQuery = db

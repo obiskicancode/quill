@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
+
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { buildGuestReservation, loadReservation } from '@/lib/booking/view';
-import { hotelClock } from '@/lib/dates';
+import { buildGuestReservation } from '@/lib/booking/view';
+import { zonedClock } from '@/lib/dates';
 import {
   getIdempotencyRecord,
   setIdempotency,
@@ -14,6 +16,7 @@ import {
   replayKey,
   requireManage,
 } from '@/lib/manage/auth';
+import { guestReservationCommand } from '@/lib/manage/command';
 import { fieldErrorsFrom } from '@/schemas/checkout.schema';
 import { cancelRequestSchema } from '@/schemas/manage.schema';
 
@@ -40,39 +43,62 @@ export async function POST(
     });
   const body = parsed.data;
 
-  const r = await loadReservation(reference);
-  if (!r)
-    return manageError(404, {
-      code: ERROR_CODES.NOT_FOUND,
-      message: ERROR_MESSAGES.BOOKING_NOT_FOUND,
-    });
-  const opts = await manageOpts(reference);
-  const done = async () =>
-    apiOk(await buildGuestReservation(r, 'verified', { manage: opts }), {
-      noCache: true,
-    });
+  const requestHash = createHash('sha256')
+    .update(JSON.stringify(parsed.data))
+    .digest('hex');
 
-  const key = replayKey('cancel', body.idempotencyKey);
-  const previous = await getIdempotencyRecord(key);
-  if (previous?.reservationId === r.id) return done(); // replay: nothing is repeated
+  return guestReservationCommand(reference, async (r, tx) => {
+    if (!r)
+      return manageError(404, {
+        code: ERROR_CODES.NOT_FOUND,
+        message: ERROR_MESSAGES.BOOKING_NOT_FOUND,
+      });
+    const opts = await manageOpts(reference);
+    const done = async () =>
+      apiOk(await buildGuestReservation(r, 'verified', { manage: opts }), {
+        noCache: true,
+      });
 
-  const outcome = await cancelBooking(r, body, hotelClock());
-  if (outcome.status === 'not_allowed')
-    return manageError(409, {
-      code: ERROR_CODES.NOT_ALLOWED,
-      message: outcome.reason,
-    });
-  if (outcome.status === 'preview_changed')
-    return manageError(409, {
-      code: ERROR_CODES.PREVIEW_CHANGED,
-      message: ERROR_MESSAGES.REFUND_PREVIEW_CHANGED,
-      preview: outcome.preview,
-    });
+    const key = replayKey('cancel:' + reference, body.idempotencyKey);
+    const previous = await getIdempotencyRecord(key, tx);
+    if (previous && previous.requestHash !== requestHash)
+      return manageError(409, {
+        code: ERROR_CODES.NOT_ALLOWED,
+        message: 'This request key was already used for different details.',
+      });
+    if (previous?.reservationId === r.id) return done(); // replay: nothing is repeated
 
-  await setIdempotency(key, { ok: true }, 200, 60, {
-    reservationId: r.id,
-    method: 'POST',
-    path: '/api/reservations/cancel',
+    const outcome = await cancelBooking(
+      r,
+      body,
+      zonedClock(new Date(), r.snapshot.times.timeZone),
+      tx,
+    );
+    if (outcome.status === 'not_allowed')
+      return manageError(409, {
+        code: ERROR_CODES.NOT_ALLOWED,
+        message: outcome.reason,
+      });
+    if (outcome.status === 'preview_changed')
+      return manageError(409, {
+        code: ERROR_CODES.PREVIEW_CHANGED,
+        message: ERROR_MESSAGES.REFUND_PREVIEW_CHANGED,
+        preview: outcome.preview,
+      });
+
+    await setIdempotency(
+      key,
+      { ok: true },
+      200,
+      60,
+      {
+        reservationId: r.id,
+        requestHash,
+        method: 'POST',
+        path: '/api/reservations/cancel',
+      },
+      tx,
+    );
+    return done();
   });
-  return done();
 }

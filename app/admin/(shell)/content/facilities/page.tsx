@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -238,7 +239,10 @@ export default function FacilitiesAdminPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {f.imageUrl ? (
-                          <img
+                          <NextImage
+                            unoptimized
+                            width={640}
+                            height={480}
                             src={f.imageUrl}
                             alt={f.imageAlt || f.name}
                             className="size-12 shrink-0 rounded-md border border-line object-cover"

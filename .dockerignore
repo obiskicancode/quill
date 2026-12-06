@@ -41,3 +41,7 @@ docker-compose*.yaml
 .eslintcache
 .stylelintcache
 .cache
+
+# Development uploads must never enter the production image.
+.uploads
+public/uploads

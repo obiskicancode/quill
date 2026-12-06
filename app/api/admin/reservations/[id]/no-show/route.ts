@@ -3,13 +3,11 @@ import { NextRequest } from 'next/server';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
+import { can } from '@/lib/auth/permissions';
+import { zonedClock } from '@/lib/dates';
 import { markReservationNoShow } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { noShowSchema } from '@/schemas/reservation.schema';
 
@@ -37,31 +35,30 @@ export async function POST(
     );
   }
 
+  if (
+    parsed.data.refundAmountMinor > 0 &&
+    !can(guard.context.role, 'payments.refund')
+  )
+    return apiFail(403, ERROR_MESSAGES.ADMIN_FORBIDDEN);
+
   const idKey = `admin:no-show:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   try {
-    const updated = await markReservationNoShow(
-      id,
-      parsed.data.version,
-      parsed.data,
-      guard.context.user.id,
-      guard.context.role,
-      clock.today,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      markReservationNoShow(
+        id,
+        parsed.data.version,
+        parsed.data,
+        guard.context.user.id,
+        guard.context.role,
+        clock.today,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 200, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/no-show`,
-    });
 
     return apiOk(updated, { noCache: true });
   } catch (error) {

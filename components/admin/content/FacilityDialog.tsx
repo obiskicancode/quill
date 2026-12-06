@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
+import NextImage from 'next/image';
 import { AlertCircle, AlertTriangle, Sparkles, Upload, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
@@ -393,7 +394,10 @@ export function FacilityDialog({
             <div className="flex flex-wrap items-center gap-4">
               {imageUrl ? (
                 <div className="relative size-20 overflow-hidden rounded-md border border-line bg-muted">
-                  <img
+                  <NextImage
+                    unoptimized
+                    width={640}
+                    height={480}
                     src={imageUrl}
                     alt={imageAlt || 'Facility'}
                     className="size-full object-cover"

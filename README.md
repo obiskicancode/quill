@@ -1,28 +1,32 @@
-# Quill Apartments: home page
+# Quill Apartments
 
-Next.js (App Router), TypeScript, Tailwind CSS 3.
+Single-property hotel booking and administration built with Next.js App Router,
+React 19, strict TypeScript, Tailwind 4, PostgreSQL and Drizzle.
 
-```bash
-npm install
-npm run dev        # http://localhost:3002
-npm run typecheck
-npm run build
-```
+Use Node 22 and pnpm 12.4.2 (the packageManager field). Install with
+`pnpm install --frozen-lockfile`. Copy `.env.example` to `.env` and configure a
+local database and distinct authentication secrets. Never use production data
+for tests or demo seeds.
 
-## Where things live
+Run `pnpm db:migrate`, `pnpm db:verify`, then `pnpm seed:bootstrap` to initialize
+hotel settings and an owner using the documented OWNER_* environment variables.
+Run `pnpm dev` and the separate worker. Next development defaults to port 3000;
+use `pnpm dev --port 3002` to match the example site URL.
 
-- `app/globals.css` and `tailwind.config.ts`: every colour, radius, shadow and type size (design tokens). Rebrand here.
-- `lib/site.ts`: hotel name, contact details, nav, trust signals, hero and intro copy. Items in [brackets] are placeholders.
-- `lib/data.ts`: sample rooms, amenities, gallery and testimonials. Swap for database queries.
-- `components/`: one file per component. `components/ui/` holds Button, Photo, TextLink, SectionHeading.
+Public booking starts at `/rooms` and `/checkout`; signed booking access is used
+at `/booking/confirmation` and `/booking/manage`. Staff sign in at `/admin/login`.
+Server commands live in `lib/booking`, `lib/manage` and `lib/db/repositories`;
+contracts in `schemas`/`types`; UI features in `components`; SQL migrations in
+`db/migrations`. Do not replace journal migrations with schema push: inventory
+constraints and triggers are part of booking integrity.
 
-## Images
-
-Drop files in `public/images/` (see the image list in DESIGN-SPEC.md). Missing files show a "Photo coming soon" placeholder, so the page never breaks.
-
-## Routes this page links to
-
-`/book` (receives `checkIn`, `checkOut`, `adults`, `children`, and `room` from a room card), `/rooms`, `/rooms/[slug]`, `/about`, `/amenities`, `/gallery`, `/contact`, `/enquiry`, `/policies`, `/policies/[slug]` (terms, privacy, cancellation-policy, house-rules).
+Validate with `pnpm typecheck`, `pnpm exec eslint .`, `pnpm test` and `pnpm build`.
+Disposable local database regression tests use `REMEDIATION_TEST_DATABASE_URL`.
+The financial/browser/recovery gate also needs `RECOVERY_TEST_CONTAINER` and
+`pnpm exec playwright install --with-deps chromium`; see `pnpm test:integration`.
+Display fonts are bundled under `app/fonts/` with their SIL Open Font Licenses;
+application builds require no font-service network access.
+See [operations](docs/OPERATIONS.md) before deploying.
 
 ## Local database with Docker Compose
 
@@ -46,7 +50,7 @@ kept). Adding `-v` deletes the database volume.
 Development Compose runs the worker, or you can run `pnpm worker` on the host
 instead. The host command loads `.env`. The worker runs a batch immediately,
 then waits `LIFECYCLE_INTERVAL_MS` (default: 60000) after each batch.
-It expires booking holds and date changes, reconciles paid reservations, processes
+It expires booking holds and date changes, verifies pending online payment attempts, processes
 pending refunds, and delivers queued notifications. Email delivery still requires
 `NOTIFICATION_WEBHOOK_URL`.
 
@@ -88,3 +92,51 @@ redacted. Avoid passing entire requests, payment payloads or user records to the
 logger. Next.js instrumentation captures uncaught server errors; caught API
 failures log their route and operation. Browser error boundaries submit bounded,
 rate-limited reports to `/api/telemetry/errors`, which writes them through Winston.
+
+## Upload and payment providers
+
+Set `PAYMENT_PROVIDER=paystack` and `PAYMENT_PAYSTACK_SECRET_KEY` for online
+payments. Optional settings are `PAYMENT_PAYSTACK_PUBLIC_KEY` and
+`PAYMENT_PAYSTACK_BASE_URL`. Other payment IDs require a registered adapter;
+selecting an ID alone does not enable it. The go-live check tests adapter availability.
+
+Uploads use local storage only when `NODE_ENV=development`; production defaults
+to Oracle Object Storage and refuses the local provider, even if explicitly selected.
+Development files live in `.uploads/public` and `.uploads/private`; receipts are
+served only through the authenticated admin endpoint. The public local-upload
+route is disabled outside development.
+
+Each upload path selects its own destination and passes its bucket to the adapter.
+There is no shared `STORAGE_ORACLE_BUCKET`. Configure four distinct OCI buckets:
+
+| Upload purpose    | Bucket environment variable      | Recommended name         | Access  |
+| ----------------- | -------------------------------- | ------------------------ | ------- |
+| Transfer receipts | `STORAGE_ORACLE_RECEIPTS_BUCKET` | `quill-payment-receipts` | Private |
+| Brand assets      | `STORAGE_ORACLE_BRAND_BUCKET`    | `quill-brand-assets`     | Public  |
+| Room images       | `STORAGE_ORACLE_ROOMS_BUCKET`    | `quill-room-images`      | Public  |
+| Gallery images    | `STORAGE_ORACLE_GALLERY_BUCKET`  | `quill-gallery-images`   | Public  |
+
+Set `STORAGE_ORACLE_REGION`, `STORAGE_ORACLE_ACCESS_KEY_ID` and
+`STORAGE_ORACLE_SECRET_ACCESS_KEY` using an OCI Customer Secret Key pair.
+`STORAGE_ORACLE_ENDPOINT` must be the namespace compatibility endpoint, for example
+`https://<namespace>.compat.objectstorage.<region>.oraclecloud.com`.
+`STORAGE_ORACLE_FORCE_PATH_STYLE=true` is the default. The AWS SDK is only the
+client for Oracle's [S3-compatible API](https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/s3compatibleapi.htm).
+Create these buckets in OCI; configuring their names does not provision them.
+
+Set `STORAGE_ORACLE_BRAND_BASE_URL`, `STORAGE_ORACLE_ROOMS_BASE_URL` and
+`STORAGE_ORACLE_GALLERY_BASE_URL` to each public bucket's object URL prefix or
+CDN base URL. URLs must include any namespace/bucket/object prefix needed before
+an object key. Compose passes these public URLs during the image-optimization
+build as well as at runtime. Production does not mount a local upload volume and
+never falls back to local files when Oracle is unavailable.
+
+Receipt reads require `payments.view`, select a proof belonging to the requested
+reservation/payment, and audit access on the server. Receipts have no public URL
+and use no-store caching. Existing receipt keys refer to the configured receipt
+bucket; migrate existing objects before changing that destination. Development
+uploads are not copied to production automatically.
+
+The configuration uses `STORAGE_ORACLE_*` and `PAYMENT_PAYSTACK_*` under
+`config.STORAGE.ORACLE` and `config.PAYMENT.PAYSTACK`.
+See `.env.example` for the complete configuration.

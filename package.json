@@ -19,7 +19,7 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "drizzle-kit check",
     "db:drop": "drizzle-kit drop",
-    "db:owner": "node --env-file=.env --import tsx db/seed/create-owner.ts",
+    "db:owner": "node --env-file=.env --import tsx scripts/seed/bootstrap.ts",
     "db:reconcile": "node --env-file=.env --import tsx db/reconcile.ts",
     "db:verify": "node --env-file=.env --import tsx db/verify-migrations.ts",
     "test": "node --import tsx --test tests/*.test.ts",
@@ -27,7 +27,10 @@
     "seed:demo": "node --env-file=.env --import tsx scripts/seed/demo.ts",
     "seed:e2e": "node --env-file=.env --import tsx scripts/seed/e2e.ts",
     "seed:reset-demo": "node --env-file=.env --import tsx scripts/seed/reset-demo.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:integration": "node --import tsx --test tests/allocation-integration.test.ts tests/migration-upgrade.test.ts tests/workflows-integration.test.ts",
+    "ops:check": "node --env-file=.env --import tsx scripts/check-operations.ts",
+    "test:recovery": "node --import tsx scripts/verify-recovery.ts"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

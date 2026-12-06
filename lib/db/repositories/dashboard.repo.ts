@@ -14,7 +14,8 @@ import {
   rooms,
   roomTypes,
 } from '@/db/schema';
-import { addDays, fromISO } from '@/lib/dates';
+import { addDays, fromISO, zonedClock } from '@/lib/dates';
+import { getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinor } from '@/lib/format';
 import type {
   ActivityEvent,
@@ -785,6 +786,12 @@ export async function checkInReservation(
       throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
     }
 
+    const settings = await getHotelRow();
+    if (
+      res.checkIn >
+      zonedClock(new Date(), settings?.timezone ?? 'Africa/Lagos').today
+    )
+      throw new Error('Check-in is only allowed on or after arrival.');
     if (res.status !== 'confirmed') {
       throw new Error(ERROR_MESSAGES.CANNOT_CHECK_IN_STATUS(res.status));
     }
@@ -870,6 +877,13 @@ export async function checkOutReservation(
 
   // Run update + status history + audit log in transaction
   await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(reservations)
+      .where(eq(reservations.id, reservationId))
+      .for('update');
+    if (current?.status !== 'checked_in')
+      throw new Error('Reservation is not checked in.');
     await tx
       .update(reservations)
       .set({

@@ -9,20 +9,19 @@ import { db } from '@/db';
 import {
   payments,
   reservationChanges,
-  reservations,
   reservationStatusHistory,
 } from '@/db/schema';
 import { logger } from '@/lib/logger';
 import { processQueuedNotifications } from '@/lib/notifications/worker';
-import { isPaymentProviderId } from '@/lib/payments';
+import { isPaymentProviderId, tryGetPaymentProvider } from '@/lib/payments';
 import { processPendingProviderRefunds } from '@/lib/payments/refund-worker';
 import { runJobs } from '@/lib/workers/jobs';
 
-import { completeOnlinePayment } from './store';
+import { completeOnlinePayment, failOnlinePayment } from './store';
 
 /**
  * Expires unpaid online holds whose deadline has passed, leaving paid holds and
- * pay-at-hotel reservations untouched. Returns the number of reservations
+ * confirmed pay-at-hotel reservations untouched. Returns the number of reservations
  * expired.
  */
 export async function expireStaleHolds(): Promise<number> {
@@ -33,16 +32,9 @@ export async function expireStaleHolds(): Promise<number> {
       WHERE r.status = 'pending'
         AND r.hold_expires_at IS NOT NULL
         AND r.hold_expires_at < now()
-        AND r.payment_mode <> 'pay_at_hotel'
         AND NOT EXISTS (
           SELECT 1 FROM payments p
-          WHERE p.reservation_id = r.id AND p.status = 'paid'
-        )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM payment_proofs pp
-          JOIN payments p ON p.id = pp.payment_id
-          WHERE p.reservation_id = r.id
+          WHERE p.reservation_id = r.id AND p.status = 'paid' AND p.type <> 'refund'
         )
       RETURNING r.id, r.reference
     `);
@@ -73,9 +65,9 @@ export async function expireStaleChanges(): Promise<number> {
           'awaiting_payment',
           'awaiting_transfer',
           'payment_failed',
+          'awaiting_verification',
         ]),
         lt(reservationChanges.holdExpiresAt, new Date()),
-        ne(reservationChanges.status, 'awaiting_verification'),
       ),
     )
     .returning({ id: reservationChanges.id });
@@ -84,57 +76,61 @@ export async function expireStaleChanges(): Promise<number> {
   return rows.length;
 }
 
-/**
- * Re-applies paid provider payments to reservations that are still pending,
- * expired or cancelled, repairing the common case where a webhook arrived after
- * the reservation was retired. Returns how many reservations were repaired.
- */
-export async function reconcilePaidPayments(): Promise<number> {
+/** Verify abandoned pending online attempts using provider truth, never a redirect. */
+export async function reconcilePaidPayments(
+  signal?: AbortSignal,
+  onProgress?: () => Promise<void>,
+): Promise<number> {
   const rows = await db
-    .select({
-      reference: payments.reference,
-      provider: payments.provider,
-      amountMinor: payments.amountMinor,
-    })
+    .select({ reference: payments.reference, provider: payments.provider })
     .from(payments)
-    .innerJoin(reservations, eq(reservations.id, payments.reservationId))
-    .where(
-      and(
-        eq(payments.status, 'paid'),
-        ne(payments.type, 'refund'),
-        inArray(reservations.status, ['pending', 'expired', 'cancelled']),
-      ),
-    )
-    .limit(200);
-
-  let repaired = 0;
+    .where(and(eq(payments.status, 'pending'), ne(payments.type, 'refund')))
+    .orderBy(payments.createdAt)
+    .limit(5);
+  let applied = 0;
   for (const row of rows) {
+    if (signal?.aborted) break;
+    await onProgress?.();
     if (!isPaymentProviderId(row.provider)) continue;
-    const result = await completeOnlinePayment({
-      provider: row.provider,
-      reference: row.reference,
-      amountMinor: row.amountMinor,
-      payload: { source: 'lifecycle_reconciliation' },
-    });
-    if (result.ok) repaired += 1;
+    const provider = tryGetPaymentProvider(row.provider);
+    const result = await provider?.verifyTransaction?.(row.reference);
+    if (!result) continue;
+    if (result.status === 'paid') {
+      const outcome = await completeOnlinePayment({
+        provider: row.provider,
+        reference: row.reference,
+        amountMinor: result.amountMinor,
+        currency: result.currency,
+        payload: result.payload ?? {},
+      });
+      if (outcome.ok && !outcome.already) applied++;
+    } else if (result.status === 'failed') {
+      await failOnlinePayment({
+        provider: row.provider,
+        reference: row.reference,
+        payload: result.payload ?? {},
+      });
+    }
   }
-  if (repaired > 0)
-    logger.info('lifecycle.payments_reconciled', { count: repaired });
-  return repaired;
+  if (applied) logger.info('lifecycle.payments_reconciled', { count: applied });
+  return applied;
 }
 
 /**
  * Runs lifecycle jobs in order, isolating failures between independent tasks.
  * On shutdown, finish the active task and skip the remaining tasks.
  */
-export async function runLifecycleJobs(signal?: AbortSignal) {
+export async function runLifecycleJobs(
+  signal?: AbortSignal,
+  onProgress?: () => Promise<void>,
+) {
   return runJobs(
     {
       expiredHolds: expireStaleHolds,
       expiredChanges: expireStaleChanges,
-      reconciledPayments: reconcilePaidPayments,
-      processedRefunds: processPendingProviderRefunds,
-      sentNotifications: processQueuedNotifications,
+      reconciledPayments: () => reconcilePaidPayments(signal, onProgress),
+      processedRefunds: () => processPendingProviderRefunds(signal, onProgress),
+      sentNotifications: () => processQueuedNotifications(signal, onProgress),
     },
     signal,
   );

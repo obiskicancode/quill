@@ -71,6 +71,7 @@ export interface PaymentListItem {
   reconciledByName: string | null;
   note: string | null;
   proofUrl: string | null;
+  proofMimeType?: string | null;
   failureReason: string | null;
   idempotencyKey: string;
   recordedBy: string | null;

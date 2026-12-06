@@ -41,9 +41,10 @@ export function normalizeTopic(raw: string | null | undefined): EnquiryTopic {
   return 'general';
 }
 
-const isoOrEmpty = z
-  .string()
-  .regex(/^(\d{4}-\d{2}-\d{2})?$/, ERROR_MESSAGES.VALID_DATE_REQUIRED);
+const isoOrEmpty = z.union([
+  z.literal(''),
+  z.iso.date(ERROR_MESSAGES.VALID_DATE_REQUIRED),
+]);
 
 export const enquiryFields = z.object({
   name: z

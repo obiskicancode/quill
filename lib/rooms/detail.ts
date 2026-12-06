@@ -19,7 +19,10 @@ import {
   getRoomRelations,
   getRoomTypesWithDetails,
 } from '../db/queries/content-data';
-import { listRoomRateRules } from '../db/repositories/rooms.repo';
+import {
+  findActiveRoomTypeBySlug,
+  listRoomRateRules,
+} from '../db/repositories/rooms.repo';
 
 /** Loads hotel pricing settings, failing if the singleton row is missing. */
 export async function getPricingSettings(): Promise<HotelPricingSettings> {
@@ -30,12 +33,8 @@ export async function getPricingSettings(): Promise<HotelPricingSettings> {
 
 /** Loads a published room's detail by slug, or null when it is missing. */
 export async function getRoomDetail(slug: string): Promise<RoomDetail | null> {
-  const [rows, relations] = await Promise.all([
-    getRoomTypesWithDetails(),
-    getRoomRelations(),
-  ]);
-  const found = rows.find((r) => r.row.slug === slug);
-  return found ? mapRoomDetail(found.row, relations) : null;
+  const row = await findActiveRoomTypeBySlug(slug);
+  return row ? mapRoomDetail(row, await getRoomRelations(row.id)) : null;
 }
 
 /** Other rooms closest in price to this one (rooms with no public price rank last). */

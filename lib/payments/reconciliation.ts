@@ -12,6 +12,7 @@ import type {
 /** Minimal payment shape needed to calculate reconciliation metrics. */
 export interface RawPaymentRecord {
   id: string;
+  count?: number;
   type: 'deposit' | 'balance' | 'full' | 'refund';
   status: 'pending' | 'paid' | 'failed' | 'refunded';
   method: 'card' | 'ussd' | 'bank_transfer' | 'cash';
@@ -59,14 +60,14 @@ export function computePaymentSummary(params: {
           !p.reconciled &&
           (p.method === 'cash' || p.method === 'bank_transfer')
         ) {
-          awaitingReconciledCount += 1;
+          awaitingReconciledCount += p.count ?? 1;
           awaitingReconciledMinor += p.amountMinor;
         }
       } else if (p.status === 'pending' && p.method === 'bank_transfer') {
-        pendingTransfersCount += 1;
+        pendingTransfersCount += p.count ?? 1;
         pendingTransfersMinor += p.amountMinor;
       } else if (p.status === 'failed') {
-        failedCount += 1;
+        failedCount += p.count ?? 1;
       }
     }
 

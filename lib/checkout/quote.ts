@@ -1,5 +1,10 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { fromISO, hotelClock, nightsBetween, toISO } from '@/lib/dates';
+import {
+  cancellationDeadline,
+  clockInstant,
+  nightsBetween,
+  zonedClock,
+} from '@/lib/dates';
 import { unitLabels } from '@/lib/format';
 import type {
   BreakdownExtraLine,
@@ -12,7 +17,7 @@ import type {
 } from '@/types/checkout.types';
 import type { Clock, ISODate } from '@/types/dates.types';
 
-import { getRoomDetail } from '../rooms/detail';
+import { getPricingSettings, getRoomDetail } from '../rooms/detail';
 import { getQuoteResponse, needsExtraBed } from '../rooms/pricing';
 import { getCheckoutSettings } from './settings';
 
@@ -44,6 +49,7 @@ function cancellationPolicy(
   settings: CheckoutSettings,
   checkIn: ISODate,
   clock: Clock,
+  timeZone: string,
 ): PolicySummary {
   if (settings.nonRefundable)
     return {
@@ -52,22 +58,17 @@ function cancellationPolicy(
       note: 'Non-refundable',
     };
   if (settings.freeCancellationHours !== null) {
-    const [h, m] = settings.checkInTime24.split(':').map(Number);
-    const deadline = fromISO(checkIn);
-    deadline.setHours(h, m, 0, 0);
-    deadline.setTime(
-      deadline.getTime() - settings.freeCancellationHours * 3_600_000,
+    const deadline = cancellationDeadline(
+      checkIn,
+      settings.checkInTime24,
+      settings.freeCancellationHours,
+      timeZone,
     );
-    const date = toISO(deadline);
-    const time = `${String(deadline.getHours()).padStart(2, '0')}:${String(deadline.getMinutes()).padStart(2, '0')}`;
-    const passed =
-      date < clock.today ||
-      (date === clock.today &&
-        h * 60 + m - settings.freeCancellationHours * 60 < clock.minutes);
+    const passed = Date.parse(deadline.instant) < clockInstant(clock, timeZone);
     if (!passed)
       return {
         nonRefundable: false,
-        freeCancellationUntil: { date, time },
+        freeCancellationUntil: deadline,
         note: 'Free cancellation',
       };
   }
@@ -95,7 +96,8 @@ export async function buildCheckoutQuote(
       message: ERROR_MESSAGES.ROOM_NOT_BOOKABLE_ONLINE,
     };
 
-  const clock = hotelClock();
+  const pricing = await getPricingSettings();
+  const clock = zonedClock(new Date(), pricing.timeZone);
   const stay = {
     checkIn: req.checkIn,
     checkOut: req.checkOut,
@@ -108,6 +110,7 @@ export async function buildCheckoutQuote(
     stay,
     clock,
     req.excludeReservationId,
+    pricing,
   );
 
   if (base.status === 'invalid')
@@ -210,7 +213,7 @@ export async function buildCheckoutQuote(
           }
         : null,
     },
-    policy: cancellationPolicy(settings, req.checkIn, clock),
+    policy: cancellationPolicy(settings, req.checkIn, clock, pricing.timeZone),
     payment,
     confirmationMode: settings.confirmationMode,
     holdSeconds: settings.holdSeconds,

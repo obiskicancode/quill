@@ -23,7 +23,6 @@ import {
   reservationNights,
   reservations,
   reservationStatusHistory,
-  roomTypes,
 } from '@/db/schema';
 import { auditLogs } from '@/db/schema/audit';
 import type { Reservation } from '@/db/types';
@@ -44,7 +43,6 @@ import type {
   ApiError,
   CheckoutBreakdown,
   CheckoutQuoteOk,
-  ConfirmationMode,
   ExtraSelection,
   GuestReservationStatus,
   PaymentInitResponse,
@@ -53,20 +51,26 @@ import type {
   PaymentStatus,
   ReservationResponse,
 } from '@/types/checkout.types';
-import type {
-  HistoryEntry,
-  HistoryType,
-  PendingChange,
-  RefundRecord,
-  StoredCancellation,
-} from '@/types/manage.types';
+import type { HistoryType, PendingChange } from '@/types/manage.types';
 
+import { loadStoredReservation } from './load';
+import { logEvent, type StoredReservation } from './model';
+
+export { loadStoredReservation } from './load';
+export { logEvent, newId, type StoredReservation } from './model';
+export {
+  createReference,
+  paymentProofs,
+  payments,
+  reservationExtras,
+  reservationNights,
+  reservations,
+};
 /** A `db` handle, or the transaction a caller that owns one hands to these helpers. */
 export type QueryExecutor = Pick<
   typeof db,
   'select' | 'insert' | 'update' | 'delete' | 'execute'
 >;
-
 /**
  * Drizzle cannot open a transaction inside a transaction, so a write step that owns
  * one uses it and a step already inside a caller's transaction joins that commit.
@@ -79,53 +83,7 @@ async function inTransaction<T>(
   if (executor !== db) return work(executor);
   return db.transaction((tx) => work(tx));
 }
-
-/** The full reservation shape used by guest views and manage mutations. */
-export interface StoredReservation {
-  id: string;
-  roomId: string;
-  roomTypeId: string;
-  reference: string;
-  roomSlug: string;
-  stay: {
-    checkIn: string;
-    checkOut: string;
-    adults: number;
-    children: number;
-    extraBed: boolean;
-  };
-  extras: ExtraSelection[];
-  totals: {
-    totalMinor: number;
-    dueNowMinor: number;
-    balanceAtHotelMinor: number;
-  };
-  mode: 'full' | 'deposit' | 'pay_at_hotel';
-  confirmationMode: ConfirmationMode;
-  method: PaymentMethod | null;
-  status: GuestReservationStatus;
-  holdExpiresAt: number;
-  termsAcceptedAt: string;
-  createdAt: number;
-  proof: { type: string; size: number } | null;
-  guest: GuestInfo;
-  snapshot: ReservationSnapshot;
-  paidMinor: number;
-  refundedMinor: number;
-  paymentReference: string | null;
-  paymentProvider: PaymentProvider | 'bank_transfer' | 'cash' | null;
-  paidAt: number | null;
-  history: HistoryEntry[];
-  changeCount: number;
-  cancellation: StoredCancellation | null;
-  refunds: RefundRecord[];
-  pendingChange: PendingChange | null;
-  notifications?: { kind: string; detail: string }[];
-}
-
 /** Generates an opaque id for a new reservation, history entry or quote. */
-export const newId = () => randomUUID();
-
 function dbStatusOf(status: GuestReservationStatus): Reservation['status'] {
   if (
     [
@@ -140,7 +98,6 @@ function dbStatusOf(status: GuestReservationStatus): Reservation['status'] {
     return status as Reservation['status'];
   return 'pending';
 }
-
 function dbPaymentModeOf(mode: StoredReservation['mode']) {
   return mode === 'full'
     ? 'full_online'
@@ -148,45 +105,10 @@ function dbPaymentModeOf(mode: StoredReservation['mode']) {
       ? 'deposit_online'
       : 'pay_at_hotel';
 }
-
-const paymentModeOf = (mode: string): StoredReservation['mode'] =>
-  mode === 'full_online'
-    ? 'full'
-    : mode === 'deposit_online'
-      ? 'deposit'
-      : 'pay_at_hotel';
-
-const confirmationOf = (mode: string): ConfirmationMode =>
-  mode === 'manual_approval' ? 'manual' : 'instant';
-
-function apiStatus(
-  row: Reservation,
-  payment: typeof payments.$inferSelect | null,
-  proof: boolean,
-): GuestReservationStatus {
-  if (row.status === 'confirmed') return 'confirmed';
-  if (row.status === 'checked_in') return 'checked_in';
-  if (row.status === 'checked_out') return 'checked_out';
-  if (row.status === 'cancelled') return 'cancelled';
-  if (row.status === 'expired') return 'expired';
-  if (row.status === 'no_show') return 'no_show';
-
-  const confirmationManual = row.confirmationMode === 'manual_approval';
-  if (row.paymentMode === 'pay_at_hotel')
-    return confirmationManual ? 'pending_approval' : 'reserved_pay_at_hotel';
-  if (!payment) return 'pending_payment';
-  if (payment.status === 'failed') return 'payment_failed';
-  if (payment.status === 'paid')
-    return confirmationManual ? 'pending_approval' : 'confirmed';
-  if (payment.provider === 'bank_transfer')
-    return proof ? 'awaiting_verification' : 'awaiting_transfer';
-  return 'pending_payment';
-}
-
 function paymentStatusOf(r: StoredReservation): PaymentStatus {
   if (r.status === 'cancelled') return 'cancelled';
   if (r.status === 'payment_failed') return 'failed';
-  if (r.paidMinor > 0 || r.status === 'confirmed') return 'paid';
+  if (r.paidMinor - r.refundedMinor > 0) return 'paid';
   if (
     r.status === 'pending_payment' ||
     r.status === 'awaiting_transfer' ||
@@ -195,241 +117,6 @@ function paymentStatusOf(r: StoredReservation): PaymentStatus {
     return 'pending';
   return 'none';
 }
-
-function historyType(status: Reservation['status']): HistoryType {
-  switch (status) {
-    case 'confirmed':
-      return 'approved';
-    case 'checked_in':
-      return 'checked_in';
-    case 'checked_out':
-      return 'checked_out';
-    case 'cancelled':
-      return 'cancelled';
-    case 'expired':
-      return 'expired';
-    case 'no_show':
-      return 'no_show';
-    default:
-      return 'created';
-  }
-}
-
-/**
- * Loads a reservation and its related rows by reference. Pass an executor when
- * the caller already owns a transaction.
- */
-export async function loadStoredReservation(
-  reference: string,
-  executor: QueryExecutor = db,
-): Promise<StoredReservation | null> {
-  const [row] = await executor
-    .select()
-    .from(reservations)
-    .where(eq(reservations.reference, reference))
-    .limit(1);
-  if (!row) return null;
-
-  const [
-    roomType,
-    extraRows,
-    paymentRows,
-    historyRows,
-    refundRows,
-    changeRows,
-  ] = await Promise.all([
-    executor
-      .select()
-      .from(roomTypes)
-      .where(eq(roomTypes.id, row.roomTypeId))
-      .limit(1),
-    executor
-      .select({
-        name: reservationExtras.name,
-        quantity: reservationExtras.quantity,
-        slug: extras.slug,
-      })
-      .from(reservationExtras)
-      .leftJoin(extras, eq(extras.id, reservationExtras.extraId))
-      .where(eq(reservationExtras.reservationId, row.id)),
-    executor
-      .select()
-      .from(payments)
-      .where(eq(payments.reservationId, row.id))
-      .orderBy(payments.createdAt),
-    executor
-      .select()
-      .from(reservationStatusHistory)
-      .where(eq(reservationStatusHistory.reservationId, row.id))
-      .orderBy(reservationStatusHistory.createdAt),
-    executor.select().from(refunds).where(eq(refunds.reservationId, row.id)),
-    executor
-      .select()
-      .from(reservationChanges)
-      .where(eq(reservationChanges.reservationId, row.id))
-      .orderBy(reservationChanges.createdAt),
-  ]);
-
-  const room = roomType[0];
-  if (!room) return null;
-  const latestPayment =
-    [...paymentRows].reverse().find((payment) => payment.type !== 'refund') ??
-    null;
-  const proofRows = latestPayment
-    ? await executor
-        .select()
-        .from(paymentProofs)
-        .where(eq(paymentProofs.paymentId, latestPayment.id))
-        .limit(1)
-    : [];
-  const proof = proofRows[0] ?? null;
-  const unresolvedNames = [
-    ...new Set(
-      extraRows.filter((extra) => !extra.slug).map((extra) => extra.name),
-    ),
-  ];
-  const extraSlugByName = new Map<string, string>();
-  if (unresolvedNames.length > 0) {
-    const resolved = await executor
-      .select({ name: extras.name, slug: extras.slug })
-      .from(extras)
-      .where(inArray(extras.name, unresolvedNames));
-    for (const extra of resolved) extraSlugByName.set(extra.name, extra.slug);
-  }
-  const snapshot = (row.snapshot ?? null) as
-    (ReservationSnapshot & { cancellation?: StoredCancellation }) | null;
-  if (!snapshot) return null;
-
-  const dueNowMinor = row.depositRequiredMinor;
-  const change = [...changeRows]
-    .reverse()
-    .find((c) =>
-      [
-        'awaiting_payment',
-        'awaiting_transfer',
-        'awaiting_verification',
-        'payment_failed',
-      ].includes(c.status),
-    );
-  const pendingChange: PendingChange | null = change
-    ? {
-        changeId: change.id,
-        checkIn: change.checkIn,
-        checkOut: change.checkOut,
-        breakdown: change.breakdown as unknown as CheckoutBreakdown,
-        totalMinor: change.totalMinor,
-        amountDueMinor: change.amountDueMinor,
-        holdExpiresAt: change.holdExpiresAt.getTime(),
-        method: change.method as PaymentMethod | null,
-        status: change.status as PendingChange['status'],
-        roomReassigned: change.roomReassigned,
-        policy: change.policy as unknown as PendingChange['policy'],
-      }
-    : null;
-
-  const refundRecords: RefundRecord[] = refundRows.map((r) => ({
-    id: r.id,
-    at: r.createdAt.getTime(),
-    amountMinor: r.amountMinor,
-    method: r.method as RefundRecord['method'],
-    status: r.status as RefundRecord['status'],
-  }));
-
-  const stored: StoredReservation = {
-    id: row.id,
-    roomId: row.roomId,
-    roomTypeId: row.roomTypeId,
-    reference: row.reference,
-    roomSlug: room.slug,
-    stay: {
-      checkIn: row.checkIn,
-      checkOut: row.checkOut,
-      adults: row.adults,
-      children: row.children,
-      extraBed: Boolean((snapshot.breakdown as CheckoutBreakdown).extraBed),
-    },
-    extras: extraRows.map((e) => ({
-      id: e.slug ?? extraSlugByName.get(e.name) ?? e.name,
-      quantity: e.quantity,
-    })),
-    totals: {
-      totalMinor: row.totalMinor,
-      dueNowMinor,
-      balanceAtHotelMinor: Math.max(0, row.totalMinor - dueNowMinor),
-    },
-    mode: paymentModeOf(row.paymentMode),
-    confirmationMode: confirmationOf(row.confirmationMode),
-    method:
-      latestPayment?.provider === 'bank_transfer'
-        ? 'bank_transfer'
-        : latestPayment
-          ? 'online'
-          : null,
-    status: apiStatus(row, latestPayment, Boolean(proof)),
-    holdExpiresAt: (row.holdExpiresAt ?? row.createdAt).getTime(),
-    termsAcceptedAt: (row.termsAcceptedAt ?? row.createdAt).toISOString(),
-    createdAt: row.createdAt.getTime(),
-    proof: proof ? { type: proof.mimeType, size: proof.sizeBytes } : null,
-    guest: {
-      fullName: row.guestName,
-      email: row.guestEmail ?? '',
-      phone: row.guestPhone,
-      country: row.guestCountry ?? '',
-      arrivalTime: row.arrivalTime ?? '',
-      specialRequests: row.specialRequests ?? '',
-    },
-    snapshot,
-    paidMinor: row.amountPaidMinor,
-    refundedMinor: row.amountRefundedMinor,
-    paymentReference: latestPayment?.reference ?? null,
-    paymentProvider: latestPayment?.provider ?? null,
-    paidAt: latestPayment?.paidAt?.getTime() ?? null,
-    history: historyRows.map((h) => ({
-      id: h.id,
-      at: h.createdAt.getTime(),
-      type: historyType(h.toStatus),
-      detail: h.reason ?? undefined,
-    })),
-    changeCount: row.changeCount,
-    cancellation: snapshot.cancellation ?? null,
-    refunds: refundRecords,
-    pendingChange,
-  };
-
-  const now = Date.now();
-  let dirty = false;
-  const pc = stored.pendingChange;
-  if (pc && now > pc.holdExpiresAt && pc.status !== 'awaiting_verification') {
-    await executor
-      .update(reservationChanges)
-      .set({ status: 'expired', updatedAt: new Date() })
-      .where(eq(reservationChanges.id, pc.changeId));
-    stored.pendingChange = null;
-    logEvent(
-      stored,
-      'change_expired',
-      'Your current dates stayed as they were.',
-    );
-    dirty = true;
-  }
-  const expirable =
-    ['pending_payment', 'awaiting_transfer', 'payment_failed'].includes(
-      stored.status,
-    ) ||
-    (stored.status === 'pending_approval' && stored.paidMinor === 0);
-  if (
-    now > stored.holdExpiresAt &&
-    stored.mode !== 'pay_at_hotel' &&
-    expirable
-  ) {
-    stored.status = 'expired';
-    logEvent(stored, 'expired');
-    dirty = true;
-  }
-  if (dirty) await saveStoredReservation(stored, executor);
-  return stored;
-}
-
 /**
  * Writes every row that belongs to the reservation — status, history, refunds,
  * notifications, pending change, ledger — as one unit.
@@ -443,7 +130,6 @@ export async function saveStoredReservation(
 ): Promise<void> {
   await inTransaction(executor, (tx) => writeStoredReservation(r, tx));
 }
-
 /** Attaches a newly created payment row to a reservation date-change request. */
 export async function attachChangePayment(
   changeId: string,
@@ -455,11 +141,19 @@ export async function attachChangePayment(
     .set({ paymentId, updatedAt: new Date() })
     .where(eq(reservationChanges.id, changeId));
 }
-
 async function writeStoredReservation(
   r: StoredReservation,
   executor: QueryExecutor,
 ): Promise<void> {
+  if (r.version) {
+    const [current] = await executor
+      .select({ version: reservations.updatedAt })
+      .from(reservations)
+      .where(eq(reservations.id, r.id))
+      .for('update');
+    if (!current || current.version.toISOString() !== r.version)
+      throw new Error('VERSION_CONFLICT: Reservation changed.');
+  }
   const breakdown = r.snapshot.breakdown;
   const snapshot = {
     ...r.snapshot,
@@ -469,6 +163,7 @@ async function writeStoredReservation(
   await executor
     .update(reservations)
     .set({
+      roomId: r.roomId,
       guestName: r.guest.fullName,
       guestEmail: r.guest.email || null,
       guestEmailMissing: !r.guest.email,
@@ -485,7 +180,7 @@ async function writeStoredReservation(
         Math.round(
           (new Date(r.stay.checkOut).getTime() -
             new Date(r.stay.checkIn).getTime()) /
-            86_400_000,
+            86400000,
         ),
       ),
       status: dbStatusOf(r.status),
@@ -518,7 +213,6 @@ async function writeStoredReservation(
       updatedAt: new Date(),
     })
     .where(eq(reservations.id, r.id));
-
   if (r.refunds.length > 0) {
     const existing = await executor
       .select({ id: refunds.id })
@@ -539,7 +233,6 @@ async function writeStoredReservation(
         })),
       );
   }
-
   const existingHistory = await executor
     .select({
       id: reservationStatusHistory.id,
@@ -583,7 +276,6 @@ async function writeStoredReservation(
       }),
     );
   }
-
   if (r.notifications?.length) {
     await executor.insert(notificationLogs).values(
       r.notifications.map((n) => ({
@@ -606,7 +298,6 @@ async function writeStoredReservation(
     );
     r.notifications = [];
   }
-
   if (r.pendingChange) {
     const pc = r.pendingChange;
     const existing = await executor
@@ -616,6 +307,7 @@ async function writeStoredReservation(
       .limit(1);
     const values = {
       reservationId: r.id,
+      newRoomId: pc.roomId,
       checkIn: pc.checkIn,
       checkOut: pc.checkOut,
       breakdown: pc.breakdown as unknown as Record<string, unknown>,
@@ -653,7 +345,6 @@ async function writeStoredReservation(
         ),
       );
   }
-
   const ledger = await recomputeReservationFinancials(
     executor,
     r.id,
@@ -662,10 +353,17 @@ async function writeStoredReservation(
   if (ledger) {
     r.paidMinor = ledger.paidMinor;
     r.refundedMinor = ledger.refundedMinor;
+    r.pendingRefundMinor = ledger.pendingRefundMinor;
     r.totals.balanceAtHotelMinor = ledger.balanceMinor;
   }
+  if (r.version) {
+    const [saved] = await executor
+      .select({ version: reservations.updatedAt })
+      .from(reservations)
+      .where(eq(reservations.id, r.id));
+    r.version = saved.version.toISOString();
+  }
 }
-
 async function writeReservationExtras(
   executor: QueryExecutor,
   reservationId: string,
@@ -699,7 +397,6 @@ async function writeReservationExtras(
     }),
   );
 }
-
 /**
  * Replaces every stored extra line for a reservation from the priced breakdown.
  * The catalog lookup keeps `extra_id` populated, so inventory references and
@@ -717,7 +414,6 @@ export async function replaceReservationExtras(
     await writeReservationExtras(tx, reservationId, lines);
   });
 }
-
 /** Commits a stay change and its new extra lines as one unit. */
 export async function saveStayChange(
   r: StoredReservation,
@@ -729,7 +425,6 @@ export async function saveStayChange(
     await replaceReservationExtras(r.id, lines, tx);
   });
 }
-
 function normalizeSelections(selections: ExtraSelection[]): ExtraSelection[] {
   return selections
     .filter((selection) => selection.quantity > 0)
@@ -739,7 +434,6 @@ function normalizeSelections(selections: ExtraSelection[]): ExtraSelection[] {
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
-
 function sameSelections(a: ExtraSelection[], b: ExtraSelection[]): boolean {
   const left = normalizeSelections(a);
   const right = normalizeSelections(b);
@@ -752,7 +446,6 @@ function sameSelections(a: ExtraSelection[], b: ExtraSelection[]): boolean {
     )
   );
 }
-
 function sameGuest(a: GuestInfo, b: GuestInfo): boolean {
   return (
     a.fullName === b.fullName &&
@@ -763,11 +456,9 @@ function sameGuest(a: GuestInfo, b: GuestInfo): boolean {
     a.specialRequests === b.specialRequests
   );
 }
-
 /** Result of trying to edit a live checkout hold. */
 export type HoldUpdateOutcome =
   'not_found' | 'not_allowed' | 'hold_expired' | 'ok';
-
 /**
  * Updates the details and extras on a live hold. The reservation row is locked
  * first, so a payment cannot complete while the total is being rewritten. Changing
@@ -800,7 +491,6 @@ export async function updateReservationHold(input: {
         reservation: null,
       };
     }
-
     const r = await loadStoredReservation(input.reference, tx);
     if (!r) {
       return {
@@ -829,7 +519,6 @@ export async function updateReservationHold(input: {
         reservation: r,
       };
     }
-
     const extras = input.quote.breakdown.extras.map((line) => ({
       id: line.id,
       quantity: line.quantity,
@@ -841,7 +530,6 @@ export async function updateReservationHold(input: {
     if (!changed) {
       return { outcome: 'ok' as const, updated: false, reservation: r };
     }
-
     const amountChanged =
       r.totals.dueNowMinor !== input.quote.payment.dueNowMinor;
     r.guest = input.guest;
@@ -853,9 +541,7 @@ export async function updateReservationHold(input: {
       dueNowMinor: input.quote.payment.dueNowMinor,
       balanceAtHotelMinor: input.quote.payment.balanceAtHotelMinor,
     };
-
     await replaceReservationExtras(r.id, input.quote.breakdown.extras, tx);
-
     if (amountChanged) {
       await tx
         .update(payments)
@@ -878,7 +564,6 @@ export async function updateReservationHold(input: {
       if (r.status === 'awaiting_transfer') r.status = 'pending_payment';
       r.paymentReference = null;
     }
-
     logEvent(
       r,
       'details_changed',
@@ -890,7 +575,6 @@ export async function updateReservationHold(input: {
     return { outcome: 'ok' as const, updated: true, reservation: r };
   });
 }
-
 /** The compact reservation payload returned when a hold is created. */
 export function toReservationResponse(r: StoredReservation) {
   return {
@@ -909,7 +593,6 @@ export function toReservationResponse(r: StoredReservation) {
     },
   };
 }
-
 /** The status payload used by checkout polling and the manage page. */
 export function toStatus(r: StoredReservation) {
   return {
@@ -921,18 +604,6 @@ export function toStatus(r: StoredReservation) {
     confirmationMode: r.confirmationMode,
   };
 }
-
-/** Appends a plain-language history entry to the in-memory reservation. */
-export function logEvent(
-  r: StoredReservation,
-  type: HistoryType,
-  detail?: string,
-  actor: 'guest' | 'system' = 'system',
-): void {
-  void actor;
-  r.history.push({ id: newId(), at: Date.now(), type, detail });
-}
-
 /** Queues a guest notification and records it in the timeline. */
 export function notify(
   r: StoredReservation,
@@ -943,12 +614,10 @@ export function notify(
   r.notifications.push({ kind, detail: guestDetail });
   logEvent(r, 'email_sent', guestDetail);
 }
-
 /** Identity helper for callers that need to signal a fresh read. */
 export function refresh(r: StoredReservation): StoredReservation {
   return r;
 }
-
 /**
  * Applies new dates, breakdown, totals and policy to the in-memory reservation
  * and increments the change counter.
@@ -985,27 +654,28 @@ export function applyStayChange(
   r.changeCount += 1;
   logEvent(r, 'dates_changed');
 }
-
 /** Generates a unique, human-readable payment reference. */
 export async function nextPaymentReference(prefix = 'PAY'): Promise<string> {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 6).toUpperCase()}`;
 }
-
 /** Persists a short-lived date-change quote for a later commit. */
-export async function saveQuote(data: {
-  id: string;
-  reference: string;
-  checkIn: string;
-  checkOut: string;
-  breakdown: CheckoutBreakdown;
-  oldTotalMinor: number;
-  newTotalMinor: number;
-  settle: 'now' | 'at_hotel';
-  roomReassigned: boolean;
-  policy: PendingChange['policy'];
-  expiresAt: number;
-}) {
-  await db.insert(quotes).values({
+export async function saveQuote(
+  data: {
+    id: string;
+    reference: string;
+    checkIn: string;
+    checkOut: string;
+    breakdown: CheckoutBreakdown;
+    oldTotalMinor: number;
+    newTotalMinor: number;
+    settle: 'now' | 'at_hotel';
+    roomReassigned: boolean;
+    policy: PendingChange['policy'];
+    expiresAt: number;
+  },
+  executor: QueryExecutor = db,
+) {
+  await executor.insert(quotes).values({
     id: data.id,
     reference: data.reference,
     checkIn: data.checkIn,
@@ -1019,10 +689,9 @@ export async function saveQuote(data: {
     expiresAt: new Date(data.expiresAt),
   });
 }
-
 /** Loads a stored quote, returning `null` once it has expired. */
-export async function getStoredQuote(id: string) {
-  const [row] = await db
+export async function getStoredQuote(id: string, executor: QueryExecutor = db) {
+  const [row] = await executor
     .select()
     .from(quotes)
     .where(eq(quotes.id, id))
@@ -1030,12 +699,13 @@ export async function getStoredQuote(id: string) {
   if (!row || row.expiresAt < new Date()) return null;
   return row;
 }
-
 /** Deletes a committed or abandoned date-change quote. */
-export async function deleteStoredQuote(id: string) {
-  await db.delete(quotes).where(eq(quotes.id, id));
+export async function deleteStoredQuote(
+  id: string,
+  executor: QueryExecutor = db,
+) {
+  await executor.delete(quotes).where(eq(quotes.id, id));
 }
-
 /** Finds an active room type and a free room for the requested stay. */
 export async function findRoomForStay(
   roomSlug: string,
@@ -1047,7 +717,6 @@ export async function findRoomForStay(
   const room = await findAvailableRoom(roomType.id, checkIn, checkOut);
   return room ? { roomType, room } : null;
 }
-
 /** Loads the raw reservation row for a reference. */
 export async function getReservationRow(reference: string) {
   const [row] = await db
@@ -1057,7 +726,6 @@ export async function getReservationRow(reference: string) {
     .limit(1);
   return row ?? null;
 }
-
 /** Lists a reservation's payments in creation order. */
 export async function listReservationPayments(reservationId: string) {
   return db
@@ -1066,21 +734,10 @@ export async function listReservationPayments(reservationId: string) {
     .where(eq(payments.reservationId, reservationId))
     .orderBy(payments.createdAt);
 }
-
 /** Deletes a reservation created during a checkout attempt that wrote nothing. */
 export async function deleteEmptyReservation(reference: string) {
   await db.delete(reservations).where(eq(reservations.reference, reference));
 }
-
-export {
-  createReference,
-  paymentProofs,
-  payments,
-  reservationExtras,
-  reservationNights,
-  reservations,
-};
-
 /** Inserts a payment row and returns its generated id. */
 export async function insertPayment(
   input: {
@@ -1110,7 +767,6 @@ export async function insertPayment(
   });
   return id;
 }
-
 function supersededByHoldUpdate(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const response = value as {
@@ -1124,7 +780,6 @@ function supersededByHoldUpdate(value: unknown): boolean {
     response.supersededBy === 'checkout_hold_update'
   );
 }
-
 async function recordLatePaymentRefund(
   executor: QueryExecutor,
   r: StoredReservation,
@@ -1142,7 +797,6 @@ async function recordLatePaymentRefund(
     )
     .limit(1);
   if (existing) return;
-
   const refundPaymentId = randomUUID();
   await executor.insert(payments).values({
     id: refundPaymentId,
@@ -1166,7 +820,6 @@ async function recordLatePaymentRefund(
     reason,
   });
 }
-
 /** Finds a pending payment that can be reused for the same amount and provider. */
 export async function findReusablePayment(
   input: {
@@ -1195,7 +848,6 @@ export async function findReusablePayment(
     .limit(1);
   return row ?? null;
 }
-
 /**
  * One live transfer attempt per reservation: the reference the guest is given must
  * not change between retries, otherwise the receipt they upload matches nothing.
@@ -1209,7 +861,10 @@ export async function ensureBankTransferPayment(
     amountMinor: number;
   },
   executor: QueryExecutor = db,
-): Promise<{ reference: string; reused: boolean }> {
+): Promise<{
+  reference: string;
+  reused: boolean;
+}> {
   return inTransaction(executor, async (tx) => {
     await tx
       .select({ id: reservations.id })
@@ -1217,7 +872,6 @@ export async function ensureBankTransferPayment(
       .where(eq(reservations.id, input.reservationId))
       .limit(1)
       .for('update');
-
     const reusable = await findReusablePayment(
       {
         reservationId: input.reservationId,
@@ -1227,7 +881,6 @@ export async function ensureBankTransferPayment(
       tx,
     );
     if (reusable) return { reference: reusable.reference, reused: true };
-
     const reference = createReference();
     await insertPayment(
       {
@@ -1242,7 +895,6 @@ export async function ensureBankTransferPayment(
     return { reference, reused: false };
   });
 }
-
 /**
  * Marks a provider payment as paid and advances the reservation in one locked
  * transaction. Idempotent for an already-paid reference; a mismatched amount is
@@ -1252,21 +904,38 @@ export async function completeOnlinePayment(input: {
   provider: PaymentProvider;
   reference: string;
   amountMinor: number;
+  currency: string;
   payload: Record<string, unknown>;
-}): Promise<{ ok: boolean; already?: boolean }> {
+}): Promise<{
+  ok: boolean;
+  already?: boolean;
+}> {
   return db.transaction(async (tx) => {
-    const [payment] = await tx
+    const [candidate] = await tx
       .select()
       .from(payments)
       .where(eq(payments.reference, input.reference))
-      .limit(1)
+      .limit(1);
+    if (!candidate) return { ok: false };
+    await tx
+      .select({ id: reservations.id })
+      .from(reservations)
+      .where(eq(reservations.id, candidate.reservationId))
       .for('update');
-    if (!payment || payment.provider !== input.provider) return { ok: false };
-
-    const alreadyPaid = payment.status === 'paid';
-    if (!alreadyPaid && payment.amountMinor !== input.amountMinor)
+    const [payment] = await tx
+      .select()
+      .from(payments)
+      .where(eq(payments.id, candidate.id))
+      .for('update');
+    if (
+      !payment ||
+      payment.provider !== input.provider ||
+      payment.currency !== input.currency ||
+      payment.type === 'refund'
+    )
       return { ok: false };
-
+    const alreadyPaid = payment.status === 'paid';
+    if (payment.amountMinor !== input.amountMinor) return { ok: false };
     const [row] = await tx
       .select({ id: reservations.id, reference: reservations.reference })
       .from(reservations)
@@ -1274,31 +943,28 @@ export async function completeOnlinePayment(input: {
       .limit(1)
       .for('update');
     if (!row) return { ok: false };
-
     const r = await loadStoredReservation(row.reference, tx);
     if (!r) return { ok: false };
-
-    const [changeRow] = payment.note
-      ? await tx
-          .select()
-          .from(reservationChanges)
-          .where(
-            and(
-              eq(reservationChanges.id, payment.note),
-              eq(reservationChanges.reservationId, r.id),
-            ),
-          )
-          .limit(1)
-          .for('update')
-      : [];
-
+    const [changeRow] =
+      payment.note && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(payment.note)
+        ? await tx
+            .select()
+            .from(reservationChanges)
+            .where(
+              and(
+                eq(reservationChanges.id, payment.note),
+                eq(reservationChanges.reservationId, r.id),
+              ),
+            )
+            .limit(1)
+            .for('update')
+        : [];
     const activeChange =
       changeRow &&
       ['awaiting_payment', 'awaiting_transfer'].includes(changeRow.status)
         ? changeRow
         : null;
     const isChangePayment = Boolean(changeRow);
-
     const markPaid = async (superseded = false) => {
       if (alreadyPaid) return;
       await tx
@@ -1317,7 +983,7 @@ export async function completeOnlinePayment(input: {
         })
         .where(eq(payments.id, payment.id));
     };
-
+    if (alreadyPaid) return { ok: true, already: true };
     if (supersededByHoldUpdate(payment.providerResponse)) {
       await markPaid(true);
       logEvent(
@@ -1338,7 +1004,6 @@ export async function completeOnlinePayment(input: {
       });
       return { ok: true };
     }
-
     if (r.status === 'cancelled' || r.status === 'expired') {
       await markPaid();
       if (changeRow) {
@@ -1371,7 +1036,6 @@ export async function completeOnlinePayment(input: {
       });
       return { ok: true, already: alreadyPaid || undefined };
     }
-
     if (isChangePayment && !activeChange) {
       await markPaid();
       await recordLatePaymentRefund(
@@ -1388,18 +1052,32 @@ export async function completeOnlinePayment(input: {
       });
       return { ok: true, already: alreadyPaid || undefined };
     }
-
     const change = r.pendingChange;
+    if (
+      !isChangePayment &&
+      (payment.amountMinor !== r.totals.dueNowMinor ||
+        r.paidMinor - r.refundedMinor >= r.totals.dueNowMinor)
+    ) {
+      await markPaid();
+      await recordLatePaymentRefund(
+        tx,
+        r,
+        payment,
+        'Payment for a superseded or already collected obligation',
+      );
+      await saveStoredReservation(r, tx);
+      return { ok: true };
+    }
     if (activeChange && change && change.changeId === activeChange.id) {
       if (!alreadyPaid && payment.amountMinor !== change.amountDueMinor)
         return { ok: false };
-
       const available = await findAvailableRoom(
         r.roomTypeId,
         change.checkIn,
         change.checkOut,
         tx,
         r.id,
+        change.roomId,
       );
       if (!available) {
         await markPaid();
@@ -1422,8 +1100,8 @@ export async function completeOnlinePayment(input: {
         });
         return { ok: true, already: alreadyPaid || undefined };
       }
-
       await markPaid();
+      r.roomId = available.id;
       applyStayChange(r, {
         checkIn: change.checkIn,
         checkOut: change.checkOut,
@@ -1487,7 +1165,6 @@ export async function completeOnlinePayment(input: {
     return { ok: true, already: alreadyPaid || undefined };
   });
 }
-
 /**
  * Marks a pending provider payment as failed. A non-pending payment is left
  * untouched, so a late failure cannot undo a successful charge.
@@ -1506,7 +1183,6 @@ export async function failOnlinePayment(input: {
       .for('update');
     if (!payment || payment.provider !== input.provider) return false;
     if (payment.status !== 'pending') return false;
-
     await tx
       .update(payments)
       .set({
@@ -1516,7 +1192,6 @@ export async function failOnlinePayment(input: {
         updatedAt: new Date(),
       })
       .where(eq(payments.id, payment.id));
-
     logger.info('payment.failed', {
       reference: payment.reference,
       reservationId: payment.reservationId,
@@ -1525,7 +1200,6 @@ export async function failOnlinePayment(input: {
     return true;
   });
 }
-
 /**
  * Releases the guest's own earlier hold so it cannot block the replacement. Only a
  * row the caller already authorized is touched, and only while it is still an
@@ -1538,7 +1212,6 @@ async function releaseOwnHold(
   reservationId?: string | null,
 ): Promise<void> {
   if (!reservationId) return;
-
   const [target] = await tx
     .select({ id: reservations.id })
     .from(reservations)
@@ -1553,7 +1226,6 @@ async function releaseOwnHold(
     .limit(1)
     .for('update');
   if (!target) return;
-
   const [blocked] = await tx
     .select({ id: payments.id })
     .from(payments)
@@ -1565,7 +1237,6 @@ async function releaseOwnHold(
     )
     .limit(1);
   if (blocked) return;
-
   const [proof] = await tx
     .select({ id: paymentProofs.id })
     .from(paymentProofs)
@@ -1573,7 +1244,6 @@ async function releaseOwnHold(
     .where(eq(payments.reservationId, reservationId))
     .limit(1);
   if (proof) return;
-
   await tx
     .update(reservations)
     .set({
@@ -1587,7 +1257,6 @@ async function releaseOwnHold(
         eq(reservations.status, 'pending'),
       ),
     );
-
   await tx.insert(reservationStatusHistory).values({
     reservationId,
     fromStatus: 'pending',
@@ -1595,7 +1264,6 @@ async function releaseOwnHold(
     reason: 'replaced',
     metadata: { type: 'replaced' },
   });
-
   await tx
     .update(payments)
     .set({
@@ -1612,7 +1280,6 @@ async function releaseOwnHold(
       ),
     );
 }
-
 /**
  * Creates a reservation, its nights, extras and initial history in one
  * transaction. A supplied `supersedeReservationId` is expired in the same
@@ -1626,7 +1293,9 @@ export async function insertReservation(
     extras: ExtraSelection[];
     quote: Extract<
       import('@/types/checkout.types').CheckoutQuoteResponse,
-      { status: 'ok' }
+      {
+        status: 'ok';
+      }
     >;
     settings: import('@/types/checkout.types').CheckoutSettings;
     guest: GuestInfo;
@@ -1642,16 +1311,13 @@ export async function insertReservation(
 ): Promise<StoredReservation | null> {
   const roomType = await findRoomTypeBySlug(input.roomSlug);
   if (!roomType) return null;
-
   const now = new Date();
   const id = randomUUID();
-
   const createdId = await inTransaction(executor, async (tx) => {
     await tx.execute(sql`
       UPDATE reservations r
       SET status = 'expired', updated_at = now()
       WHERE r.status = 'pending'
-        AND r.payment_mode <> 'pay_at_hotel'
         AND r.hold_expires_at IS NOT NULL
         AND r.hold_expires_at < now()
         AND r.room_id IN (
@@ -1661,16 +1327,8 @@ export async function insertReservation(
           SELECT 1 FROM payments p
           WHERE p.reservation_id = r.id AND p.status = 'paid'
         )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM payment_proofs pp
-          JOIN payments p ON p.id = pp.payment_id
-          WHERE p.reservation_id = r.id
-        )
     `);
-
     await releaseOwnHold(tx, input.supersedeReservationId);
-
     const room = await findAvailableRoom(
       roomType.id,
       input.stay.checkIn,
@@ -1678,9 +1336,11 @@ export async function insertReservation(
       tx,
     );
     if (!room) return null;
-
     const payAtHotel = input.settings.paymentMode === 'pay_at_hotel';
-    const initialStatus = payAtHotel ? 'confirmed' : 'pending';
+    const initialStatus =
+      payAtHotel && input.settings.confirmationMode === 'instant'
+        ? 'confirmed'
+        : 'pending';
     const row: typeof reservations.$inferInsert = {
       id,
       reference: input.reference,
@@ -1723,12 +1383,11 @@ export async function insertReservation(
       currency: 'NGN',
       holdExpiresAt: new Date(Date.now() + input.settings.holdSeconds * 1000),
       termsAcceptedAt: now,
-      confirmedAt: payAtHotel ? now : null,
+      confirmedAt: initialStatus === 'confirmed' ? now : null,
       confirmedBy: null,
       snapshot: input.snapshot as unknown as Record<string, unknown>,
     };
     await tx.insert(reservations).values(row);
-
     if (input.quote.breakdown.lines.length > 0)
       await tx.insert(reservationNights).values(
         input.quote.breakdown.lines.map((line) => ({
@@ -1737,11 +1396,9 @@ export async function insertReservation(
           rateMinor: line.rateMinor,
         })),
       );
-
     if (input.quote.breakdown.extras.length > 0) {
       await replaceReservationExtras(id, input.quote.breakdown.extras, tx);
     }
-
     await tx.insert(reservationStatusHistory).values({
       reservationId: id,
       fromStatus: null,
@@ -1749,21 +1406,34 @@ export async function insertReservation(
       reason: payAtHotel ? 'pay_at_hotel_auto_confirmed' : 'created',
       metadata: { type: 'created' },
     });
-
+    if (initialStatus === 'confirmed' && input.guest.email)
+      await tx.insert(notificationLogs).values({
+        reservationId: id,
+        channel: 'email',
+        recipient: input.guest.email,
+        templateKey: 'booking_confirmation',
+        status: 'queued',
+        dedupeKey: `${input.reference}:created`,
+      });
     return id;
   });
-
   if (!createdId) return null;
   return loadStoredReservation(input.reference, executor);
 }
-
 /** The outcome of an atomic, idempotent reservation creation attempt. */
 export type CreateReservationOutcome =
-  | { replay: ReservationResponse }
-  | { locked: true }
-  | { unavailable: true }
-  | { created: ReservationResponse };
-
+  | {
+      replay: ReservationResponse;
+    }
+  | {
+      locked: true;
+    }
+  | {
+      unavailable: true;
+    }
+  | {
+      created: ReservationResponse;
+    };
 /**
  * Claims an idempotency key, creates the reservation and stores its replayable
  * response in one transaction. A failure partway through therefore leaves
@@ -1781,13 +1451,11 @@ export async function createReservationWithIdempotency(
         return { replay: claim.record.response as ReservationResponse };
       return { locked: true };
     }
-
     const reservation = await insertReservation(input, tx);
     if (!reservation) {
       await releaseIdempotency(idKey, tx);
       return { unavailable: true };
     }
-
     const response = toReservationResponse(reservation);
     await finishIdempotency(
       idKey,
@@ -1800,10 +1468,12 @@ export async function createReservationWithIdempotency(
     return { created: response };
   });
 }
-
 /** The outcome of recording an uploaded bank-transfer receipt. */
 export type TransferProofOutcome =
-  | { ok: true; status?: ReturnType<typeof toStatus> }
+  | {
+      ok: true;
+      status?: ReturnType<typeof toStatus>;
+    }
   | {
       ok: false;
       reason:
@@ -1812,7 +1482,6 @@ export type TransferProofOutcome =
         | 'not_awaiting_transfer'
         | 'change_not_awaiting_transfer';
     };
-
 /**
  * Records the uploaded receipt, its payment row and the resulting status in one
  * commit. The reservation is locked and re-read first, so a webhook or a second
@@ -1834,10 +1503,8 @@ export async function recordTransferProof(input: {
       .where(eq(reservations.id, input.reservationId))
       .limit(1)
       .for('update');
-
     const fresh = await loadStoredReservation(input.reference, tx);
     if (!fresh) return { ok: false, reason: 'reservation_not_found' };
-
     if (input.changeId) {
       const change = fresh.pendingChange;
       if (
@@ -1846,7 +1513,6 @@ export async function recordTransferProof(input: {
         change.status !== 'awaiting_transfer'
       )
         return { ok: false, reason: 'change_not_awaiting_transfer' };
-
       const reusable = await findReusablePayment(
         {
           reservationId: fresh.id,
@@ -1884,12 +1550,10 @@ export async function recordTransferProof(input: {
       await saveStoredReservation(fresh, tx);
       return { ok: true };
     }
-
     if (fresh.status === 'expired')
       return { ok: false, reason: 'hold_expired' };
     if (fresh.status !== 'awaiting_transfer')
       return { ok: false, reason: 'not_awaiting_transfer' };
-
     // `initialize` already created the transfer attempt the guest was shown, so the
     // proof joins that row instead of opening a second one for the same receipt.
     const reusable = await findReusablePayment(
@@ -1925,19 +1589,35 @@ export async function recordTransferProof(input: {
     return { ok: true, status: toStatus(fresh) };
   });
 }
-
 /** The step that runs inside a payment initialization transaction. */
 export type PaymentInitStep =
-  | { response: PaymentInitResponse }
-  | { reject: { status: number; error: ApiError } };
-
+  | {
+      response: PaymentInitResponse;
+    }
+  | {
+      reject: {
+        status: number;
+        error: ApiError;
+      };
+    };
 /** The outcome of a committed payment initialization attempt. */
 export type PaymentInitOutcome =
-  | { kind: 'ok'; response: PaymentInitResponse }
-  | { kind: 'replay'; response: PaymentInitResponse }
-  | { kind: 'in_progress' }
-  | { kind: 'rejected'; status: number; error: ApiError };
-
+  | {
+      kind: 'ok';
+      response: PaymentInitResponse;
+    }
+  | {
+      kind: 'replay';
+      response: PaymentInitResponse;
+    }
+  | {
+      kind: 'in_progress';
+    }
+  | {
+      kind: 'rejected';
+      status: number;
+      error: ApiError;
+    };
 /**
  * Commits an initialize step in one transaction: the claim, the payment row, the
  * stamped reservation and the reply that replays them either all exist or none do, so
@@ -1972,14 +1652,12 @@ export async function commitPaymentInit(input: {
         };
       return { kind: 'in_progress' };
     }
-
     await tx
       .select({ id: reservations.id })
       .from(reservations)
       .where(eq(reservations.id, input.reservationId))
       .limit(1)
       .for('update');
-
     const fresh = await loadStoredReservation(input.reference, tx);
     if (!fresh) {
       await releaseIdempotency(input.idKey, tx);
@@ -1992,13 +1670,11 @@ export async function commitPaymentInit(input: {
         },
       };
     }
-
     const step = await input.apply({ r: fresh, tx });
     if ('reject' in step) {
       await releaseIdempotency(input.idKey, tx);
       return { kind: 'rejected', ...step.reject };
     }
-
     await finishIdempotency(
       input.idKey,
       step.response,

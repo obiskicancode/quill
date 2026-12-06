@@ -11,6 +11,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -259,6 +260,7 @@ export const paymentWebhookEvents = pgTable(
   },
   (table) => [
     index('idx_pwe_provider_event').on(table.provider, table.eventId),
+    uniqueIndex('uq_webhook_event').on(table.provider, table.eventId),
     index('idx_pwe_processed').on(table.processed),
   ],
 );

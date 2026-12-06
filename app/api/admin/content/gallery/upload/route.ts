@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
@@ -14,10 +12,12 @@ import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import {
   processRoomImage,
+  saveProcessedImage,
   validateImageMagicBytes,
 } from '@/lib/images/processor';
 import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
+import { publicAssetStorage } from '@/lib/storage/assets';
 import { GalleryCategoryEnum } from '@/schemas/content-admin.schema';
 import { MAX_GALLERY_BATCH_SIZE } from '@/types/content-admin.types';
 
@@ -64,11 +64,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'gallery');
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-
     // Determine current max sortOrder
     let nextOrder = await getNextGallerySortOrder();
 
@@ -98,15 +93,15 @@ export async function POST(request: NextRequest) {
         const fullFilename = `gallery-${randomId}.webp`;
         const thumbFilename = `gallery-${randomId}-thumb.webp`;
 
-        const fullPath = path.join(uploadsDir, fullFilename);
-        const thumbPath = path.join(uploadsDir, thumbFilename);
-
-        writtenPaths.push(fullPath, thumbPath);
-        await fs.promises.writeFile(fullPath, processed.fullBuffer);
-        await fs.promises.writeFile(thumbPath, processed.thumbBuffer);
-
-        const imageUrl = `/uploads/gallery/${fullFilename}`;
-        const thumbnailUrl = `/uploads/gallery/${thumbFilename}`;
+        writtenPaths.push(
+          `gallery/${fullFilename}`,
+          `gallery/${thumbFilename}`,
+        );
+        const { imageUrl, thumbnailUrl } = await saveProcessedImage({
+          directory: 'gallery',
+          filenameBase: `gallery-${randomId}`,
+          processed,
+        });
 
         const created = await createGalleryImage({
           category,
@@ -126,7 +121,9 @@ export async function POST(request: NextRequest) {
         results.push(created);
       } catch (fileErr) {
         await Promise.allSettled(
-          writtenPaths.map((filename) => fs.promises.unlink(filename)),
+          writtenPaths.map((key) =>
+            publicAssetStorage('gallery').deleteObject(key),
+          ),
         );
         errors.push({
           filename: file.name,

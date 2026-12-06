@@ -18,9 +18,7 @@ test('template contains bootstrap and E2E baseline rows', async ({ db }) => {
 });
 
 test.describe('home page', () => {
-  test.skip(!process.env.E2E_BASE_URL, 'Set E2E_BASE_URL and start the app');
-
-  test('renders when E2E_BASE_URL is set', async ({ page }) => {
+  test('renders against the worker database', async ({ page }) => {
     const response = await page.goto('/');
     expect(response?.status()).toBeLessThan(500);
   });

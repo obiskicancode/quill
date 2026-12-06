@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { checkBlockConflicts } from '@/lib/db/repositories/calendar-admin.repo';
 import {
   getReservationAdminDetail,
@@ -39,7 +39,7 @@ export async function POST(
 
   const res = await getReservationAdminDetail(
     id,
-    hotelClock().today,
+    zonedClock().today,
     { canViewGuestContact: false, canViewPayments: false },
     new Date(),
     guard.context.role,

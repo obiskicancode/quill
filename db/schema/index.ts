@@ -32,6 +32,8 @@ import {
   staffUsers,
 } from './staff';
 
+export * from './allocations';
+
 export * from './audit';
 export * from './bookings';
 export * from './content';

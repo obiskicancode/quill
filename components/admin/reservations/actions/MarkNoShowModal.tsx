@@ -161,7 +161,7 @@ export function MarkNoShowModal({
         </div>
 
         {/* Override refund toggle */}
-        {netPaidNaira > 0 && (
+        {netPaidNaira > 0 && reservation.allowedActions.refund.allowed && (
           <div className="space-y-3 border-t border-line pt-3">
             <div className="flex items-center gap-2">
               <Controller

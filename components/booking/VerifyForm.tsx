@@ -12,6 +12,7 @@ import { Field, inputClass } from '@/components/ui/form-field';
 import { TextLink } from '@/components/ui/text-link';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useVerifyBooking } from '@/hooks/services/guest/use-verify-booking';
+import { useHydrated } from '@/hooks/use-hydrated';
 import { formatCountdown } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { whatsappHref } from '@/lib/site';
@@ -62,6 +63,7 @@ export function VerifyForm({
   embedded = false,
 }: VerifyFormProps) {
   const site = useSite();
+  const hydrated = useHydrated();
   const verifyBooking = useVerifyBooking();
   const form = useForm<VerifyRequest, unknown, VerifyOutput>({
     resolver: zodResolver(verifyRequestSchema),
@@ -120,6 +122,7 @@ export function VerifyForm({
       <p className="mt-3 text-body-lg text-ink/85">{copy[variant].text}</p>
       <form
         noValidate
+        method="post"
         onSubmit={form.handleSubmit(onSubmit)}
         className="mt-8 space-y-5"
       >
@@ -137,7 +140,7 @@ export function VerifyForm({
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
-              disabled={lockedFor > 0 || busy}
+              disabled={!hydrated || lockedFor > 0 || busy}
               className={`${inputClass(errors.reference?.message)} uppercase`}
             />
           )}
@@ -156,7 +159,7 @@ export function VerifyForm({
               autoComplete="email"
               autoCapitalize="none"
               spellCheck={false}
-              disabled={lockedFor > 0 || busy}
+              disabled={!hydrated || lockedFor > 0 || busy}
               className={inputClass(errors.email?.message)}
             />
           )}
@@ -183,7 +186,7 @@ export function VerifyForm({
           size="lg"
           className="w-full"
           loading={busy}
-          disabled={lockedFor > 0}
+          disabled={!hydrated || lockedFor > 0}
         >
           {lockedFor > 0
             ? `Locked for ${formatCountdown(lockedFor * 1000)}`

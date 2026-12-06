@@ -40,9 +40,15 @@ COPY . .
 
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SITE_NAME
+ARG STORAGE_ORACLE_BRAND_BASE_URL
+ARG STORAGE_ORACLE_ROOMS_BASE_URL
+ARG STORAGE_ORACLE_GALLERY_BASE_URL
 
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_SITE_NAME=$NEXT_PUBLIC_SITE_NAME
+ENV STORAGE_ORACLE_BRAND_BASE_URL=$STORAGE_ORACLE_BRAND_BASE_URL
+ENV STORAGE_ORACLE_ROOMS_BASE_URL=$STORAGE_ORACLE_ROOMS_BASE_URL
+ENV STORAGE_ORACLE_GALLERY_BASE_URL=$STORAGE_ORACLE_GALLERY_BASE_URL
 
 RUN pnpm build
 
@@ -67,7 +73,7 @@ COPY --chown=nextjs:nodejs db ./db
 COPY --chown=nextjs:nodejs lib ./lib
 COPY --chown=nextjs:nodejs types ./types
 COPY --chown=nextjs:nodejs schemas ./schemas
-COPY --chown=nextjs:nodejs scripts/lifecycle-worker.ts ./scripts/lifecycle-worker.ts
+COPY --chown=nextjs:nodejs scripts/lifecycle-worker.ts scripts/check-operations.ts ./scripts/
 
 USER nextjs
 CMD ["node", "--import", "tsx", "scripts/lifecycle-worker.ts"]
@@ -85,7 +91,7 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 COPY --from=builder --chown=nextjs:nodejs \
     /app/.next/standalone ./

@@ -1,0 +1,109 @@
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+
+import { config } from '@/config';
+
+import type { StorageDestination, StorageProviderAdapter } from '../provider';
+
+/** Oracle Object Storage accessed through its S3-compatible API. */
+function validOracleEndpoint(
+  endpoint: string | undefined,
+  region: string,
+): boolean {
+  if (!endpoint || !region) return false;
+  try {
+    const url = new URL(endpoint);
+    return (
+      url.protocol === 'https:' &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      (url.pathname === '/' || url.pathname === '') &&
+      url.hostname.includes(`.compat.objectstorage.${region}.`) &&
+      (url.hostname.endsWith('.oraclecloud.com') ||
+        url.hostname.endsWith('.oci.customer-oci.com'))
+    );
+  } catch {
+    return false;
+  }
+}
+export function createOracleStorageProvider(
+  destination: StorageDestination,
+): StorageProviderAdapter {
+  const settings = config.STORAGE.ORACLE;
+  const { bucket, scope, publicBaseUrl } = destination;
+  let client: S3Client | undefined;
+  function getClient() {
+    if (
+      !bucket ||
+      !validOracleEndpoint(settings.ENDPOINT, settings.REGION) ||
+      !settings.ACCESS_KEY_ID?.trim() ||
+      !settings.SECRET_ACCESS_KEY?.trim()
+    )
+      throw new Error('Oracle storage is not configured.');
+    return (client ??= new S3Client({
+      region: settings.REGION,
+      endpoint: settings.ENDPOINT,
+      forcePathStyle: settings.FORCE_PATH_STYLE,
+      credentials: {
+        accessKeyId: settings.ACCESS_KEY_ID,
+        secretAccessKey: settings.SECRET_ACCESS_KEY,
+      },
+    }));
+  }
+  return {
+    id: 'oracle',
+    isConfigured: () =>
+      Boolean(
+        bucket &&
+        validOracleEndpoint(settings.ENDPOINT, settings.REGION) &&
+        !bucket.includes('/') &&
+        settings.ACCESS_KEY_ID?.trim() &&
+        settings.SECRET_ACCESS_KEY?.trim() &&
+        (scope === 'private' ||
+          (publicBaseUrl && bucket !== settings.BUCKETS.receipts)),
+      ),
+    async putObject(input) {
+      if (!this.isConfigured())
+        throw new Error('Oracle storage is not configured for this upload.');
+      await getClient().send(
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: input.key,
+          Body: input.body,
+          ContentType: input.contentType,
+          ContentLength: input.contentLength,
+          CacheControl:
+            scope === 'private'
+              ? 'private, no-store'
+              : 'public, max-age=31536000, immutable',
+        }),
+      );
+    },
+    async getObject(key) {
+      const result = await getClient().send(
+        new GetObjectCommand({ Bucket: bucket, Key: key }),
+      );
+      if (!result.Body) throw new Error('Storage object is empty.');
+      return {
+        body: await result.Body.transformToByteArray(),
+        contentType: result.ContentType,
+      };
+    },
+    async deleteObject(key) {
+      await getClient().send(
+        new DeleteObjectCommand({ Bucket: bucket, Key: key }),
+      );
+    },
+    publicUrl(key) {
+      if (scope !== 'public' || !this.isConfigured())
+        throw new Error('Public storage is not configured.');
+      return `${publicBaseUrl!.replace(/\/+$/, '')}/${key.split('/').map(encodeURIComponent).join('/')}`;
+    },
+  };
+}

@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
+import NextImage from 'next/image';
 import { AlertCircle, MapPin, Upload, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
@@ -219,7 +220,10 @@ export function AttractionDialog({
             <div className="flex items-center gap-3">
               {imageUrl ? (
                 <div className="relative size-16 overflow-hidden rounded-md border border-line bg-muted">
-                  <img
+                  <NextImage
+                    unoptimized
+                    width={640}
+                    height={480}
                     src={imageUrl}
                     alt={imageAlt}
                     className="size-full object-cover"

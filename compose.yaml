@@ -6,6 +6,21 @@ services:
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_SITE_NAME: ${NEXT_PUBLIC_SITE_NAME}
+        STORAGE_ORACLE_BRAND_BASE_URL: ${STORAGE_ORACLE_BRAND_BASE_URL:-}
+        STORAGE_ORACLE_ROOMS_BASE_URL: ${STORAGE_ORACLE_ROOMS_BASE_URL:-}
+        STORAGE_ORACLE_GALLERY_BASE_URL: ${STORAGE_ORACLE_GALLERY_BASE_URL:-}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3002/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     container_name: quill
     restart: unless-stopped
     env_file: .env
@@ -23,6 +38,20 @@ services:
         max-size: '10m'
         max-file: '5'
   worker:
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '--import',
+          'tsx',
+          '-e',
+          "require('./lib/workers/health.ts').assertWorkerHealthy().catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     build:
       context: .
       target: worker
@@ -49,6 +78,9 @@ services:
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
         NEXT_PUBLIC_SITE_NAME: ${NEXT_PUBLIC_SITE_NAME}
+        STORAGE_ORACLE_BRAND_BASE_URL: ${STORAGE_ORACLE_BRAND_BASE_URL:-}
+        STORAGE_ORACLE_ROOMS_BASE_URL: ${STORAGE_ORACLE_ROOMS_BASE_URL:-}
+        STORAGE_ORACLE_GALLERY_BASE_URL: ${STORAGE_ORACLE_GALLERY_BASE_URL:-}
     env_file: .env
     networks:
       - backend

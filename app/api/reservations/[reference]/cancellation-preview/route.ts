@@ -1,7 +1,7 @@
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { loadReservation } from '@/lib/booking/view';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { apiOk } from '@/lib/http/envelope';
 import { manageError, manageOpts } from '@/lib/manage/auth';
 import { allowedActions, previewCancellation } from '@/lib/manage/rules';
@@ -26,7 +26,7 @@ export async function GET(
     });
 
   const settings = await getManageSettings();
-  const clock = hotelClock();
+  const clock = zonedClock(new Date(), r.snapshot.times.timeZone);
   const allowed = allowedActions(r, clock, settings).canCancel;
   if (!allowed.allowed)
     return manageError(409, {

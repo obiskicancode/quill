@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
 import { tryGetPaymentProvider } from './factory';
+import { settleProviderRefund } from './refunds';
 
 /** Shared webhook pipeline. Provider adapters own signature verification and event parsing. */
 export async function handlePaymentWebhook(
@@ -66,11 +67,15 @@ export async function handlePaymentWebhook(
     }));
 
   try {
-    if (event.status === 'paid') {
+    if (event.status === 'refund' && event.refund) {
+      if (!(await settleProviderRefund(provider.id, event.refund)))
+        throw new Error('Unknown refund obligation');
+    } else if (event.status === 'paid') {
       const result = await completeOnlinePayment({
         provider: provider.id,
         reference: event.reference,
         amountMinor: event.amountMinor,
+        currency: event.currency,
         payload: event.payload,
       });
       if (!result.ok)
@@ -123,6 +128,20 @@ export async function applyStoredWebhookEvent(
     status === 'success' || status === 'successful' || status === 'paid';
   const failed =
     status === 'failed' || status === 'abandoned' || status === 'reversed';
+  if (eventType.startsWith('refund.')) {
+    return {
+      applied: await settleProviderRefund(provider, {
+        id: String(data.id ?? ''),
+        reference: String(data.refund_reference ?? data.reference ?? ''),
+        amountMinor,
+        currency: String(data.currency ?? ''),
+        status: String(data.status ?? '').replace(
+          '-',
+          '_',
+        ) as import('./provider').ProviderRefund['status'],
+      }),
+    };
+  }
   if (!reference) return { applied: false };
 
   if (failed) {
@@ -140,6 +159,7 @@ export async function applyStoredWebhookEvent(
     provider,
     reference,
     amountMinor,
+    currency: String(data.currency ?? ''),
     payload: { ...payload, source: 'webhook_reprocess', eventType },
   });
   if (!result.ok)

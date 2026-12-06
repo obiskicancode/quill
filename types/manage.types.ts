@@ -119,6 +119,7 @@ export type PendingChangeStatus =
   | 'payment_failed';
 
 export interface PendingChange {
+  roomId?: string;
   changeId: string;
   checkIn: ISODate;
   checkOut: ISODate;

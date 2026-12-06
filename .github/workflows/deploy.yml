@@ -1,9 +1,10 @@
 name: Trigger Deployment
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   trigger-deployment:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
 
     steps:
@@ -21,7 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
           SOURCE_REPO: ${{ github.repository }}
-          SOURCE_REF: ${{ github.sha }}
+          SOURCE_REF: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
 

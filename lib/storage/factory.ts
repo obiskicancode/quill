@@ -2,14 +2,17 @@ import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import type {
+  StorageDestination,
   StorageProviderAdapter,
   StorageProviderFactory,
 } from './provider';
-import { createS3StorageProvider } from './providers/supabase-bucket';
+import { createLocalStorageProvider } from './providers/local';
+import { createOracleStorageProvider } from './providers/oracle';
 
 const registry = new Map<string, StorageProviderFactory>();
 const builtins: Record<string, StorageProviderFactory> = {
-  s3: createS3StorageProvider,
+  oracle: createOracleStorageProvider,
+  local: createLocalStorageProvider,
 };
 
 /** Add a storage provider at runtime (or from a module imported at startup). */
@@ -17,7 +20,7 @@ export function registerStorageProvider(
   id: string,
   factory: StorageProviderFactory,
 ): void {
-  registry.set(id, factory);
+  registry.set(id.trim().toLowerCase(), factory);
 }
 
 /**
@@ -26,25 +29,32 @@ export function registerStorageProvider(
  */
 
 export function getActiveStorageProviderId(): string {
-  return config.STORAGE.PROVIDER.toLowerCase();
+  return config.STORAGE.PROVIDER.trim().toLowerCase();
 }
 
 /** Creates the requested provider adapter, throwing when it is not registered. */
 export function createStorageProvider(
+  destination: StorageDestination,
   id: string = getActiveStorageProviderId(),
 ): StorageProviderAdapter {
-  const factory = registry.get(id) ?? builtins[id];
+  id = id.trim().toLowerCase();
+  if (id === 'local' && !config.STORAGE.LOCAL_ENABLED)
+    throw new Error('Local uploads are only available in development.');
+  const factory =
+    registry.get(id) ??
+    (Object.hasOwn(builtins, id) ? builtins[id] : undefined);
   if (!factory)
     throw new Error(ERROR_MESSAGES.STORAGE_PROVIDER_ADAPTER_MISSING(id));
-  return factory();
+  return factory(destination);
 }
 
-/** True when the provider exists and reports itself configured. */
+/** True when the provider and this upload destination are configured. */
 export function isStorageProviderAvailable(
-  id: string = getActiveStorageProviderId(),
+  destination: StorageDestination,
+  id?: string,
 ): boolean {
   try {
-    return createStorageProvider(id).isConfigured();
+    return createStorageProvider(destination, id).isConfigured();
   } catch {
     return false;
   }

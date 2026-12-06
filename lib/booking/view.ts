@@ -5,7 +5,7 @@
  */
 import { cookies } from 'next/headers';
 
-import { hotelClock, nightsBetween } from '@/lib/dates';
+import { nightsBetween, zonedClock } from '@/lib/dates';
 import { arrivalOptions } from '@/schemas/checkout.schema';
 import type {
   GuestCancellation,
@@ -62,6 +62,7 @@ function paymentLabel(r: StoredReservation): PaymentLabel {
   const paidInFull = r.paidMinor >= r.totals.totalMinor && r.paidMinor > 0;
   switch (r.status) {
     case 'confirmed':
+      if (r.paidMinor - r.refundedMinor <= 0) return 'Pay at hotel';
       return r.mode === 'deposit' && !paidInFull ? 'Deposit paid' : 'Paid';
     case 'checked_in':
     case 'checked_out':
@@ -196,7 +197,13 @@ export async function buildGuestReservation(
     serverTime: new Date().toISOString(),
     cancellation,
     ...(opts.manage
-      ? { manage: await buildManageData(r, opts.manage, hotelClock()) }
+      ? {
+          manage: await buildManageData(
+            r,
+            opts.manage,
+            zonedClock(new Date(), r.snapshot.times.timeZone),
+          ),
+        }
       : {}),
   };
 }

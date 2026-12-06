@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { can } from '@/lib/auth/permissions';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -28,7 +28,7 @@ export async function GET(
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   const permissions = {
     canViewGuestContact: can(guard.context.role, 'guest.contact.view'),

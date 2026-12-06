@@ -16,6 +16,8 @@ function connect(): NodePgDatabase<typeof schema> {
     new Pool({
       connectionString: assertDbUrl(),
       max: 20,
+      statement_timeout: 10_000,
+      lock_timeout: 5_000,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 2000,
     });

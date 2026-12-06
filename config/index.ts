@@ -1,6 +1,8 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 const isProd = process.env.NODE_ENV === 'production';
+const paymentProvider =
+  process.env.PAYMENT_PROVIDER?.trim().toLowerCase() || 'paystack';
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.AUTH_SECRET;
 const REFRESH_SECRET =
@@ -34,21 +36,39 @@ export const config = {
     REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
   STORAGE: {
-    PROVIDER: process.env.STORAGE_PROVIDER ?? 'supabase',
-    BUCKET: process.env.STORAGE_BUCKET ?? 'quill/uploads',
-    ACCESS_KEY_ID: process.env.STORAGE_ACCESS_KEY_ID,
-    SECRET_ACCESS_KEY: process.env.STORAGE_SECRET_ACCESS_KEY,
-    ENDPOINT: process.env.STORAGE_ENDPOINT,
-    REGION: process.env.STORAGE_REGION ?? 'auto',
-    FORCE_PATH_STYLE:
-      (process.env.STORAGE_FORCE_PATH_STYLE ?? 'false') === 'true',
+    LOCAL_ENABLED: process.env.NODE_ENV === 'development',
+    PROVIDER:
+      process.env.STORAGE_PROVIDER?.trim().toLowerCase() ||
+      (process.env.NODE_ENV === 'development' ? 'local' : 'oracle'),
+    ORACLE: {
+      BUCKETS: {
+        receipts: process.env.STORAGE_ORACLE_RECEIPTS_BUCKET,
+        brand: process.env.STORAGE_ORACLE_BRAND_BUCKET,
+        rooms: process.env.STORAGE_ORACLE_ROOMS_BUCKET,
+        gallery: process.env.STORAGE_ORACLE_GALLERY_BUCKET,
+      },
+      PUBLIC_BASE_URLS: {
+        brand: process.env.STORAGE_ORACLE_BRAND_BASE_URL,
+        rooms: process.env.STORAGE_ORACLE_ROOMS_BASE_URL,
+        gallery: process.env.STORAGE_ORACLE_GALLERY_BASE_URL,
+      },
+      ACCESS_KEY_ID: process.env.STORAGE_ORACLE_ACCESS_KEY_ID,
+      SECRET_ACCESS_KEY: process.env.STORAGE_ORACLE_SECRET_ACCESS_KEY,
+      ENDPOINT: process.env.STORAGE_ORACLE_ENDPOINT || undefined,
+      REGION: process.env.STORAGE_ORACLE_REGION || '',
+      FORCE_PATH_STYLE:
+        (process.env.STORAGE_ORACLE_FORCE_PATH_STYLE ?? 'true') === 'true',
+    },
   },
   PAYMENT: {
-    PROVIDER: process.env.PAYMENT_PROVIDER ?? 'paystack',
-    BASE_URL:
-      process.env.PAYMENT_PROVIDER_BASE_URL ?? 'https://api.paystack.co',
-    PUBLIC_KEY: process.env.PAYMENT_PROVIDER_PUBLIC_KEY,
-    SECRET_KEY: process.env.PAYMENT_PROVIDER_SECRET_KEY,
+    PROVIDER: paymentProvider,
+    PAYSTACK: {
+      BASE_URL: (
+        process.env.PAYMENT_PAYSTACK_BASE_URL || 'https://api.paystack.co'
+      ).replace(/\/+$/, ''),
+      PUBLIC_KEY: process.env.PAYMENT_PAYSTACK_PUBLIC_KEY,
+      SECRET_KEY: process.env.PAYMENT_PAYSTACK_SECRET_KEY,
+    },
   },
   NOTIFICATIONS: {
     WEBHOOK_URL: process.env.NOTIFICATION_WEBHOOK_URL,

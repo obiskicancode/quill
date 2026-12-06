@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -487,7 +488,10 @@ export default function GalleryAdminPage() {
               >
                 {/* Thumbnail Image */}
                 <div className="relative aspect-4/3 overflow-hidden bg-muted">
-                  <img
+                  <NextImage
+                    unoptimized
+                    width={640}
+                    height={480}
                     src={img.thumbnailUrl || img.imageUrl}
                     alt={img.altText || 'Gallery photo'}
                     className="size-full object-cover transition-transform group-hover:scale-105"
@@ -688,7 +692,10 @@ export default function GalleryAdminPage() {
             >
               {/* Image Preview */}
               <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-muted">
-                <img
+                <NextImage
+                  unoptimized
+                  width={640}
+                  height={480}
                   src={editingImage.imageUrl}
                   alt={editingImage.altText}
                   className="size-full object-cover"

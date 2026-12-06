@@ -1,4 +1,5 @@
 import type { ISODate } from '@/types/dates.types';
+import type { RateRuleLike } from '@/types/inventory.types';
 import type { AmenityKey, ImageAsset } from '@/types/site.types';
 
 export type RoomAmenityKey = AmenityKey | 'kitchenette' | 'balcony';
@@ -73,13 +74,7 @@ export interface RoomTestimonial {
   rating: number;
 }
 
-export interface SeasonalRateRule {
-  label: string;
-  /** "MM-DD". A range that wraps the new year (12-15 to 01-05) is supported. */
-  start: string;
-  end: string;
-  upliftPercent: number;
-}
+export type SeasonalRateRule = RateRuleLike;
 
 export interface RoomDetail extends RoomType {
   active: boolean;
@@ -108,6 +103,7 @@ export interface HotelPricingSettings {
   freeCancellationHours: number | null;
   cancellationSummary: string;
   childrenPolicy: string;
+  childrenAllowed?: boolean;
   petsPolicy: string;
   smokingPolicy: string;
   idPolicy: string;

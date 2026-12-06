@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { NewReservationClient } from '@/components/admin/reservations/new/NewReservationClient';
 import { requireAdminPage } from '@/lib/auth/guards';
 import { getCheckoutSettings } from '@/lib/checkout/settings';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { listRoomTypes } from '@/lib/db/repositories/rooms.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 
@@ -22,7 +22,7 @@ export default async function AdminNewReservationPage() {
   ]);
 
   const timezone = hotelSetting?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   const serializedRoomTypes = types.map((t) => ({
     id: t.id,

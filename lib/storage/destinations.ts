@@ -1,0 +1,38 @@
+import { config } from '@/config';
+
+import { createStorageProvider } from './factory';
+import type { StorageDestination } from './provider';
+
+export type UploadPurpose = 'receipts' | 'brand' | 'rooms' | 'gallery';
+export type PublicUploadPurpose = Exclude<UploadPurpose, 'receipts'>;
+export const PUBLIC_UPLOAD_PURPOSES: readonly PublicUploadPurpose[] = [
+  'brand',
+  'rooms',
+  'gallery',
+];
+
+/** Each caller explicitly selects its bucket; client input cannot select destinations. */
+export function uploadDestination(purpose: UploadPurpose): StorageDestination {
+  const settings = config.STORAGE.ORACLE;
+  return {
+    bucket: settings.BUCKETS[purpose]?.trim() ?? '',
+    scope: purpose === 'receipts' ? 'private' : 'public',
+    publicBaseUrl:
+      purpose === 'receipts' ? undefined : settings.PUBLIC_BASE_URLS[purpose],
+  };
+}
+
+export function createUploadStorage(purpose: UploadPurpose) {
+  const destination = uploadDestination(purpose);
+  if (
+    config.STORAGE.PROVIDER.trim().toLowerCase() === 'oracle' &&
+    destination.bucket &&
+    Object.entries(config.STORAGE.ORACLE.BUCKETS).some(
+      ([other, bucket]) =>
+        other !== purpose && bucket?.trim() === destination.bucket,
+    )
+  ) {
+    throw new Error('Each upload purpose must use a separate Oracle bucket.');
+  }
+  return createStorageProvider(destination);
+}

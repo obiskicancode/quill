@@ -3,19 +3,13 @@ import { z } from 'zod';
 import { BLOCK_REASONS } from '@/constants/calendar';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
-const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
 export const blockCheckSchema = z
   .object({
     roomIds: z
       .array(z.string().uuid())
       .min(1, ERROR_MESSAGES.SELECT_AT_LEAST_ONE_ROOM),
-    startDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
-    endDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
+    startDate: z.iso.date(ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
+    endDate: z.iso.date(ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
     excludeBlockId: z.string().uuid().optional(),
   })
   .refine((data) => data.endDate > data.startDate, {
@@ -30,12 +24,8 @@ export const createBlockSchema = z
     roomIds: z
       .array(z.string().uuid())
       .min(1, ERROR_MESSAGES.SELECT_AT_LEAST_ONE_ROOM),
-    startDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
-    endDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
+    startDate: z.iso.date(ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
+    endDate: z.iso.date(ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
     reason: z.enum(BLOCK_REASONS),
     notes: z.string().max(1000, ERROR_MESSAGES.NOTES_TOO_LONG).optional(),
     backdateReason: z.string().max(500).optional(),
@@ -51,12 +41,8 @@ export type CreateBlockInput = z.infer<typeof createBlockSchema>;
 export const updateBlockSchema = z
   .object({
     roomId: z.string().uuid(ERROR_MESSAGES.INVALID_ROOM_ID),
-    startDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
-    endDate: z
-      .string()
-      .regex(dateRegex, ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
+    startDate: z.iso.date(ERROR_MESSAGES.INVALID_START_DATE_FORMAT),
+    endDate: z.iso.date(ERROR_MESSAGES.INVALID_END_DATE_FORMAT),
     reason: z.enum(BLOCK_REASONS),
     notes: z.string().max(1000, ERROR_MESSAGES.NOTES_TOO_LONG).optional(),
     backdateReason: z.string().max(500).optional(),
@@ -83,10 +69,7 @@ export const blocksListQuerySchema = z.object({
 export type BlocksListQueryInput = z.infer<typeof blocksListQuerySchema>;
 
 export const calendarQuerySchema = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  from: z.iso.date().optional(),
   days: z.coerce
     .number()
     .int()
@@ -98,8 +81,5 @@ export const calendarQuerySchema = z.object({
 });
 
 export const calendarDayQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  date: z.iso.date().optional(),
 });

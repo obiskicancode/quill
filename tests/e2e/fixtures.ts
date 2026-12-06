@@ -8,14 +8,17 @@ import {
   replaceDatabaseName,
 } from '@/scripts/seed/lib/database';
 
+import { startIsolatedApp, unusedPort } from '../support/isolated-app';
+
 type WorkerFixtures = {
   databaseUrl: string;
   db: Pool;
+  appUrl: string;
 };
 
 export const test = base.extend<object, WorkerFixtures>({
   databaseUrl: [
-    async ({}, use, workerInfo) => {
+    async ({}, provide, workerInfo) => {
       const templateUrl = process.env.E2E_TEMPLATE_DATABASE_URL?.trim();
       if (!templateUrl) {
         throw new Error(
@@ -23,6 +26,8 @@ export const test = base.extend<object, WorkerFixtures>({
         );
       }
 
+      if (!['localhost', '127.0.0.1'].includes(new URL(templateUrl).hostname))
+        throw new Error('E2E templates must be disposable local databases');
       const templateName = databaseNameFromUrl(templateUrl);
       const workerName = `${templateName}_w${workerInfo.workerIndex}_${Date.now()}`;
       const workerUrl = replaceDatabaseName(templateUrl, workerName);
@@ -67,14 +72,41 @@ export const test = base.extend<object, WorkerFixtures>({
         }
       };
 
-      await use(workerUrl).finally(cleanupWorkerDatabase);
+      await provide(workerUrl).finally(cleanupWorkerDatabase);
     },
     { scope: 'worker' },
   ],
+  appUrl: [
+    async ({ databaseUrl }, provide) => {
+      const port = await unusedPort();
+      const url = `http://127.0.0.1:${port}`;
+      const app = await startIsolatedApp(
+        {
+          DATABASE_URL: databaseUrl,
+          NEXT_PUBLIC_SITE_URL: url,
+          BOOKING_COOKIE_SECRET: 'synthetic-e2e-booking-secret-32-characters',
+          AUTH_SECRET: 'synthetic-e2e-auth-secret-32-characters',
+          ADMIN_CSRF_SECRET: 'synthetic-e2e-csrf-secret-32-characters',
+          ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+          PAYMENT_PAYSTACK_BASE_URL: 'http://127.0.0.1:1',
+        },
+        port,
+      );
+      try {
+        await provide(url);
+      } finally {
+        await app.stop();
+      }
+    },
+    { scope: 'worker', timeout: 120_000 },
+  ],
+  baseURL: async ({ appUrl }, provide) => {
+    await provide(appUrl);
+  },
   db: [
-    async ({ databaseUrl }, use) => {
+    async ({ databaseUrl }, provide) => {
       const pool = new Pool({ connectionString: databaseUrl });
-      await use(pool);
+      await provide(pool);
       await pool.end();
     },
     { scope: 'worker' },

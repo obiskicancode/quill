@@ -512,8 +512,8 @@ export default function PaymentsSettingsPage() {
 
           <p className="text-xs text-muted-foreground">
             Api keys are managed through secure server environment variables
-            (PAYSTACK_SECRET_KEY, FLUTTERWAVE_SECRET_KEY, STRIPE_SECRET_KEY) and
-            are never exposed to browser clients.
+            (PAYMENT_PAYSTACK_SECRET_KEY) and are never exposed to browser
+            clients.
           </p>
         </Card>
 

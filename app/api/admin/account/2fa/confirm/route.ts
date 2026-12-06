@@ -44,11 +44,13 @@ export async function POST(request: Request) {
   }
 
   if (
-    !(await rateLimit(
-      `admin-mfa-confirm:user:${context.user.id}`,
-      8,
-      10 * 60_000,
-    ))
+    !(
+      await rateLimit(
+        `admin-mfa-confirm:user:${context.user.id}`,
+        8,
+        10 * 60_000,
+      )
+    ).allowed
   ) {
     return tooManyRequests(600);
   }

@@ -39,8 +39,8 @@ export async function POST(request: Request) {
   const { email } = parsed.data;
   const ip = clientIp(request);
   if (
-    !(await rateLimit(`admin-reset:ip:${ip ?? 'local'}`, 10, 60_000)) ||
-    !(await rateLimit(`admin-reset:email:${email}`, 5, 15 * 60_000))
+    !(await rateLimit(`admin-reset:ip:${ip ?? 'local'}`, 10, 60_000)).allowed ||
+    !(await rateLimit(`admin-reset:email:${email}`, 5, 15 * 60_000)).allowed
   ) {
     return tooManyRequests();
   }

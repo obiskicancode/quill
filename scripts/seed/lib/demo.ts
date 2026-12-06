@@ -1775,7 +1775,7 @@ export async function runDemo(options: DemoOptions): Promise<{
       .values({
         id: webhookId,
         provider: 'paystack',
-        eventId: def.eventId,
+        eventId: `${def.eventType}:demo:${webhookId}`,
         eventType: def.eventType,
         payload: { seed: DEMO_SEED, event: def.eventId },
         headers: { 'x-demo': 'true' },

@@ -35,8 +35,17 @@ export async function findWebhookEvent(
 export async function createWebhookEvent(
   data: NewPaymentWebhookEvent,
 ): Promise<PaymentWebhookEvent> {
-  const [row] = await db.insert(paymentWebhookEvents).values(data).returning();
-  return row;
+  const [row] = await db
+    .insert(paymentWebhookEvents)
+    .values(data)
+    .onConflictDoNothing({
+      target: [paymentWebhookEvents.provider, paymentWebhookEvents.eventId],
+    })
+    .returning();
+  if (row) return row;
+  const existing = await findWebhookEvent(data.provider, data.eventId);
+  if (!existing) throw new Error('Webhook event could not be claimed');
+  return existing;
 }
 
 /**

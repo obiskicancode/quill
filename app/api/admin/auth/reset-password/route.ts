@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   const ip = clientIp(request);
   if (
     !(await rateLimit(`admin-reset-submit:ip:${ip ?? 'local'}`, 10, 60_000))
+      .allowed
   ) {
     return tooManyRequests();
   }

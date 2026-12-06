@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import { NextRequest } from 'next/server';
 
 import { guardAdminApi } from '@/lib/auth/guards';
@@ -8,6 +6,7 @@ import { applyAdminGalleryBulkAction } from '@/lib/db/repositories/content.repo'
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { revalidatePublicSettings } from '@/lib/revalidation';
+import { deletePublicAsset } from '@/lib/storage/assets';
 import { GalleryBulkSchema } from '@/schemas/content-admin.schema';
 
 export const dynamic = 'force-dynamic';
@@ -51,18 +50,8 @@ export async function POST(request: NextRequest) {
   if (action === 'delete') {
     for (const img of imagesToDelete) {
       try {
-        if (img.imageUrl?.startsWith('/uploads/gallery/')) {
-          const fullPath = path.join(process.cwd(), 'public', img.imageUrl);
-          if (fs.existsSync(fullPath)) await fs.promises.unlink(fullPath);
-        }
-        if (img.thumbnailUrl?.startsWith('/uploads/gallery/')) {
-          const thumbPath = path.join(
-            process.cwd(),
-            'public',
-            img.thumbnailUrl,
-          );
-          if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath);
-        }
+        if (img.imageUrl) await deletePublicAsset(img.imageUrl);
+        if (img.thumbnailUrl) await deletePublicAsset(img.thumbnailUrl);
       } catch {
         // Ignore file unlink errors
       }

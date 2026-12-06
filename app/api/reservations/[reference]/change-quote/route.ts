@@ -1,7 +1,7 @@
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { loadReservation } from '@/lib/booking/view';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { apiOk } from '@/lib/http/envelope';
 import { quoteChange } from '@/lib/manage/actions';
 import { manageError, requireManage } from '@/lib/manage/auth';
@@ -32,6 +32,10 @@ export async function POST(
       code: ERROR_CODES.NOT_FOUND,
       message: ERROR_MESSAGES.BOOKING_NOT_FOUND,
     });
-  const quote = await quoteChange(r, parsed.data, hotelClock());
+  const quote = await quoteChange(
+    r,
+    parsed.data,
+    zonedClock(new Date(), r.snapshot.times.timeZone),
+  );
   return apiOk(quote, { noCache: true });
 }

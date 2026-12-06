@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Edit, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -199,7 +200,10 @@ export default function TeamAdminPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {m.imageUrl ? (
-                          <img
+                          <NextImage
+                            unoptimized
+                            width={640}
+                            height={480}
                             src={m.imageUrl}
                             alt={m.imageAlt || m.name}
                             className="size-11 shrink-0 rounded-full border border-line object-cover"

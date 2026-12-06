@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
+import { z } from 'zod';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
+import { findReservationProof } from '@/lib/db/repositories/proofs.repo';
 import { logProofViewAudit } from '@/lib/db/repositories/reservations.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { logger } from '@/lib/logger';
@@ -19,8 +21,14 @@ export async function POST(
   if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID_PERIOD);
 
   try {
-    const body = await request.json().catch(() => ({}));
-    await logProofViewAudit(id, guard.context.user.id, body.paymentId);
+    const body = z
+      .object({ paymentId: z.uuid().optional() })
+      .safeParse(await request.json().catch(() => ({})));
+    if (!z.uuid().safeParse(id).success || !body.success)
+      return apiFail(400, 'Invalid reservation or payment ID.');
+    const proof = await findReservationProof(id, body.data.paymentId);
+    if (!proof) return apiFail(404, 'Receipt not found.');
+    await logProofViewAudit(id, guard.context.user.id, proof.paymentId);
     return apiOk({ logged: true });
   } catch (error) {
     logger.error('Failed to log proof view audit:', { error: error });

@@ -3,11 +3,8 @@ import { NextRequest } from 'next/server';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
 import { updateReservationDetails } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { editDetailsSchema } from '@/schemas/reservation.schema';
 
@@ -32,25 +29,18 @@ export async function PATCH(
   }
 
   const idKey = `admin:det:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const updated = await updateReservationDetails(
-      id,
-      parsed.data.version,
-      parsed.data,
-      guard.context.user.id,
-      guard.context.role,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      updateReservationDetails(
+        id,
+        parsed.data.version,
+        parsed.data,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 200, 60, {
-      reservationId: id,
-      method: 'PATCH',
-      path: `/api/admin/reservations/${id}/details`,
-    });
 
     return apiOk(updated, { noCache: true });
   } catch (error) {

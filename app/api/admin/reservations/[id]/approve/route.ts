@@ -3,11 +3,8 @@ import { NextRequest } from 'next/server';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
 import { approveOrDeclineBooking } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { approveDeclineSchema } from '@/schemas/reservation.schema';
 
@@ -36,26 +33,19 @@ export async function POST(
   }
 
   const idKey = `admin:approve:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const updated = await approveOrDeclineBooking(
-      id,
-      parsed.data.version,
-      'approve',
-      parsed.data.reason,
-      guard.context.user.id,
-      guard.context.role,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      approveOrDeclineBooking(
+        id,
+        parsed.data.version,
+        'approve',
+        parsed.data.reason,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 200, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/approve`,
-    });
 
     return apiOk(updated, { noCache: true });
   } catch (error) {

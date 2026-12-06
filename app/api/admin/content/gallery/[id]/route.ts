@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import { NextRequest } from 'next/server';
 
 import { guardAdminApi } from '@/lib/auth/guards';
@@ -13,6 +11,7 @@ import {
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { revalidatePublicSettings } from '@/lib/revalidation';
+import { deletePublicAsset } from '@/lib/storage/assets';
 import { GalleryUpdateSchema } from '@/schemas/content-admin.schema';
 
 export const dynamic = 'force-dynamic';
@@ -105,21 +104,8 @@ export async function DELETE(
 
   // Clean up files on disk if local
   try {
-    if (image.imageUrl && image.imageUrl.startsWith('/uploads/gallery/')) {
-      const fullPath = path.join(process.cwd(), 'public', image.imageUrl);
-      if (fs.existsSync(fullPath)) {
-        await fs.promises.unlink(fullPath);
-      }
-    }
-    if (
-      image.thumbnailUrl &&
-      image.thumbnailUrl.startsWith('/uploads/gallery/')
-    ) {
-      const thumbPath = path.join(process.cwd(), 'public', image.thumbnailUrl);
-      if (fs.existsSync(thumbPath)) {
-        await fs.promises.unlink(thumbPath);
-      }
-    }
+    if (image.imageUrl) await deletePublicAsset(image.imageUrl);
+    if (image.thumbnailUrl) await deletePublicAsset(image.thumbnailUrl);
   } catch {
     // Non-fatal if file was already removed
   }

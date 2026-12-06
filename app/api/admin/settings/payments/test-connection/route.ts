@@ -27,11 +27,16 @@ export async function POST(request: Request) {
     body = {};
   }
 
-  const provider = body?.provider || getActivePaymentProviderId();
-  if (
-    provider !== getActivePaymentProviderId() ||
-    !isPaymentProviderAvailable()
-  )
+  let activeProvider;
+  try {
+    activeProvider = getActivePaymentProviderId();
+  } catch {
+    return apiFail(400, 'Unsupported payment provider.', undefined, {
+      noCache: true,
+    });
+  }
+  const provider = body?.provider || activeProvider;
+  if (provider !== activeProvider || !isPaymentProviderAvailable())
     return apiFail(
       400,
       'The configured payment adapter is unavailable or missing credentials.',
@@ -40,32 +45,28 @@ export async function POST(request: Request) {
     );
 
   if (provider === 'paystack') {
-    const secretKey = config.PAYMENT.SECRET_KEY?.trim();
+    const secretKey = config.PAYMENT.PAYSTACK.SECRET_KEY?.trim();
     if (!secretKey) {
       return apiFail(
         400,
-        'Paystack is not configured. Environment variable PAYSTACK_SECRET_KEY or PAYMENT_PROVIDER_SECRET_KEY is missing.',
+        'Paystack is not configured. Environment variable PAYMENT_PAYSTACK_SECRET_KEY is missing.',
         { provider: 'paystack', connected: false },
         { noCache: true },
       );
     }
 
     try {
-      // Safe verification call to Paystack's status endpoint
-      const res = await fetch(
-        'https://api.paystack.co/transaction/verify/test_connection_ping',
-        {
-          headers: { Authorization: `Bearer ${secretKey}` },
-          signal: AbortSignal.timeout(10_000),
-        },
-      );
+      // Read-only authenticated balance request.
+      const res = await fetch(`${config.PAYMENT.PAYSTACK.BASE_URL}/balance`, {
+        headers: { Authorization: `Bearer ${secretKey}` },
+        signal: AbortSignal.timeout(10_000),
+      });
 
-      // 400 or 404 indicates authenticated call reached Paystack and rejected dummy reference (means credentials are valid)
-      // 401 indicates invalid key
+      // Require a successful authenticated response.
       if (res.status === 401) {
         return apiFail(
           400,
-          'Paystack rejected credentials (unauthorized). Check PAYSTACK_SECRET_KEY.',
+          'Paystack rejected credentials (unauthorized). Check PAYMENT_PAYSTACK_SECRET_KEY.',
           {
             provider: 'paystack',
             connected: false,
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
         );
       }
 
-      if (![400, 404].includes(res.status))
+      if (!res.ok || !(await res.json().catch(() => null))?.status)
         return apiFail(
           502,
           'The provider did not return the expected verification response.',

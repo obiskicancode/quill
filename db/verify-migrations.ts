@@ -72,7 +72,7 @@ async function main() {
     const constraints = await db.execute(
       sql`
         SELECT conname FROM pg_constraint
-        WHERE conname IN ('no_overlapping_reservations', 'no_overlapping_blocks')
+        WHERE conname IN ('no_overlapping_reservations', 'no_overlapping_blocks', 'no_conflicting_room_allocations')
       `,
     );
     const constraintNames = new Set(
@@ -81,6 +81,7 @@ async function main() {
     for (const required of [
       'no_overlapping_reservations',
       'no_overlapping_blocks',
+      'no_conflicting_room_allocations',
     ]) {
       if (!constraintNames.has(required))
         fail(`database is missing constraint ${required}`);
@@ -110,6 +111,34 @@ async function main() {
       if (!refundColumnNames.has(required))
         fail(`database is missing payments.${required}`);
     }
+    const allocationTriggers = await db.execute(sql`
+      SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgenabled <> 'D'
+        AND tgname IN ('trg_reservation_allocation','trg_block_allocation','trg_change_allocation')
+    `);
+    const triggers = new Set(
+      (allocationTriggers.rows as { tgname: string }[]).map(
+        (row) => row.tgname,
+      ),
+    );
+    for (const name of [
+      'trg_reservation_allocation',
+      'trg_block_allocation',
+      'trg_change_allocation',
+    ])
+      if (!triggers.has(name))
+        fail(`database is missing enabled trigger ${name}`);
+    const integrityIndexes = await db.execute(sql`
+      SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+      WHERE i.indisvalid AND i.indisunique AND c.relname IN ('uq_webhook_event','uq_active_reservation_change')
+    `);
+    const indexes = new Set(
+      (integrityIndexes.rows as { relname: string }[]).map(
+        (row) => row.relname,
+      ),
+    );
+    for (const name of ['uq_webhook_event', 'uq_active_reservation_change'])
+      if (!indexes.has(name))
+        fail(`database is missing valid unique index ${name}`);
     logger.info('migration journal and database verification passed');
     return;
   } catch (error) {

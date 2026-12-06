@@ -17,6 +17,7 @@ import {
 import { addDays, todayISO } from '@/lib/dates';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import { resolveNightlyRate } from '@/lib/rate-resolution';
+import { deletePublicAsset } from '@/lib/storage/assets';
 import type {
   AdminAmenity,
   AdminExtra,
@@ -604,6 +605,10 @@ export async function deleteRoomTypeImage(imageId: string): Promise<void> {
   if (!img) return;
 
   await db.delete(galleryImages).where(eq(galleryImages.id, imageId));
+  await Promise.allSettled([
+    deletePublicAsset(img.imageUrl),
+    ...(img.thumbnailUrl ? [deletePublicAsset(img.thumbnailUrl)] : []),
+  ]);
 
   if (img.roomTypeId) {
     // Check if it was cover image

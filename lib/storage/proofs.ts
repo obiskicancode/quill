@@ -1,15 +1,11 @@
-/**
- * Transfer-proof storage. Proofs are private objects keyed by reservation
- * reference; the active provider is cached until the configured id changes.
- */
-
 import { randomUUID } from 'node:crypto';
-import { extname } from 'node:path';
+import sharp from 'sharp';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { validateImageMagicBytes } from '@/lib/images/processor';
+import { checkProofFile } from '@/schemas/checkout.schema';
 
-import { createStorageProvider, getActiveStorageProviderId } from './factory';
-import type { StorageProviderAdapter } from './provider';
+import { createUploadStorage } from './destinations';
 
 const MIME_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -18,37 +14,61 @@ const MIME_EXT: Record<string, string> = {
   'application/pdf': '.pdf',
 };
 
-let cached: { id: string; provider: StorageProviderAdapter } | null = null;
+export class InvalidProofError extends Error {}
 
-function getProofStorage(): StorageProviderAdapter {
-  const id = getActiveStorageProviderId();
-  if (cached?.id !== id) cached = { id, provider: createStorageProvider(id) };
-  return cached.provider;
+/** Checks actual bytes as well as the browser-supplied MIME type and size. */
+export async function validateProofContents(
+  file: File,
+  body: Buffer,
+): Promise<void> {
+  const problem = checkProofFile(file);
+  if (problem) throw new InvalidProofError(problem);
+  if (file.type === 'application/pdf') {
+    if (
+      body.subarray(0, 5).toString() !== '%PDF-' ||
+      !body.subarray(-1024).includes(Buffer.from('%%EOF'))
+    )
+      throw new InvalidProofError(ERROR_MESSAGES.PROOF_TYPE_INVALID);
+  } else {
+    const detected = validateImageMagicBytes(body);
+    if (!detected.valid || detected.mimeType !== file.type)
+      throw new InvalidProofError(ERROR_MESSAGES.PROOF_TYPE_INVALID);
+    try {
+      await sharp(body, { limitInputPixels: 40_000_000 }).stats();
+    } catch {
+      throw new InvalidProofError('The receipt image is invalid or corrupted.');
+    }
+  }
 }
 
-/** True when proof storage is configured and can accept uploads. */
 export function proofStorageConfigured(): boolean {
   try {
-    return getProofStorage().isConfigured();
+    return createUploadStorage('receipts').isConfigured();
   } catch {
     return false;
   }
 }
 
-/** Uploads a transfer receipt and returns the object key stored on the payment proof row. */
 export async function uploadProof(input: {
   reference: string;
   file: File;
 }): Promise<string> {
   if (!proofStorageConfigured())
     throw new Error(ERROR_MESSAGES.PROOF_STORAGE_NOT_CONFIGURED);
-  const ext = MIME_EXT[input.file.type] || extname(input.file.name) || '.bin';
-  const key = `proofs/${input.reference}/${randomUUID()}${ext}`;
-  await getProofStorage().putObject({
+  const problem = checkProofFile(input.file);
+  if (problem) throw new InvalidProofError(problem);
+  const body = Buffer.from(await input.file.arrayBuffer());
+  await validateProofContents(input.file, body);
+  const key = `proofs/${encodeURIComponent(input.reference)}/${randomUUID()}${MIME_EXT[input.file.type]}`;
+  await createUploadStorage('receipts').putObject({
     key,
-    body: new Uint8Array(await input.file.arrayBuffer()),
+    body,
     contentType: input.file.type,
-    contentLength: input.file.size,
+    contentLength: body.length,
   });
   return key;
+}
+
+export async function deleteProof(key: string): Promise<void> {
+  await createUploadStorage('receipts').deleteObject(key);
 }

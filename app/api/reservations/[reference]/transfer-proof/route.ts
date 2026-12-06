@@ -6,12 +6,18 @@ import {
   type TransferProofOutcome,
 } from '@/lib/booking/store';
 import { loadReservation } from '@/lib/booking/view';
+import { sameOrigin } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { requireManage } from '@/lib/manage/auth';
 import { rateLimit } from '@/lib/rate-limit';
-import { proofStorageConfigured, uploadProof } from '@/lib/storage/proofs';
+import {
+  deleteProof,
+  InvalidProofError,
+  proofStorageConfigured,
+  uploadProof,
+} from '@/lib/storage/proofs';
 import { checkProofFile } from '@/schemas/checkout.schema';
 import type { ApiError } from '@/types/checkout.types';
 
@@ -58,7 +64,38 @@ export async function POST(
       message: ERROR_MESSAGES.RATE_LIMITED,
     });
 
-  const url = new URL(req.url);
+  if (!sameOrigin(req))
+    return fail(403, {
+      code: ERROR_CODES.UNAUTHORIZED,
+      message: ERROR_MESSAGES.SESSION_EXPIRED,
+    });
+  const changeId = new URL(req.url).searchParams.get('change');
+  if (changeId) {
+    const auth = await requireManage(req, reference);
+    if (!auth.ok) return auth.res;
+  } else if (!(await getAccess(reference))) {
+    return fail(401, {
+      code: ERROR_CODES.UNAUTHORIZED,
+      message: ERROR_MESSAGES.SESSION_EXPIRED,
+    });
+  }
+
+  const reservation = await loadReservation(reference);
+  if (!reservation) return proofFailure('reservation_not_found');
+  if (changeId) {
+    const change = reservation.pendingChange;
+    if (
+      !change ||
+      change.changeId !== changeId ||
+      change.status !== 'awaiting_transfer'
+    )
+      return proofFailure('change_not_awaiting_transfer');
+  } else {
+    if (reservation.status === 'expired') return proofFailure('hold_expired');
+    if (reservation.status !== 'awaiting_transfer')
+      return proofFailure('not_awaiting_transfer');
+  }
+
   const form = await req.formData().catch(() => null);
   const file = form?.get('file');
   if (!(file instanceof File))
@@ -75,95 +112,42 @@ export async function POST(
       message: ERROR_MESSAGES.RECEIPT_UPLOADS_UNAVAILABLE,
     });
 
-  const changeId = url.searchParams.get('change');
-  if (changeId) {
-    const auth = await requireManage(req, reference);
-    if (!auth.ok) return auth.res;
-    const r = await loadReservation(reference);
-    const pc = r?.pendingChange;
-    if (
-      !r ||
-      !pc ||
-      pc.changeId !== changeId ||
-      pc.status !== 'awaiting_transfer'
-    )
-      return fail(409, {
-        code: ERROR_CODES.VALIDATION,
-        message: ERROR_MESSAGES.CHANGE_NOT_AWAITING_TRANSFER,
-      });
-    let storageKey: string;
-    try {
-      storageKey = await uploadProof({ reference, file });
-    } catch (error) {
-      logger.error('api.request_failed', {
-        error: error,
-        route: '/api/reservations/[reference]/transfer-proof',
-        operation: 'POST',
-      });
-
-      return fail(502, {
-        code: ERROR_CODES.SERVER,
-        message: ERROR_MESSAGES.RECEIPT_STORAGE_FAILED,
-      });
-    }
+  let storageKey: string | undefined;
+  try {
+    storageKey = await uploadProof({ reference, file });
     const outcome = await recordTransferProof({
       reference,
-      reservationId: r.id,
+      reservationId: reservation.id,
       changeId,
       storageKey,
       mimeType: file.type,
       sizeBytes: file.size,
     });
-    return outcome.ok ? apiOk({ ok: true }) : proofFailure(outcome.reason);
-  }
-
-  const reservation = await loadReservation(reference);
-  if (!reservation)
-    return fail(404, {
-      code: ERROR_CODES.NOT_FOUND,
-      message: ERROR_MESSAGES.RESERVATION_NOT_FOUND,
-    });
-
-  const access = await getAccess(reference);
-  if (!access)
-    return fail(401, {
-      code: ERROR_CODES.UNAUTHORIZED,
-      message: ERROR_MESSAGES.SESSION_EXPIRED,
-    });
-
-  if (reservation.status === 'expired')
-    return fail(410, {
-      code: ERROR_CODES.HOLD_EXPIRED,
-      message: ERROR_MESSAGES.HOLD_EXPIRED,
-    });
-  if (reservation.status !== 'awaiting_transfer')
-    return fail(409, {
-      code: ERROR_CODES.VALIDATION,
-      message: ERROR_MESSAGES.RESERVATION_NOT_AWAITING_TRANSFER,
-    });
-
-  let storageKey: string;
-  try {
-    storageKey = await uploadProof({ reference, file });
+    if (!outcome.ok) {
+      await cleanupProof(storageKey);
+      return proofFailure(outcome.reason);
+    }
+    return apiOk(changeId ? { ok: true } : outcome.status);
   } catch (error) {
+    if (storageKey) await cleanupProof(storageKey);
+    if (error instanceof InvalidProofError)
+      return fail(422, { code: ERROR_CODES.BAD_FILE, message: error.message });
     logger.error('api.request_failed', {
-      error: error,
+      error,
       route: '/api/reservations/[reference]/transfer-proof',
       operation: 'POST',
     });
-
     return fail(502, {
       code: ERROR_CODES.SERVER,
       message: ERROR_MESSAGES.RECEIPT_STORAGE_FAILED,
     });
   }
-  const outcome = await recordTransferProof({
-    reference,
-    reservationId: reservation.id,
-    changeId: null,
-    storageKey,
-    mimeType: file.type,
-    sizeBytes: file.size,
-  });
-  return outcome.ok ? apiOk(outcome.status) : proofFailure(outcome.reason);
+}
+
+async function cleanupProof(key: string) {
+  try {
+    await deleteProof(key);
+  } catch (error) {
+    logger.error('storage.proof_cleanup_failed', { error });
+  }
 }

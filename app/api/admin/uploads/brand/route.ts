@@ -1,12 +1,11 @@
-import fs from 'fs';
 import crypto from 'node:crypto';
-import path from 'path';
 import sharp from 'sharp';
 
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { validateImageMagicBytes } from '@/lib/images/processor';
+import { uploadPublicAsset } from '@/lib/storage/assets';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,26 +115,40 @@ export async function POST(request: Request) {
   }
 
   // Strip EXIF metadata, randomize filename
-  const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'brand');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
-
   const randomHash = crypto.randomBytes(12).toString('hex');
   const filename = `${assetType}-${randomHash}.${assetType === 'favicon' ? 'png' : 'webp'}`;
-  const targetPath = path.join(uploadsDir, filename);
 
   const normalized = sharp(buffer).rotate();
-  if (assetType === 'favicon') await normalized.png().toFile(targetPath);
-  else await normalized.webp({ quality: 85 }).toFile(targetPath);
-
-  const publicUrl = `/uploads/brand/${filename}`;
+  const output = await (
+    assetType === 'favicon'
+      ? normalized.png()
+      : normalized.webp({ quality: 85 })
+  )
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => null);
+  if (!output)
+    return apiFail(400, 'Invalid or corrupted image', undefined, {
+      noCache: true,
+    });
+  let publicUrl: string;
+  try {
+    publicUrl = await uploadPublicAsset(
+      'brand',
+      `brand/${filename}`,
+      output.data,
+      assetType === 'favicon' ? 'image/png' : 'image/webp',
+    );
+  } catch {
+    return apiFail(503, 'Brand upload storage is unavailable.', undefined, {
+      noCache: true,
+    });
+  }
 
   return apiOk(
     {
       url: publicUrl,
-      width: metadata.width,
-      height: metadata.height,
+      width: output.info.width,
+      height: output.info.height,
     },
     { noCache: true },
   );

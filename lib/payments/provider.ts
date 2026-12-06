@@ -9,6 +9,7 @@ import type { PaymentProvider } from '@/types/checkout.types';
 /** Input for opening a hosted checkout for a reservation. */
 export interface PaymentInitialization {
   email: string;
+  currency: string;
   amountMinor: number;
   reference: string;
   callbackUrl: string;
@@ -27,7 +28,7 @@ export interface PaymentWebhookInput {
 }
 
 /** Normalized outcome of a webhook event. */
-export type PaymentWebhookStatus = 'paid' | 'failed' | 'ignored';
+export type PaymentWebhookStatus = 'paid' | 'failed' | 'ignored' | 'refund';
 
 /** Provider-independent webhook event used by the shared pipeline. */
 export interface PaymentWebhookEvent {
@@ -36,6 +37,8 @@ export interface PaymentWebhookEvent {
   status: PaymentWebhookStatus;
   reference: string;
   amountMinor: number;
+  currency: string;
+  refund?: ProviderRefund;
   payload: Record<string, unknown>;
   headers: Record<string, string>;
 }
@@ -53,12 +56,23 @@ export type WebhookVerification =
 /** Refund request sent to a provider for the original transaction reference. */
 export interface PaymentRefundInput {
   reference: string;
+  refundReference: string;
+  currency: string;
   amountMinor: number;
+}
+
+export interface ProviderRefund {
+  id: string;
+  reference: string;
+  amountMinor: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'processed' | 'failed' | 'needs_attention';
 }
 
 /** Normalized provider response when re-checking a transaction. */
 export interface PaymentVerificationResult {
   status: 'paid' | 'failed' | 'pending';
+  currency: string;
   amountMinor: number;
   payload?: Record<string, unknown>;
 }
@@ -70,7 +84,8 @@ export interface PaymentProviderAdapter {
   isConfigured(): boolean;
   initialize(input: PaymentInitialization): Promise<InitializedPayment>;
   verifyWebhook(input: PaymentWebhookInput): Promise<WebhookVerification>;
-  refund(input: PaymentRefundInput): Promise<boolean>;
+  refund(input: PaymentRefundInput): Promise<ProviderRefund>;
+  verifyRefund?(reference: string): Promise<ProviderRefund | null>;
   verifyTransaction?(
     reference: string,
   ): Promise<PaymentVerificationResult | null>;

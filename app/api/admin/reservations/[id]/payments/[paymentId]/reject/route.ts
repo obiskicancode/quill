@@ -2,11 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
 import { verifyBankTransfer } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { verifyTransferSchema } from '@/schemas/reservation.schema';
 
@@ -37,29 +34,22 @@ export async function POST(
   }
 
   const idKey = `admin:reject:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const updated = await verifyBankTransfer(
-      id,
-      paymentId,
-      'reject',
-      parsed.data.version,
-      undefined,
-      parsed.data.rejectionReason,
-      parsed.data.note,
-      guard.context.user.id,
-      guard.context.role,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      verifyBankTransfer(
+        id,
+        paymentId,
+        'reject',
+        parsed.data.version,
+        undefined,
+        parsed.data.rejectionReason,
+        parsed.data.note,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 200, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/payments/${paymentId}/reject`,
-    });
 
     return apiOk(updated, { noCache: true });
   } catch (error) {

@@ -1,7 +1,8 @@
+import { clockInstant } from '@/lib/dates';
 import { formatDeadline } from '@/lib/format';
 import type { PolicySnapshot } from '@/types/booking.types';
 import type { PaymentMethod, PaymentMode } from '@/types/checkout.types';
-import type { ISODate } from '@/types/dates.types';
+import type { Clock } from '@/types/dates.types';
 import type { RefundResult } from '@/types/manage.types';
 
 /**
@@ -17,7 +18,7 @@ export interface RefundInput {
   /** The first night's share of the total, tax and charges included. Used by the "first night is kept" rule. */
   firstNightMinor: number;
   /** Hotel-local date and minutes since midnight. */
-  clock: { today: ISODate; minutes: number };
+  clock: Clock;
   timelines: { original: string; manual: string };
 }
 
@@ -59,8 +60,12 @@ export function calculateRefund(i: RefundInput): RefundResult {
   const inFreeWindow =
     !c.nonRefundable &&
     free !== null &&
-    (i.clock.today < free.date ||
-      (i.clock.today === free.date && i.clock.minutes <= toMinutes(free.time)));
+    (free.instant
+      ? clockInstant(i.clock, i.clock.timeZone ?? 'Africa/Lagos') <=
+        Date.parse(free.instant)
+      : i.clock.today < free.date ||
+        (i.clock.today === free.date &&
+          i.clock.minutes <= toMinutes(free.time)));
 
   let retained: number;
   let rule: string;

@@ -6,8 +6,9 @@ import { verifyPassword } from '@/lib/auth/password';
 import { markAdminSessionVerified } from '@/lib/auth/session';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
-import { clientIp, userAgent } from '@/lib/http/request';
+import { clientIp, tooManyRequests, userAgent } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
+import { rateLimit } from '@/lib/rate-limit';
 import { StepUpAuthInputSchema } from '@/schemas/staff.schema';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
       { noCache: true },
     );
   }
+
+  if (!(await rateLimit(`step-up:${context.user.id}`, 8, 300_000)).allowed)
+    return tooManyRequests(300);
 
   const { password, totpCode } = parsed.data;
   let isVerified = false;

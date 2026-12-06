@@ -93,12 +93,8 @@ export type ImageUpdate = z.infer<typeof ImageUpdateSchema>;
 export const RateRuleFieldsSchema = z.object({
   name: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO).max(150),
   roomTypeId: z.string().uuid().nullable().optional(),
-  startDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
-  endDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
+  startDate: z.iso.date(ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
+  endDate: z.iso.date(ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
   daysOfWeek: z
     .array(z.coerce.number().int().min(0).max(6))
     .nullable()

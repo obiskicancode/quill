@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   Check,
@@ -19,15 +18,10 @@ import {
   paymentRecordTone,
   statusLabel,
 } from '@/components/admin/AdminStatusBadge';
+import { ProofLightbox } from '@/components/admin/reservations/detail/ProofLightbox';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   Sheet,
   SheetBody,
@@ -398,29 +392,14 @@ export function PaymentDetailDrawer({
       </SheetContent>
 
       {lightboxOpen && payment?.proofUrl && (
-        <Dialog open onOpenChange={setLightboxOpen}>
-          <DialogContent showCloseButton={false} size="3xl" surface="bare">
-            <DialogTitle className="sr-only">Transfer Proof</DialogTitle>
-            <DialogDescription className="sr-only">
-              Uploaded proof of payment for this transaction.
-            </DialogDescription>
-            <Image
-              src={payment.proofUrl}
-              alt="Transfer Proof"
-              className="max-h-[85vh] rounded-control object-contain shadow-float"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setLightboxOpen(false)}
-              className="absolute -top-10 right-0 text-paper hover:bg-white/15 hover:text-white"
-              aria-label="Close transfer proof"
-            >
-              <span aria-hidden>✕</span>
-            </Button>
-          </DialogContent>
-        </Dialog>
+        <ProofLightbox
+          open
+          reservationId={payment.reservationId}
+          paymentId={payment.id}
+          proofKey={payment.proofUrl}
+          proofMimeType={payment.proofMimeType}
+          onClose={() => setLightboxOpen(false)}
+        />
       )}
     </Sheet>
   );

@@ -15,7 +15,6 @@ import { PageHeader } from '@/components/admin/PageHeader';
 import { GoLiveChecklist } from '@/components/admin/settings/GoLiveChecklist';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { Card } from '@/components/ui/card';
-import { config } from '@/config';
 import { db } from '@/db';
 import {
   bankAccounts,
@@ -25,6 +24,7 @@ import {
 } from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
+import { isPaymentProviderAvailable } from '@/lib/payments';
 import { evaluateGoLiveChecklist } from '@/lib/settings/go-live';
 
 export const metadata = {
@@ -67,7 +67,7 @@ async function getGoLiveStats(
       ),
     );
 
-  const onlineProviderConnected = Boolean(config.PAYMENT.PROVIDER);
+  const onlineProviderConnected = isPaymentProviderAvailable();
 
   return evaluateGoLiveChecklist(settings, {
     activeRoomTypesWithCoverPhotoCount: Number(activeRooms?.count ?? 0),

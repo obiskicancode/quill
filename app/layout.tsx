@@ -1,4 +1,3 @@
-import { Figtree, Young_Serif } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -20,21 +19,11 @@ import { ConsentProvider } from '@/providers/consent.provider';
 import { QueryProvider } from '@/providers/query.provider';
 import { SiteProvider } from '@/providers/site.provider';
 
+import { bodyFont as body, displayFont as display } from './fonts';
+
 import './globals.css';
 
 export const dynamic = 'force-dynamic';
-
-const display = Young_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-display',
-  display: 'swap',
-});
-const body = Figtree({
-  subsets: ['latin'],
-  variable: '--font-body',
-  display: 'swap',
-});
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getPublicSite();

@@ -85,7 +85,11 @@ export interface CheckoutBreakdown extends Omit<
 
 export interface PolicySummary {
   nonRefundable: boolean;
-  freeCancellationUntil: { date: ISODate; time: string } | null;
+  freeCancellationUntil: {
+    date: ISODate;
+    time: string;
+    instant?: string;
+  } | null;
   note: string;
 }
 

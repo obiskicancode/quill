@@ -1,6 +1,9 @@
+import { and, eq, ne } from 'drizzle-orm';
+
 import { config } from '@/config';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { payments } from '@/db/schema';
 import { CHECKOUT_ACTIONABLE_STATUSES } from '@/lib/booking/recovery';
 import { getAccess } from '@/lib/booking/session';
 import {
@@ -100,6 +103,7 @@ async function openProviderSession(input: {
   const { redirectUrl } = await input.provider.initialize({
     email: input.email,
     amountMinor: input.amountMinor,
+    currency: 'NGN',
     reference: providerReference,
     callbackUrl: input.callbackUrl,
     metadata: {
@@ -299,6 +303,29 @@ export async function POST(req: Request) {
         };
       }
 
+      const expected = change
+        ? change.amountDueMinor
+        : fresh.totals.dueNowMinor;
+      if (plan.amountMinor !== expected)
+        return rejectInit(409, ERROR_MESSAGES.PRICE_CHANGED);
+      await tx
+        .update(payments)
+        .set({
+          status: 'failed',
+          failedAt: new Date(),
+          providerResponse: {
+            reason: 'superseded',
+            source: 'checkout_hold_update',
+          },
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(payments.reservationId, fresh.id),
+            eq(payments.status, 'pending'),
+            ne(payments.type, 'refund'),
+          ),
+        );
       // The row has to describe the session the guest was just sent to, so it keeps
       // the amount and reference that call used instead of a re-read of them. It is
       // always a new row: reusing an old provider reference is what the provider rejects.

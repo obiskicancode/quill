@@ -14,13 +14,13 @@ import {
   resolveAdminSession,
   type AdminContext,
 } from '@/lib/auth/session';
+import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail } from '@/lib/http/envelope';
 import type { Permission } from '@/types/auth.types';
 
 /** Result of an API guard: the authenticated context or an error response. */
 export type AdminGuardResult =
-  | { ok: true; context: AdminContext }
-  | { ok: false; response: ReturnType<typeof apiFail> };
+  { ok: true; context: AdminContext } | { ok: false; response: Response };
 
 /** Resolves the current admin session from the request cookies. */
 export async function readAdminContext(): Promise<AdminContext | null> {
@@ -70,6 +70,10 @@ export async function guardAdminApi(
   request: Request,
   options: { permission?: Permission; allowPending?: boolean } = {},
 ): Promise<AdminGuardResult> {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    const response = checkCsrf(request);
+    if (response) return { ok: false, response };
+  }
   const context = await resolveAdminSession(request);
   if (!context) {
     return {

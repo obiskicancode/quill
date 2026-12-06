@@ -4,6 +4,7 @@ import { assertDbUrl, config } from '../config';
 import { closeDb } from '../db';
 import { runLifecycleJobs } from '../lib/booking/lifecycle';
 import { logger } from '../lib/logger';
+import { recordWorkerHeartbeat } from '../lib/workers/health';
 import { withLifecycleLock } from '../lib/workers/lock';
 import { lifecycleInterval, runWorkerLoop } from '../lib/workers/loop';
 
@@ -42,7 +43,11 @@ async function main(): Promise<void> {
           await client.connect();
           if (controller.signal.aborted) return;
           const ran = await withLifecycleLock(client, async () => {
-            const result = await runLifecycleJobs(controller.signal);
+            const result = await runLifecycleJobs(
+              controller.signal,
+              recordWorkerHeartbeat,
+            );
+            await recordWorkerHeartbeat();
             logger.info(
               controller.signal.aborted
                 ? 'lifecycle.batch_stopped'

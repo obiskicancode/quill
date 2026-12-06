@@ -62,9 +62,10 @@ export async function setIdempotency(
   statusCode?: number,
   ttlMinutes = 60,
   extra?: Partial<NewIdempotencyKey>,
+  executor: QueryExecutor = db,
 ): Promise<void> {
   const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
-  await db
+  await executor
     .delete(idempotencyKeys)
     .where(
       and(
@@ -72,7 +73,7 @@ export async function setIdempotency(
         lt(idempotencyKeys.expiresAt, new Date()),
       ),
     );
-  await db
+  await executor
     .insert(idempotencyKeys)
     .values({
       key,
