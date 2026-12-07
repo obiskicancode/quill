@@ -60,9 +60,7 @@ export function FilterSheetShell({
           >
             {resultCount === undefined
               ? 'Counting matching results…'
-              : `${resultCount} matching ${resultNoun}${
-                  resultCount === 1 ? '' : 's'
-                }.`}
+              : `${resultCount} matching ${resultNoun}${resultCount === 1 ? '' : 's'}.`}
           </p>
         </SheetHeader>
 

@@ -34,7 +34,9 @@ export async function POST(
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_DEACTIVATE_STAFF,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

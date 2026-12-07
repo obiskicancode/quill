@@ -39,7 +39,9 @@ export function createTaskProducer(url: string, prefix = 'bull') {
     commandTimeout: 3000,
     enableOfflineQueue: false,
   });
-  connection.on('error', (error) => logger.error('queue.producer_error', { error }));
+  connection.on('error', (error) =>
+    logger.error('queue.producer_error', { error }),
+  );
   const queues = Object.fromEntries(
     Object.entries(QUEUE_NAMES).map(([key, name]) => {
       const queue = new Queue(name, {
@@ -47,7 +49,9 @@ export function createTaskProducer(url: string, prefix = 'bull') {
         prefix,
         defaultJobOptions: JOB_OPTIONS,
       });
-      queue.on('error', (error) => logger.error('queue.producer_error', { queue: name, error }));
+      queue.on('error', (error) =>
+        logger.error('queue.producer_error', { queue: name, error }),
+      );
       return [key, queue];
     }),
   ) as Record<QueueKey, Queue>;
@@ -66,9 +70,13 @@ export function createTaskProducer(url: string, prefix = 'bull') {
         );
         if (
           previous &&
-          ['waiting', 'delayed', 'active', 'prioritized', 'waiting-children'].includes(
-            await previous.getState(),
-          )
+          [
+            'waiting',
+            'delayed',
+            'active',
+            'prioritized',
+            'waiting-children',
+          ].includes(await previous.getState())
         )
           return previousVersion;
       }
@@ -86,13 +94,17 @@ export function createTaskProducer(url: string, prefix = 'bull') {
     },
     async close() {
       connection.disconnect(); // also interrupts initialization if Redis is down
-      await Promise.allSettled(Object.values(queues).map((queue) => queue.close()));
+      await Promise.allSettled(
+        Object.values(queues).map((queue) => queue.close()),
+      );
     },
   };
 }
 export type TaskProducer = ReturnType<typeof createTaskProducer>;
 
-export async function dispatchTasks(producer: Pick<TaskProducer, 'publish'>): Promise<number> {
+export async function dispatchTasks(
+  producer: Pick<TaskProducer, 'publish'>,
+): Promise<number> {
   const tasks = await claimDispatchBatch();
   // Bound fan-out so a Redis outage cannot hold hundreds of sequential timeouts.
   let published = 0;

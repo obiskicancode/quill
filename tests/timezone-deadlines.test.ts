@@ -7,11 +7,19 @@ import { calculateRefund } from '../lib/manage/refund';
 test('elapsed cancellation hours cross DST independently of the host zone', () => {
   assert.deepEqual(
     cancellationDeadline('2027-03-14', '14:00', 24, 'America/New_York'),
-    { date: '2027-03-13', time: '13:00', instant: '2027-03-13T18:00:00.000Z' },
+    {
+      date: '2027-03-13',
+      time: '13:00',
+      instant: '2027-03-13T18:00:00.000Z',
+    },
   );
   assert.deepEqual(
     cancellationDeadline('2027-11-07', '14:00', 24, 'America/New_York'),
-    { date: '2027-11-06', time: '15:00', instant: '2027-11-06T19:00:00.000Z' },
+    {
+      date: '2027-11-06',
+      time: '15:00',
+      instant: '2027-11-06T19:00:00.000Z',
+    },
   );
   assert.equal(
     new Date(

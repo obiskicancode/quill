@@ -26,7 +26,10 @@ export async function runJobs<T extends string>(
   }
   if (failures.length > 0) {
     logger.warn('queue.maintenance_partial', counts);
-    throw new AggregateError(failures, `${failures.length} maintenance task(s) failed`);
+    throw new AggregateError(
+      failures,
+      `${failures.length} maintenance task(s) failed`,
+    );
   }
   return counts;
 }

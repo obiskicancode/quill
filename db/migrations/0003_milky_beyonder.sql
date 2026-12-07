@@ -1,5 +1,5 @@
 ALTER TABLE "staff_users"
-ADD COLUMN "failed_login_count" smallint DEFAULT 0 NOT NULL;
+ADD COLUMN "failed_login_count" SMALLINT DEFAULT 0 NOT NULL;
 
 ALTER TABLE "staff_users"
-ADD COLUMN "locked_until" timestamp with time zone;
+ADD COLUMN "locked_until" TIMESTAMP WITH TIME ZONE;

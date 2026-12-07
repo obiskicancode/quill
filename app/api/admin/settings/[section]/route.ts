@@ -161,7 +161,9 @@ export async function PATCH(
           400,
           'Payment provider is managed by the server configuration.',
           undefined,
-          { noCache: true },
+          {
+            noCache: true,
+          },
         );
       }
       requiresActiveBankAccount =
@@ -239,7 +241,9 @@ export async function PATCH(
       400,
       'Bank transfer requires an active receiving bank account.',
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
 
   await revalidatePublicSettings().catch((error: unknown) => {

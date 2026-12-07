@@ -17,7 +17,11 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
     .select()
     .from(notificationLogs)
     .where(eq(notificationLogs.id, id));
-  if (!notification || notification.channel !== 'email' || notification.status === 'sent')
+  if (
+    !notification ||
+    notification.channel !== 'email' ||
+    notification.status === 'sent'
+  )
     return { state: 'succeeded' };
   if (notification.status === 'failed')
     return { state: 'dead', error: notification.error ?? 'Delivery failed' };
@@ -42,7 +46,12 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
             status: 'failed',
             error: 'Notification attempt limit reached',
           })
-          .where(and(eq(notificationLogs.id, id), eq(notificationLogs.status, 'queued')));
+          .where(
+            and(
+              eq(notificationLogs.id, id),
+              eq(notificationLogs.status, 'queued'),
+            ),
+          );
       },
     };
   const [claimed] = await db
@@ -59,7 +68,10 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
         eq(notificationLogs.attempts, notification.attempts),
         or(
           isNull(notificationLogs.lastAttemptAt),
-          lte(notificationLogs.lastAttemptAt, new Date(Date.now() - RETRY_AFTER_MS)),
+          lte(
+            notificationLogs.lastAttemptAt,
+            new Date(Date.now() - RETRY_AFTER_MS),
+          ),
         ),
       ),
     )
@@ -104,7 +116,9 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
       const retryAfter = response.headers.get('retry-after');
       const seconds = retryAfter === null ? NaN : Number(retryAfter);
       const retryAt = retryAfter === null ? NaN : Date.parse(retryAfter);
-      const requestedDelay = Number.isFinite(seconds) ? seconds * 1000 : retryAt - Date.now();
+      const requestedDelay = Number.isFinite(seconds)
+        ? seconds * 1000
+        : retryAt - Date.now();
       if (Number.isFinite(requestedDelay))
         delayMs = Math.max(delayMs, Math.min(86_400_000, requestedDelay));
       throw new Error(`Notification webhook returned ${response.status}`);
@@ -120,7 +134,9 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
     };
   } catch (error) {
     const message =
-      error instanceof Error ? error.message.slice(0, 500) : 'Notification send failed';
+      error instanceof Error
+        ? error.message.slice(0, 500)
+        : 'Notification send failed';
     const terminal = permanent || claimed.attempts >= MAX_NOTIFICATION_ATTEMPTS;
     logger.warn('notification.send_failed', {
       id,

@@ -29,7 +29,9 @@ export async function GET(
       404,
       `Template not found for key "${key}" and channel "${channel}"`,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

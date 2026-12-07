@@ -116,6 +116,8 @@ export async function POST(request: Request) {
     400,
     'Connection testing is unavailable for this payment adapter.',
     undefined,
-    { noCache: true },
+    {
+      noCache: true,
+    },
   );
 }

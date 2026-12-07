@@ -1,22 +1,22 @@
 CREATE TABLE "background_tasks" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "kind" text NOT NULL,
-  "record_id" uuid NOT NULL,
-  "payload_version" integer DEFAULT 1 NOT NULL,
-  "generation" integer DEFAULT 1 NOT NULL,
-  "state" text DEFAULT 'pending' NOT NULL,
-  "available_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "attempts" integer DEFAULT 0 NOT NULL,
-  "failures" integer DEFAULT 0 NOT NULL,
-  "last_error" text,
-  "lease_token" uuid,
-  "lease_expires_at" timestamp with time zone,
-  "dispatch_token" uuid,
-  "dispatch_expires_at" timestamp with time zone,
-  "dispatch_version" integer DEFAULT 0 NOT NULL,
-  "published_at" timestamp with time zone,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "kind" TEXT NOT NULL,
+  "record_id" UUID NOT NULL,
+  "payload_version" INTEGER DEFAULT 1 NOT NULL,
+  "generation" INTEGER DEFAULT 1 NOT NULL,
+  "state" TEXT DEFAULT 'pending' NOT NULL,
+  "available_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "attempts" INTEGER DEFAULT 0 NOT NULL,
+  "failures" INTEGER DEFAULT 0 NOT NULL,
+  "last_error" TEXT,
+  "lease_token" UUID,
+  "lease_expires_at" TIMESTAMP WITH TIME ZONE,
+  "dispatch_token" UUID,
+  "dispatch_expires_at" TIMESTAMP WITH TIME ZONE,
+  "dispatch_version" INTEGER DEFAULT 0 NOT NULL,
+  "published_at" TIMESTAMP WITH TIME ZONE,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "background_tasks_kind" CHECK (
     "background_tasks"."kind" IN (
       'notification',
@@ -69,10 +69,10 @@ WHERE
 -- All task creation shares the caller's transaction, including nested commands,
 -- admin retries and direct repository writes. No Redis call is made by triggers.
 CREATE FUNCTION quill_schedule_task (
-  task_kind text,
-  target_id uuid,
-  due_at timestamptz,
-  replace_existing boolean DEFAULT false
+  task_kind TEXT,
+  target_id UUID,
+  due_at TIMESTAMPTZ,
+  replace_existing BOOLEAN DEFAULT FALSE
 ) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO background_tasks(kind, record_id, available_at)
@@ -150,7 +150,7 @@ EXECUTE FUNCTION quill_expiry_task ();
 
 -- Online repair uses the same idempotent function. Bounded calls are made outside
 -- the delivery queues; existing task states/attempts are never reset by repair.
-CREATE FUNCTION quill_repair_tasks (batch_size integer DEFAULT 100) RETURNS integer LANGUAGE plpgsql AS $$
+CREATE FUNCTION quill_repair_tasks (batch_size INTEGER DEFAULT 100) RETURNS INTEGER LANGUAGE plpgsql AS $$
 DECLARE repaired integer := 0; affected integer;
 BEGIN
   INSERT INTO background_tasks(kind,record_id,available_at)

@@ -74,7 +74,9 @@ export async function POST(request: Request) {
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_INVITE_STAFF,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

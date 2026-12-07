@@ -12,7 +12,10 @@ const CLAIM_TTL_MS = 5 * 60 * 1000;
 
 /** One durable obligation, one stable provider identity, no HTTP in a transaction. */
 export async function prepareProviderRefund(id: string): Promise<TaskResult> {
-  const [candidate] = await db.select().from(payments).where(eq(payments.id, id));
+  const [candidate] = await db
+    .select()
+    .from(payments)
+    .where(eq(payments.id, id));
   if (!candidate || candidate.type !== 'refund' || candidate.status === 'paid')
     return { state: 'succeeded' };
   if (
@@ -25,7 +28,9 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
   const provider = tryGetPaymentProvider(providerId);
   if (!provider?.isConfigured())
     return { state: 'blocked', error: 'Refund provider is not configured' };
-  const due = candidate.refundClaimedAt ? candidate.refundClaimedAt.getTime() + CLAIM_TTL_MS : 0;
+  const due = candidate.refundClaimedAt
+    ? candidate.refundClaimedAt.getTime() + CLAIM_TTL_MS
+    : 0;
   if (due > Date.now()) return { state: 'pending', delayMs: due - Date.now() };
   const [original] = await db
     .select()
@@ -56,7 +61,10 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
   const failure = (message: string, blocked: boolean): TaskResult => ({
     state: blocked ? 'blocked' : 'pending',
     error: message,
-    delayMs: Math.max(CLAIM_TTL_MS, retryDelay(claimed.refundAttempts, CLAIM_TTL_MS)),
+    delayMs: Math.max(
+      CLAIM_TTL_MS,
+      retryDelay(claimed.refundAttempts, CLAIM_TTL_MS),
+    ),
     apply: async (tx) => {
       await tx
         .update(payments)
@@ -102,12 +110,16 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
     return {
       state,
       delayMs: CLAIM_TTL_MS,
-      error: state === 'blocked' ? `Provider refund ${result.status}` : undefined,
+      error:
+        state === 'blocked' ? `Provider refund ${result.status}` : undefined,
       apply: async (tx) => {
         await settleProviderRefund(providerId, result, tx);
       },
     };
   } catch (error) {
-    return failure(error instanceof Error ? error.message : 'Refund outcome unknown', false);
+    return failure(
+      error instanceof Error ? error.message : 'Refund outcome unknown',
+      false,
+    );
   }
 }

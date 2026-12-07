@@ -344,7 +344,10 @@ describe('Seed bootstrap, demo and reset integration', () => {
       const rejected = spawnSync(
         process.execPath,
         ['--import', 'tsx', 'scripts/seed/demo.ts'],
-        { env: { ...process.env, NODE_ENV: 'production' }, encoding: 'utf8' },
+        {
+          env: { ...process.env, NODE_ENV: 'production' },
+          encoding: 'utf8',
+        },
       );
       assert.notEqual(rejected.status, 0);
       assert.ok(

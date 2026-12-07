@@ -1,7 +1,12 @@
 import { and, eq, or } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { payments, refunds, reservations, reservationStatusHistory } from '@/db/schema';
+import {
+  payments,
+  refunds,
+  reservations,
+  reservationStatusHistory,
+} from '@/db/schema';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
@@ -14,7 +19,15 @@ export async function settleProviderRefund(
   result: ProviderRefund,
   executor?: QueryExecutor,
 ): Promise<boolean> {
-  if (!['pending', 'processing', 'processed', 'failed', 'needs_attention'].includes(result.status))
+  if (
+    ![
+      'pending',
+      'processing',
+      'processed',
+      'failed',
+      'needs_attention',
+    ].includes(result.status)
+  )
     throw new Error('Invalid refund status');
   const [candidate] = await (executor ?? db)
     .select()
@@ -23,7 +36,10 @@ export async function settleProviderRefund(
       and(
         eq(payments.type, 'refund'),
         eq(payments.provider, provider),
-        or(eq(payments.reference, result.reference), eq(payments.providerRef, result.id)),
+        or(
+          eq(payments.reference, result.reference),
+          eq(payments.providerRef, result.id),
+        ),
       ),
     )
     .limit(1);
@@ -50,7 +66,8 @@ export async function settleProviderRefund(
       throw new Error('Refund verification mismatch');
     if (payment.status === 'paid') return true;
     // A confirmed failure is terminal; late pending events cannot reactivate it.
-    if (payment.status === 'failed' && result.status !== 'processed') return true;
+    if (payment.status === 'failed' && result.status !== 'processed')
+      return true;
     // Provider failure does not erase the hotel's refund obligation. Keep its
     // capacity reserved for reconciliation, including delayed/out-of-order events.
     const status = result.status === 'processed' ? 'paid' : 'pending';
@@ -65,7 +82,9 @@ export async function settleProviderRefund(
         },
         refundClaimedAt: new Date(),
         refundLastError:
-          result.status === 'failed' || result.status === 'needs_attention' ? result.status : null,
+          result.status === 'failed' || result.status === 'needs_attention'
+            ? result.status
+            : null,
         paidAt: status === 'paid' ? new Date() : null,
         reconciled: status === 'paid',
         reconciledAt: status === 'paid' ? new Date() : null,

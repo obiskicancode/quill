@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-
 import Redis from 'ioredis';
 
 import { createTaskProducer } from '../lib/workers/producer';
-import { queueConcurrency, runQueueWorkers, type QueueHandlers } from '../lib/workers/queue';
+import {
+  queueConcurrency,
+  runQueueWorkers,
+  type QueueHandlers,
+} from '../lib/workers/queue';
 import type { Task } from '../lib/workers/tasks';
 
 const url = process.env.REDIS_TEST_URL;
@@ -107,7 +110,9 @@ test(
         producer.publish(task('refund')),
         producer.publish(task('payment')),
       ]);
-      await waitFor(() => notifications === 1 && refunds === 1 && payments === 1);
+      await waitFor(
+        () => notifications === 1 && refunds === 1 && payments === 1,
+      );
       assert.equal(sweepFinished, false);
       await waitFor(() => heartbeats > 0);
       controller.abort();
@@ -125,7 +130,9 @@ test(
       controller.abort();
       await runner;
       await Promise.all(
-        Object.values(producer.queues).map((queue) => queue.obliterate({ force: true })),
+        Object.values(producer.queues).map((queue) =>
+          queue.obliterate({ force: true }),
+        ),
       );
       await producer.close();
     }
@@ -155,64 +162,84 @@ test(
       heartbeat: async () => {},
     });
     try {
-      await waitFor(async () => (await producer.queues.lifecycle.getGlobalConcurrency()) === 1);
+      await waitFor(
+        async () =>
+          (await producer.queues.lifecycle.getGlobalConcurrency()) === 1,
+      );
       await producer.queues.lifecycle.removeJobScheduler('maintenance-v1');
       await producer.queues.lifecycle.removeGlobalConcurrency();
       await producer.connection.del(`${prefix}:quill-worker-config-v1`);
       await waitFor(
         async () =>
           (await producer.queues.lifecycle.getGlobalConcurrency()) === 1 &&
-          Boolean(await producer.queues.lifecycle.getJobScheduler('maintenance-v1')),
+          Boolean(
+            await producer.queues.lifecycle.getJobScheduler('maintenance-v1'),
+          ),
       );
     } finally {
       controller.abort();
       await runner;
       await Promise.all(
-        Object.values(producer.queues).map((queue) => queue.obliterate({ force: true })),
+        Object.values(producer.queues).map((queue) =>
+          queue.obliterate({ force: true }),
+        ),
       );
       await producer.close();
     }
   },
 );
 
-test('publication IDs deduplicate replay but allow a new generation', { skip: !url }, async () => {
-  const producer = createTaskProducer(url!, `quill-test-${randomUUID()}`);
-  const item = task('notification');
-  try {
-    await producer.publish(item);
-    await producer.publish(item);
-    assert.equal(await producer.queues.notifications.getWaitingCount(), 1);
-    await producer.publish({ ...item, generation: 2, dispatchVersion: 2 });
-    assert.equal(await producer.queues.notifications.getWaitingCount(), 2);
-  } finally {
-    await Promise.all(
-      Object.values(producer.queues).map((queue) => queue.obliterate({ force: true })),
-    );
-    await producer.close();
-  }
-});
+test(
+  'publication IDs deduplicate replay but allow a new generation',
+  { skip: !url },
+  async () => {
+    const producer = createTaskProducer(url!, `quill-test-${randomUUID()}`);
+    const item = task('notification');
+    try {
+      await producer.publish(item);
+      await producer.publish(item);
+      assert.equal(await producer.queues.notifications.getWaitingCount(), 1);
+      await producer.publish({ ...item, generation: 2, dispatchVersion: 2 });
+      assert.equal(await producer.queues.notifications.getWaitingCount(), 2);
+    } finally {
+      await Promise.all(
+        Object.values(producer.queues).map((queue) =>
+          queue.obliterate({ force: true }),
+        ),
+      );
+      await producer.close();
+    }
+  },
+);
 
-test('Redis rate limits expire atomically under concurrent requests', { skip: !url }, async () => {
-  const { config } = await import('../config');
-  const previous = config.REDIS.URL;
-  config.REDIS.URL = url;
-  const { rateLimit, closeRateLimitRedis } = await import('../lib/rate-limit');
-  const key = `test-${randomUUID()}`;
-  const client = new Redis(url!);
-  try {
-    assert.deepEqual(await rateLimit(key, 2, 500), {
-      allowed: true,
-      remaining: 1,
-    });
-    const results = await Promise.all(Array.from({ length: 8 }, () => rateLimit(key, 2, 500)));
-    assert.equal(results.filter((result) => result.allowed).length, 1);
-    assert.ok((await client.pttl(`rl:${key}`)) > 0);
-    await delay(550);
-    assert.equal((await rateLimit(key, 2, 500)).allowed, true);
-  } finally {
-    await client.del(`rl:${key}`);
-    client.disconnect();
-    closeRateLimitRedis();
-    config.REDIS.URL = previous;
-  }
-});
+test(
+  'Redis rate limits expire atomically under concurrent requests',
+  { skip: !url },
+  async () => {
+    const { config } = await import('../config');
+    const previous = config.REDIS.URL;
+    config.REDIS.URL = url;
+    const { rateLimit, closeRateLimitRedis } =
+      await import('../lib/rate-limit');
+    const key = `test-${randomUUID()}`;
+    const client = new Redis(url!);
+    try {
+      assert.deepEqual(await rateLimit(key, 2, 500), {
+        allowed: true,
+        remaining: 1,
+      });
+      const results = await Promise.all(
+        Array.from({ length: 8 }, () => rateLimit(key, 2, 500)),
+      );
+      assert.equal(results.filter((result) => result.allowed).length, 1);
+      assert.ok((await client.pttl(`rl:${key}`)) > 0);
+      await delay(550);
+      assert.equal((await rateLimit(key, 2, 500)).allowed, true);
+    } finally {
+      await client.del(`rl:${key}`);
+      client.disconnect();
+      closeRateLimitRedis();
+      config.REDIS.URL = previous;
+    }
+  },
+);

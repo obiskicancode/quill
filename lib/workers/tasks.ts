@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
@@ -7,8 +6,11 @@ import { backgroundTasks } from '@/db/schema';
 import { logger } from '@/lib/logger';
 
 export type Task = typeof backgroundTasks.$inferSelect;
-export type TaskKind = 'notification' | 'refund' | 'payment' | 'hold-expiry' | 'change-expiry';
-export type TaskTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type TaskKind =
+  'notification' | 'refund' | 'payment' | 'hold-expiry' | 'change-expiry';
+export type TaskTransaction = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
 export type TaskResult = {
   state: 'succeeded' | 'pending' | 'blocked' | 'dead';
   delayMs?: number;
@@ -19,7 +21,10 @@ export type TaskJob = { taskId: string; generation: number; payloadVersion: 1 };
 export const TASK_LEASE_MS = 120_000;
 
 export function retryDelay(attempt: number, base = 60_000): number {
-  const ceiling = Math.min(3_600_000, base * 2 ** Math.min(Math.max(0, attempt - 1), 10));
+  const ceiling = Math.min(
+    3_600_000,
+    base * 2 ** Math.min(Math.max(0, attempt - 1), 10),
+  );
   return Math.min(3_600_000, Math.round(ceiling * (0.8 + Math.random() * 0.4)));
 }
 
@@ -111,7 +116,10 @@ export async function acknowledgeDispatch(
     );
 }
 
-export async function claimTask(job: TaskJob, kind?: TaskKind): Promise<Task | undefined> {
+export async function claimTask(
+  job: TaskJob,
+  kind?: TaskKind,
+): Promise<Task | undefined> {
   if (
     job.payloadVersion !== 1 ||
     !Number.isSafeInteger(job.generation) ||
@@ -142,7 +150,10 @@ export async function claimTask(job: TaskJob, kind?: TaskKind): Promise<Task | u
 }
 
 /** Fence stale workers and commit task outcome together with domain settlement. */
-export async function finishTask(task: Task, outcome: TaskResult): Promise<boolean> {
+export async function finishTask(
+  task: Task,
+  outcome: TaskResult,
+): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [current] = await tx
       .select()
@@ -160,13 +171,17 @@ export async function finishTask(task: Task, outcome: TaskResult): Promise<boole
     if (!current) return false;
     await outcome.apply?.(tx);
     const failures = outcome.error ? current.failures + 1 : 0;
-    const state = outcome.state === 'pending' && failures >= 10 ? 'blocked' : outcome.state;
+    const state =
+      outcome.state === 'pending' && failures >= 10 ? 'blocked' : outcome.state;
     await tx
       .update(backgroundTasks)
       .set({
         state,
         failures,
-        generation: state === 'pending' ? sql`${backgroundTasks.generation}+1` : task.generation,
+        generation:
+          state === 'pending'
+            ? sql`${backgroundTasks.generation}+1`
+            : task.generation,
         availableAt: sql`now()+${Math.max(1000, outcome.delayMs ?? 1000)} * interval '1 millisecond'`,
         leaseToken: null,
         leaseExpiresAt: null,
@@ -209,7 +224,9 @@ export async function executeTask(
             ),
           ),
       )
-      .catch((error) => logger.error('queue.lease_renewal_failed', { taskId: task.id, error }));
+      .catch((error) =>
+        logger.error('queue.lease_renewal_failed', { taskId: task.id, error }),
+      );
   }, TASK_LEASE_MS / 4);
   renewal.unref();
   try {
@@ -240,15 +257,19 @@ export async function executeTask(
       result = {
         state: task.failures >= 9 ? 'blocked' : 'pending',
         delayMs: retryDelay(task.failures + 1),
-        error: error instanceof Error ? error.message : 'Domain settlement failed',
+        error:
+          error instanceof Error ? error.message : 'Domain settlement failed',
       };
       committed = await finishTask(task, result);
     }
-    logger.info(committed ? 'queue.task_completed' : 'queue.stale_result_ignored', {
-      taskId: task.id,
-      kind: task.kind,
-      state: result.state,
-    });
+    logger.info(
+      committed ? 'queue.task_completed' : 'queue.stale_result_ignored',
+      {
+        taskId: task.id,
+        kind: task.kind,
+        state: result.state,
+      },
+    );
   } finally {
     clearInterval(renewal);
     await renewing;

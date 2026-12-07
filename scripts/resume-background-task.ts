@@ -23,7 +23,10 @@ async function main() {
           eq(staffUsers.role, 'owner'),
         ),
       );
-    if (!actor) throw new Error('An active owner identity is required for the audit record');
+    if (!actor)
+      throw new Error(
+        'An active owner identity is required for the audit record',
+      );
     const [task] = await tx
       .update(backgroundTasks)
       .set({
@@ -35,7 +38,9 @@ async function main() {
         dispatchExpiresAt: null,
         lastError: null,
       })
-      .where(and(eq(backgroundTasks.id, id), eq(backgroundTasks.state, 'blocked')))
+      .where(
+        and(eq(backgroundTasks.id, id), eq(backgroundTasks.state, 'blocked')),
+      )
       .returning();
     if (!task) throw new Error('Task is not blocked');
     await tx.insert(auditLogs).values({

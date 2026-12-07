@@ -7,10 +7,10 @@ DO $$ BEGIN
 END $$;
 
 CREATE TABLE room_allocations (
-  owner_kind text NOT NULL CHECK (owner_kind IN ('reservation', 'block', 'change')),
-  owner_id uuid NOT NULL,
-  booking_key uuid NOT NULL,
-  room_id uuid NOT NULL REFERENCES rooms (id) ON DELETE CASCADE,
+  owner_kind TEXT NOT NULL CHECK (owner_kind IN ('reservation', 'block', 'change')),
+  owner_id UUID NOT NULL,
+  booking_key UUID NOT NULL,
+  room_id UUID NOT NULL REFERENCES rooms (id) ON DELETE CASCADE,
   start_date date NOT NULL,
   end_date date NOT NULL CHECK (end_date > start_date),
   PRIMARY KEY (owner_kind, owner_id),
@@ -145,7 +145,7 @@ WITH
   )
 UPDATE payment_webhook_events e
 SET
-  event_id = left(e.event_id, 106) || ':legacy:' || e.id::text
+  event_id = left(e.event_id, 106) || ':legacy:' || e.id::TEXT
 FROM
   duplicates d
 WHERE

@@ -1,5 +1,4 @@
 import { setTimeout as delay } from 'node:timers/promises';
-
 import { Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 
@@ -14,7 +13,10 @@ import {
 } from './producer';
 import type { TaskJob } from './tasks';
 
-export type QueueHandlers = Record<QueueKey, (job: Job<TaskJob>) => Promise<unknown>>;
+export type QueueHandlers = Record<
+  QueueKey,
+  (job: Job<TaskJob>) => Promise<unknown>
+>;
 const defaults: Record<QueueKey, number> = {
   notifications: 5,
   refunds: 2,
@@ -61,7 +63,9 @@ export async function runQueueWorkers(options: {
   prefix?: string;
 }): Promise<void> {
   if (options.signal.aborted) return;
-  const selected = (process.env.WORKER_QUEUES ?? Object.keys(QUEUE_NAMES).join(','))
+  const selected = (
+    process.env.WORKER_QUEUES ?? Object.keys(QUEUE_NAMES).join(',')
+  )
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
@@ -74,8 +78,12 @@ export async function runQueueWorkers(options: {
     );
   const keys = selected as QueueKey[];
   const relayEnabled = process.env.WORKER_RELAY_ENABLED !== 'false';
-  if (!keys.length && !relayEnabled) throw new Error('Worker has no enabled responsibilities');
-  const producer = createTaskProducer(options.url ?? redisUrl(), options.prefix);
+  if (!keys.length && !relayEnabled)
+    throw new Error('Worker has no enabled responsibilities');
+  const producer = createTaskProducer(
+    options.url ?? redisUrl(),
+    options.prefix,
+  );
   const workers: Worker[] = [];
   const connections: Redis[] = [];
   const controller = new AbortController();
@@ -87,7 +95,9 @@ export async function runQueueWorkers(options: {
     controller.abort();
     producer.connection.disconnect();
     for (const worker of workers)
-      void worker.pause(true).catch((error) => logger.error('queue.pause_failed', { error }));
+      void worker
+        .pause(true)
+        .catch((error) => logger.error('queue.pause_failed', { error }));
     resolveStop();
   };
   options.signal.addEventListener('abort', stop, { once: true });
@@ -103,7 +113,11 @@ export async function runQueueWorkers(options: {
     });
     const configurationKey = `${options.prefix ?? 'bull'}:quill-worker-config-v1`;
     const ensureConfiguration = async (force = false) => {
-      if (!force && (await producer.connection.get(configurationKey)) === expectedConfiguration)
+      if (
+        !force &&
+        (await producer.connection.get(configurationKey)) ===
+          expectedConfiguration
+      )
         return;
       for (const key of queueKeys) {
         // Reconcile all queues even in relay-only processes, before publication.
@@ -119,13 +133,21 @@ export async function runQueueWorkers(options: {
         },
       );
       // Missing after Redis loss; expiry also repairs accidental configuration drift.
-      await producer.connection.set(configurationKey, expectedConfiguration, 'EX', 30);
+      await producer.connection.set(
+        configurationKey,
+        expectedConfiguration,
+        'EX',
+        30,
+      );
     };
     await Promise.race([
       ensureConfiguration(true),
       stopping,
       new Promise<never>((_, reject) => {
-        startupTimeout = setTimeout(() => reject(new Error('Queue startup timed out')), 15_000);
+        startupTimeout = setTimeout(
+          () => reject(new Error('Queue startup timed out')),
+          15_000,
+        );
       }),
     ]);
     clearTimeout(startupTimeout);
@@ -147,7 +169,9 @@ export async function runQueueWorkers(options: {
         // Shared per-queue rate limiting protects upstreams across replicas.
         limiter: { max: queueConcurrency(key), duration: 1000 },
       });
-      worker.on('error', (error) => logger.error('queue.worker_error', { queue: key, error }));
+      worker.on('error', (error) =>
+        logger.error('queue.worker_error', { queue: key, error }),
+      );
       worker.on('failed', (job, error) =>
         logger.error('queue.job_failed', { queue: key, jobId: job?.id, error }),
       );
@@ -189,7 +213,11 @@ export async function runQueueWorkers(options: {
       queues: keys,
       relayEnabled,
     });
-    await Promise.race([...(running.length ? [Promise.all(running)] : []), ...loops, stopping]);
+    await Promise.race([
+      ...(running.length ? [Promise.all(running)] : []),
+      ...loops,
+      stopping,
+    ]);
   } catch (error) {
     if (!options.signal.aborted) throw error;
   } finally {

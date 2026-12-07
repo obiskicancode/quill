@@ -73,9 +73,7 @@ export function buildCookieOptions(
  * validate the HMAC token in `lib/http/csrf`.
  */
 export function createCsrfToken(): string {
-  return `${crypto.randomUUID().replace(/-/g, '')}${crypto
-    .randomUUID()
-    .replace(/-/g, '')}`;
+  return `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
 /** MFA challenge cookie lifetime. */

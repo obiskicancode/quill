@@ -84,7 +84,11 @@ export function BankAccountsManager({
     try {
       const res = await apiClient(
         '/api/admin/auth/step-up'.replace(/^\/api(?=\/)/, ''),
-        { method: 'POST', data: { password }, validateStatus: () => true },
+        {
+          method: 'POST',
+          data: { password },
+          validateStatus: () => true,
+        },
       );
 
       const data = res.data;
@@ -187,7 +191,10 @@ export function BankAccountsManager({
     try {
       const res = await apiClient(
         `/api/admin/bank-accounts/${id}`.replace(/^\/api(?=\/)/, ''),
-        { method: 'DELETE', validateStatus: () => true },
+        {
+          method: 'DELETE',
+          validateStatus: () => true,
+        },
       );
       const data = res.data;
       if (res.status < 200 || res.status >= 300) {
@@ -259,7 +266,10 @@ export function BankAccountsManager({
     try {
       await apiClient(
         '/api/admin/bank-accounts/reorder'.replace(/^\/api(?=\/)/, ''),
-        { method: 'POST', data: { ids } },
+        {
+          method: 'POST',
+          data: { ids },
+        },
       );
       await onRefresh();
     } catch {

@@ -9,10 +9,28 @@ import {
   reservations,
   reservationStatusHistory,
 } from './bookings';
-import { enquiries, enquiryNotes, enquiryReplies, sitePageRevisions, sitePages } from './content';
+import {
+  enquiries,
+  enquiryNotes,
+  enquiryReplies,
+  sitePageRevisions,
+  sitePages,
+} from './content';
 import { notificationLogs } from './notifications';
-import { amenities, rateRules, roomBlocks, rooms, roomTypeAmenities, roomTypes } from './rooms';
-import { passwordResetTokens, staffRecoveryCodes, staffSessions, staffUsers } from './staff';
+import {
+  amenities,
+  rateRules,
+  roomBlocks,
+  rooms,
+  roomTypeAmenities,
+  roomTypes,
+} from './rooms';
+import {
+  passwordResetTokens,
+  staffRecoveryCodes,
+  staffSessions,
+  staffUsers,
+} from './staff';
 
 export * from './allocations';
 
@@ -41,16 +59,19 @@ export const roomsRelations = relations(rooms, ({ one, many }) => ({
   reservations: many(reservations),
 }));
 
-export const roomTypeAmenitiesRelations = relations(roomTypeAmenities, ({ one }) => ({
-  roomType: one(roomTypes, {
-    fields: [roomTypeAmenities.roomTypeId],
-    references: [roomTypes.id],
+export const roomTypeAmenitiesRelations = relations(
+  roomTypeAmenities,
+  ({ one }) => ({
+    roomType: one(roomTypes, {
+      fields: [roomTypeAmenities.roomTypeId],
+      references: [roomTypes.id],
+    }),
+    amenity: one(amenities, {
+      fields: [roomTypeAmenities.amenityId],
+      references: [amenities.id],
+    }),
   }),
-  amenity: one(amenities, {
-    fields: [roomTypeAmenities.amenityId],
-    references: [amenities.id],
-  }),
-}));
+);
 
 export const staffUsersRelations = relations(staffUsers, ({ many }) => ({
   sessions: many(staffSessions),
@@ -65,31 +86,37 @@ export const staffSessionsRelations = relations(staffSessions, ({ one }) => ({
   }),
 }));
 
-export const reservationsRelations = relations(reservations, ({ one, many }) => ({
-  room: one(rooms, {
-    fields: [reservations.roomId],
-    references: [rooms.id],
+export const reservationsRelations = relations(
+  reservations,
+  ({ one, many }) => ({
+    room: one(rooms, {
+      fields: [reservations.roomId],
+      references: [rooms.id],
+    }),
+    roomType: one(roomTypes, {
+      fields: [reservations.roomTypeId],
+      references: [roomTypes.id],
+    }),
+    confirmedByStaff: one(staffUsers, {
+      fields: [reservations.confirmedBy],
+      references: [staffUsers.id],
+    }),
+    nights: many(reservationNights),
+    extras: many(reservationExtras),
+    statusHistory: many(reservationStatusHistory),
+    payments: many(payments),
   }),
-  roomType: one(roomTypes, {
-    fields: [reservations.roomTypeId],
-    references: [roomTypes.id],
-  }),
-  confirmedByStaff: one(staffUsers, {
-    fields: [reservations.confirmedBy],
-    references: [staffUsers.id],
-  }),
-  nights: many(reservationNights),
-  extras: many(reservationExtras),
-  statusHistory: many(reservationStatusHistory),
-  payments: many(payments),
-}));
+);
 
-export const reservationNightsRelations = relations(reservationNights, ({ one }) => ({
-  reservation: one(reservations, {
-    fields: [reservationNights.reservationId],
-    references: [reservations.id],
+export const reservationNightsRelations = relations(
+  reservationNights,
+  ({ one }) => ({
+    reservation: one(reservations, {
+      fields: [reservationNights.reservationId],
+      references: [reservations.id],
+    }),
   }),
-}));
+);
 
 export const paymentsRelations = relations(payments, ({ one }) => ({
   reservation: one(reservations, {
@@ -118,12 +145,15 @@ export const sitePagesRelations = relations(sitePages, ({ many }) => ({
   revisions: many(sitePageRevisions),
 }));
 
-export const notificationLogsRelations = relations(notificationLogs, ({ one }) => ({
-  reservation: one(reservations, {
-    fields: [notificationLogs.reservationId],
-    references: [reservations.id],
+export const notificationLogsRelations = relations(
+  notificationLogs,
+  ({ one }) => ({
+    reservation: one(reservations, {
+      fields: [notificationLogs.reservationId],
+      references: [reservations.id],
+    }),
   }),
-}));
+);
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   actor: one(staffUsers, {

@@ -122,7 +122,9 @@ export function whatsappShareUrl(
   e: Pick<
     CalendarEvent,
     'reference' | 'hotelName' | 'address' | 'checkIn' | 'checkOut'
-  > & { datesLabel: string },
+  > & {
+    datesLabel: string;
+  },
 ): string {
   const text = `My booking at ${e.hotelName}\nReference: ${e.reference}\nDates: ${e.datesLabel}\nAddress: ${e.address}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;

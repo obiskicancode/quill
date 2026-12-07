@@ -209,7 +209,9 @@ class AdminService extends BaseService {
   reorderAttractions(ids: string[]) {
     return this.httpPost<{ ids: string[] }, { success: boolean }>(
       '/content/attractions/reorder',
-      { ids },
+      {
+        ids,
+      },
     );
   }
   saveFacility(id: string | undefined, input: z.input<typeof FacilitySchema>) {
@@ -231,7 +233,9 @@ class AdminService extends BaseService {
   reorderFacilities(ids: string[]) {
     return this.httpPost<{ ids: string[] }, { success: boolean }>(
       '/content/facilities/reorder',
-      { ids },
+      {
+        ids,
+      },
     );
   }
   saveFaq(id: string | undefined, input: z.input<typeof FaqSchema>) {
@@ -297,7 +301,9 @@ class AdminService extends BaseService {
   reorderTestimonials(ids: string[]) {
     return this.httpPost<{ ids: string[] }, { success: boolean }>(
       '/content/testimonials/reorder',
-      { ids },
+      {
+        ids,
+      },
     );
   }
   uploadGallery(formData: FormData) {
@@ -328,7 +334,9 @@ class AdminService extends BaseService {
   reorderGallery(ids: string[]) {
     return this.httpPost<{ ids: string[] }, { success: boolean }>(
       '/content/gallery/reorder',
-      { ids },
+      {
+        ids,
+      },
     );
   }
   bulkGallery(input: z.input<typeof GalleryBulkSchema>) {
@@ -427,7 +435,10 @@ class AdminService extends BaseService {
     const data = parsed.data;
     return this.httpPatch<unknown, { settings: AdminHotelSettings }>(
       `/settings/${section}`,
-      { ...data, version },
+      {
+        ...data,
+        version,
+      },
     );
   }
   uploadBrandAsset(formData: FormData) {

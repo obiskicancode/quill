@@ -105,7 +105,10 @@ export function SocialLinksManager({
     try {
       const res = await apiClient(
         `/api/admin/social-links/${id}`.replace(/^\/api(?=\/)/, ''),
-        { method: 'DELETE', validateStatus: () => true },
+        {
+          method: 'DELETE',
+          validateStatus: () => true,
+        },
       );
       if (res.status < 200 || res.status >= 300) {
         toast.add({

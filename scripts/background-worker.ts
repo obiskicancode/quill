@@ -42,7 +42,11 @@ async function main(): Promise<void> {
           // Drain bounded backfill batches on startup; steady-state repair is five minutes.
           nextRepairAt = count > 0 ? 0 : Date.now() + 300_000;
         }
-        for (let batches = 0; batches < 10 && !controller.signal.aborted; batches++) {
+        for (
+          let batches = 0;
+          batches < 10 && !controller.signal.aborted;
+          batches++
+        ) {
           if ((await dispatchTasks(producer)) < 100) break;
         }
       },

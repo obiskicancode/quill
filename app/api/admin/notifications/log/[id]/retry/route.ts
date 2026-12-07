@@ -61,7 +61,9 @@ export async function POST(
       409,
       'Notification could not be queued for retry.',
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

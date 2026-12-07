@@ -24,13 +24,19 @@ async function check() {
   `);
   const metrics = result.rows[0] as Record<string, number>;
   logger.info('operations.metrics', metrics);
-  const { oldest_due_task_seconds, oldest_unpublished_task_seconds, ...counts } = metrics;
+  const {
+    oldest_due_task_seconds,
+    oldest_unpublished_task_seconds,
+    ...counts
+  } = metrics;
   if (
     Object.values(counts).some((n) => Number(n) > 0) ||
     oldest_due_task_seconds > 300 ||
     oldest_unpublished_task_seconds > 300
   )
-    throw new Error('Unresolved booking, refund or delivery obligations require review');
+    throw new Error(
+      'Unresolved booking, refund or delivery obligations require review',
+    );
 }
 check()
   .catch((error) => {

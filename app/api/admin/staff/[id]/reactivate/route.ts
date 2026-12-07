@@ -27,7 +27,9 @@ export async function POST(
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_REACTIVATE_STAFF,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

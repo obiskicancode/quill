@@ -117,6 +117,9 @@ test('cancellation settings reject removed percentage formats', () => {
   );
   assert.deepEqual(
     AfterDeadlineRuleSchema.parse({ kind: 'refund_percent', percent: 50 }),
-    { kind: 'refund_percent', percent: 50 },
+    {
+      kind: 'refund_percent',
+      percent: 50,
+    },
   );
 });

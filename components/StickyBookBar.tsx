@@ -22,7 +22,9 @@ export function StickyBookBar() {
     }
     const observer = new IntersectionObserver(
       ([entry]) => setVisible(!entry.isIntersecting),
-      { threshold: 0 },
+      {
+        threshold: 0,
+      },
     );
     observer.observe(target);
     return () => observer.disconnect();

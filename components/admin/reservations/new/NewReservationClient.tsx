@@ -1224,7 +1224,10 @@ export function NewReservationClient({
                       setValue(
                         'paymentMode',
                         val as NewReservationFormOutput['paymentMode'],
-                        { shouldDirty: true, shouldValidate: isSubmitted },
+                        {
+                          shouldDirty: true,
+                          shouldValidate: isSubmitted,
+                        },
                       )
                     }
                     aria-labelledby="new-payment-mode-label"

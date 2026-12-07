@@ -6419,7 +6419,15 @@
     "public.gallery_category": {
       "name": "gallery_category",
       "schema": "public",
-      "values": ["rooms", "facilities", "exterior", "dining", "events", "surroundings", "other"]
+      "values": [
+        "rooms",
+        "facilities",
+        "exterior",
+        "dining",
+        "events",
+        "surroundings",
+        "other"
+      ]
     },
     "public.notification_channel": {
       "name": "notification_channel",

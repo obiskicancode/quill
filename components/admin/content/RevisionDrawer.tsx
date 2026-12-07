@@ -170,7 +170,9 @@ export function RevisionDrawer({
                   const isSelected = selectedRevision?.id === rev.id;
                   const formattedTime = formatDistanceToNow(
                     new Date(rev.createdAt),
-                    { addSuffix: true },
+                    {
+                      addSuffix: true,
+                    },
                   );
 
                   return (

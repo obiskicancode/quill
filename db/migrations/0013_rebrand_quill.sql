@@ -33,7 +33,7 @@ SET
       replace(
         replace(
           replace(
-            "site_config"::text,
+            "site_config"::TEXT,
             'Divine Excellent Luxury Apartments',
             'Quill Apartments'
           ),
@@ -45,7 +45,7 @@ SET
       ),
       'Divine Ex.',
       'Quill'
-    )::jsonb
+    )::JSONB
   END
 WHERE
   "id" = 1;

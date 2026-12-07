@@ -187,14 +187,18 @@ it('partial account and social-link updates do not inject create-time defaults',
     await import('../schemas/settings-admin.schema');
   assert.deepEqual(
     BankAccountUpdateSchema.parse({ accountName: 'Updated account' }),
-    { accountName: 'Updated account' },
+    {
+      accountName: 'Updated account',
+    },
   );
   assert.deepEqual(BankAccountUpdateSchema.parse({ isActive: false }), {
     isActive: false,
   });
   assert.deepEqual(
     SocialLinkUpdateSchema.parse({ url: 'https://example.com/new' }),
-    { url: 'https://example.com/new' },
+    {
+      url: 'https://example.com/new',
+    },
   );
 });
 

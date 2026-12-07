@@ -5,7 +5,8 @@ import { config } from '../config';
 export function redisUrl(): string {
   const url = config.REDIS.URL?.trim();
   if (!url) throw new Error('REDIS_URL is required for the lifecycle queue.');
-  if (!/^rediss?:\/\//.test(url)) throw new Error('REDIS_URL must use redis:// or rediss://.');
+  if (!/^rediss?:\/\//.test(url))
+    throw new Error('REDIS_URL must use redis:// or rediss://.');
   return url;
 }
 

@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const heartbeatPath = () =>
-  process.env.WORKER_HEARTBEAT_PATH ?? path.join(tmpdir(), 'quill-worker-heartbeat.json');
+  process.env.WORKER_HEARTBEAT_PATH ??
+  path.join(tmpdir(), 'quill-worker-heartbeat.json');
 let writing: Promise<void> = Promise.resolve();
 export function recordWorkerHeartbeat(at = Date.now()): Promise<void> {
   const target = heartbeatPath();
-  const operation = writing.catch(() => {}).then(() => writeHeartbeat(target, at));
+  const operation = writing
+    .catch(() => {})
+    .then(() => writeHeartbeat(target, at));
   writing = operation;
   return operation;
 }
@@ -18,7 +21,9 @@ async function writeHeartbeat(target: string, at: number): Promise<void> {
 }
 export async function assertWorkerHealthy(now = Date.now()): Promise<void> {
   const interval = 30_000;
-  const { completedAt } = JSON.parse(await readFile(heartbeatPath(), 'utf8')) as {
+  const { completedAt } = JSON.parse(
+    await readFile(heartbeatPath(), 'utf8'),
+  ) as {
     completedAt: number;
   };
   if (

@@ -2,7 +2,12 @@
 import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { payments, reservationChanges, reservations, reservationStatusHistory } from '@/db/schema';
+import {
+  payments,
+  reservationChanges,
+  reservations,
+  reservationStatusHistory,
+} from '@/db/schema';
 import { logger } from '@/lib/logger';
 import { isPaymentProviderId, tryGetPaymentProvider } from '@/lib/payments';
 import type { TaskResult } from '@/lib/workers/tasks';
@@ -18,7 +23,9 @@ export async function expireStaleHolds(
   id?: string,
   executor?: Parameters<Parameters<typeof db.transaction>[0]>[0],
 ): Promise<number> {
-  const expire = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+  const expire = async (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ) => {
     const result = await tx.execute(sql`
       WITH candidates AS (
         SELECT r.id FROM reservations r WHERE r.status='pending' AND r.hold_expires_at < now()
@@ -46,7 +53,8 @@ export async function expireStaleHolds(
           reason: 'hold_expired',
         })),
       );
-    if (rows.length > 0) logger.info('lifecycle.holds_expired', { count: rows.length });
+    if (rows.length > 0)
+      logger.info('lifecycle.holds_expired', { count: rows.length });
     return rows.length;
   };
   return executor ? expire(executor) : db.transaction(expire);
@@ -57,7 +65,9 @@ export async function expireStaleChanges(
   id?: string,
   executor?: Parameters<Parameters<typeof db.transaction>[0]>[0],
 ): Promise<number> {
-  const expire = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+  const expire = async (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ) => {
     const result = await tx.execute(sql`
       WITH candidates AS (
         SELECT id FROM reservation_changes
@@ -99,7 +109,9 @@ export async function prepareExpiry(
 }
 
 /** Single-payment verification; transient failures are distinct from pending. */
-export async function preparePaymentVerification(id: string): Promise<TaskResult> {
+export async function preparePaymentVerification(
+  id: string,
+): Promise<TaskResult> {
   const [payment] = await db.select().from(payments).where(eq(payments.id, id));
   if (!payment || payment.type === 'refund' || payment.status !== 'pending')
     return { state: 'succeeded' };
@@ -114,7 +126,9 @@ export async function preparePaymentVerification(id: string): Promise<TaskResult
     };
   const result = await provider.verifyTransaction(payment.reference);
   if (!result) throw new Error('Payment verification unavailable');
-  const observed = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+  const observed = async (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ) => {
     await tx
       .update(payments)
       .set({ updatedAt: new Date() })
@@ -122,8 +136,14 @@ export async function preparePaymentVerification(id: string): Promise<TaskResult
   };
   if (result.status === 'pending')
     return {
-      state: payment.createdAt.getTime() < Date.now() - 7 * 86_400_000 ? 'blocked' : 'pending',
-      delayMs: payment.createdAt.getTime() < Date.now() - 86_400_000 ? 3_600_000 : 5 * 60_000,
+      state:
+        payment.createdAt.getTime() < Date.now() - 7 * 86_400_000
+          ? 'blocked'
+          : 'pending',
+      delayMs:
+        payment.createdAt.getTime() < Date.now() - 86_400_000
+          ? 3_600_000
+          : 5 * 60_000,
       error:
         payment.createdAt.getTime() < Date.now() - 7 * 86_400_000
           ? 'Payment unresolved for seven days; reconcile with provider'
@@ -144,7 +164,8 @@ export async function preparePaymentVerification(id: string): Promise<TaskResult
           },
           tx,
         );
-        if (!outcome.ok) throw new Error('Verified payment could not be applied');
+        if (!outcome.ok)
+          throw new Error('Verified payment could not be applied');
       } else
         await failOnlinePayment(
           {

@@ -100,7 +100,9 @@ export async function POST(request: Request) {
         400,
         'Logo must be at least 120px wide and 40px high.',
         undefined,
-        { noCache: true },
+        {
+          noCache: true,
+        },
       );
     }
   } else if (assetType === 'hero') {
@@ -109,7 +111,9 @@ export async function POST(request: Request) {
         400,
         'Hero image must be at least 1200px wide and 600px high.',
         undefined,
-        { noCache: true },
+        {
+          noCache: true,
+        },
       );
     }
   }

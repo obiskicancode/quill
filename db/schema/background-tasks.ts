@@ -19,7 +19,9 @@ export const backgroundTasks = pgTable(
     payloadVersion: integer('payload_version').notNull().default(1),
     generation: integer('generation').notNull().default(1),
     state: text('state').notNull().default('pending'),
-    availableAt: timestamp('available_at', { withTimezone: true }).notNull().defaultNow(),
+    availableAt: timestamp('available_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     attempts: integer('attempts').notNull().default(0),
     failures: integer('failures').notNull().default(0),
     lastError: text('last_error'),
@@ -29,8 +31,12 @@ export const backgroundTasks = pgTable(
     dispatchExpiresAt: timestamp('dispatch_expires_at', { withTimezone: true }),
     dispatchVersion: integer('dispatch_version').notNull().default(0),
     publishedAt: timestamp('published_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('background_tasks_business_key').on(table.kind, table.recordId),

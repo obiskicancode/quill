@@ -6,9 +6,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 ALTER TABLE payments
-ADD COLUMN IF NOT EXISTS refund_claimed_at timestamptz,
-ADD COLUMN IF NOT EXISTS refund_attempts integer NOT NULL DEFAULT 0,
-ADD COLUMN IF NOT EXISTS refund_last_error text;
+ADD COLUMN IF NOT EXISTS refund_claimed_at TIMESTAMPTZ,
+ADD COLUMN IF NOT EXISTS refund_attempts INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN IF NOT EXISTS refund_last_error TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_payments_refund_queue ON payments (status, refund_claimed_at)
 WHERE

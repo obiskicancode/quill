@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { assertWorkerHealthy, recordWorkerHeartbeat } from '../lib/workers/health';
+import {
+  assertWorkerHealthy,
+  recordWorkerHeartbeat,
+} from '../lib/workers/health';
 
 test('worker health detects absent, stale and future heartbeats', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'quill-heartbeat-'));
@@ -12,7 +15,9 @@ test('worker health detects absent, stale and future heartbeats', async () => {
   process.env.WORKER_HEARTBEAT_PATH = path.join(dir, 'heartbeat.json');
   try {
     await assert.rejects(assertWorkerHealthy());
-    await Promise.all(Array.from({ length: 20 }, () => recordWorkerHeartbeat(1000000)));
+    await Promise.all(
+      Array.from({ length: 20 }, () => recordWorkerHeartbeat(1000000)),
+    );
     await assertWorkerHealthy(1000000);
     await assert.rejects(assertWorkerHealthy(2000000));
     await assert.rejects(assertWorkerHealthy(0));

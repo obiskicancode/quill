@@ -56,7 +56,9 @@ export async function POST(
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_PROCESS_REFUND_PAYOUT,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

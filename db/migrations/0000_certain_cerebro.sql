@@ -82,105 +82,105 @@ CREATE TYPE "public"."staff_role" AS ENUM('owner', 'manager', 'reception');
 CREATE TYPE "public"."token_purpose" AS ENUM('reset', 'invite');
 
 CREATE TABLE "bank_accounts" (
-  "id" varchar(36) PRIMARY KEY NOT NULL,
-  "bank_name" varchar(150) NOT NULL,
-  "account_name" varchar(200) NOT NULL,
-  "account_number" varchar(50) NOT NULL,
-  "sort_code" varchar(20),
-  "iban" varchar(50),
-  "swift_bic" varchar(20),
-  "currency" varchar(3) DEFAULT 'NGN' NOT NULL,
-  "instructions" text,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" VARCHAR(36) PRIMARY KEY NOT NULL,
+  "bank_name" VARCHAR(150) NOT NULL,
+  "account_name" VARCHAR(200) NOT NULL,
+  "account_number" VARCHAR(50) NOT NULL,
+  "sort_code" VARCHAR(20),
+  "iban" VARCHAR(50),
+  "swift_bic" VARCHAR(20),
+  "currency" VARCHAR(3) DEFAULT 'NGN' NOT NULL,
+  "instructions" TEXT,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "hotel_settings" (
-  "id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
-  "display_name" varchar(200) NOT NULL,
-  "legal_name" varchar(200),
-  "registration_number" varchar(100),
-  "tagline" varchar(255),
-  "property_type" varchar(50),
-  "year_established" smallint,
-  "description" text,
-  "logo_url" text,
-  "logo_alt" varchar(255),
-  "favicon_url" text,
-  "primary_color" varchar(9),
-  "secondary_color" varchar(9),
-  "hero_title" varchar(255),
-  "hero_subtitle" varchar(255),
-  "hero_image_url" text,
-  "hero_image_alt" varchar(255),
-  "default_og_image_url" text,
-  "address" text NOT NULL,
-  "city" varchar(100) NOT NULL,
-  "state" varchar(100),
-  "country" varchar(2) DEFAULT 'NG' NOT NULL,
-  "latitude" numeric(9, 6),
-  "longitude" numeric(9, 6),
-  "google_maps_url" text,
-  "google_maps_embed_url" text,
-  "directions_text" text,
-  "nearest_airport_note" text,
-  "public_phones" text[] DEFAULT '{}'::text[] NOT NULL,
-  "whatsapp_number" varchar(30),
-  "whatsapp_prefill_message" text DEFAULT 'Hello, I would like to enquire about a room.',
-  "public_email" varchar(255),
-  "contact_form_recipient" varchar(255),
-  "reception_hours" varchar(150),
-  "google_reviews_url" text,
-  "google_business_url" text,
-  "enquiry_response_hours" smallint DEFAULT 24 NOT NULL,
-  "timezone" varchar(64) DEFAULT 'Africa/Lagos' NOT NULL,
-  "check_in_time" time DEFAULT '14:00' NOT NULL,
-  "check_out_time" time DEFAULT '12:00' NOT NULL,
-  "early_checkin_policy" text,
-  "late_checkout_policy" text,
-  "cancellation_policy_type" text DEFAULT 'moderate' NOT NULL,
-  "free_cancellation_hours" smallint DEFAULT 48,
-  "after_deadline_rule" jsonb DEFAULT '{"kind":"first_night"}'::jsonb NOT NULL,
-  "deposit_bps" smallint DEFAULT 0 NOT NULL,
-  "tax_bps" smallint DEFAULT 750 NOT NULL,
-  "service_charge_bps" smallint DEFAULT 0 NOT NULL,
-  "currency" varchar(3) DEFAULT 'NGN' NOT NULL,
-  "currency_minor_unit" smallint DEFAULT 2 NOT NULL,
-  "price_display_includes_tax" boolean DEFAULT false NOT NULL,
-  "children_allowed" boolean DEFAULT true NOT NULL,
-  "max_guests_per_room_default" smallint DEFAULT 2 NOT NULL,
-  "extra_bed_allowed" boolean DEFAULT false NOT NULL,
-  "extra_bed_price_minor" integer,
-  "id_required_at_check_in" boolean DEFAULT true NOT NULL,
-  "id_requirement_text" text,
-  "house_rules" text[] DEFAULT '{}'::text[] NOT NULL,
-  "pets_allowed" boolean DEFAULT false NOT NULL,
-  "pets_policy_text" text,
-  "smoking_policy" varchar(20) DEFAULT 'non_smoking' NOT NULL,
-  "min_lead_time_hours" smallint DEFAULT 2 NOT NULL,
-  "max_advance_booking_days" integer DEFAULT 365 NOT NULL,
-  "hold_minutes" smallint DEFAULT 15 NOT NULL,
-  "auto_expire_holds" boolean DEFAULT true NOT NULL,
-  "confirmation_mode_default" text DEFAULT 'instant' NOT NULL,
-  "allow_guest_cancellation" boolean DEFAULT true NOT NULL,
-  "guest_cancel_cutoff_hours" smallint DEFAULT 48,
-  "refund_bps_after_window" smallint DEFAULT 0 NOT NULL,
-  "require_transfer_proof" boolean DEFAULT true NOT NULL,
-  "allow_online_payment" boolean DEFAULT true NOT NULL,
-  "allow_pay_at_hotel" boolean DEFAULT true NOT NULL,
-  "allow_bank_transfer" boolean DEFAULT true NOT NULL,
-  "guest_self_service_change_dates" boolean DEFAULT true NOT NULL,
-  "guest_self_service_cancel" boolean DEFAULT true NOT NULL,
-  "guest_self_service_add_extras" boolean DEFAULT false NOT NULL,
-  "enquiry_response_hours_display" smallint DEFAULT 24 NOT NULL,
-  "hero_cta_text" varchar(50) DEFAULT 'Book direct',
-  "maintenance_mode" boolean DEFAULT false NOT NULL,
-  "analytics" jsonb,
-  "consent" jsonb,
-  "social" jsonb,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" SMALLINT PRIMARY KEY DEFAULT 1 NOT NULL,
+  "display_name" VARCHAR(200) NOT NULL,
+  "legal_name" VARCHAR(200),
+  "registration_number" VARCHAR(100),
+  "tagline" VARCHAR(255),
+  "property_type" VARCHAR(50),
+  "year_established" SMALLINT,
+  "description" TEXT,
+  "logo_url" TEXT,
+  "logo_alt" VARCHAR(255),
+  "favicon_url" TEXT,
+  "primary_color" VARCHAR(9),
+  "secondary_color" VARCHAR(9),
+  "hero_title" VARCHAR(255),
+  "hero_subtitle" VARCHAR(255),
+  "hero_image_url" TEXT,
+  "hero_image_alt" VARCHAR(255),
+  "default_og_image_url" TEXT,
+  "address" TEXT NOT NULL,
+  "city" VARCHAR(100) NOT NULL,
+  "state" VARCHAR(100),
+  "country" VARCHAR(2) DEFAULT 'NG' NOT NULL,
+  "latitude" NUMERIC(9, 6),
+  "longitude" NUMERIC(9, 6),
+  "google_maps_url" TEXT,
+  "google_maps_embed_url" TEXT,
+  "directions_text" TEXT,
+  "nearest_airport_note" TEXT,
+  "public_phones" TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
+  "whatsapp_number" VARCHAR(30),
+  "whatsapp_prefill_message" TEXT DEFAULT 'Hello, I would like to enquire about a room.',
+  "public_email" VARCHAR(255),
+  "contact_form_recipient" VARCHAR(255),
+  "reception_hours" VARCHAR(150),
+  "google_reviews_url" TEXT,
+  "google_business_url" TEXT,
+  "enquiry_response_hours" SMALLINT DEFAULT 24 NOT NULL,
+  "timezone" VARCHAR(64) DEFAULT 'Africa/Lagos' NOT NULL,
+  "check_in_time" TIME DEFAULT '14:00' NOT NULL,
+  "check_out_time" TIME DEFAULT '12:00' NOT NULL,
+  "early_checkin_policy" TEXT,
+  "late_checkout_policy" TEXT,
+  "cancellation_policy_type" TEXT DEFAULT 'moderate' NOT NULL,
+  "free_cancellation_hours" SMALLINT DEFAULT 48,
+  "after_deadline_rule" JSONB DEFAULT '{"kind":"first_night"}'::JSONB NOT NULL,
+  "deposit_bps" SMALLINT DEFAULT 0 NOT NULL,
+  "tax_bps" SMALLINT DEFAULT 750 NOT NULL,
+  "service_charge_bps" SMALLINT DEFAULT 0 NOT NULL,
+  "currency" VARCHAR(3) DEFAULT 'NGN' NOT NULL,
+  "currency_minor_unit" SMALLINT DEFAULT 2 NOT NULL,
+  "price_display_includes_tax" BOOLEAN DEFAULT FALSE NOT NULL,
+  "children_allowed" BOOLEAN DEFAULT TRUE NOT NULL,
+  "max_guests_per_room_default" SMALLINT DEFAULT 2 NOT NULL,
+  "extra_bed_allowed" BOOLEAN DEFAULT FALSE NOT NULL,
+  "extra_bed_price_minor" INTEGER,
+  "id_required_at_check_in" BOOLEAN DEFAULT TRUE NOT NULL,
+  "id_requirement_text" TEXT,
+  "house_rules" TEXT[] DEFAULT '{}'::TEXT[] NOT NULL,
+  "pets_allowed" BOOLEAN DEFAULT FALSE NOT NULL,
+  "pets_policy_text" TEXT,
+  "smoking_policy" VARCHAR(20) DEFAULT 'non_smoking' NOT NULL,
+  "min_lead_time_hours" SMALLINT DEFAULT 2 NOT NULL,
+  "max_advance_booking_days" INTEGER DEFAULT 365 NOT NULL,
+  "hold_minutes" SMALLINT DEFAULT 15 NOT NULL,
+  "auto_expire_holds" BOOLEAN DEFAULT TRUE NOT NULL,
+  "confirmation_mode_default" TEXT DEFAULT 'instant' NOT NULL,
+  "allow_guest_cancellation" BOOLEAN DEFAULT TRUE NOT NULL,
+  "guest_cancel_cutoff_hours" SMALLINT DEFAULT 48,
+  "refund_bps_after_window" SMALLINT DEFAULT 0 NOT NULL,
+  "require_transfer_proof" BOOLEAN DEFAULT TRUE NOT NULL,
+  "allow_online_payment" BOOLEAN DEFAULT TRUE NOT NULL,
+  "allow_pay_at_hotel" BOOLEAN DEFAULT TRUE NOT NULL,
+  "allow_bank_transfer" BOOLEAN DEFAULT TRUE NOT NULL,
+  "guest_self_service_change_dates" BOOLEAN DEFAULT TRUE NOT NULL,
+  "guest_self_service_cancel" BOOLEAN DEFAULT TRUE NOT NULL,
+  "guest_self_service_add_extras" BOOLEAN DEFAULT FALSE NOT NULL,
+  "enquiry_response_hours_display" SMALLINT DEFAULT 24 NOT NULL,
+  "hero_cta_text" VARCHAR(50) DEFAULT 'Book direct',
+  "maintenance_mode" BOOLEAN DEFAULT FALSE NOT NULL,
+  "analytics" JSONB,
+  "consent" JSONB,
+  "social" JSONB,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "hotel_settings_singleton" CHECK ("hotel_settings"."id" = 1),
   CONSTRAINT "chk_bps" CHECK (
     "hotel_settings"."tax_bps" BETWEEN 0 AND 10000
@@ -191,168 +191,168 @@ CREATE TABLE "hotel_settings" (
 );
 
 CREATE TABLE "social_links" (
-  "id" varchar(36) PRIMARY KEY NOT NULL,
-  "platform" varchar(50) NOT NULL,
-  "url" text NOT NULL,
-  "label" varchar(100),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" VARCHAR(36) PRIMARY KEY NOT NULL,
+  "platform" VARCHAR(50) NOT NULL,
+  "url" TEXT NOT NULL,
+  "label" VARCHAR(100),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "password_reset_tokens" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "staff_user_id" uuid NOT NULL,
-  "token_hash" varchar(255) NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "staff_user_id" UUID NOT NULL,
+  "token_hash" VARCHAR(255) NOT NULL,
   "purpose" "token_purpose" DEFAULT 'reset' NOT NULL,
-  "expires_at" timestamp with time zone NOT NULL,
-  "used_at" timestamp with time zone,
+  "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+  "used_at" TIMESTAMP WITH TIME ZONE,
   "requested_ip" "inet",
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "password_reset_tokens_token_hash_unique" UNIQUE ("token_hash")
 );
 
 CREATE TABLE "staff_recovery_codes" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "staff_user_id" uuid NOT NULL,
-  "code_hash" varchar(255) NOT NULL,
-  "used_at" timestamp with time zone,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "staff_user_id" UUID NOT NULL,
+  "code_hash" VARCHAR(255) NOT NULL,
+  "used_at" TIMESTAMP WITH TIME ZONE,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "staff_sessions" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "staff_user_id" uuid NOT NULL,
-  "session_token_hash" varchar(255) NOT NULL,
-  "user_agent" text,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "staff_user_id" UUID NOT NULL,
+  "session_token_hash" VARCHAR(255) NOT NULL,
+  "user_agent" TEXT,
   "ip_address" "inet",
-  "device_info" jsonb,
-  "last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "expires_at" timestamp with time zone NOT NULL,
-  "revoked_at" timestamp with time zone,
-  "step_up_verified_at" timestamp with time zone,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "device_info" JSONB,
+  "last_seen_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+  "revoked_at" TIMESTAMP WITH TIME ZONE,
+  "step_up_verified_at" TIMESTAMP WITH TIME ZONE,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "staff_sessions_session_token_hash_unique" UNIQUE ("session_token_hash")
 );
 
 CREATE TABLE "staff_users" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "email" varchar(255) NOT NULL,
-  "password_hash" varchar(255),
-  "first_name" varchar(100) NOT NULL,
-  "last_name" varchar(100) NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "email" VARCHAR(255) NOT NULL,
+  "password_hash" VARCHAR(255),
+  "first_name" VARCHAR(100) NOT NULL,
+  "last_name" VARCHAR(100) NOT NULL,
   "role" "staff_role" DEFAULT 'reception' NOT NULL,
-  "phone" varchar(30),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "invited_at" timestamp with time zone,
-  "invited_by" uuid,
-  "invite_expires_at" timestamp with time zone,
-  "last_login_at" timestamp with time zone,
+  "phone" VARCHAR(30),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "invited_at" TIMESTAMP WITH TIME ZONE,
+  "invited_by" UUID,
+  "invite_expires_at" TIMESTAMP WITH TIME ZONE,
+  "last_login_at" TIMESTAMP WITH TIME ZONE,
   "last_login_ip" "inet",
-  "mfa_enabled" boolean DEFAULT false NOT NULL,
-  "mfa_secret_encrypted" text,
-  "deactivated_at" timestamp with time zone,
-  "deactivated_by" uuid,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "mfa_enabled" BOOLEAN DEFAULT FALSE NOT NULL,
+  "mfa_secret_encrypted" TEXT,
+  "deactivated_at" TIMESTAMP WITH TIME ZONE,
+  "deactivated_by" UUID,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "staff_users_email_unique" UNIQUE ("email")
 );
 
 CREATE TABLE "amenities" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "key" varchar(50) NOT NULL,
-  "label" varchar(100) NOT NULL,
-  "icon" varchar(50),
-  "description" text,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "key" VARCHAR(50) NOT NULL,
+  "label" VARCHAR(100) NOT NULL,
+  "icon" VARCHAR(50),
+  "description" TEXT,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "amenities_key_unique" UNIQUE ("key")
 );
 
 CREATE TABLE "extras" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "name" varchar(150) NOT NULL,
-  "slug" varchar(150) NOT NULL,
-  "description" text,
-  "price_minor" integer DEFAULT 0 NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
+  "slug" VARCHAR(150) NOT NULL,
+  "description" TEXT,
+  "price_minor" INTEGER DEFAULT 0 NOT NULL,
   "pricing_unit" "extra_pricing_unit" DEFAULT 'per_stay' NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "extras_slug_unique" UNIQUE ("slug")
 );
 
 CREATE TABLE "rate_rules" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "room_type_id" uuid,
-  "name" varchar(150) NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "room_type_id" UUID,
+  "name" VARCHAR(150) NOT NULL,
   "start_date" date NOT NULL,
   "end_date" date NOT NULL,
-  "min_nights" smallint DEFAULT 1,
-  "max_nights" smallint,
-  "days_of_week" smallint[],
+  "min_nights" SMALLINT DEFAULT 1,
+  "max_nights" SMALLINT,
+  "days_of_week" SMALLINT[],
   "adjustment_type" "rate_adjustment_type" NOT NULL,
-  "adjustment_value" integer NOT NULL,
-  "priority" integer DEFAULT 0 NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "adjustment_value" INTEGER NOT NULL,
+  "priority" INTEGER DEFAULT 0 NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "chk_rule_dates" CHECK (
     "rate_rules"."end_date" >= "rate_rules"."start_date"
   )
 );
 
 CREATE TABLE "room_blocks" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "room_id" uuid NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "room_id" UUID NOT NULL,
   "start_date" date NOT NULL,
   "end_date" date NOT NULL,
   "reason" "block_reason" DEFAULT 'maintenance' NOT NULL,
-  "notes" text,
-  "created_by" uuid,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "notes" TEXT,
+  "created_by" UUID,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "chk_block_dates" CHECK (
     "room_blocks"."end_date" > "room_blocks"."start_date"
   )
 );
 
 CREATE TABLE "room_type_amenities" (
-  "room_type_id" uuid NOT NULL,
-  "amenity_id" uuid NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "room_type_id" UUID NOT NULL,
+  "amenity_id" UUID NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "room_types" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "name" varchar(150) NOT NULL,
-  "slug" varchar(150) NOT NULL,
-  "short_description" text,
-  "description" text,
-  "bed_config" varchar(100),
-  "max_adults" smallint DEFAULT 2 NOT NULL,
-  "max_children" smallint DEFAULT 0 NOT NULL,
-  "max_occupancy" smallint DEFAULT 2 NOT NULL,
-  "base_price_minor" integer DEFAULT 0 NOT NULL,
-  "weekend_price_minor" integer,
-  "extra_adult_price_minor" integer DEFAULT 0,
-  "extra_child_price_minor" integer DEFAULT 0,
-  "size_sqm" numeric(6, 2),
-  "floor_info" varchar(50),
-  "smoking_allowed" boolean DEFAULT false NOT NULL,
-  "pets_allowed" boolean DEFAULT false NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "is_featured" boolean DEFAULT false NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "meta_title" varchar(160),
-  "meta_description" varchar(320),
-  "cover_image_url" text,
-  "cover_image_alt" varchar(255),
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
+  "slug" VARCHAR(150) NOT NULL,
+  "short_description" TEXT,
+  "description" TEXT,
+  "bed_config" VARCHAR(100),
+  "max_adults" SMALLINT DEFAULT 2 NOT NULL,
+  "max_children" SMALLINT DEFAULT 0 NOT NULL,
+  "max_occupancy" SMALLINT DEFAULT 2 NOT NULL,
+  "base_price_minor" INTEGER DEFAULT 0 NOT NULL,
+  "weekend_price_minor" INTEGER,
+  "extra_adult_price_minor" INTEGER DEFAULT 0,
+  "extra_child_price_minor" INTEGER DEFAULT 0,
+  "size_sqm" NUMERIC(6, 2),
+  "floor_info" VARCHAR(50),
+  "smoking_allowed" BOOLEAN DEFAULT FALSE NOT NULL,
+  "pets_allowed" BOOLEAN DEFAULT FALSE NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "is_featured" BOOLEAN DEFAULT FALSE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "meta_title" VARCHAR(160),
+  "meta_description" VARCHAR(320),
+  "cover_image_url" TEXT,
+  "cover_image_alt" VARCHAR(255),
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "room_types_slug_unique" UNIQUE ("slug"),
   CONSTRAINT "chk_rt_price" CHECK (
     "room_types"."base_price_minor" >= 0
@@ -361,151 +361,151 @@ CREATE TABLE "room_types" (
 );
 
 CREATE TABLE "rooms" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "room_type_id" uuid NOT NULL,
-  "room_number" varchar(20) NOT NULL,
-  "floor" varchar(20),
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "room_type_id" UUID NOT NULL,
+  "room_number" VARCHAR(20) NOT NULL,
+  "floor" VARCHAR(20),
   "status" "room_status" DEFAULT 'active' NOT NULL,
-  "notes" text,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "notes" TEXT,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "idempotency_keys" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "key" varchar(255) NOT NULL,
-  "method" varchar(10),
-  "path" varchar(255),
-  "request_hash" varchar(64),
-  "response" jsonb,
-  "status_code" integer,
-  "reservation_id" uuid,
-  "expires_at" timestamp with time zone NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "key" VARCHAR(255) NOT NULL,
+  "method" VARCHAR(10),
+  "path" VARCHAR(255),
+  "request_hash" VARCHAR(64),
+  "response" JSONB,
+  "status_code" INTEGER,
+  "reservation_id" UUID,
+  "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "idempotency_keys_key_unique" UNIQUE ("key")
 );
 
 CREATE TABLE "payment_webhook_events" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "provider" "payment_provider" NOT NULL,
-  "event_id" varchar(150) NOT NULL,
-  "event_type" varchar(100),
-  "payload" jsonb NOT NULL,
-  "headers" jsonb,
-  "processed" boolean DEFAULT false NOT NULL,
-  "processed_at" timestamp with time zone,
-  "error" text,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "event_id" VARCHAR(150) NOT NULL,
+  "event_type" VARCHAR(100),
+  "payload" JSONB NOT NULL,
+  "headers" JSONB,
+  "processed" BOOLEAN DEFAULT FALSE NOT NULL,
+  "processed_at" TIMESTAMP WITH TIME ZONE,
+  "error" TEXT,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "payments" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reservation_id" uuid NOT NULL,
-  "reference" varchar(50) NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reservation_id" UUID NOT NULL,
+  "reference" VARCHAR(50) NOT NULL,
   "provider" "payment_provider" NOT NULL,
   "type" "payment_type" DEFAULT 'full' NOT NULL,
   "status" "payment_status" DEFAULT 'pending' NOT NULL,
-  "amount_minor" integer NOT NULL,
-  "currency" varchar(3) DEFAULT 'NGN' NOT NULL,
-  "fee_minor" integer DEFAULT 0,
-  "net_amount_minor" integer,
-  "provider_ref" varchar(150),
-  "provider_response" jsonb,
-  "refund_of_payment_id" uuid,
-  "channel" varchar(50),
+  "amount_minor" INTEGER NOT NULL,
+  "currency" VARCHAR(3) DEFAULT 'NGN' NOT NULL,
+  "fee_minor" INTEGER DEFAULT 0,
+  "net_amount_minor" INTEGER,
+  "provider_ref" VARCHAR(150),
+  "provider_response" JSONB,
+  "refund_of_payment_id" UUID,
+  "channel" VARCHAR(50),
   "ip_address" "inet",
-  "reconciled" boolean DEFAULT false NOT NULL,
-  "reconciled_at" timestamp with time zone,
-  "reconciled_by" uuid,
-  "note" text,
-  "paid_at" timestamp with time zone,
-  "failed_at" timestamp with time zone,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "reconciled" BOOLEAN DEFAULT FALSE NOT NULL,
+  "reconciled_at" TIMESTAMP WITH TIME ZONE,
+  "reconciled_by" UUID,
+  "note" TEXT,
+  "paid_at" TIMESTAMP WITH TIME ZONE,
+  "failed_at" TIMESTAMP WITH TIME ZONE,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "payments_reference_unique" UNIQUE ("reference"),
   CONSTRAINT "chk_pay_amount" CHECK ("payments"."amount_minor" > 0)
 );
 
 CREATE TABLE "reservation_extras" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reservation_id" uuid NOT NULL,
-  "extra_id" uuid,
-  "name" varchar(150) NOT NULL,
-  "quantity" integer DEFAULT 1 NOT NULL,
-  "unit_price_minor" integer NOT NULL,
-  "total_minor" integer NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reservation_id" UUID NOT NULL,
+  "extra_id" UUID,
+  "name" VARCHAR(150) NOT NULL,
+  "quantity" INTEGER DEFAULT 1 NOT NULL,
+  "unit_price_minor" INTEGER NOT NULL,
+  "total_minor" INTEGER NOT NULL,
   "pricing_unit" "extra_pricing_unit" DEFAULT 'per_stay' NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "reservation_nights" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reservation_id" uuid NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reservation_id" UUID NOT NULL,
   "date" date NOT NULL,
-  "rate_minor" integer NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "rate_minor" INTEGER NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "reservation_status_history" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reservation_id" uuid NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reservation_id" UUID NOT NULL,
   "from_status" "reservation_status",
   "to_status" "reservation_status" NOT NULL,
-  "reason" text,
-  "changed_by" uuid,
-  "metadata" jsonb,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "reason" TEXT,
+  "changed_by" UUID,
+  "metadata" JSONB,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "reservations" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reference" varchar(20) NOT NULL,
-  "room_id" uuid NOT NULL,
-  "room_type_id" uuid NOT NULL,
-  "guest_name" varchar(200) NOT NULL,
-  "guest_email" varchar(255),
-  "guest_email_missing" boolean DEFAULT false NOT NULL,
-  "guest_phone" varchar(30) NOT NULL,
-  "guest_country" varchar(2),
-  "arrival_time" varchar(20),
-  "special_requests" text,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reference" VARCHAR(20) NOT NULL,
+  "room_id" UUID NOT NULL,
+  "room_type_id" UUID NOT NULL,
+  "guest_name" VARCHAR(200) NOT NULL,
+  "guest_email" VARCHAR(255),
+  "guest_email_missing" BOOLEAN DEFAULT FALSE NOT NULL,
+  "guest_phone" VARCHAR(30) NOT NULL,
+  "guest_country" VARCHAR(2),
+  "arrival_time" VARCHAR(20),
+  "special_requests" TEXT,
   "check_in" date NOT NULL,
   "check_out" date NOT NULL,
-  "adults" smallint DEFAULT 1 NOT NULL,
-  "children" smallint DEFAULT 0 NOT NULL,
-  "nights" smallint NOT NULL,
+  "adults" SMALLINT DEFAULT 1 NOT NULL,
+  "children" SMALLINT DEFAULT 0 NOT NULL,
+  "nights" SMALLINT NOT NULL,
   "status" "reservation_status" DEFAULT 'pending' NOT NULL,
   "booking_source" "booking_source" DEFAULT 'website' NOT NULL,
   "payment_mode" "payment_mode" DEFAULT 'full_online' NOT NULL,
   "confirmation_mode" "confirmation_mode" DEFAULT 'instant' NOT NULL,
-  "channel" varchar(50),
-  "subtotal_minor" integer DEFAULT 0 NOT NULL,
-  "extras_minor" integer DEFAULT 0 NOT NULL,
-  "discount_minor" integer DEFAULT 0 NOT NULL,
-  "tax_minor" integer DEFAULT 0 NOT NULL,
-  "service_charge_minor" integer DEFAULT 0 NOT NULL,
-  "total_minor" integer DEFAULT 0 NOT NULL,
-  "deposit_required_minor" integer DEFAULT 0 NOT NULL,
-  "amount_paid_minor" integer DEFAULT 0 NOT NULL,
-  "amount_refunded_minor" integer DEFAULT 0 NOT NULL,
-  "balance_minor" integer DEFAULT 0 NOT NULL,
-  "currency" varchar(3) DEFAULT 'NGN' NOT NULL,
-  "hold_expires_at" timestamp with time zone,
-  "terms_accepted_at" timestamp with time zone,
+  "channel" VARCHAR(50),
+  "subtotal_minor" INTEGER DEFAULT 0 NOT NULL,
+  "extras_minor" INTEGER DEFAULT 0 NOT NULL,
+  "discount_minor" INTEGER DEFAULT 0 NOT NULL,
+  "tax_minor" INTEGER DEFAULT 0 NOT NULL,
+  "service_charge_minor" INTEGER DEFAULT 0 NOT NULL,
+  "total_minor" INTEGER DEFAULT 0 NOT NULL,
+  "deposit_required_minor" INTEGER DEFAULT 0 NOT NULL,
+  "amount_paid_minor" INTEGER DEFAULT 0 NOT NULL,
+  "amount_refunded_minor" INTEGER DEFAULT 0 NOT NULL,
+  "balance_minor" INTEGER DEFAULT 0 NOT NULL,
+  "currency" VARCHAR(3) DEFAULT 'NGN' NOT NULL,
+  "hold_expires_at" TIMESTAMP WITH TIME ZONE,
+  "terms_accepted_at" TIMESTAMP WITH TIME ZONE,
   "terms_accepted_ip" "inet",
-  "staff_terms_accepted" boolean DEFAULT false NOT NULL,
-  "confirmed_at" timestamp with time zone,
-  "confirmed_by" uuid,
-  "checked_in_at" timestamp with time zone,
-  "checked_out_at" timestamp with time zone,
-  "cancelled_at" timestamp with time zone,
-  "cancellation_reason" text,
-  "change_count" smallint DEFAULT 0 NOT NULL,
-  "snapshot" jsonb,
-  "notes" text,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "staff_terms_accepted" BOOLEAN DEFAULT FALSE NOT NULL,
+  "confirmed_at" TIMESTAMP WITH TIME ZONE,
+  "confirmed_by" UUID,
+  "checked_in_at" TIMESTAMP WITH TIME ZONE,
+  "checked_out_at" TIMESTAMP WITH TIME ZONE,
+  "cancelled_at" TIMESTAMP WITH TIME ZONE,
+  "cancellation_reason" TEXT,
+  "change_count" SMALLINT DEFAULT 0 NOT NULL,
+  "snapshot" JSONB,
+  "notes" TEXT,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "reservations_reference_unique" UNIQUE ("reference"),
   CONSTRAINT "chk_res_dates" CHECK (
     "reservations"."check_out" > "reservations"."check_in"
@@ -522,312 +522,312 @@ CREATE TABLE "reservations" (
   ),
   CONSTRAINT "chk_res_email" CHECK (
     "reservations"."guest_email" IS NOT NULL
-    OR "reservations"."guest_email_missing" = true
+    OR "reservations"."guest_email_missing" = TRUE
   )
 );
 
 CREATE TABLE "enquiries" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "type" "enquiry_type" DEFAULT 'general' NOT NULL,
-  "name" varchar(200) NOT NULL,
-  "email" varchar(255) NOT NULL,
-  "phone" varchar(30),
-  "subject" varchar(200),
-  "message" text NOT NULL,
+  "name" VARCHAR(200) NOT NULL,
+  "email" VARCHAR(255) NOT NULL,
+  "phone" VARCHAR(30),
+  "subject" VARCHAR(200),
+  "message" TEXT NOT NULL,
   "check_in" date,
   "check_out" date,
-  "guests" integer,
-  "room_type_interest" varchar(150),
+  "guests" INTEGER,
+  "room_type_interest" VARCHAR(150),
   "status" "enquiry_status" DEFAULT 'new' NOT NULL,
-  "source" varchar(50),
+  "source" VARCHAR(50),
   "ip_address" "inet",
-  "user_agent" text,
-  "is_spam" boolean DEFAULT false NOT NULL,
-  "read_at" timestamp with time zone,
-  "anonymised_at" timestamp with time zone,
-  "converted_reservation_id" uuid,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "user_agent" TEXT,
+  "is_spam" BOOLEAN DEFAULT FALSE NOT NULL,
+  "read_at" TIMESTAMP WITH TIME ZONE,
+  "anonymised_at" TIMESTAMP WITH TIME ZONE,
+  "converted_reservation_id" UUID,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "enquiry_notes" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "enquiry_id" uuid NOT NULL,
-  "staff_user_id" uuid,
-  "note" text NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "enquiry_id" UUID NOT NULL,
+  "staff_user_id" UUID,
+  "note" TEXT NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "enquiry_replies" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "enquiry_id" uuid NOT NULL,
-  "staff_user_id" uuid,
-  "message" text NOT NULL,
-  "sent_via" varchar(20) DEFAULT 'email',
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "enquiry_id" UUID NOT NULL,
+  "staff_user_id" UUID,
+  "message" TEXT NOT NULL,
+  "sent_via" VARCHAR(20) DEFAULT 'email',
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "facilities" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "name" varchar(150) NOT NULL,
-  "slug" varchar(150) NOT NULL,
-  "description" text,
-  "icon" varchar(50),
-  "image_url" text,
-  "image_alt" varchar(255),
-  "storage_key" varchar(255),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
+  "slug" VARCHAR(150) NOT NULL,
+  "description" TEXT,
+  "icon" VARCHAR(50),
+  "image_url" TEXT,
+  "image_alt" VARCHAR(255),
+  "storage_key" VARCHAR(255),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "facilities_slug_unique" UNIQUE ("slug")
 );
 
 CREATE TABLE "faqs" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "question" varchar(255) NOT NULL,
-  "answer" text NOT NULL,
-  "category" varchar(50),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "question" VARCHAR(255) NOT NULL,
+  "answer" TEXT NOT NULL,
+  "category" VARCHAR(50),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "gallery_images" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "category" "gallery_category" DEFAULT 'other' NOT NULL,
-  "title" varchar(150),
-  "alt_text" varchar(255) NOT NULL,
-  "image_url" text NOT NULL,
-  "storage_key" varchar(255),
-  "caption" text,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "title" VARCHAR(150),
+  "alt_text" VARCHAR(255) NOT NULL,
+  "image_url" TEXT NOT NULL,
+  "storage_key" VARCHAR(255),
+  "caption" TEXT,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "nearby_attractions" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "name" varchar(150) NOT NULL,
-  "distance" varchar(50),
-  "description" text,
-  "image_url" text,
-  "image_alt" varchar(255),
-  "storage_key" varchar(255),
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
+  "distance" VARCHAR(50),
+  "description" TEXT,
+  "image_url" TEXT,
+  "image_alt" VARCHAR(255),
+  "storage_key" VARCHAR(255),
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "site_page_revisions" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "page_id" uuid NOT NULL,
-  "content" jsonb NOT NULL,
-  "edited_by" uuid,
-  "note" varchar(255),
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "page_id" UUID NOT NULL,
+  "content" JSONB NOT NULL,
+  "edited_by" UUID,
+  "note" VARCHAR(255),
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "site_pages" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "slug" varchar(150) NOT NULL,
-  "title" varchar(200) NOT NULL,
-  "template" varchar(50) DEFAULT 'default',
-  "status" varchar(20) DEFAULT 'draft' NOT NULL,
-  "meta_title" varchar(160),
-  "meta_description" varchar(320),
-  "og_image_url" text,
-  "published_at" timestamp with time zone,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "slug" VARCHAR(150) NOT NULL,
+  "title" VARCHAR(200) NOT NULL,
+  "template" VARCHAR(50) DEFAULT 'default',
+  "status" VARCHAR(20) DEFAULT 'draft' NOT NULL,
+  "meta_title" VARCHAR(160),
+  "meta_description" VARCHAR(320),
+  "og_image_url" TEXT,
+  "published_at" TIMESTAMP WITH TIME ZONE,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "site_pages_slug_unique" UNIQUE ("slug")
 );
 
 CREATE TABLE "team_members" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "name" varchar(150) NOT NULL,
-  "role" varchar(100),
-  "bio" text,
-  "image_url" text,
-  "image_alt" varchar(255),
-  "storage_key" varchar(255),
-  "email" varchar(255),
-  "phone" varchar(30),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
+  "role" VARCHAR(100),
+  "bio" TEXT,
+  "image_url" TEXT,
+  "image_alt" VARCHAR(255),
+  "storage_key" VARCHAR(255),
+  "email" VARCHAR(255),
+  "phone" VARCHAR(30),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "testimonials" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "guest_name" varchar(150) NOT NULL,
-  "location" varchar(100),
-  "quote" text NOT NULL,
-  "rating" integer,
-  "stay_type" varchar(50),
-  "is_featured" boolean DEFAULT false NOT NULL,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "sort_order" integer DEFAULT 0 NOT NULL,
-  "image_url" text,
-  "image_alt" varchar(255),
-  "storage_key" varchar(255),
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "guest_name" VARCHAR(150) NOT NULL,
+  "location" VARCHAR(100),
+  "quote" TEXT NOT NULL,
+  "rating" INTEGER,
+  "stay_type" VARCHAR(50),
+  "is_featured" BOOLEAN DEFAULT FALSE NOT NULL,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "sort_order" INTEGER DEFAULT 0 NOT NULL,
+  "image_url" TEXT,
+  "image_alt" VARCHAR(255),
+  "storage_key" VARCHAR(255),
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "notification_logs" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "reservation_id" uuid,
-  "template_key" varchar(100),
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "reservation_id" UUID,
+  "template_key" VARCHAR(100),
   "channel" "notification_channel" NOT NULL,
-  "recipient" varchar(255) NOT NULL,
-  "subject" varchar(255),
-  "body" text,
+  "recipient" VARCHAR(255) NOT NULL,
+  "subject" VARCHAR(255),
+  "body" TEXT,
   "status" "notification_status" DEFAULT 'queued' NOT NULL,
-  "attempts" integer DEFAULT 0 NOT NULL,
-  "last_attempt_at" timestamp with time zone,
-  "sent_at" timestamp with time zone,
-  "error" text,
-  "provider_response" jsonb,
-  "dedupe_key" varchar(100),
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "attempts" INTEGER DEFAULT 0 NOT NULL,
+  "last_attempt_at" TIMESTAMP WITH TIME ZONE,
+  "sent_at" TIMESTAMP WITH TIME ZONE,
+  "error" TEXT,
+  "provider_response" JSONB,
+  "dedupe_key" VARCHAR(100),
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "notification_recipients" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "template_key" varchar(100) NOT NULL,
-  "recipient_type" varchar(20) NOT NULL,
-  "email" varchar(255),
-  "phone" varchar(30),
-  "is_active" boolean DEFAULT true NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "template_key" VARCHAR(100) NOT NULL,
+  "recipient_type" VARCHAR(20) NOT NULL,
+  "email" VARCHAR(255),
+  "phone" VARCHAR(30),
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "notification_templates" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "key" varchar(100) NOT NULL,
-  "name" varchar(150) NOT NULL,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "key" VARCHAR(100) NOT NULL,
+  "name" VARCHAR(150) NOT NULL,
   "channel" "notification_channel" NOT NULL,
-  "subject" varchar(255),
-  "body" text NOT NULL,
-  "variables" jsonb,
-  "is_active" boolean DEFAULT true NOT NULL,
-  "updated_by" uuid,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
-  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "subject" VARCHAR(255),
+  "body" TEXT NOT NULL,
+  "variables" JSONB,
+  "is_active" BOOLEAN DEFAULT TRUE NOT NULL,
+  "updated_by" UUID,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+  "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
   CONSTRAINT "notification_templates_key_unique" UNIQUE ("key")
 );
 
 CREATE TABLE "audit_logs" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "actor_id" uuid,
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "actor_id" UUID,
   "actor_role" "staff_role",
-  "entity" varchar(50) NOT NULL,
-  "entity_id" varchar(64) NOT NULL,
-  "action" varchar(30) NOT NULL,
-  "reason" text,
-  "changes" jsonb,
+  "entity" VARCHAR(50) NOT NULL,
+  "entity_id" VARCHAR(64) NOT NULL,
+  "action" VARCHAR(30) NOT NULL,
+  "reason" TEXT,
+  "changes" JSONB,
   "ip_address" "inet",
-  "user_agent" text,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "user_agent" TEXT,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "seed_records" (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "table_name" varchar(64) NOT NULL,
-  "row_id" varchar(64) NOT NULL,
-  "seed_name" varchar(50) NOT NULL,
-  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  "id" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "table_name" VARCHAR(64) NOT NULL,
+  "row_id" VARCHAR(64) NOT NULL,
+  "seed_name" VARCHAR(50) NOT NULL,
+  "created_at" TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL
 );
 
 ALTER TABLE "password_reset_tokens"
-ADD CONSTRAINT "password_reset_tokens_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "password_reset_tokens_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "staff_recovery_codes"
-ADD CONSTRAINT "staff_recovery_codes_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "staff_recovery_codes_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "staff_sessions"
-ADD CONSTRAINT "staff_sessions_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "staff_sessions_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "rate_rules"
-ADD CONSTRAINT "rate_rules_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "rate_rules_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "room_blocks"
-ADD CONSTRAINT "room_blocks_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "room_blocks_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "room_type_amenities"
-ADD CONSTRAINT "room_type_amenities_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "room_type_amenities_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "room_type_amenities"
-ADD CONSTRAINT "room_type_amenities_amenity_id_amenities_id_fk" FOREIGN KEY ("amenity_id") REFERENCES "public"."amenities" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "room_type_amenities_amenity_id_amenities_id_fk" FOREIGN KEY ("amenity_id") REFERENCES "public"."amenities" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "rooms"
-ADD CONSTRAINT "rooms_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE restrict ON UPDATE no action;
+ADD CONSTRAINT "rooms_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 ALTER TABLE "idempotency_keys"
-ADD CONSTRAINT "idempotency_keys_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "idempotency_keys_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "payments"
-ADD CONSTRAINT "payments_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE restrict ON UPDATE no action;
+ADD CONSTRAINT "payments_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 ALTER TABLE "payments"
-ADD CONSTRAINT "payments_reconciled_by_staff_users_id_fk" FOREIGN KEY ("reconciled_by") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "payments_reconciled_by_staff_users_id_fk" FOREIGN KEY ("reconciled_by") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "reservation_extras"
-ADD CONSTRAINT "reservation_extras_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "reservation_extras_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "reservation_extras"
-ADD CONSTRAINT "reservation_extras_extra_id_extras_id_fk" FOREIGN KEY ("extra_id") REFERENCES "public"."extras" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "reservation_extras_extra_id_extras_id_fk" FOREIGN KEY ("extra_id") REFERENCES "public"."extras" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "reservation_nights"
-ADD CONSTRAINT "reservation_nights_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "reservation_nights_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "reservation_status_history"
-ADD CONSTRAINT "reservation_status_history_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "reservation_status_history_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "reservation_status_history"
-ADD CONSTRAINT "reservation_status_history_changed_by_staff_users_id_fk" FOREIGN KEY ("changed_by") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "reservation_status_history_changed_by_staff_users_id_fk" FOREIGN KEY ("changed_by") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "reservations"
-ADD CONSTRAINT "reservations_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms" ("id") ON DELETE restrict ON UPDATE no action;
+ADD CONSTRAINT "reservations_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 ALTER TABLE "reservations"
-ADD CONSTRAINT "reservations_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE restrict ON UPDATE no action;
+ADD CONSTRAINT "reservations_room_type_id_room_types_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_types" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 ALTER TABLE "reservations"
-ADD CONSTRAINT "reservations_confirmed_by_staff_users_id_fk" FOREIGN KEY ("confirmed_by") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "reservations_confirmed_by_staff_users_id_fk" FOREIGN KEY ("confirmed_by") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "enquiry_notes"
-ADD CONSTRAINT "enquiry_notes_enquiry_id_enquiries_id_fk" FOREIGN KEY ("enquiry_id") REFERENCES "public"."enquiries" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "enquiry_notes_enquiry_id_enquiries_id_fk" FOREIGN KEY ("enquiry_id") REFERENCES "public"."enquiries" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "enquiry_notes"
-ADD CONSTRAINT "enquiry_notes_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "enquiry_notes_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "enquiry_replies"
-ADD CONSTRAINT "enquiry_replies_enquiry_id_enquiries_id_fk" FOREIGN KEY ("enquiry_id") REFERENCES "public"."enquiries" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "enquiry_replies_enquiry_id_enquiries_id_fk" FOREIGN KEY ("enquiry_id") REFERENCES "public"."enquiries" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "enquiry_replies"
-ADD CONSTRAINT "enquiry_replies_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "enquiry_replies_staff_user_id_staff_users_id_fk" FOREIGN KEY ("staff_user_id") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "site_page_revisions"
-ADD CONSTRAINT "site_page_revisions_page_id_site_pages_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_pages" ("id") ON DELETE cascade ON UPDATE no action;
+ADD CONSTRAINT "site_page_revisions_page_id_site_pages_id_fk" FOREIGN KEY ("page_id") REFERENCES "public"."site_pages" ("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 ALTER TABLE "site_page_revisions"
-ADD CONSTRAINT "site_page_revisions_edited_by_staff_users_id_fk" FOREIGN KEY ("edited_by") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "site_page_revisions_edited_by_staff_users_id_fk" FOREIGN KEY ("edited_by") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "notification_logs"
-ADD CONSTRAINT "notification_logs_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "notification_logs_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "notification_templates"
-ADD CONSTRAINT "notification_templates_updated_by_staff_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "notification_templates_updated_by_staff_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE "audit_logs"
-ADD CONSTRAINT "audit_logs_actor_id_staff_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."staff_users" ("id") ON DELETE no action ON UPDATE no action;
+ADD CONSTRAINT "audit_logs_actor_id_staff_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."staff_users" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 CREATE INDEX "idx_prt_user" ON "password_reset_tokens" USING btree ("staff_user_id");
 

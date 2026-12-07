@@ -38,16 +38,20 @@ test(
     // A refused local port exercises startup and retry handling without touching bookings.
     const childEnv = { ...process.env };
     delete childEnv.NODE_TEST_CONTEXT;
-    const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/background-worker.ts'], {
-      cwd: process.cwd(),
-      env: {
-        ...childEnv,
-        DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test',
-        REDIS_URL: 'redis://127.0.0.1:1',
-        LIFECYCLE_INTERVAL_MS: '60000',
+    const child = spawn(
+      process.execPath,
+      ['--import', 'tsx', 'scripts/background-worker.ts'],
+      {
+        cwd: process.cwd(),
+        env: {
+          ...childEnv,
+          DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test',
+          REDIS_URL: 'redis://127.0.0.1:1',
+          LIFECYCLE_INTERVAL_MS: '60000',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
       },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    );
     let output = '';
     let errors = '';
     child.stdout.on('data', (chunk) => {
@@ -66,7 +70,8 @@ test(
       assert.match(output, /queue.worker_stopped/);
     } finally {
       clearTimeout(timeout);
-      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      if (child.exitCode === null && child.signalCode === null)
+        child.kill('SIGKILL');
     }
   },
 );
