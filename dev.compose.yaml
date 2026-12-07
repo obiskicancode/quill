@@ -1,6 +1,31 @@
 name: quill-dev
 
 services:
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--appendfsync',
+        'everysec',
+        '--maxmemory',
+        '192mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -21,6 +46,20 @@ services:
       start_period: 10s
 
   worker:
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '--import',
+          'tsx',
+          '-e',
+          "require('./lib/workers/health.ts').assertWorkerHealthy().catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
     build:
       context: .
       target: worker
@@ -28,13 +67,16 @@ services:
     init: true
     env_file: .env
     environment:
+      REDIS_URL: redis://redis:6379
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     depends_on:
+      redis:
+        condition: service_healthy
       postgres:
         condition: service_healthy
     command:
-      ['node', '--watch', '--import', 'tsx', 'scripts/lifecycle-worker.ts']
+      ['node', '--watch', '--import', 'tsx', 'scripts/background-worker.ts']
     volumes:
       - ./config:/app/config:ro
       - ./constants:/app/constants:ro
@@ -42,7 +84,7 @@ services:
       - ./lib:/app/lib:ro
       - ./schemas:/app/schemas:ro
       - ./types:/app/types:ro
-      - ./scripts/lifecycle-worker.ts:/app/scripts/lifecycle-worker.ts:ro
+      - ./scripts/background-worker.ts:/app/scripts/background-worker.ts:ro
     stop_grace_period: 5m
     logging:
       driver: json-file
@@ -51,4 +93,5 @@ services:
         max-file: '5'
 
 volumes:
+  redis-data:
   postgres-data:

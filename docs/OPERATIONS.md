@@ -1,8 +1,7 @@
 # Booking operations
 
 Run app and lifecycle worker together. `/api/health` returns 503 if the database
-cannot be queried. Alert on unhealthy app, missing `lifecycle.job_completed` for
-three configured intervals, `refund.reconciliation_required`, failed delivery
+cannot be queried. Alert on unhealthy app, stale worker readiness, overdue task publication or execution, `refund.reconciliation_required`, failed delivery
 counts and oldest pending refund/proof/notification age. Route alerts through the
 existing deployment monitoring system; receiving an HTTP acknowledgement from a
 notification service does not prove final recipient delivery.
@@ -46,11 +45,14 @@ the recovery point. Never rerun seeds or destructive schema push in production.
 
 ## Health and financial review
 
-The worker writes an atomic heartbeat after successful batches and between remote
-operations. Its Compose health check rejects a missing, future or stale heartbeat
-(after three polling intervals, at least 90 seconds). SIGTERM stops taking further
-refund/delivery records after the active bounded request; unprocessed refund claims
-become eligible again when their five-minute lease expires.
+The worker serializes readiness heartbeat writes every 15 seconds after checking
+Redis, PostgreSQL, configured consumers and recent relay progress. Idle queues do
+not make the process unhealthy. Compose rejects heartbeats older than 90 seconds.
+A live process or successful Redis ping alone does not establish queue progress;
+also monitor due task age and blocked work. SIGTERM stops acquisition and drains
+active bounded requests. After 270 seconds the process exits with a failure;
+Docker allows five minutes in total. Expired database leases recover interrupted
+work after restart.
 
 Run `docker compose exec worker node --import tsx scripts/check-operations.ts`
 from the existing deployment monitor at least once per minute. A nonzero result or
@@ -58,7 +60,7 @@ from the existing deployment monitor at least once per minute. A nonzero result 
 heartbeat, refund errors/obligations older than 30 minutes, failed or old queued
 notifications, and instant bookings left pending with collected money for over
 five minutes. It emits counts rather than guest/payment payloads. Monitor container
-health and `lifecycle.task_failed` as well. Configure the actual alert destination
+health and `queue.maintenance_task_failed` as well. Configure the actual alert destination
 and on-call owner in the deployment environment and test receipt before launch.
 
 A provider `failed` refund does not erase the hotel's obligation: its payment
@@ -97,3 +99,107 @@ notifications and reference lookup against their configured Paystack integration
 The notification receiver must prove deduplication and final delivery. Public
 provider documentation and local simulators cannot establish those account-specific
 facts. No production services were contacted during remediation.
+
+## Durable task execution and recovery
+
+Migration 0018 adds `background_tasks` and transactional triggers on
+`notification_logs`, `payments`, `reservations`, and `reservation_changes`.
+Triggers insert tasks without Redis access. Admin notification retry changes
+increment the existing task generation atomically; lifetime attempt counters are
+preserved. A unique `(kind, record_id)` key prevents duplicate obligations.
+`quill_repair_tasks(100)` backfills missing tasks in bounded batches without
+resetting existing task state. Startup drains these batches; steady-state repair
+runs every five minutes.
+
+The relay runs every second, claims publication leases with `SKIP LOCKED`, commits,
+publishes outside the transaction, then conditionally acknowledges the lease.
+It publishes tasks up to two minutes before due, using BullMQ delay. A publication
+lease lasts 30 seconds. An acknowledged task that remains pending beyond its due
+time and a 60-second visibility grace is republished with a new dispatch version.
+The relay reuses an existing waiting, delayed or active job instead of multiplying
+a healthy backlog. Missing or terminal jobs are replaced. This includes jobs lost
+after complete Redis data loss. Before publishing, the relay restores missing
+queue concurrency limits and the maintenance scheduler; an expiring configuration
+marker also triggers reconciliation every 30 seconds. Pending work is never
+considered finished merely because a job was published.
+
+Processors claim a 120-second PostgreSQL execution lease, renewed every 30 seconds.
+Claims check generation, due time and state. Settlement locks the task, checks the
+unexpired token, then commits the domain outcome and task outcome atomically.
+The relay also closes unfinished tasks whose domain records were settled by a
+late authenticated webhook, including previously blocked work.
+Stale workers cannot commit results. External requests remain at least once:
+notification receivers must deduplicate immutable IDs; refunds keep one merchant
+identity and reconcile uncertain outcomes. No global PostgreSQL advisory lock is
+needed by the workers. Delivery and reconciliation execute through durable tasks;
+there is no parallel batch delivery entry point.
+
+PostgreSQL owns retries; BullMQ jobs use one automatic attempt. A pending result
+gets a new generation and durable retry deadline. Unexpected errors use
+exponential backoff with jitter, capped at one hour. Ten consecutive execution
+failures or lease expirations block the task; ordinary pending provider responses
+reset this failure count and do not consume the failure budget. Lifetime execution
+attempts remain visible. Notifications have their separate five-send-attempt cap,
+a minimum five-minute retry cooldown and bounded `Retry-After` handling. Rejected
+permanent HTTP responses mark the notification failed. Missing webhook/provider
+configuration blocks work without consuming a send attempt.
+
+Pending payment checks run every five minutes, hourly after one day; after seven
+days unresolved payments require operator reconciliation. Expired/cancelled
+bookings remain eligible for provider verification so late charges reach the
+existing late-charge handling path. Payment and refund settlement remains
+monotonic when webhooks race with workers.
+
+A refund initiation that may have reached the provider is never blindly submitted
+again. Subsequent attempts call the adapter's refund lookup using the same stable
+reference. If lookup cannot establish the previous outcome, the task blocks for
+review; the financial obligation and reserved capacity remain intact. Verify the
+provider's actual lookup/idempotency contract in merchant test mode before launch.
+Resuming a blocked task does not authorize creating a new refund identity.
+
+Review `queue.enqueue_failed`, `queue.relay_failed`, `queue.job_failed`,
+`queue.task_failed`, `queue.settlement_failed`, `queue.stale_result_ignored`, and
+`queue.heartbeat_failed`. `pnpm ops:check` also reports blocked/dead tasks, expired
+execution leases, and tasks overdue by more than five minutes. Alert on Redis
+memory/rejected writes, disk/AOF errors, queue backlog age and relay publication
+lag through the existing deployment monitor. Logs and Redis payloads carry IDs,
+not recipient details or rendered content.
+
+After fixing the underlying configuration/provider problem, a trusted operator
+with database access can resume a blocked task and record an active owner's
+identity and reason in the same transaction:
+
+```bash
+pnpm worker:resume <task-id> owner@example.com 'Provider configuration repaired and verified'
+# In the worker image:
+docker compose exec worker node --import tsx scripts/resume-background-task.ts \
+  <task-id> owner@example.com 'Provider configuration repaired and verified'
+```
+
+This CLI records attribution; it is not an authentication boundary. Restrict
+container/database access. It preserves counters and resumes only blocked tasks.
+Dead notification tasks use the existing authenticated admin retry path, subject
+to the existing send cap. Exhausting that cap requires review, not a counter reset.
+
+## Worker rollout and rollback
+
+1. Stop the previous worker instance. Keep the app available for domain writes.
+2. Apply migration 0018 using journal migrations. It backfills up to 1000 records
+   of each category; startup repair handles any remaining backlog.
+3. Deploy the app and new worker with Redis, then verify readiness, decreasing
+   task age and notification/provider simulator results.
+4. Preserve PostgreSQL and Redis volumes across deployments. If Redis is lost,
+   restart consumers/relay; unfinished due work is republished after its visibility
+   grace or execution lease expiry. No data repair or new financial identity is
+   required for queue reconstruction.
+5. Roll back code only to a schema-compatible release using the durable task
+   executor. Stop current consumers before replacing them, and preserve the task
+   ledger and domain records for reconciliation.
+
+Both Compose files use `redis:7.4.2-alpine`, AOF with `appendfsync everysec`,
+`noeviction`, and `redis-data`. Production has no published Redis port, a 192 MB
+Redis memory ceiling and a 384 MB container budget for process/rewrite overhead.
+Monitor actual memory and disk needs and size them for traffic. AOF and a single
+container do not provide high availability; financial correctness relies on the
+durable PostgreSQL ledger and verified provider outcomes. Host development uses
+`REDIS_URL=redis://localhost:6379`; Compose overrides it to `redis://redis:6379`.

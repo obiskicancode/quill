@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
+
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
@@ -14,9 +15,7 @@ test(
   async (t) => {
     const source = process.env.REMEDIATION_TEST_DATABASE_URL;
     if (!source)
-      return t.skip(
-        'Requires an explicitly supplied disposable local PostgreSQL database',
-      );
+      return t.skip('Requires an explicitly supplied disposable local PostgreSQL database');
     const url = new URL(source);
     assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));
     assert.match(url.pathname, /test|remediation|integrity/);
@@ -36,9 +35,7 @@ test(
     const provider = createServer(async (req, res) => {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = chunks.length
-        ? JSON.parse(Buffer.concat(chunks).toString())
-        : {};
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
       res.setHeader('Content-Type', 'application/json');
       if (req.url === '/delivery') {
         res.statusCode = deliveryFails ? 503 : 200;
@@ -49,9 +46,7 @@ test(
           new URL(req.url, 'http://local').searchParams.get('reference')!,
         );
         res.statusCode = 200;
-        return res.end(
-          JSON.stringify({ status: true, data: data ? [data] : [] }),
-        );
+        return res.end(JSON.stringify({ status: true, data: data ? [data] : [] }));
       }
       if (req.url === '/refund' && req.method === 'POST') {
         refundPosts++;
@@ -79,9 +74,7 @@ test(
       res.statusCode = 503;
       res.end('{}');
     });
-    await new Promise<void>((resolve) =>
-      provider.listen(0, '127.0.0.1', resolve),
-    );
+    await new Promise<void>((resolve) => provider.listen(0, '127.0.0.1', resolve));
     const providerUrl = `http://127.0.0.1:${(provider.address() as { port: number }).port}`;
     const env = {
       DATABASE_URL: databaseUrl,
@@ -105,9 +98,7 @@ test(
     try {
       await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });
       const { runBootstrap } = await import('../scripts/seed/lib/bootstrap');
-      await db.transaction((tx) =>
-        runBootstrap({ executor: tx, now: new Date() }),
-      );
+      await db.transaction((tx) => runBootstrap({ executor: tx, now: new Date() }));
       await pool.query(
         `UPDATE hotel_settings SET max_advance_booking_days=365, free_cancellation_hours=48, min_nights=1, allow_online_payment=true, confirmation_mode_default='instant', cancellation_policy_type='moderate', manage_settings='{"paymentMode":"full"}'::jsonb`,
       );
@@ -117,20 +108,37 @@ test(
         "INSERT INTO room_types(id,name,slug,base_price_minor,max_children,max_occupancy) VALUES($1,'Workflow Suite','workflow-suite',100000,1,3)",
         [type],
       );
-      await pool.query(
-        "INSERT INTO rooms(id,room_type_id,room_number) VALUES($1,$2,'TEST-1')",
-        [room, type],
-      );
+      await pool.query("INSERT INTO rooms(id,room_type_id,room_number) VALUES($1,$2,'TEST-1')", [
+        room,
+        type,
+      ]);
       app = await startIsolatedApp(env, port);
       const store = await import('../lib/booking/store');
       const { reservationCommand } = await import('../lib/db/transaction');
-      const { requestReservationRefund } =
-        await import('../lib/reservations/refund-allocation');
+      const { requestReservationRefund } = await import('../lib/reservations/refund-allocation');
       const { settleProviderRefund } = await import('../lib/payments/refunds');
-      const { processPendingProviderRefunds } =
-        await import('../lib/payments/refund-worker');
-      const { processQueuedNotifications } =
-        await import('../lib/notifications/worker');
+      const { prepareProviderRefund } = await import('../lib/payments/refund-worker');
+      const { prepareNotification } = await import('../lib/notifications/worker');
+      const { executeTask } = await import('../lib/workers/tasks');
+      const executeRecordTask = async (kind: 'notification' | 'refund', recordId: string) => {
+        const task = (
+          await pool.query(
+            'SELECT id,generation FROM background_tasks WHERE kind=$1 AND record_id=$2',
+            [kind, recordId],
+          )
+        ).rows[0];
+        assert.ok(task, 'business write must create its durable task');
+        await executeTask(
+          { taskId: task.id, generation: task.generation, payloadVersion: 1 },
+          (task) =>
+            kind === 'notification'
+              ? prepareNotification(task.recordId)
+              : prepareProviderRefund(task.recordId),
+          kind,
+        );
+        return (await pool.query('SELECT state FROM background_tasks WHERE id=$1', [task.id]))
+          .rows[0].state;
+      };
       const { eq } = await import('drizzle-orm');
       const { payments } = await import('../db/schema');
       const future = (days: number) =>
@@ -139,11 +147,7 @@ test(
       class Guest {
         cookies = new Map<string, string>();
         csrf = '';
-        async request(
-          route: string,
-          body?: unknown,
-          extra: Record<string, string> = {},
-        ) {
+        async request(route: string, body?: unknown, extra: Record<string, string> = {}) {
           const response = await fetch(base + route, {
             method: body === undefined ? 'GET' : 'POST',
             headers: {
@@ -182,10 +186,7 @@ test(
         specialRequests: '',
       };
       async function payload(offset: number, nights = 2) {
-        const quote = await new Guest().request(
-          '/api/quote',
-          stay(offset, nights),
-        );
+        const quote = await new Guest().request('/api/quote', stay(offset, nights));
         assert.equal(quote.status, 200, JSON.stringify(quote.json));
         assert.equal(quote.data.status, 'ok', JSON.stringify(quote.json));
         return {
@@ -240,51 +241,38 @@ test(
         ).rows;
       }
       let main: Awaited<ReturnType<typeof booking>>;
-      await t.test(
-        'successful booking creation and immutable server pricing',
-        async () => {
-          main = await booking(30);
-          const r = await store.loadStoredReservation(main.reference);
-          assert.ok(r);
-          assert.equal(r.totals.totalMinor, main.input.expectedTotalMinor);
-          assert.ok(r.snapshot.policy);
-        },
-      );
+      await t.test('successful booking creation and immutable server pricing', async () => {
+        main = await booking(30);
+        const r = await store.loadStoredReservation(main.reference);
+        assert.ok(r);
+        assert.equal(r.totals.totalMinor, main.input.expectedTotalMinor);
+        assert.ok(r.snapshot.policy);
+      });
       await t.test('duplicate submission replays one reservation', async () => {
-        const replay = await new Guest().request(
-          '/api/reservations',
-          main.input,
-        );
+        const replay = await new Guest().request('/api/reservations', main.input);
         assert.equal(replay.data.reference, main.reference);
-        assert.equal(
-          (await pool.query('SELECT count(*)::int n FROM reservations')).rows[0]
-            .n,
-          1,
-        );
+        assert.equal((await pool.query('SELECT count(*)::int n FROM reservations')).rows[0].n, 1);
       });
       await t.test('unavailable and overlapping stay is rejected', async () => {
         const result = await new Guest().request('/api/quote', stay(31));
         assert.equal(result.data.status, 'unavailable');
       });
-      await t.test(
-        'invalid and impossible calendar ranges rejected',
-        async () => {
-          assert.equal(
-            (
-              await new Guest().request('/api/quote', {
-                ...stay(20),
-                checkIn: '2027-02-31',
-              })
-            ).status,
-            422,
-          );
-          const result = await new Guest().request('/api/quote', {
-            ...stay(20),
-            checkOut: future(19),
-          });
-          assert.equal(result.data.status, 'invalid');
-        },
-      );
+      await t.test('invalid and impossible calendar ranges rejected', async () => {
+        assert.equal(
+          (
+            await new Guest().request('/api/quote', {
+              ...stay(20),
+              checkIn: '2027-02-31',
+            })
+          ).status,
+          422,
+        );
+        const result = await new Guest().request('/api/quote', {
+          ...stay(20),
+          checkOut: future(19),
+        });
+        assert.equal(result.data.status, 'invalid');
+      });
       await t.test('price manipulation cannot persist a booking', async () => {
         const p = await payload(40);
         const result = await new Guest().request('/api/reservations', {
@@ -293,169 +281,124 @@ test(
         });
         assert.equal(result.status, 409);
       });
-      await t.test(
-        'concurrent requests beyond capacity admit exactly one',
-        async () => {
-          const p = await payload(45);
-          const results = await Promise.all(
-            [new Guest(), new Guest()].map((c) =>
-              c.request('/api/reservations', {
-                ...p,
-                idempotencyKey: randomUUID(),
-              }),
-            ),
-          );
-          assert.equal(
-            results.filter((r) => r.status === 201).length,
-            1,
-            JSON.stringify(results),
-          );
-          assert.equal(results.filter((r) => r.status === 409).length, 1);
-        },
-      );
-      await t.test(
-        'another guest cannot read or cancel a booking',
-        async () => {
-          const other = new Guest();
-          assert.equal(
-            (
-              await other.request(
-                `/api/reservations/${main.reference}/cancel`,
-                {
-                  idempotencyKey: randomUUID(),
-                  expectedRefundMinor: 0,
-                  acknowledged: true,
-                },
-              )
-            ).status,
-            401,
-          );
-          assert.equal(
-            (
-              await other.request('/api/reservations/verify', {
-                reference: main.reference,
-                email: 'other@example.test',
-                scope: 'manage',
-              })
-            ).status,
-            401,
-          );
-        },
-      );
-      await t.test(
-        'amount and currency mismatch cannot confirm unpaid booking',
-        async () => {
-          const ref = await payment(main.reference);
-          assert.equal((await settle(ref, 1)).ok, false);
-          assert.equal((await settle(ref, 200000, 'USD')).ok, false);
-          assert.equal(
-            (await store.loadStoredReservation(main.reference))?.paidMinor,
-            0,
-          );
-        },
-      );
-      await t.test(
-        'failed payment leaves financial ledger unpaid',
-        async () => {
-          const b = await booking(50);
-          const ref = await payment(b.reference);
-          assert.equal(
-            await store.failOnlinePayment({
-              provider: 'paystack',
-              reference: ref,
-              payload: {},
+      await t.test('concurrent requests beyond capacity admit exactly one', async () => {
+        const p = await payload(45);
+        const results = await Promise.all(
+          [new Guest(), new Guest()].map((c) =>
+            c.request('/api/reservations', {
+              ...p,
+              idempotencyKey: randomUUID(),
             }),
-            true,
-          );
-          assert.equal(
-            (await store.loadStoredReservation(b.reference))?.paidMinor,
-            0,
-          );
-        },
-      );
-      await t.test(
-        'simultaneous verified callbacks confirm and collect once',
-        async () => {
-          const rows = await pool.query(
+          ),
+        );
+        assert.equal(results.filter((r) => r.status === 201).length, 1, JSON.stringify(results));
+        assert.equal(results.filter((r) => r.status === 409).length, 1);
+      });
+      await t.test('another guest cannot read or cancel a booking', async () => {
+        const other = new Guest();
+        assert.equal(
+          (
+            await other.request(`/api/reservations/${main.reference}/cancel`, {
+              idempotencyKey: randomUUID(),
+              expectedRefundMinor: 0,
+              acknowledged: true,
+            })
+          ).status,
+          401,
+        );
+        assert.equal(
+          (
+            await other.request('/api/reservations/verify', {
+              reference: main.reference,
+              email: 'other@example.test',
+              scope: 'manage',
+            })
+          ).status,
+          401,
+        );
+      });
+      await t.test('amount and currency mismatch cannot confirm unpaid booking', async () => {
+        const ref = await payment(main.reference);
+        assert.equal((await settle(ref, 1)).ok, false);
+        assert.equal((await settle(ref, 200000, 'USD')).ok, false);
+        assert.equal((await store.loadStoredReservation(main.reference))?.paidMinor, 0);
+      });
+      await t.test('failed payment leaves financial ledger unpaid', async () => {
+        const b = await booking(50);
+        const ref = await payment(b.reference);
+        assert.equal(
+          await store.failOnlinePayment({
+            provider: 'paystack',
+            reference: ref,
+            payload: {},
+          }),
+          true,
+        );
+        assert.equal((await store.loadStoredReservation(b.reference))?.paidMinor, 0);
+      });
+      await t.test('simultaneous verified callbacks confirm and collect once', async () => {
+        const rows = await pool.query(
+          'SELECT p.reference FROM payments p JOIN reservations r ON r.id=p.reservation_id WHERE r.reference=$1',
+          [main.reference],
+        );
+        const ref = rows.rows[0].reference;
+        const results = await Promise.all([settle(ref), settle(ref)]);
+        assert.ok(results.every((r) => r.ok));
+        assert.equal((await store.loadStoredReservation(main.reference))?.paidMinor, 200000);
+      });
+      await t.test('signed webhook duplicates and typed events are idempotent', async () => {
+        const row = (
+          await pool.query(
             'SELECT p.reference FROM payments p JOIN reservations r ON r.id=p.reservation_id WHERE r.reference=$1',
             [main.reference],
-          );
-          const ref = rows.rows[0].reference;
-          const results = await Promise.all([settle(ref), settle(ref)]);
-          assert.ok(results.every((r) => r.ok));
-          assert.equal(
-            (await store.loadStoredReservation(main.reference))?.paidMinor,
-            200000,
-          );
-        },
-      );
-      await t.test(
-        'signed webhook duplicates and typed events are idempotent',
-        async () => {
-          const row = (
-            await pool.query(
-              'SELECT p.reference FROM payments p JOIN reservations r ON r.id=p.reservation_id WHERE r.reference=$1',
-              [main.reference],
-            )
-          ).rows[0];
-          const body = {
-            event: 'charge.success',
-            data: {
-              id: 77,
-              reference: row.reference,
-              status: 'success',
-              amount: 200000,
-              currency: 'NGN',
-            },
-          };
-          const raw = JSON.stringify(body);
-          const signature = createHmac('sha512', secret)
-            .update(raw)
-            .digest('hex');
-          for (let i = 0; i < 2; i++)
-            assert.equal(
-              (
-                await main.client.request(
-                  '/api/payments/webhook/paystack',
-                  body,
-                  {
-                    'x-paystack-signature': signature,
-                  },
-                )
-              ).status,
-              200,
-            );
+          )
+        ).rows[0];
+        const body = {
+          event: 'charge.success',
+          data: {
+            id: 77,
+            reference: row.reference,
+            status: 'success',
+            amount: 200000,
+            currency: 'NGN',
+          },
+        };
+        const raw = JSON.stringify(body);
+        const signature = createHmac('sha512', secret).update(raw).digest('hex');
+        for (let i = 0; i < 2; i++)
           assert.equal(
             (
-              await pool.query(
-                "SELECT count(*)::int n FROM payment_webhook_events WHERE event_id='charge.success:77'",
-              )
-            ).rows[0].n,
-            1,
-          );
-          assert.equal(
-            (
-              await main.client.request(
-                '/api/payments/webhook/paystack',
-                body,
-                {
-                  'x-paystack-signature': 'bad',
-                },
-              )
+              await main.client.request('/api/payments/webhook/paystack', body, {
+                'x-paystack-signature': signature,
+              })
             ).status,
-            401,
+            200,
           );
-        },
-      );
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT count(*)::int n FROM payment_webhook_events WHERE event_id='charge.success:77'",
+            )
+          ).rows[0].n,
+          1,
+        );
+        assert.equal(
+          (
+            await main.client.request('/api/payments/webhook/paystack', body, {
+              'x-paystack-signature': 'bad',
+            })
+          ).status,
+          401,
+        );
+      });
       await t.test(
         'expired reservation cannot initialize payment; late charge creates one refund',
         async () => {
           const b = await booking(55);
           const ref = await payment(b.reference);
-          await pool.query(
-            "UPDATE reservations SET status='expired' WHERE reference=$1",
-            [b.reference],
-          );
+          await pool.query("UPDATE reservations SET status='expired' WHERE reference=$1", [
+            b.reference,
+          ]);
           assert.equal(
             (
               await b.client.request('/api/payments/initialize', {
@@ -469,112 +412,88 @@ test(
           assert.ok((await settle(ref)).ok);
           assert.ok((await settle(ref)).already);
           assert.equal((await refundRows(b.reference)).length, 1);
-          assert.equal(
-            (await store.loadStoredReservation(b.reference))?.status,
-            'expired',
-          );
+          assert.equal((await store.loadStoredReservation(b.reference))?.status, 'expired');
         },
       );
-      await t.test(
-        'failed rescheduling preserves the original valid allocation',
-        async () => {
-          await manage(main);
-          const r = await store.loadStoredReservation(main.reference);
-          assert.ok(r);
-          const result = await main.client.request(
-            `/api/reservations/${main.reference}/change-dates`,
-            { quoteId: 'missing-quote', idempotencyKey: randomUUID() },
-          );
-          assert.equal(result.status, 409);
-          const after = await store.loadStoredReservation(main.reference);
-          assert.deepEqual(after?.stay, r.stay);
-          assert.equal(
-            (
-              await pool.query(
-                'SELECT count(*)::int n FROM room_allocations WHERE owner_id=$1',
-                [r.id],
-              )
-            ).rows[0].n,
-            1,
-          );
-        },
-      );
-      await t.test(
-        'transaction rollback also removes replay claim and outbox writes',
-        async () => {
-          const r = await store.loadStoredReservation(main.reference);
-          assert.ok(r);
-          const key = randomUUID();
-          await assert.rejects(
-            reservationCommand(key, { action: 'fault' }, r.id, async (tx) => {
-              await tx
-                .update(payments)
-                .set({ amountMinor: 1 })
-                .where(eq(payments.reservationId, r.id));
-              throw new Error('injected-write-failure');
-            }),
-          );
-          assert.equal(
-            (
-              await pool.query(
-                'SELECT amount_minor FROM payments WHERE reservation_id=$1',
-                [r.id],
-              )
-            ).rows[0].amount_minor,
-            200000,
-          );
-          assert.equal(
-            (
-              await pool.query(
-                'SELECT count(*)::int n FROM idempotency_keys WHERE key=$1',
-                [`${key}:${r.id}`],
-              )
-            ).rows[0].n,
-            0,
-          );
-        },
-      );
-      await t.test(
-        'concurrent refund commands cannot reserve more than collected',
-        async () => {
-          const r = await store.loadStoredReservation(main.reference);
-          assert.ok(r);
-          const results = await Promise.allSettled(
-            [0, 1].map(() =>
-              db.transaction((tx) =>
-                requestReservationRefund(tx, r.id, 150000, 'race regression'),
-              ),
-            ),
-          );
-          assert.equal(
-            results.filter((r) => r.status === 'fulfilled').length,
-            1,
-            results
-              .map((r) =>
-                r.status === 'rejected' ? String(r.reason) : 'fulfilled',
-              )
-              .join('; '),
-          );
-          assert.equal(
-            (await refundRows(main.reference)).reduce(
-              (n, r) => n + r.amount_minor,
-              0,
-            ),
-            150000,
-          );
-        },
-      );
+      await t.test('failed rescheduling preserves the original valid allocation', async () => {
+        await manage(main);
+        const r = await store.loadStoredReservation(main.reference);
+        assert.ok(r);
+        const result = await main.client.request(
+          `/api/reservations/${main.reference}/change-dates`,
+          { quoteId: 'missing-quote', idempotencyKey: randomUUID() },
+        );
+        assert.equal(result.status, 409);
+        const after = await store.loadStoredReservation(main.reference);
+        assert.deepEqual(after?.stay, r.stay);
+        assert.equal(
+          (
+            await pool.query('SELECT count(*)::int n FROM room_allocations WHERE owner_id=$1', [
+              r.id,
+            ])
+          ).rows[0].n,
+          1,
+        );
+      });
+      await t.test('transaction rollback also removes replay claim and outbox writes', async () => {
+        const r = await store.loadStoredReservation(main.reference);
+        assert.ok(r);
+        const key = randomUUID();
+        await assert.rejects(
+          reservationCommand(key, { action: 'fault' }, r.id, async (tx) => {
+            await tx
+              .update(payments)
+              .set({ amountMinor: 1 })
+              .where(eq(payments.reservationId, r.id));
+            throw new Error('injected-write-failure');
+          }),
+        );
+        assert.equal(
+          (await pool.query('SELECT amount_minor FROM payments WHERE reservation_id=$1', [r.id]))
+            .rows[0].amount_minor,
+          200000,
+        );
+        assert.equal(
+          (
+            await pool.query('SELECT count(*)::int n FROM idempotency_keys WHERE key=$1', [
+              `${key}:${r.id}`,
+            ])
+          ).rows[0].n,
+          0,
+        );
+      });
+      await t.test('concurrent refund commands cannot reserve more than collected', async () => {
+        const r = await store.loadStoredReservation(main.reference);
+        assert.ok(r);
+        const results = await Promise.allSettled(
+          [0, 1].map(() =>
+            db.transaction((tx) => requestReservationRefund(tx, r.id, 150000, 'race regression')),
+          ),
+        );
+        assert.equal(
+          results.filter((r) => r.status === 'fulfilled').length,
+          1,
+          results.map((r) => (r.status === 'rejected' ? String(r.reason) : 'fulfilled')).join('; '),
+        );
+        assert.equal(
+          (await refundRows(main.reference)).reduce((n, r) => n + r.amount_minor, 0),
+          150000,
+        );
+      });
       await t.test(
         'refund crash recovery reuses merchant identity and acceptance stays pending',
         async () => {
-          await processPendingProviderRefunds();
+          const refund = (await refundRows(main.reference))[0];
+          await executeRecordTask('refund', refund.id);
           const before = await refundRows(main.reference);
           assert.equal(before[0].status, 'pending');
           const posts = refundPosts;
+          await pool.query('UPDATE payments SET refund_claimed_at=NULL WHERE id=$1', [refund.id]);
           await pool.query(
-            "UPDATE payments SET refund_claimed_at=NULL WHERE type='refund'",
+            "UPDATE background_tasks SET available_at=now() WHERE kind='refund' AND record_id=$1",
+            [refund.id],
           );
-          await processPendingProviderRefunds();
+          await executeRecordTask('refund', refund.id);
           assert.equal(refundPosts, posts);
           assert.equal((await refundRows(main.reference))[0].status, 'pending');
         },
@@ -590,9 +509,7 @@ test(
             currency: 'NGN',
             status: 'processed' as const,
           };
-          await assert.rejects(
-            settleProviderRefund('paystack', { ...result, currency: 'USD' }),
-          );
+          await assert.rejects(settleProviderRefund('paystack', { ...result, currency: 'USD' }));
           await assert.rejects(
             settleProviderRefund('paystack', {
               ...result,
@@ -626,28 +543,20 @@ test(
           );
           assert.equal(response.status, 200, JSON.stringify(response.json));
           assert.equal(
-            (
-              await main.client.request(
-                `/api/reservations/${main.reference}/cancel`,
-                body,
-              )
-            ).status,
+            (await main.client.request(`/api/reservations/${main.reference}/cancel`, body)).status,
             200,
           );
           assert.equal(
             (
-              await main.client.request(
-                `/api/reservations/${main.reference}/cancel`,
-                { ...body, expectedRefundMinor: 1 },
-              )
+              await main.client.request(`/api/reservations/${main.reference}/cancel`, {
+                ...body,
+                expectedRefundMinor: 1,
+              })
             ).status,
             409,
           );
           assert.equal(
-            (await refundRows(main.reference)).reduce(
-              (n, r) => n + r.amount_minor,
-              0,
-            ),
+            (await refundRows(main.reference)).reduce((n, r) => n + r.amount_minor, 0),
             200000,
           );
         },
@@ -665,190 +574,166 @@ test(
           assert.equal((await refundRows(main.reference)).length, 2);
         },
       );
-      await t.test(
-        'administrative mutations require CSRF and authentication',
-        async () => {
-          const anon = new Guest();
-          assert.equal(
-            (await anon.request('/api/admin/reservations', {})).status,
-            403,
-          );
-          const { createCsrfToken } = await import('../lib/http/csrf');
-          const token = createCsrfToken();
-          const { ADMIN_CSRF_COOKIE_NAME } =
-            await import('../lib/cookies/constants');
-          anon.cookies.set(ADMIN_CSRF_COOKIE_NAME, token);
-          anon.csrf = token;
-          assert.equal(
-            (
-              await anon.request(
-                '/api/admin/reservations',
-                {},
-                { origin: 'https://other.example.test' },
-              )
-            ).status,
-            403,
-          );
-          assert.equal(
-            (await anon.request('/api/admin/reservations', {})).status,
-            401,
-          );
-        },
-      );
+      await t.test('administrative mutations require CSRF and authentication', async () => {
+        const anon = new Guest();
+        assert.equal((await anon.request('/api/admin/reservations', {})).status, 403);
+        const { createCsrfToken } = await import('../lib/http/csrf');
+        const token = createCsrfToken();
+        const { ADMIN_CSRF_COOKIE_NAME } = await import('../lib/cookies/constants');
+        anon.cookies.set(ADMIN_CSRF_COOKIE_NAME, token);
+        anon.csrf = token;
+        assert.equal(
+          (
+            await anon.request(
+              '/api/admin/reservations',
+              {},
+              { origin: 'https://other.example.test' },
+            )
+          ).status,
+          403,
+        );
+        assert.equal((await anon.request('/api/admin/reservations', {})).status, 401);
+      });
       await t.test(
         'notification outage cannot undo a successful booking and remains retryable',
         async () => {
-          await processQueuedNotifications();
-          assert.equal(
-            (await store.loadStoredReservation(main.reference))?.status,
-            'cancelled',
-          );
           const rows = await pool.query(
-            'SELECT * FROM notification_logs WHERE reservation_id=(SELECT id FROM reservations WHERE reference=$1)',
+            "SELECT * FROM notification_logs WHERE channel='email' AND reservation_id=(SELECT id FROM reservations WHERE reference=$1)",
             [main.reference],
           );
           assert.ok(rows.rows.length > 0);
-          assert.ok(rows.rows.some((r) => r.status === 'queued'));
+          for (const row of rows.rows) await executeRecordTask('notification', row.id);
+          assert.equal((await store.loadStoredReservation(main.reference))?.status, 'cancelled');
+          const queued = await pool.query(
+            "SELECT id FROM notification_logs WHERE status='queued' AND id=ANY($1::uuid[])",
+            [rows.rows.map((row) => row.id)],
+          );
+          assert.ok(queued.rows.length > 0);
           deliveryFails = false;
-          await pool.query(
-            "UPDATE notification_logs SET last_attempt_at=NULL WHERE status='queued'",
-          );
-          assert.ok((await processQueuedNotifications()) > 0);
-        },
-      );
-      await t.test(
-        'property child restrictions are enforced by the server',
-        async () => {
-          await pool.query('UPDATE hotel_settings SET children_allowed=false');
-          try {
-            const result = await new Guest().request('/api/quote', {
-              ...stay(70),
-              children: 1,
-            });
-            assert.equal(result.data.status, 'invalid');
-          } finally {
-            await pool.query('UPDATE hotel_settings SET children_allowed=true');
-          }
-        },
-      );
-      await t.test(
-        'manual pay-at-hotel requires approval and is never labeled paid',
-        async () => {
-          await pool.query(
-            `UPDATE hotel_settings SET confirmation_mode_default='manual_approval', manage_settings='{"paymentMode":"pay_at_hotel"}'::jsonb`,
-          );
-          try {
-            const b = await booking(75);
-            const r = await store.loadStoredReservation(b.reference);
-            assert.ok(r);
-            assert.equal(r.status, 'pending_approval');
-            assert.equal(r.paidMinor, 0);
-            assert.equal(store.toStatus(r).paymentStatus, 'none');
-          } finally {
+          for (const row of queued.rows) {
+            await pool.query('UPDATE notification_logs SET last_attempt_at=NULL WHERE id=$1', [
+              row.id,
+            ]);
             await pool.query(
-              `UPDATE hotel_settings SET confirmation_mode_default='instant',manage_settings='{"paymentMode":"full"}'::jsonb`,
+              "UPDATE background_tasks SET available_at=now() WHERE kind='notification' AND record_id=$1",
+              [row.id],
             );
+            assert.equal(await executeRecordTask('notification', row.id), 'succeeded');
           }
         },
       );
-      await t.test(
-        'premature check-in and reception payment creation are rejected',
-        async () => {
-          const b = await booking(80);
-          const ref = await payment(b.reference);
-          await settle(ref);
-          const r = await store.loadStoredReservation(b.reference);
-          assert.ok(r);
-          const owner = (
-            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
-          ).rows[0].id;
-          const { checkInReservation } =
-            await import('../lib/db/repositories/dashboard.repo');
-          await assert.rejects(checkInReservation(r.id, owner), /arrival/);
-          const { adminCreateReservation, markReservationNoShow } =
-            await import('../lib/reservations/admin-commands');
-          await assert.rejects(
-            markReservationNoShow(
-              r.id,
-              r.version!,
-              {
-                version: r.version!,
-                idempotencyKey: randomUUID(),
-                refundAmountMinor: 100,
-                reason: 'Permission regression',
-              },
-              owner,
-              'reception',
-              future(80),
-            ),
-            /permission|permitted|authoriz|forbidden/i,
-          );
-          const { createReservationSchema } =
-            await import('../schemas/reservation.schema');
-          const input = createReservationSchema.parse({
-            ...stay(85),
-            roomTypeId: type,
-            source: 'phone',
-            noEmail: false,
-            guest,
-            paymentChoice: {
-              mode: 'record_payment',
-              amountMinor: 100,
-              method: 'cash',
-              reference: 'test-cash',
-            },
-            termsAcceptedByStaff: true,
-            idempotencyKey: randomUUID(),
+      await t.test('property child restrictions are enforced by the server', async () => {
+        await pool.query('UPDATE hotel_settings SET children_allowed=false');
+        try {
+          const result = await new Guest().request('/api/quote', {
+            ...stay(70),
+            children: 1,
           });
-          await assert.rejects(
-            adminCreateReservation(input, owner, 'reception'),
-            /permission|permitted|authoriz|forbidden/i,
-          );
-        },
-      );
-      await t.test(
-        'unpaid proof holds expire consistently and restore availability',
-        async () => {
-          const b = await booking(90);
+          assert.equal(result.data.status, 'invalid');
+        } finally {
+          await pool.query('UPDATE hotel_settings SET children_allowed=true');
+        }
+      });
+      await t.test('manual pay-at-hotel requires approval and is never labeled paid', async () => {
+        await pool.query(
+          `UPDATE hotel_settings SET confirmation_mode_default='manual_approval', manage_settings='{"paymentMode":"pay_at_hotel"}'::jsonb`,
+        );
+        try {
+          const b = await booking(75);
           const r = await store.loadStoredReservation(b.reference);
           assert.ok(r);
-          const [p] = await db
-            .insert(payments)
-            .values({
-              reservationId: r.id,
-              reference: randomUUID().slice(0, 20),
-              provider: 'bank_transfer',
-              type: 'full',
-              status: 'pending',
-              amountMinor: 200000,
-              currency: 'NGN',
-            })
-            .returning();
+          assert.equal(r.status, 'pending_approval');
+          assert.equal(r.paidMinor, 0);
+          assert.equal(store.toStatus(r).paymentStatus, 'none');
+        } finally {
           await pool.query(
-            "INSERT INTO payment_proofs(payment_id,storage_key,mime_type,size_bytes) VALUES($1,'test/proof.pdf','application/pdf',10)",
-            [p.id],
+            `UPDATE hotel_settings SET confirmation_mode_default='instant',manage_settings='{"paymentMode":"full"}'::jsonb`,
           );
-          assert.equal(
-            (await store.loadStoredReservation(b.reference))?.status,
-            'awaiting_verification',
-          );
+        }
+      });
+      await t.test('premature check-in and reception payment creation are rejected', async () => {
+        const b = await booking(80);
+        const ref = await payment(b.reference);
+        await settle(ref);
+        const r = await store.loadStoredReservation(b.reference);
+        assert.ok(r);
+        const owner = (await pool.query("SELECT id FROM staff_users WHERE role='owner'")).rows[0]
+          .id;
+        const { checkInReservation } = await import('../lib/db/repositories/dashboard.repo');
+        await assert.rejects(checkInReservation(r.id, owner), /arrival/);
+        const { adminCreateReservation, markReservationNoShow } =
+          await import('../lib/reservations/admin-commands');
+        await assert.rejects(
+          markReservationNoShow(
+            r.id,
+            r.version!,
+            {
+              version: r.version!,
+              idempotencyKey: randomUUID(),
+              refundAmountMinor: 100,
+              reason: 'Permission regression',
+            },
+            owner,
+            'reception',
+            future(80),
+          ),
+          /permission|permitted|authoriz|forbidden/i,
+        );
+        const { createReservationSchema } = await import('../schemas/reservation.schema');
+        const input = createReservationSchema.parse({
+          ...stay(85),
+          roomTypeId: type,
+          source: 'phone',
+          noEmail: false,
+          guest,
+          paymentChoice: {
+            mode: 'record_payment',
+            amountMinor: 100,
+            method: 'cash',
+            reference: 'test-cash',
+          },
+          termsAcceptedByStaff: true,
+          idempotencyKey: randomUUID(),
+        });
+        await assert.rejects(
+          adminCreateReservation(input, owner, 'reception'),
+          /permission|permitted|authoriz|forbidden/i,
+        );
+      });
+      await t.test('unpaid proof holds expire consistently and restore availability', async () => {
+        const b = await booking(90);
+        const r = await store.loadStoredReservation(b.reference);
+        assert.ok(r);
+        const [p] = await db
+          .insert(payments)
+          .values({
+            reservationId: r.id,
+            reference: randomUUID().slice(0, 20),
+            provider: 'bank_transfer',
+            type: 'full',
+            status: 'pending',
+            amountMinor: 200000,
+            currency: 'NGN',
+          })
+          .returning();
+        await pool.query(
+          "INSERT INTO payment_proofs(payment_id,storage_key,mime_type,size_bytes) VALUES($1,'test/proof.pdf','application/pdf',10)",
+          [p.id],
+        );
+        assert.equal(
+          (await store.loadStoredReservation(b.reference))?.status,
+          'awaiting_verification',
+        );
 
-          await pool.query(
-            "UPDATE reservations SET hold_expires_at=now()-interval '1 minute' WHERE reference=$1",
-            [b.reference],
-          );
-          const { expireStaleHolds } = await import('../lib/booking/lifecycle');
-          assert.ok((await expireStaleHolds()) > 0);
-          assert.equal(
-            (await store.loadStoredReservation(b.reference))?.status,
-            'expired',
-          );
-          assert.equal(
-            (await new Guest().request('/api/quote', stay(90))).data.status,
-            'ok',
-          );
-        },
-      );
+        await pool.query(
+          "UPDATE reservations SET hold_expires_at=now()-interval '1 minute' WHERE reference=$1",
+          [b.reference],
+        );
+        const { expireStaleHolds } = await import('../lib/booking/lifecycle');
+        assert.ok((await expireStaleHolds()) > 0);
+        assert.equal((await store.loadStoredReservation(b.reference))?.status, 'expired');
+        assert.equal((await new Guest().request('/api/quote', stay(90))).data.status, 'ok');
+      });
       await t.test(
         'date-change inventory is held and completion commits the selected physical room',
         async () => {
@@ -857,10 +742,10 @@ test(
           await manage(b);
           const original = await store.loadStoredReservation(b.reference);
           assert.ok(original);
-          const quote = await b.client.request(
-            `/api/reservations/${b.reference}/change-quote`,
-            { checkIn: future(101), checkOut: future(104) },
-          );
+          const quote = await b.client.request(`/api/reservations/${b.reference}/change-quote`, {
+            checkIn: future(101),
+            checkOut: future(104),
+          });
           assert.equal(quote.data.status, 'ok', JSON.stringify(quote.json));
           const committed = await b.client.request(
             `/api/reservations/${b.reference}/change-dates`,
@@ -875,10 +760,7 @@ test(
             (await new Guest().request('/api/quote', stay(102))).data.status,
             'unavailable',
           );
-          const ref = await payment(
-            b.reference,
-            held.pendingChange.amountDueMinor,
-          );
+          const ref = await payment(b.reference, held.pendingChange.amountDueMinor);
           await pool.query('UPDATE payments SET note=$1 WHERE reference=$2', [
             held.pendingChange.changeId,
             ref,
@@ -899,16 +781,13 @@ test(
           const r = await store.loadStoredReservation(b.reference);
           assert.ok(r?.version);
           const source = (
-            await pool.query(
-              "SELECT id FROM payments WHERE reservation_id=$1 AND type!='refund'",
-              [r.id],
-            )
+            await pool.query("SELECT id FROM payments WHERE reservation_id=$1 AND type!='refund'", [
+              r.id,
+            ])
           ).rows[0].id;
-          const owner = (
-            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
-          ).rows[0].id;
-          const { issueRefundAdmin } =
-            await import('../lib/reservations/admin-commands');
+          const owner = (await pool.query("SELECT id FROM staff_users WHERE role='owner'")).rows[0]
+            .id;
+          const { issueRefundAdmin } = await import('../lib/reservations/admin-commands');
           const data = {
             paymentId: source,
             amountMinor: 150000,
@@ -923,10 +802,7 @@ test(
               issueRefundAdmin(r.id, r.version!, data, owner, 'owner', tx),
             );
           const results = await Promise.allSettled(keys.map(command));
-          assert.equal(
-            results.filter((v) => v.status === 'fulfilled').length,
-            1,
-          );
+          assert.equal(results.filter((v) => v.status === 'fulfilled').length, 1);
           const index = results.findIndex((v) => v.status === 'fulfilled');
           assert.ok(await command(keys[index]));
           assert.equal((await refundRows(b.reference)).length, 1);
@@ -935,9 +811,7 @@ test(
       await t.test(
         'provider failure preserves refund entitlement for delayed settlement',
         async () => {
-          const p = (await refundRows(main.reference)).find(
-            (p) => p.status === 'pending',
-          );
+          const p = (await refundRows(main.reference)).find((p) => p.status === 'pending');
           assert.ok(p);
           const result = {
             id: `provider-${p.reference}`,
@@ -948,37 +822,27 @@ test(
           };
           await settleProviderRefund('paystack', result);
           assert.equal(
-            (await refundRows(main.reference)).find((v) => v.id === p.id)
-              ?.status,
+            (await refundRows(main.reference)).find((v) => v.id === p.id)?.status,
             'pending',
           );
           const r = await store.loadStoredReservation(main.reference);
           assert.ok(r);
           await assert.rejects(
             db.transaction((tx) =>
-              requestReservationRefund(
-                tx,
-                r.id,
-                1,
-                'cannot reuse failed obligation',
-              ),
+              requestReservationRefund(tx, r.id, 1, 'cannot reuse failed obligation'),
             ),
           );
           await settleProviderRefund('paystack', {
             ...result,
             status: 'processed',
           });
-          assert.equal(
-            (await store.loadStoredReservation(main.reference))?.refundedMinor,
-            200000,
-          );
+          assert.equal((await store.loadStoredReservation(main.reference))?.refundedMinor, 200000);
         },
       );
       await t.test(
         'unresponsive provider request is aborted within the ten-second deadline',
         async () => {
-          const { createPaystackProvider } =
-            await import('../lib/payments/providers/paystack');
+          const { createPaystackProvider } = await import('../lib/payments/providers/paystack');
           stallInitialize = true;
           const start = Date.now();
           try {
@@ -997,54 +861,62 @@ test(
           }
         },
       );
-      await t.test(
-        'a delayed failed recheck cannot overwrite a settled charge',
-        async () => {
-          const p = (
-            await pool.query(
-              "SELECT p.id FROM payments p JOIN reservations r ON r.id=p.reservation_id WHERE r.reference=$1 AND p.type!='refund'",
-              [main.reference],
-            )
-          ).rows[0];
-          const { registerPaymentProvider } =
-            await import('../lib/payments/factory');
-          const { createPaystackProvider } =
-            await import('../lib/payments/providers/paystack');
-          const { recheckPayment } =
-            await import('../lib/db/repositories/payments.repo');
-          registerPaymentProvider('paystack', () => ({
-            ...createPaystackProvider(),
-            verifyTransaction: async () => ({
-              status: 'failed',
-              currency: 'NGN',
-              amountMinor: 200000,
-            }),
-          }));
-          try {
-            const result = await recheckPayment(p.id);
-            assert.equal(result.paymentStatus, 'paid');
-          } finally {
-            registerPaymentProvider('paystack', createPaystackProvider);
-          }
-        },
-      );
+      await t.test('a delayed failed recheck cannot overwrite a settled charge', async () => {
+        const p = (
+          await pool.query(
+            "SELECT p.id FROM payments p JOIN reservations r ON r.id=p.reservation_id WHERE r.reference=$1 AND p.type!='refund'",
+            [main.reference],
+          )
+        ).rows[0];
+        const { registerPaymentProvider } = await import('../lib/payments/factory');
+        const { createPaystackProvider } = await import('../lib/payments/providers/paystack');
+        const { recheckPayment } = await import('../lib/db/repositories/payments.repo');
+        registerPaymentProvider('paystack', () => ({
+          ...createPaystackProvider(),
+          verifyTransaction: async () => ({
+            status: 'failed',
+            currency: 'NGN',
+            amountMinor: 200000,
+          }),
+        }));
+        try {
+          const result = await recheckPayment(p.id);
+          assert.equal(result.paymentStatus, 'paid');
+        } finally {
+          registerPaymentProvider('paystack', createPaystackProvider);
+        }
+      });
       await t.test(
         'shutdown skips remote work after cancellation of the worker signal',
         async () => {
           const stop = new AbortController();
           stop.abort();
           const posts = refundPosts;
-          assert.equal(await processPendingProviderRefunds(stop.signal), 0);
+          const { runQueueWorkers } = await import('../lib/workers/queue');
+          const unexpected = async () => {
+            assert.fail('Started queue work after shutdown');
+          };
+          await runQueueWorkers({
+            signal: stop.signal,
+            intervalMs: 60_000,
+            handlers: {
+              notifications: unexpected,
+              refunds: unexpected,
+              payments: unexpected,
+              lifecycle: unexpected,
+            },
+            relay: unexpected,
+            heartbeat: unexpected,
+            url: 'redis://127.0.0.1:1',
+          });
           assert.equal(refundPosts, posts);
-          assert.equal(await processQueuedNotifications(stop.signal), 0);
         },
       );
       await t.test(
         'authentication throttling enforces the IP budget before another password check',
         async () => {
           const { createCsrfToken } = await import('../lib/http/csrf');
-          const { ADMIN_CSRF_COOKIE_NAME } =
-            await import('../lib/cookies/constants');
+          const { ADMIN_CSRF_COOKIE_NAME } = await import('../lib/cookies/constants');
           const client = new Guest();
           client.csrf = createCsrfToken();
           client.cookies.set(ADMIN_CSRF_COOKIE_NAME, client.csrf);
@@ -1061,28 +933,22 @@ test(
           }
         },
       );
-      await t.test(
-        'availability rejects impossible and excessive ranges',
-        async () => {
-          const client = new Guest();
-          assert.equal(
-            (
-              await client.request(
-                '/api/rooms/availability?checkIn=2027-02-31&checkOut=2027-03-03',
-              )
-            ).status,
-            422,
-          );
-          assert.equal(
-            (
-              await client.request(
-                `/api/rooms/availability?checkIn=${future(120)}&checkOut=${future(200)}`,
-              )
-            ).status,
-            422,
-          );
-        },
-      );
+      await t.test('availability rejects impossible and excessive ranges', async () => {
+        const client = new Guest();
+        assert.equal(
+          (await client.request('/api/rooms/availability?checkIn=2027-02-31&checkOut=2027-03-03'))
+            .status,
+          422,
+        );
+        assert.equal(
+          (
+            await client.request(
+              `/api/rooms/availability?checkIn=${future(120)}&checkOut=${future(200)}`,
+            )
+          ).status,
+          422,
+        );
+      });
       await t.test(
         'admin date changes retain extras and agree with guest snapshot itemization',
         async () => {
@@ -1101,11 +967,9 @@ test(
           assert.equal(created.status, 201);
           const r = await store.loadStoredReservation(created.data.reference);
           assert.ok(r?.version);
-          const owner = (
-            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
-          ).rows[0].id;
-          const { changeReservationDates } =
-            await import('../lib/reservations/admin-commands');
+          const owner = (await pool.query("SELECT id FROM staff_users WHERE role='owner'")).rows[0]
+            .id;
+          const { changeReservationDates } = await import('../lib/reservations/admin-commands');
           await changeReservationDates(
             r.id,
             r.version,
@@ -1124,49 +988,40 @@ test(
           assert.equal(after.snapshot.breakdown.extras[0].totalMinor, 90000);
           assert.equal(after.totals.totalMinor, 390000);
           assert.equal(after.snapshot.breakdown.totalMinor, 390000);
-          assert.deepEqual(after.extras, [
-            { id: 'workflow-breakfast', quantity: 2 },
-          ]);
+          assert.deepEqual(after.extras, [{ id: 'workflow-breakfast', quantity: 2 }]);
         },
       );
-      await t.test(
-        'payment report SQL aggregation equals the raw ledger calculation',
-        async () => {
-          const { getPaymentsSummary } =
-            await import('../lib/db/repositories/payments.repo');
-          const { computePaymentSummary } =
-            await import('../lib/payments/reconciliation');
-          const from = new Date(Date.now() - 86400000).toISOString(),
-            to = new Date(Date.now() + 86400000).toISOString();
-          const rows = (await pool.query('SELECT * FROM payments')).rows;
-          const raw = rows.map((p) => ({
-            id: p.id,
-            type: p.type,
-            status: p.status,
-            amountMinor: p.amount_minor,
-            reconciled: p.reconciled,
-            provider: p.provider,
-            method:
-              p.channel === 'manual_bank'
-                ? 'card'
-                : (p.channel ??
-                  (p.provider === 'bank_transfer' ? 'bank_transfer' : 'card')),
-            createdAt: p.created_at,
-          }));
-          assert.deepEqual(
-            await getPaymentsSummary(from, to),
-            computePaymentSummary({
-              currentPayments: raw,
-              range: { from, to, label: 'Selected Range' },
-            }),
-          );
-        },
-      );
+      await t.test('payment report SQL aggregation equals the raw ledger calculation', async () => {
+        const { getPaymentsSummary } = await import('../lib/db/repositories/payments.repo');
+        const { computePaymentSummary } = await import('../lib/payments/reconciliation');
+        const from = new Date(Date.now() - 86400000).toISOString(),
+          to = new Date(Date.now() + 86400000).toISOString();
+        const rows = (await pool.query('SELECT * FROM payments')).rows;
+        const raw = rows.map((p) => ({
+          id: p.id,
+          type: p.type,
+          status: p.status,
+          amountMinor: p.amount_minor,
+          reconciled: p.reconciled,
+          provider: p.provider,
+          method:
+            p.channel === 'manual_bank'
+              ? 'card'
+              : (p.channel ?? (p.provider === 'bank_transfer' ? 'bank_transfer' : 'card')),
+          createdAt: p.created_at,
+        }));
+        assert.deepEqual(
+          await getPaymentsSummary(from, to),
+          computePaymentSummary({
+            currentPayments: raw,
+            range: { from, to, label: 'Selected Range' },
+          }),
+        );
+      });
       await t.test(
         'backup restores data and allocation constraints into a fresh database',
         async () => {
-          const { verifyRecovery } =
-            await import('../scripts/lib/verify-recovery');
+          const { verifyRecovery } = await import('../scripts/lib/verify-recovery');
           const container = process.env.RECOVERY_TEST_CONTAINER;
           assert.ok(
             container,
@@ -1177,43 +1032,33 @@ test(
           t.diagnostic(JSON.stringify(result));
         },
       );
-      await t.test(
-        'browser verifies ownership and renders confirmed paid booking',
-        async () => {
-          const b = await booking(95);
-          const ref = await payment(b.reference);
-          await settle(ref);
-          const { chromium, expect } = await import('@playwright/test');
-          const browser = await chromium.launch({ headless: true });
-          try {
-            const page = await browser.newPage();
-            const response = await page.goto(
-              `${base}/booking/confirmation?ref=${b.reference}`,
-              { waitUntil: 'domcontentloaded', timeout: 120_000 },
-            );
-            assert.ok(response && response.status() < 500);
-            assert.ok(!(await page.textContent('body'))?.includes(guest.email));
-            await page
-              .getByLabel('Email used for the booking')
-              .fill(guest.email);
-            await page
-              .getByRole('button', { name: 'Verify and view booking' })
-              .click();
-            await expect(page.locator('#status-title')).toContainText(
-              /confirmed/i,
-              { timeout: 15_000 },
-            );
-            await expect(
-              page.getByText(b.reference, { exact: true }).first(),
-            ).toBeVisible();
-            const body = await page.textContent('body');
-            assert.ok(body?.includes('Paid'));
-            assert.ok(!body?.includes('Application error'));
-          } finally {
-            await browser.close();
-          }
-        },
-      );
+      await t.test('browser verifies ownership and renders confirmed paid booking', async () => {
+        const b = await booking(95);
+        const ref = await payment(b.reference);
+        await settle(ref);
+        const { chromium, expect } = await import('@playwright/test');
+        const browser = await chromium.launch({ headless: true });
+        try {
+          const page = await browser.newPage();
+          const response = await page.goto(`${base}/booking/confirmation?ref=${b.reference}`, {
+            waitUntil: 'domcontentloaded',
+            timeout: 120_000,
+          });
+          assert.ok(response && response.status() < 500);
+          assert.ok(!(await page.textContent('body'))?.includes(guest.email));
+          await page.getByLabel('Email used for the booking').fill(guest.email);
+          await page.getByRole('button', { name: 'Verify and view booking' }).click();
+          await expect(page.locator('#status-title')).toContainText(/confirmed/i, {
+            timeout: 15_000,
+          });
+          await expect(page.getByText(b.reference, { exact: true }).first()).toBeVisible();
+          const body = await page.textContent('body');
+          assert.ok(body?.includes('Paid'));
+          assert.ok(!body?.includes('Application error'));
+        } finally {
+          await browser.close();
+        }
+      });
     } finally {
       if (app) {
         const { readFile } = await import('node:fs/promises');

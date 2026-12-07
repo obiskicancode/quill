@@ -1,48 +1,34 @@
 import { and, eq, or } from 'drizzle-orm';
 
 import { db } from '@/db';
-import {
-  payments,
-  refunds,
-  reservations,
-  reservationStatusHistory,
-} from '@/db/schema';
+import { payments, refunds, reservations, reservationStatusHistory } from '@/db/schema';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
+import type { QueryExecutor } from '../booking/store';
 import type { ProviderRefund } from './provider';
 
-/** Both authenticated events and polling use the same monotonic settlement command. */
+/** Authenticated events and durable refund tasks share one monotonic settlement command. */
 export async function settleProviderRefund(
   provider: PaymentProvider,
   result: ProviderRefund,
+  executor?: QueryExecutor,
 ): Promise<boolean> {
-  if (
-    ![
-      'pending',
-      'processing',
-      'processed',
-      'failed',
-      'needs_attention',
-    ].includes(result.status)
-  )
+  if (!['pending', 'processing', 'processed', 'failed', 'needs_attention'].includes(result.status))
     throw new Error('Invalid refund status');
-  const [candidate] = await db
+  const [candidate] = await (executor ?? db)
     .select()
     .from(payments)
     .where(
       and(
         eq(payments.type, 'refund'),
         eq(payments.provider, provider),
-        or(
-          eq(payments.reference, result.reference),
-          eq(payments.providerRef, result.id),
-        ),
+        or(eq(payments.reference, result.reference), eq(payments.providerRef, result.id)),
       ),
     )
     .limit(1);
   if (!candidate) return false;
-  return db.transaction(async (tx) => {
+  const settle = async (tx: QueryExecutor) => {
     const [reservation] = await tx
       .select()
       .from(reservations)
@@ -64,8 +50,7 @@ export async function settleProviderRefund(
       throw new Error('Refund verification mismatch');
     if (payment.status === 'paid') return true;
     // A confirmed failure is terminal; late pending events cannot reactivate it.
-    if (payment.status === 'failed' && result.status !== 'processed')
-      return true;
+    if (payment.status === 'failed' && result.status !== 'processed') return true;
     // Provider failure does not erase the hotel's refund obligation. Keep its
     // capacity reserved for reconciliation, including delayed/out-of-order events.
     const status = result.status === 'processed' ? 'paid' : 'pending';
@@ -80,9 +65,7 @@ export async function settleProviderRefund(
         },
         refundClaimedAt: new Date(),
         refundLastError:
-          result.status === 'failed' || result.status === 'needs_attention'
-            ? result.status
-            : null,
+          result.status === 'failed' || result.status === 'needs_attention' ? result.status : null,
         paidAt: status === 'paid' ? new Date() : null,
         reconciled: status === 'paid',
         reconciledAt: status === 'paid' ? new Date() : null,
@@ -106,5 +89,6 @@ export async function settleProviderRefund(
         reason: `Refund ${result.reference}: ${result.status}`,
       });
     return true;
-  });
+  };
+  return executor ? settle(executor) : db.transaction(settle);
 }

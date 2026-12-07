@@ -1,21 +1,11 @@
-/**
- * Scheduled booking lifecycle jobs. They expire unpaid holds and stale date
- * changes, repair paid reservations that were left in a non-final status, then
- * drain refunds and queued notifications.
- */
-import { and, eq, inArray, lt, ne, sql } from 'drizzle-orm';
+/** Per-record expiry and payment verification for durable background tasks. */
+import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import {
-  payments,
-  reservationChanges,
-  reservationStatusHistory,
-} from '@/db/schema';
+import { payments, reservationChanges, reservations, reservationStatusHistory } from '@/db/schema';
 import { logger } from '@/lib/logger';
-import { processQueuedNotifications } from '@/lib/notifications/worker';
 import { isPaymentProviderId, tryGetPaymentProvider } from '@/lib/payments';
-import { processPendingProviderRefunds } from '@/lib/payments/refund-worker';
-import { runJobs } from '@/lib/workers/jobs';
+import type { TaskResult } from '@/lib/workers/tasks';
 
 import { completeOnlinePayment, failOnlinePayment } from './store';
 
@@ -24,12 +14,20 @@ import { completeOnlinePayment, failOnlinePayment } from './store';
  * confirmed pay-at-hotel reservations untouched. Returns the number of reservations
  * expired.
  */
-export async function expireStaleHolds(): Promise<number> {
-  return db.transaction(async (tx) => {
+export async function expireStaleHolds(
+  id?: string,
+  executor?: Parameters<Parameters<typeof db.transaction>[0]>[0],
+): Promise<number> {
+  const expire = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
     const result = await tx.execute(sql`
+      WITH candidates AS (
+        SELECT r.id FROM reservations r WHERE r.status='pending' AND r.hold_expires_at < now()
+          AND (${id ?? null}::uuid IS NULL OR r.id=${id ?? null}::uuid)
+        ORDER BY r.hold_expires_at,r.id LIMIT 100 FOR UPDATE ${id ? sql`` : sql`SKIP LOCKED`}
+      )
       UPDATE reservations r
       SET status = 'expired', updated_at = now()
-      WHERE r.status = 'pending'
+      WHERE r.id IN (SELECT id FROM candidates) AND r.status = 'pending'
         AND r.hold_expires_at IS NOT NULL
         AND r.hold_expires_at < now()
         AND NOT EXISTS (
@@ -48,90 +46,114 @@ export async function expireStaleHolds(): Promise<number> {
           reason: 'hold_expired',
         })),
       );
-    if (rows.length > 0)
-      logger.info('lifecycle.holds_expired', { count: rows.length });
+    if (rows.length > 0) logger.info('lifecycle.holds_expired', { count: rows.length });
     return rows.length;
-  });
+  };
+  return executor ? expire(executor) : db.transaction(expire);
 }
 
 /** Expires unpaid date-change requests whose hold has lapsed. */
-export async function expireStaleChanges(): Promise<number> {
-  const rows = await db
-    .update(reservationChanges)
-    .set({ status: 'expired', updatedAt: new Date() })
-    .where(
-      and(
-        inArray(reservationChanges.status, [
-          'awaiting_payment',
-          'awaiting_transfer',
-          'payment_failed',
-          'awaiting_verification',
-        ]),
-        lt(reservationChanges.holdExpiresAt, new Date()),
-      ),
-    )
-    .returning({ id: reservationChanges.id });
-  if (rows.length > 0)
-    logger.info('lifecycle.changes_expired', { count: rows.length });
-  return rows.length;
-}
-
-/** Verify abandoned pending online attempts using provider truth, never a redirect. */
-export async function reconcilePaidPayments(
-  signal?: AbortSignal,
-  onProgress?: () => Promise<void>,
+export async function expireStaleChanges(
+  id?: string,
+  executor?: Parameters<Parameters<typeof db.transaction>[0]>[0],
 ): Promise<number> {
-  const rows = await db
-    .select({ reference: payments.reference, provider: payments.provider })
-    .from(payments)
-    .where(and(eq(payments.status, 'pending'), ne(payments.type, 'refund')))
-    .orderBy(payments.createdAt)
-    .limit(5);
-  let applied = 0;
-  for (const row of rows) {
-    if (signal?.aborted) break;
-    await onProgress?.();
-    if (!isPaymentProviderId(row.provider)) continue;
-    const provider = tryGetPaymentProvider(row.provider);
-    const result = await provider?.verifyTransaction?.(row.reference);
-    if (!result) continue;
-    if (result.status === 'paid') {
-      const outcome = await completeOnlinePayment({
-        provider: row.provider,
-        reference: row.reference,
-        amountMinor: result.amountMinor,
-        currency: result.currency,
-        payload: result.payload ?? {},
-      });
-      if (outcome.ok && !outcome.already) applied++;
-    } else if (result.status === 'failed') {
-      await failOnlinePayment({
-        provider: row.provider,
-        reference: row.reference,
-        payload: result.payload ?? {},
-      });
-    }
-  }
-  if (applied) logger.info('lifecycle.payments_reconciled', { count: applied });
-  return applied;
+  const expire = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+    const result = await tx.execute(sql`
+      WITH candidates AS (
+        SELECT id FROM reservation_changes
+        WHERE status IN ('awaiting_payment','awaiting_transfer','payment_failed','awaiting_verification')
+          AND hold_expires_at < now() AND (${id ?? null}::uuid IS NULL OR id=${id ?? null}::uuid)
+        ORDER BY hold_expires_at,id LIMIT 100 FOR UPDATE ${id ? sql`` : sql`SKIP LOCKED`}
+      )
+      UPDATE reservation_changes SET status='expired',updated_at=now()
+      WHERE id IN (SELECT id FROM candidates) RETURNING id
+    `);
+    return result.rows.length;
+  };
+  return executor ? expire(executor) : db.transaction(expire);
 }
 
-/**
- * Runs lifecycle jobs in order, isolating failures between independent tasks.
- * On shutdown, finish the active task and skip the remaining tasks.
- */
-export async function runLifecycleJobs(
-  signal?: AbortSignal,
-  onProgress?: () => Promise<void>,
-) {
-  return runJobs(
-    {
-      expiredHolds: expireStaleHolds,
-      expiredChanges: expireStaleChanges,
-      reconciledPayments: () => reconcilePaidPayments(signal, onProgress),
-      processedRefunds: () => processPendingProviderRefunds(signal, onProgress),
-      sentNotifications: () => processQueuedNotifications(signal, onProgress),
+/** The deadline is always re-read: old delayed jobs cannot expire an extended hold. */
+export async function prepareExpiry(
+  kind: 'hold-expiry' | 'change-expiry',
+  id: string,
+): Promise<TaskResult> {
+  const table = kind === 'hold-expiry' ? reservations : reservationChanges;
+  const [record] = await db
+    .select({ deadline: table.holdExpiresAt })
+    .from(table)
+    .where(eq(table.id, id));
+  if (!record?.deadline) return { state: 'succeeded' };
+  if (record.deadline.getTime() >= Date.now())
+    return {
+      state: 'pending',
+      delayMs: record.deadline.getTime() - Date.now() + 1,
+    };
+  return {
+    state: 'succeeded',
+    apply: async (tx) => {
+      if (kind === 'hold-expiry') await expireStaleHolds(id, tx);
+      else await expireStaleChanges(id, tx);
     },
-    signal,
-  );
+  };
+}
+
+/** Single-payment verification; transient failures are distinct from pending. */
+export async function preparePaymentVerification(id: string): Promise<TaskResult> {
+  const [payment] = await db.select().from(payments).where(eq(payments.id, id));
+  if (!payment || payment.type === 'refund' || payment.status !== 'pending')
+    return { state: 'succeeded' };
+  if (!isPaymentProviderId(payment.provider))
+    return { state: 'blocked', error: 'Payment provider is not online' };
+  const providerId = payment.provider;
+  const provider = tryGetPaymentProvider(providerId);
+  if (!provider?.isConfigured() || !provider.verifyTransaction)
+    return {
+      state: 'blocked',
+      error: 'Payment verification provider is not configured',
+    };
+  const result = await provider.verifyTransaction(payment.reference);
+  if (!result) throw new Error('Payment verification unavailable');
+  const observed = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
+    await tx
+      .update(payments)
+      .set({ updatedAt: new Date() })
+      .where(and(eq(payments.id, id), eq(payments.status, 'pending')));
+  };
+  if (result.status === 'pending')
+    return {
+      state: payment.createdAt.getTime() < Date.now() - 7 * 86_400_000 ? 'blocked' : 'pending',
+      delayMs: payment.createdAt.getTime() < Date.now() - 86_400_000 ? 3_600_000 : 5 * 60_000,
+      error:
+        payment.createdAt.getTime() < Date.now() - 7 * 86_400_000
+          ? 'Payment unresolved for seven days; reconcile with provider'
+          : undefined,
+      apply: observed,
+    };
+  return {
+    state: 'succeeded',
+    apply: async (tx) => {
+      if (result.status === 'paid') {
+        const outcome = await completeOnlinePayment(
+          {
+            provider: providerId,
+            reference: payment.reference,
+            amountMinor: result.amountMinor,
+            currency: result.currency,
+            payload: result.payload ?? {},
+          },
+          tx,
+        );
+        if (!outcome.ok) throw new Error('Verified payment could not be applied');
+      } else
+        await failOnlinePayment(
+          {
+            provider: providerId,
+            reference: payment.reference,
+            payload: result.payload ?? {},
+          },
+          tx,
+        );
+    },
+  };
 }

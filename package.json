@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "worker": "node --env-file=.env --import tsx scripts/lifecycle-worker.ts",
+    "worker": "node --env-file=.env --import tsx scripts/background-worker.ts",
     "lint": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
@@ -30,7 +30,9 @@
     "test:e2e": "playwright test",
     "test:integration": "node --import tsx --test tests/allocation-integration.test.ts tests/migration-upgrade.test.ts tests/workflows-integration.test.ts",
     "ops:check": "node --env-file=.env --import tsx scripts/check-operations.ts",
-    "test:recovery": "node --import tsx scripts/verify-recovery.ts"
+    "test:recovery": "node --import tsx scripts/verify-recovery.ts",
+    "worker:resume": "node --env-file=.env --import tsx scripts/resume-background-task.ts",
+    "test:queues": "node --import tsx --test tests/redis-queue.test.ts tests/background-tasks-integration.test.ts"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
@@ -46,9 +48,9 @@
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^6.0.0",
     "@tanstack/react-query": "^5.105.0",
-    "@upstash/redis": "^1.39.0",
     "argon2": "^0.45.1",
     "axios": "^1.20.0",
+    "bullmq": "^5.81.6",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.0",
     "date-fns": "^4.4.0",
@@ -56,6 +58,7 @@
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^14.3.0",
     "input-otp": "^1.5.0",
+    "ioredis": "^5.11.1",
     "lucide-react": "^0.460.0",
     "next": "^15.1.0",
     "otplib": "^13.5.0",

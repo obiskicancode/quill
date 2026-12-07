@@ -1,12 +1,10 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 const isProd = process.env.NODE_ENV === 'production';
-const paymentProvider =
-  process.env.PAYMENT_PROVIDER?.trim().toLowerCase() || 'paystack';
+const paymentProvider = process.env.PAYMENT_PROVIDER?.trim().toLowerCase() || 'paystack';
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.AUTH_SECRET;
-const REFRESH_SECRET =
-  process.env.JWT_REFRESH_SECRET || process.env.AUTH_SECRET;
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.AUTH_SECRET;
 
 export const config = {
   isDev: !isProd,
@@ -56,16 +54,16 @@ export const config = {
       SECRET_ACCESS_KEY: process.env.STORAGE_ORACLE_SECRET_ACCESS_KEY,
       ENDPOINT: process.env.STORAGE_ORACLE_ENDPOINT || undefined,
       REGION: process.env.STORAGE_ORACLE_REGION || '',
-      FORCE_PATH_STYLE:
-        (process.env.STORAGE_ORACLE_FORCE_PATH_STYLE ?? 'true') === 'true',
+      FORCE_PATH_STYLE: (process.env.STORAGE_ORACLE_FORCE_PATH_STYLE ?? 'true') === 'true',
     },
   },
   PAYMENT: {
     PROVIDER: paymentProvider,
     PAYSTACK: {
-      BASE_URL: (
-        process.env.PAYMENT_PAYSTACK_BASE_URL || 'https://api.paystack.co'
-      ).replace(/\/+$/, ''),
+      BASE_URL: (process.env.PAYMENT_PAYSTACK_BASE_URL || 'https://api.paystack.co').replace(
+        /\/+$/,
+        '',
+      ),
       PUBLIC_KEY: process.env.PAYMENT_PAYSTACK_PUBLIC_KEY,
       SECRET_KEY: process.env.PAYMENT_PAYSTACK_SECRET_KEY,
     },
@@ -73,9 +71,8 @@ export const config = {
   NOTIFICATIONS: {
     WEBHOOK_URL: process.env.NOTIFICATION_WEBHOOK_URL,
   },
-  UPSTASH: {
-    REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
-    REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+  REDIS: {
+    URL: process.env.REDIS_URL,
   },
 };
 
@@ -83,14 +80,11 @@ export function assertBookingSecret() {
   if (!config.BOOKING.COOKIE_SECRET && config.isProd)
     throw new Error(ERROR_MESSAGES.BOOKING_COOKIE_SECRET_MISSING);
 
-  return (
-    config.BOOKING.COOKIE_SECRET || 'dev-only-booking-cookie-secret-change-me'
-  );
+  return config.BOOKING.COOKIE_SECRET || 'dev-only-booking-cookie-secret-change-me';
 }
 
 export function assertCsrfSecret() {
-  if (!config.ADMIN.CSRF_SECRET && config.isProd)
-    throw new Error(ERROR_MESSAGES.ADMIN_CSRF_FAILED);
+  if (!config.ADMIN.CSRF_SECRET && config.isProd) throw new Error(ERROR_MESSAGES.ADMIN_CSRF_FAILED);
 
   return config.ADMIN.CSRF_SECRET || 'dev-only-admin-csrf-secret-change-me';
 }

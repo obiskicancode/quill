@@ -32,48 +32,82 @@ See [operations](docs/OPERATIONS.md) before deploying.
 
 ```bash
 cp .env.example .env
-docker compose -f dev.compose.yaml up -d postgres
+docker compose -f dev.compose.yaml up -d postgres redis
 pnpm db:migrate
 docker compose -f dev.compose.yaml up -d --build worker
 ```
 
 The app runs on the host with `pnpm dev`; development Compose starts PostgreSQL on
-`localhost:5432` with a named `postgres-data` volume and a lifecycle worker connected
-to `postgres:5432` inside Docker. The worker waits for PostgreSQL to be healthy.
-Its source directories are mounted read-only and Node watch mode restarts it when
-imported code changes. Rebuild the worker after changing dependencies.
-Stop both services with `docker compose -f dev.compose.yaml down` (the volume is
-kept). Adding `-v` deletes the database volume.
+`localhost:5432` and Redis on `localhost:6379`, with named persistent volumes.
+Set `REDIS_URL=redis://localhost:6379` in `.env` for host commands. Compose sets
+`REDIS_URL=redis://redis:6379` for the worker, which waits for both services to be
+healthy. Its source directories are mounted read-only and Node watch mode restarts
+it when imported code changes. Rebuild after changing dependencies.
+Stop the services with `docker compose -f dev.compose.yaml down`; volumes are kept.
+Adding `-v` deletes both database and queue data.
 
-## Booking lifecycle worker
+## Background workers
 
-Development Compose runs the worker, or you can run `pnpm worker` on the host
-instead. The host command loads `.env`. The worker runs a batch immediately,
-then waits `LIFECYCLE_INTERVAL_MS` (default: 60000) after each batch.
-It expires booking holds and date changes, verifies pending online payment attempts, processes
-pending refunds, and delivers queued notifications. Email delivery still requires
-`NOTIFICATION_WEBHOOK_URL`.
+Development Compose runs the worker, or run `pnpm worker` on the host instead.
+`REDIS_URL` is required by the worker and also backs application rate limiting.
+Rate limiting retains its in-memory fallback when Redis is unavailable.
 
-Production Compose includes a separate `worker` service with no exposed ports.
-Deploy both services with `docker compose up -d --build quill worker` after running
-database migrations. Deployments that explicitly target only `quill` must include
-`worker` too. Follow its structured logs with `docker compose logs -f worker`;
-watch for `lifecycle.job_failed` and `lifecycle.task_failed` events.
+Migration `0018_background_tasks` adds a PostgreSQL task ledger and transactional
+triggers. Every email notification, online payment/refund, and hold deadline
+creates its task in the same transaction as the business write. Rollbacks remove
+both. APIs never need Redis to commit a booking or its delivery obligation.
 
-A PostgreSQL session advisory lock prevents worker batches from overlapping.
-`DATABASE_URL` must use a direct or session-preserving PostgreSQL connection;
-transaction-mode connection pooling does not support this session lock.
-Failures are logged, independent tasks still run, and the next batch retries
-eligible work. SIGTERM/SIGINT interrupts idle waiting; active tasks finish before
-the database connections close. Docker allows five minutes before forcing a stop.
-Docker restarts a crashed worker. This polling worker does not provide exactly-once
-external delivery; existing refund and notification retry behavior still applies.
+A relay publishes committed tasks every second. Four independent BullMQ queues
+process one record per job:
 
-Run `pnpm test` for worker loop, failure isolation, and process shutdown checks.
-To verify advisory lock contention against a test database, set
-`WORKER_TEST_DATABASE_URL` and run
-`node --import tsx --test tests/lifecycle-worker-lock.test.ts`. This check only
-acquires advisory locks; it does not read or modify application data.
+| Queue                 | Work                                                   | Default concurrency |
+| --------------------- | ------------------------------------------------------ | ------------------- |
+| `quill-notifications` | Deliver one email notification                         | 5                   |
+| `quill-refunds`       | Initiate or reconcile one refund                       | 2                   |
+| `quill-payments`      | Verify one payment                                     | 3                   |
+| `quill-lifecycle`     | Expire one hold/change, or run a bounded expiry repair | 1                   |
+
+Concurrency is enforced globally across replicas and locally per process.
+`WORKER_*_CONCURRENCY` overrides the defaults; use identical settings across
+replicas. Each queue also limits starts per second to its configured concurrency.
+`WORKER_QUEUES` selects consumers, and `WORKER_RELAY_ENABLED=false` disables the
+relay for a service hosting only consumers. At least one service must run the
+relay; an empty `WORKER_QUEUES` with relay enabled creates a relay-only process.
+
+PostgreSQL owns business attempts, retry deadlines, execution leases and outcomes.
+BullMQ jobs carry only task IDs, generations and a payload version. Redis loss
+replays unfinished tasks without resetting attempts. Notifications have five
+attempts; transient retries use backoff and a minimum five-minute cooldown.
+Payment verification starts after two minutes and pending results are rescheduled
+fairly. Refunds always retain their original merchant identity; an uncertain
+previous submission is reconciled before any further action. External delivery
+is at least once, so the notification receiver must deduplicate notification IDs.
+Email delivery requires `NOTIFICATION_WEBHOOK_URL`.
+
+`LIFECYCLE_INTERVAL_MS` (default 60000) controls the bounded expiry repair sweep;
+it never sends emails or calls payment providers. The relay repairs expired
+execution leases every second and missing task records every five minutes.
+Heartbeat readiness runs every 15 seconds, including while queues are idle.
+SIGTERM/SIGINT stops acquisition and drains active work before closing connections.
+See [operations](docs/OPERATIONS.md) for retries, rollout, alerts and recovery.
+
+Production Compose includes Redis (`redis:7.4.2-alpine`), AOF persistence,
+`noeviction`, an internal network and a worker health check. A single Redis
+container provides restart recovery, not high availability. Run migrations before
+starting the worker, and stop the previous worker instance during cutover:
+
+```bash
+docker compose stop worker
+# Apply database migrations using the deployment's migration step.
+docker compose up -d --build quill worker
+```
+
+To test against disposable services, set `TASK_TEST_DATABASE_URL` (a local
+PostgreSQL database with `test` in its name) and `REDIS_TEST_URL`, then run
+`pnpm test:queues`. Tests create and remove their own database and use unique
+Redis prefixes. CI runs these tests alongside the booking, financial, browser and
+backup/recovery gates. `pnpm test` skips external-service suites when their
+explicit test variables are absent.
 
 ## Logging
 

@@ -73,10 +73,10 @@ COPY --chown=nextjs:nodejs db ./db
 COPY --chown=nextjs:nodejs lib ./lib
 COPY --chown=nextjs:nodejs types ./types
 COPY --chown=nextjs:nodejs schemas ./schemas
-COPY --chown=nextjs:nodejs scripts/lifecycle-worker.ts scripts/check-operations.ts ./scripts/
+COPY --chown=nextjs:nodejs scripts/background-worker.ts scripts/check-operations.ts scripts/resume-background-task.ts ./scripts/
 
 USER nextjs
-CMD ["node", "--import", "tsx", "scripts/lifecycle-worker.ts"]
+CMD ["node", "--import", "tsx", "scripts/background-worker.ts"]
 
 # Production runtime
 FROM base AS runner

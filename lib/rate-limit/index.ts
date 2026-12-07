@@ -1,10 +1,11 @@
-import { Redis } from '@upstash/redis';
+import type Redis from 'ioredis';
 
 import { config } from '@/config';
 import { logger } from '@/lib/logger';
+import { createRedisClient } from '@/lib/redis';
 
 /**
- * Fixed-window rate limiting. Uses Upstash Redis when configured and falls
+ * Fixed-window rate limiting. Uses Redis when configured and falls
  * back to an in-process store on missing config or Redis errors.
  */
 
@@ -39,16 +40,15 @@ function logFallback(error: unknown): void {
 
 function getRedis(): Redis | null {
   if (redis) return redis;
-  const url = config.UPSTASH.REDIS_REST_URL;
-  const token = config.UPSTASH.REDIS_REST_TOKEN;
-  if (url && token) {
+  const url = config.REDIS.URL;
+  if (url) {
     try {
-      redis = new Redis({ url, token });
+      redis = createRedisClient(url);
+      redis.on('error', logFallback);
       return redis;
     } catch (error) {
       logFallback(error);
       redis = null;
-      return null;
     }
   }
   return null;
@@ -63,12 +63,19 @@ export async function rateLimit(
   const r = getRedis();
   if (r) {
     try {
-      const windowSec = Math.ceil(windowMs / 1000);
-      const redisKey = `rl:${key}`;
-      const count = await r.incr(redisKey);
-      if (count === 1) {
-        await r.expire(redisKey, windowSec);
-      }
+      if (r.status === 'wait') await r.connect();
+      // Increment and expiry are atomic, so a failed request cannot leave a
+      // permanent counter behind. Millisecond expiry preserves short windows.
+      const count = Number(
+        await r.eval(
+          `local count = redis.call('INCR', KEYS[1])
+         if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+         return count`,
+          1,
+          `rl:${key}`,
+          windowMs,
+        ),
+      );
       if (count > limit) {
         return { allowed: false, remaining: 0 };
       }
@@ -80,4 +87,10 @@ export async function rateLimit(
     }
   }
   return memory.check(key, limit, windowMs);
+}
+
+/** Release the shared connection in standalone scripts and tests. */
+export function closeRateLimitRedis(): void {
+  redis?.disconnect();
+  redis = null;
 }
