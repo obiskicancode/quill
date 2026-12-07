@@ -136,7 +136,7 @@ export const enquiryRepliesRelations = relations(enquiryReplies, ({ one }) => ({
     references: [enquiries.id],
   }),
   staffUser: one(staffUsers, {
-    fields: [enquiryReplies.staffUserId],
+    fields: [enquiryReplies.sentBy],
     references: [staffUsers.id],
   }),
 }));

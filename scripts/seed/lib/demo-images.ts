@@ -9,6 +9,15 @@ export const DEMO_ASSET_ROOT = path.join(
   'demo',
 );
 
+export const DEMO_PROOF_ROOT = path.join(
+  process.cwd(),
+  '.uploads',
+  'private',
+  'proofs',
+  'seed-demo',
+);
+export const DEMO_PROOF_KEY = 'proofs/seed-demo/demo-bank-transfer-proof.webp';
+
 export interface DemoGalleryImage {
   url: string;
   thumbnailUrl: string;
@@ -22,7 +31,6 @@ export interface DemoGalleryImage {
 
 export interface DemoProofImage {
   storageKey: string;
-  url: string;
   mimeType: string;
   sizeBytes: number;
 }
@@ -100,8 +108,6 @@ export async function generateDemoImages(): Promise<{
   gallery: DemoGalleryImage[];
   proof: DemoProofImage;
 }> {
-  await fs.promises.rm(DEMO_ASSET_ROOT, { recursive: true, force: true });
-
   const gallery: DemoGalleryImage[] = [];
   for (const item of GALLERY) {
     const fullPath = path.join(DEMO_ASSET_ROOT, 'gallery', `${item.name}.webp`);
@@ -124,19 +130,14 @@ export async function generateDemoImages(): Promise<{
     });
   }
 
-  const proofPath = path.join(
-    DEMO_ASSET_ROOT,
-    'proofs',
-    'demo-bank-transfer-proof.webp',
-  );
+  const proofPath = path.join(DEMO_PROOF_ROOT, 'demo-bank-transfer-proof.webp');
   await writeImage(proofPath, 800, 1000, '#6f7f8f', 'DEMO transfer proof');
   const stat = await fs.promises.stat(proofPath);
 
   return {
     gallery,
     proof: {
-      storageKey: 'seed/demo/proofs/demo-bank-transfer-proof.webp',
-      url: '/seed/demo/proofs/demo-bank-transfer-proof.webp',
+      storageKey: DEMO_PROOF_KEY,
       mimeType: 'image/webp',
       sizeBytes: stat.size,
     },
@@ -144,5 +145,6 @@ export async function generateDemoImages(): Promise<{
 }
 
 export async function removeDemoImages(): Promise<void> {
+  await fs.promises.rm(DEMO_PROOF_ROOT, { recursive: true, force: true });
   await fs.promises.rm(DEMO_ASSET_ROOT, { recursive: true, force: true });
 }

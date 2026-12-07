@@ -431,7 +431,7 @@ export const TEMPLATE_REGISTRY: Record<
     requiredPlaceholders: ['enquiry_id', 'sender_name', 'admin_url'],
     defaultSubject:
       '[Enquiry Alert] New {{topic}} enquiry from {{sender_name}}',
-    defaultBody: `A new enquiry has been submitted on the website:\n\nSender: {{sender_name}} ({{sender_email}})\nTopic: {{topic}}\n\nMessage:\n{{message}}\n\nReply via Admin:\n{{admin_url}}`,
+    defaultBody: `A new enquiry has been submitted on the website:\n\nEnquiry: {{enquiry_id}}\nSender: {{sender_name}} ({{sender_email}})\nTopic: {{topic}}\n\nMessage:\n{{message}}\n\nReply via Admin:\n{{admin_url}}`,
     sampleVariables: {
       enquiry_id: 'enq_12345',
       sender_name: 'Dr. Tunde Fashola',

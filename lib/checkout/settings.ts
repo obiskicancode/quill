@@ -46,18 +46,13 @@ export async function getCheckoutSettings(
   const paymentMode: PaymentMode = manage.paymentMode ?? 'full';
 
   return {
-    lateCancellationRule: AfterDeadlineRuleSchema.safeParse(
-      row.afterDeadlineRule,
-    ).data ?? { kind: 'first_night' },
+    lateCancellationRule: AfterDeadlineRuleSchema.parse(row.afterDeadlineRule),
     paymentMode,
     depositPercent: row.depositBps / 100,
     acceptedMethods: methods,
     provider,
     confirmationMode:
-      row.confirmationModeDefault === 'manual' ||
-      row.confirmationModeDefault === 'manual_approval'
-        ? 'manual'
-        : 'instant',
+      row.confirmationModeDefault === 'manual_approval' ? 'manual' : 'instant',
     holdSeconds: row.holdMinutes * 60,
     bank: {
       bankName: bank?.bankName ?? '',

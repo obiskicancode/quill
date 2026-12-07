@@ -28,16 +28,11 @@ export const STAY_REQUIRED_TOPICS: EnquiryTopic[] = ['booking_enquiry'];
 
 export const MAX_MESSAGE = 2000;
 
-/** Maps links from other pages (older topic names, ?topic=price) onto the real topics. */
+/** Accepts current enquiry topics from links; unknown values select the general form. */
 export function normalizeTopic(raw: string | null | undefined): EnquiryTopic {
   if (!raw) return 'general';
   if ((ENQUIRY_TOPICS as readonly string[]).includes(raw))
     return raw as EnquiryTopic;
-  if (raw === 'booking' || raw === 'booking_enquiry') return 'booking_enquiry';
-  if (raw === 'group') return 'group_booking';
-  if (raw === 'event' || raw === 'conference') return 'event_conference';
-  if (raw === 'corporate') return 'corporate_account';
-  if (raw === 'complaint' || raw === 'feedback') return 'complaint_feedback';
   return 'general';
 }
 

@@ -320,7 +320,7 @@ export function ManageView({
             message={`Hello ${v.hotel.name}, I need help with booking ${v.reference}.`}
           >
             <ButtonLink
-              href={`/contact?topic=booking&ref=${encodeURIComponent(v.reference)}`}
+              href={`/contact?topic=booking_enquiry&ref=${encodeURIComponent(v.reference)}`}
               variant="secondary"
               icon={<MessageSquare className="size-5" aria-hidden />}
             >

@@ -12,14 +12,11 @@ import {
   replaceDatabaseName,
   runMigrations,
 } from './lib/database';
+import { e2eSeedEnvironment } from './lib/e2e-config';
 import { runE2EData } from './lib/e2e-data';
-import { assertNotProduction } from './lib/guards';
+import { assertE2ETarget, assertNotProduction } from './lib/guards';
 
-process.env.NOTIFICATION_RECIPIENT_EMAIL ??= 'e2e@example.test';
-process.env.OWNER_EMAIL ??= 'e2e.owner@example.test';
-process.env.OWNER_PASSWORD ??= 'E2eOwner!Passw0rd';
-process.env.OWNER_FIRST_NAME ??= 'E2E';
-process.env.OWNER_LAST_NAME ??= 'Owner';
+Object.assign(process.env, e2eSeedEnvironment(process.env));
 
 function templateUrlFor(baseUrl: string): string {
   if (process.env.E2E_TEMPLATE_DATABASE_URL?.trim()) {
@@ -35,6 +32,7 @@ async function main(): Promise<void> {
   assertNotProduction();
   const baseUrl = requiredEnv('DATABASE_URL');
   const templateUrl = templateUrlFor(baseUrl);
+  assertE2ETarget(baseUrl, templateUrl);
   const templateName = databaseNameFromUrl(templateUrl);
   if (templateName === databaseNameFromUrl(baseUrl)) {
     throw new Error(

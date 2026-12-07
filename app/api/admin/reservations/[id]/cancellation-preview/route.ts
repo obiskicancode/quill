@@ -2,12 +2,13 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { fromISO, zonedClock } from '@/lib/dates';
+import { loadStoredReservation } from '@/lib/booking/load';
+import { zonedClock } from '@/lib/dates';
 import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
-import { calculateRefund } from '@/lib/manage/refund';
-import type { ISODate } from '@/types/dates.types';
+import { previewCancellation } from '@/lib/manage/rules';
+import { getManageSettings } from '@/lib/manage/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,43 +38,17 @@ export async function GET(
 
   if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
 
-  const freeHours = settings?.freeCancellationHours ?? 48;
-  const checkInDate = fromISO(res.checkIn);
-  const freeCancellationUntilDate = new Date(
-    checkInDate.getTime() - freeHours * 60 * 60 * 1000,
+  const stored = await loadStoredReservation(res.reference);
+  if (!stored) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  const refundResult = previewCancellation(
+    stored,
+    zonedClock(new Date(), stored.snapshot.times.timeZone),
+    await getManageSettings(),
   );
-
   const netPaidMinor = Math.max(
     0,
-    res.amountPaidMinor - res.amountRefundedMinor,
+    stored.paidMinor - stored.refundedMinor - (stored.pendingRefundMinor ?? 0),
   );
-
-  const refundResult = calculateRefund({
-    policy: {
-      cancellation: {
-        nonRefundable: settings?.cancellationPolicyType === 'non_refundable',
-        freeCancellationUntil: {
-          date: freeCancellationUntilDate
-            .toISOString()
-            .split('T')[0] as ISODate,
-          time: settings?.checkInTime ?? '14:00',
-        },
-        note: 'Hotel policy',
-      },
-      afterDeadline: {
-        kind: 'first_night',
-      },
-    },
-    mode: res.paymentMode === 'pay_at_hotel' ? 'pay_at_hotel' : 'full',
-    method: null,
-    paidMinor: netPaidMinor,
-    totalMinor: res.totalMinor,
-    firstNightMinor:
-      res.nightsList[0]?.rateMinor ??
-      res.subtotalMinor / Math.max(1, res.nights),
-    clock,
-    timelines: { original: '3-5 business days', manual: 'Immediate' },
-  });
 
   return apiOk({
     calculatedRefundMinor: refundResult.refundMinor,

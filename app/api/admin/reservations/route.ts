@@ -5,7 +5,6 @@ import { guardAdminApi } from '@/lib/auth/guards';
 import { can } from '@/lib/auth/permissions';
 import { zonedClock } from '@/lib/dates';
 import {
-  adminCreateReservation,
   getFilterOptions,
   getReservationsAdminList,
 } from '@/lib/db/repositories/reservations.repo';
@@ -13,6 +12,7 @@ import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { logger } from '@/lib/logger';
+import { adminCreateReservation } from '@/lib/reservations/admin-commands';
 import {
   createReservationSchema,
   reservationsListQuerySchema,

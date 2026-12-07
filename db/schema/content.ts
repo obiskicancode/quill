@@ -51,7 +51,6 @@ export const enquiries = pgTable(
     reservationId: uuid('reservation_id').references(() => reservations.id, {
       onDelete: 'set null',
     }),
-    convertedReservationId: uuid('converted_reservation_id'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -82,11 +81,9 @@ export const enquiryReplies = pgTable('enquiry_replies', {
   enquiryId: uuid('enquiry_id')
     .notNull()
     .references(() => enquiries.id, { onDelete: 'cascade' }),
-  staffUserId: uuid('staff_user_id').references(() => staffUsers.id),
   sentBy: uuid('sent_by').references(() => staffUsers.id),
   channel: varchar('channel', { length: 20 }).default('email'),
   message: text('message').notNull(),
-  sentVia: varchar('sent_via', { length: 20 }).default('email'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -99,12 +96,10 @@ export const enquiryNotes = pgTable('enquiry_notes', {
   enquiryId: uuid('enquiry_id')
     .notNull()
     .references(() => enquiries.id, { onDelete: 'cascade' }),
-  staffUserId: uuid('staff_user_id').references(() => staffUsers.id),
   createdBy: uuid('created_by').references(() => staffUsers.id, {
     onDelete: 'cascade',
   }),
-  note: text('note').notNull().default(''),
-  body: text('body'),
+  body: text('body').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

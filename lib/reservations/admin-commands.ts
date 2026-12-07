@@ -473,7 +473,7 @@ export async function verifyBankTransfer(
         if (res.guestEmail) {
           await tx.insert(notificationLogs).values({
             reservationId: id,
-            templateKey: 'dates_changed',
+            templateKey: 'booking_changed',
             channel: 'email',
             recipient: res.guestEmail,
             subject: `Your Booking Dates Have Changed: ${res.reference}`,
@@ -834,7 +834,7 @@ export async function changeReservationDates(
     if (res.res.guestEmail) {
       await tx.insert(notificationLogs).values({
         reservationId: id,
-        templateKey: 'dates_changed',
+        templateKey: 'booking_changed',
         channel: 'email',
         recipient: res.res.guestEmail,
         subject: `Your Booking Dates Have Changed: ${res.res.reference}`,
@@ -918,7 +918,7 @@ export async function cancelReservationAdmin(
     if (!data.doNotEmailGuest && res.guestEmail) {
       await tx.insert(notificationLogs).values({
         reservationId: id,
-        templateKey: 'booking_cancelled',
+        templateKey: 'cancellation_notice',
         channel: 'email',
         recipient: res.guestEmail,
         subject: `Booking Cancelled: ${res.reference}`,
@@ -1401,7 +1401,6 @@ export async function adminCreateReservation(
         .update(enquiries)
         .set({
           reservationId: reservationId,
-          convertedReservationId: reservationId,
           status: 'converted',
           updatedAt: new Date(),
         })

@@ -383,16 +383,15 @@ async function writeReservationExtras(
   await executor.insert(reservationExtras).values(
     lines.map((line) => {
       const extra = bySlug.get(line.id);
+      if (!extra) throw new Error('Reservation extra is not in the catalog');
       return {
         reservationId,
-        extraId: extra?.id ?? null,
+        extraId: extra.id,
         name: line.name,
         quantity: line.quantity,
-        unitPriceMinor:
-          extra?.priceMinor ??
-          Math.round(line.totalMinor / Math.max(1, line.quantity)),
+        unitPriceMinor: extra.priceMinor,
         totalMinor: line.totalMinor,
-        pricingUnit: extra?.pricingUnit ?? 'per_stay',
+        pricingUnit: extra.pricingUnit,
       };
     }),
   );
@@ -613,10 +612,6 @@ export function notify(
   r.notifications ??= [];
   r.notifications.push({ kind, detail: guestDetail });
   logEvent(r, 'email_sent', guestDetail);
-}
-/** Identity helper for callers that need to signal a fresh read. */
-export function refresh(r: StoredReservation): StoredReservation {
-  return r;
 }
 /**
  * Applies new dates, breakdown, totals and policy to the in-memory reservation
@@ -1131,7 +1126,7 @@ export async function completeOnlinePayment(input: {
           updatedAt: new Date(),
         })
         .where(eq(reservationChanges.id, change.changeId));
-      notify(r, 'dates_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
+      notify(r, 'booking_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
     } else {
       await markPaid();
       if (!alreadyPaid) {
@@ -1140,7 +1135,7 @@ export async function completeOnlinePayment(input: {
           r.status = 'confirmed';
           logEvent(r, 'approved');
         }
-        notify(r, 'paid', SUCCESS_MESSAGES.PAYMENT_RECEIVED);
+        notify(r, 'payment_receipt', SUCCESS_MESSAGES.PAYMENT_RECEIVED);
       }
       r.paymentReference = payment.reference;
       r.paidAt = payment.paidAt?.getTime() ?? Date.now();

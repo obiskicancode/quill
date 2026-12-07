@@ -2,9 +2,9 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { resendReservationConfirmation } from '@/lib/db/repositories/reservations.repo';
 import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { resendReservationConfirmation } from '@/lib/reservations/admin-commands';
 import { resendConfirmationSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';

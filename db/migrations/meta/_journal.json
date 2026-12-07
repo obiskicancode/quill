@@ -120,6 +120,13 @@
       "when": 1796500000000,
       "tag": "0016_booking_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796646644252,
+      "tag": "0017_current_enquiry_fields",
+      "breakpoints": true
     }
   ]
 }

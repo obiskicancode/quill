@@ -121,12 +121,7 @@ export function stayRulesSettingsFields(
         checkOutTime: input.checkOutTime,
         petsAllowed: input.petsAllowed,
         petsNote: input.petsPolicyText ?? '',
-        smokingPolicy:
-          input.smokingPolicy === 'permitted'
-            ? 'allowed'
-            : input.smokingPolicy === 'designated_areas'
-              ? 'outside_only'
-              : 'not_allowed',
+        smokingPolicy: input.smokingPolicy,
         idRequiredAtCheckin: input.idRequiredAtCheckIn,
       },
     },

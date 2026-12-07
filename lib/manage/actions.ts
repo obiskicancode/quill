@@ -113,7 +113,11 @@ export async function cancelBooking(
       'system',
     );
   }
-  notify(r, 'booking_cancelled', SUCCESS_MESSAGES.CANCELLATION_CONFIRMED_EMAIL);
+  notify(
+    r,
+    'cancellation_notice',
+    SUCCESS_MESSAGES.CANCELLATION_CONFIRMED_EMAIL,
+  );
   await saveStoredReservation(r, executor);
   return { status: 'cancelled' };
 }
@@ -151,7 +155,7 @@ export async function saveDetails(
     'Name, phone, country, arrival time or requests',
     'guest',
   );
-  notify(r, 'details_changed', SUCCESS_MESSAGES.DETAILS_CHANGES_EMAILED);
+  notify(r, 'booking_changed', SUCCESS_MESSAGES.DETAILS_CHANGES_EMAILED);
   await saveStoredReservation(r, executor);
   return { status: 'saved' };
 }
@@ -425,7 +429,7 @@ export async function commitChange(
       'Difference for your new dates',
     );
   }
-  notify(r, 'dates_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
+  notify(r, 'booking_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
   await saveStayChange(r, stored.breakdown.extras, executor);
   await deleteStoredQuote(quoteId, executor);
   return { status: 'completed' };

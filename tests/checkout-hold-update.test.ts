@@ -218,7 +218,7 @@ describe('checkout hold update', () => {
     assert.deepEqual(stored?.extras, [{ id: 'breakfast', quantity: 2 }]);
   });
 
-  it('restores legacy extras whose extra_id is missing by matching the name', async () => {
+  it('rejects extras without a catalog relation', async () => {
     const executor = queuedExecutor([
       [rawReservation()],
       [{ id: 'type-1', slug: 'deluxe-double' }],
@@ -227,15 +227,15 @@ describe('checkout hold update', () => {
       [],
       [],
       [],
-      [{ name: 'Breakfast', slug: 'breakfast' }],
     ]);
 
-    const stored = await store.loadStoredReservation(
-      'DEL-123',
-      executor as unknown as QueryExecutor,
+    await assert.rejects(
+      store.loadStoredReservation(
+        'DEL-123',
+        executor as unknown as QueryExecutor,
+      ),
+      /must reference a catalog extra/,
     );
-
-    assert.deepEqual(stored?.extras, [{ id: 'breakfast', quantity: 2 }]);
   });
 
   it('updates details, extras and totals, and supersedes the old payment amount', async () => {
@@ -248,7 +248,14 @@ describe('checkout hold update', () => {
       [],
       [],
       [],
-      [],
+      [
+        {
+          id: 'extra-1',
+          slug: 'breakfast',
+          priceMinor: 2500,
+          pricingUnit: 'per_guest',
+        },
+      ],
       [],
       [],
       [],

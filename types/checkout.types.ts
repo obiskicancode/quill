@@ -88,7 +88,7 @@ export interface PolicySummary {
   freeCancellationUntil: {
     date: ISODate;
     time: string;
-    instant?: string;
+    instant: string;
   } | null;
   note: string;
 }

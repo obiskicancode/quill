@@ -67,10 +67,6 @@ export async function createDatabase(
   options: { template?: string } = {},
 ): Promise<void> {
   await withAdminClient(adminUrl, async (client) => {
-    await terminateConnections(client, databaseName);
-    await client.query(
-      `DROP DATABASE IF EXISTS ${quoteIdentifier(databaseName)} WITH (FORCE)`,
-    );
     const template = options.template
       ? ` TEMPLATE ${quoteIdentifier(options.template)}`
       : '';

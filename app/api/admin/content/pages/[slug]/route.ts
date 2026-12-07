@@ -52,14 +52,6 @@ export async function GET(
   } else if (Array.isArray(rawContent.body)) {
     parsedBlocks = rawContent.body as RichBlock[];
     bodyMarkdown = richBlocksToMarkdown(parsedBlocks);
-  } else if (
-    rawContent.page &&
-    typeof rawContent.page === 'object' &&
-    Array.isArray((rawContent.page as Record<string, unknown>).body)
-  ) {
-    parsedBlocks = (rawContent.page as Record<string, unknown>)
-      .body as RichBlock[];
-    bodyMarkdown = richBlocksToMarkdown(parsedBlocks);
   }
 
   // Load hotel settings for policy context if relevant
@@ -83,37 +75,10 @@ export async function GET(
     }
   }
 
-  const legacyPage = (rawContent.page ?? {}) as Record<string, unknown>;
-  const structuredContent =
-    (rawContent.structured as Record<string, unknown>) ??
-    (legacyPage.content as Record<string, unknown>) ??
-    {};
-
-  // Preserve legacy About photos when the editor saves an unrelated field.
-  if (
-    slug === 'about' &&
-    !Array.isArray(structuredContent.supportingImages) &&
-    Array.isArray(structuredContent.images)
-  ) {
-    structuredContent.supportingImages = structuredContent.images.flatMap(
-      (value: unknown) => {
-        if (
-          !value ||
-          typeof value !== 'object' ||
-          !('src' in value) ||
-          typeof value.src !== 'string'
-        )
-          return [];
-        return [
-          {
-            url: value.src,
-            alt:
-              'alt' in value && typeof value.alt === 'string' ? value.alt : '',
-          },
-        ];
-      },
-    );
-  }
+  const structuredContent = (rawContent.structured ?? {}) as Record<
+    string,
+    unknown
+  >;
 
   const detail: SitePageDetail = {
     id: page.id,

@@ -5,12 +5,10 @@ import { guardAdminApi } from '@/lib/auth/guards';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { zonedClock } from '@/lib/dates';
 import { checkBlockConflicts } from '@/lib/db/repositories/calendar-admin.repo';
-import {
-  getReservationAdminDetail,
-  listAvailableRoomsForStay,
-} from '@/lib/db/repositories/reservations.repo';
+import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getRoomTypeById } from '@/lib/db/repositories/rooms.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { listAvailableRoomsForStay } from '@/lib/reservations/admin-commands';
 import { changeDatesQuoteSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';

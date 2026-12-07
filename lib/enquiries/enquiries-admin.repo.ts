@@ -353,7 +353,7 @@ export async function getAdminEnquiryDetail(
 
   // Fetch converted reservation if present
   let convertedReservation = null;
-  const resId = enquiry.reservationId || enquiry.convertedReservationId;
+  const resId = enquiry.reservationId;
   if (resId) {
     const [res] = await db
       .select({
@@ -390,7 +390,7 @@ export async function getAdminEnquiryDetail(
       staffRole: staffUsers.role,
     })
     .from(enquiryReplies)
-    .leftJoin(staffUsers, eq(enquiryReplies.staffUserId, staffUsers.id))
+    .leftJoin(staffUsers, eq(enquiryReplies.sentBy, staffUsers.id))
     .where(eq(enquiryReplies.enquiryId, id))
     .orderBy(asc(enquiryReplies.createdAt));
 
@@ -403,7 +403,7 @@ export async function getAdminEnquiryDetail(
       staffRole: staffUsers.role,
     })
     .from(enquiryNotes)
-    .leftJoin(staffUsers, eq(enquiryNotes.staffUserId, staffUsers.id))
+    .leftJoin(staffUsers, eq(enquiryNotes.createdBy, staffUsers.id))
     .where(eq(enquiryNotes.enquiryId, id))
     .orderBy(asc(enquiryNotes.createdAt));
 
@@ -435,8 +435,7 @@ export async function getAdminEnquiryDetail(
   );
   // Replies
   for (const r of replies) {
-    const channel = (r.reply.sentVia || r.reply.channel || 'email') as
-      'email' | 'whatsapp';
+    const channel = (r.reply.channel ?? 'email') as 'email' | 'whatsapp';
     timeline.push({
       id: r.reply.id,
       kind: 'reply',
@@ -463,7 +462,7 @@ export async function getAdminEnquiryDetail(
         `${n.staffFirstName ?? ''} ${n.staffLastName ?? ''}`.trim() ||
         'Staff Member',
       authorRole: n.staffRole || 'Staff',
-      body: n.note.body || n.note.note,
+      body: n.note.body,
       isStaffOnly: true,
     });
   }
@@ -655,11 +654,7 @@ export async function updateEnquiryStatusAndAssignee(
       updates.status = input.status;
     }
 
-    if (
-      input.status === 'converted' &&
-      !current.reservationId &&
-      !current.convertedReservationId
-    ) {
+    if (input.status === 'converted' && !current.reservationId) {
       throw new Error(
         'Create a reservation before marking an enquiry converted.',
       );
@@ -710,9 +705,7 @@ export async function addEnquiryNoteRepo(
       .insert(enquiryNotes)
       .values({
         enquiryId,
-        staffUserId,
         createdBy: staffUserId,
-        note: body,
         body,
       })
       .returning();
@@ -744,11 +737,9 @@ export async function addEnquiryReplyRepo(
     .insert(enquiryReplies)
     .values({
       enquiryId: data.enquiryId,
-      staffUserId: data.staffUserId,
       sentBy: data.staffUserId,
       message: data.message,
       channel: data.channel,
-      sentVia: data.channel,
     })
     .returning();
 

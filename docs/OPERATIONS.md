@@ -10,9 +10,16 @@ notification service does not prove final recipient delivery.
 Apply journal migrations before updated code. Migration 0016 builds a common
 allocation exclusion for reservations, blocks and date changes. Existing room/type
 mismatches or allocation conflicts deliberately stop migration; investigate and
-correct them with hotel authorization rather than deleting history. Legacy pending
-date changes are expired during rollout while original bookings remain intact.
+correct them with hotel authorization rather than deleting history. Pending
+date changes created before that migration are expired during rollout while original bookings remain intact.
 Delayed charges follow the late-charge reconciliation path.
+
+Migration 0017 consolidates enquiry replies, notes and converted booking links,
+then removes their duplicate columns. Reservation extras must reference the
+catalog. Missing catalog references stop the migration and roll back its changes;
+repair the data explicitly before retrying. Deploy the app and worker together
+after migration. Builds that use the removed columns cannot run against the
+updated schema; recovery requires a compatible build or a tested database restore.
 
 Refunds use a stable merchant refund reference. Only a provider `processed` result
 settles the refund ledger. Pending/processing/attention states remain reserved.

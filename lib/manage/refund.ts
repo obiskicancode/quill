@@ -23,11 +23,6 @@ export interface RefundInput {
 }
 
 const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
-const toMinutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
-
 /**
  * Applies the reservation's saved cancellation policy to the amount paid and
  * returns the refund, retained amount, method and expected timeline.
@@ -60,12 +55,8 @@ export function calculateRefund(i: RefundInput): RefundResult {
   const inFreeWindow =
     !c.nonRefundable &&
     free !== null &&
-    (free.instant
-      ? clockInstant(i.clock, i.clock.timeZone ?? 'Africa/Lagos') <=
-        Date.parse(free.instant)
-      : i.clock.today < free.date ||
-        (i.clock.today === free.date &&
-          i.clock.minutes <= toMinutes(free.time)));
+    clockInstant(i.clock, i.clock.timeZone ?? 'Africa/Lagos') <=
+      Date.parse(free.instant);
 
   let retained: number;
   let rule: string;
@@ -85,12 +76,6 @@ export function calculateRefund(i: RefundInput): RefundResult {
       retained =
         paid - Math.min(paid, roundToNaira((paid * after.percent) / 100));
       rule = `The free cancellation window has ended, so ${after.percent}% of the amount paid is refunded.`;
-    } else if (after.kind === 'percent') {
-      retained = Math.min(
-        paid,
-        roundToNaira((i.totalMinor * after.percent) / 100),
-      );
-      rule = `The free cancellation window has ended, so ${after.percent}% of the stay is kept.`;
     } else {
       retained = paid;
       rule = 'The free cancellation window has ended, so nothing is refunded.';

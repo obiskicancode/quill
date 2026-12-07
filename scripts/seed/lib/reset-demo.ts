@@ -9,13 +9,16 @@ import {
   facilities,
   faqs,
   galleryImages,
+  idempotencyKeys,
   nearbyAttractions,
   notificationLogs,
   paymentProofs,
   payments,
   paymentWebhookEvents,
+  quotes,
   rateRules,
   refunds,
+  reservationChanges,
   reservationExtras,
   reservationNights,
   reservations,
@@ -30,7 +33,6 @@ import {
   testimonials,
 } from '@/db/schema';
 
-import { removeDemoImages } from './demo-images';
 import type { SeedExecutor } from './seed-records';
 
 export interface ResetDemoResult {
@@ -62,6 +64,45 @@ export async function runResetDemo(
     if (tableIds.length === 0) return;
     await executor.delete(table).where(inArray(table.id, tableIds));
   };
+
+  // Child rows created by exercising a demo booking belong to that demo too.
+  // Remove them before their referenced payments/reservations; keep real bookings intact.
+  const reservationIds = ids('reservations');
+  if (reservationIds.length) {
+    const parentRows = await executor
+      .select({ reference: reservations.reference })
+      .from(reservations)
+      .where(inArray(reservations.id, reservationIds));
+    const chargeRows = await executor
+      .select({ id: payments.id })
+      .from(payments)
+      .where(inArray(payments.reservationId, reservationIds));
+    const paymentIds = chargeRows.map((row) => row.id);
+    await executor
+      .delete(notificationLogs)
+      .where(inArray(notificationLogs.reservationId, reservationIds));
+    await executor
+      .delete(reservationChanges)
+      .where(inArray(reservationChanges.reservationId, reservationIds));
+    await executor
+      .delete(idempotencyKeys)
+      .where(inArray(idempotencyKeys.reservationId, reservationIds));
+    await executor
+      .delete(refunds)
+      .where(inArray(refunds.reservationId, reservationIds));
+    if (paymentIds.length)
+      await executor
+        .delete(paymentProofs)
+        .where(inArray(paymentProofs.paymentId, paymentIds));
+    const references = parentRows.map((row) => row.reference);
+    if (references.length)
+      await executor
+        .delete(quotes)
+        .where(inArray(quotes.reference, references));
+    await executor
+      .delete(payments)
+      .where(inArray(payments.reservationId, reservationIds));
+  }
 
   await deleteById('notification_logs', notificationLogs);
   await deleteById('payment_webhook_events', paymentWebhookEvents);
@@ -97,8 +138,6 @@ export async function runResetDemo(
   await deleteById('staff_users', staffUsers);
 
   await executor.delete(seedRecords).where(eq(seedRecords.seedName, 'demo'));
-
-  await removeDemoImages();
 
   return {
     records: rows.length,

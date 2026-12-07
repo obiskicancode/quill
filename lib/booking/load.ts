@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -96,19 +96,8 @@ export async function loadStoredReservation(
         .limit(1)
     : [];
   const proof = proofRows[0] ?? null;
-  const unresolvedNames = [
-    ...new Set(
-      extraRows.filter((extra) => !extra.slug).map((extra) => extra.name),
-    ),
-  ];
-  const extraSlugByName = new Map<string, string>();
-  if (unresolvedNames.length > 0) {
-    const resolved = await executor
-      .select({ name: extras.name, slug: extras.slug })
-      .from(extras)
-      .where(inArray(extras.name, unresolvedNames));
-    for (const extra of resolved) extraSlugByName.set(extra.name, extra.slug);
-  }
+  if (extraRows.some((extra) => !extra.slug))
+    throw new Error('Reservation extra must reference a catalog extra');
   const snapshot = (row.snapshot ?? null) as
     | (ReservationSnapshot & {
         cancellation?: StoredCancellation;
@@ -164,7 +153,7 @@ export async function loadStoredReservation(
       extraBed: Boolean((snapshot.breakdown as CheckoutBreakdown).extraBed),
     },
     extras: extraRows.map((e) => ({
-      id: e.slug ?? extraSlugByName.get(e.name) ?? e.name,
+      id: e.slug!,
       quantity: e.quantity,
     })),
     totals: {

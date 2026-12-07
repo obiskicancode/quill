@@ -7,8 +7,10 @@ import {
   createSeededRandom,
   deterministicUuid,
 } from '../scripts/seed/lib/deterministic';
+import { e2eSeedEnvironment } from '../scripts/seed/lib/e2e-config';
 import {
   assertDemoAllowed,
+  assertE2ETarget,
   assertNotProduction,
   databaseHost,
   parseHostAllowlist,
@@ -80,6 +82,50 @@ describe('Seed safety guards', () => {
     assert.equal(
       databaseNameFromUrl('postgres://user:pass@localhost:5432/quill_test'),
       'quill_test',
+    );
+  });
+});
+
+describe('E2E database isolation', () => {
+  it('accepts only a separate explicitly named local E2E target', () => {
+    const base = 'postgres://test:test@127.0.0.1:5432/quill';
+    assert.doesNotThrow(() =>
+      assertE2ETarget(base, base + '_e2e_template', 'development'),
+    );
+    for (const target of [
+      base,
+      'postgres://test:test@remote.example.test:5432/quill_e2e',
+      'postgres://test:test@127.0.0.1:5432/other_database',
+    ])
+      assert.throws(() => assertE2ETarget(base, target, 'development'));
+    assert.throws(() => assertE2ETarget(base, base + '_e2e', 'production'));
+  });
+  it('rejects non-PostgreSQL URLs and supports bracketed IPv6 host entries', () => {
+    assert.throws(() => databaseHost('https://localhost/quill'));
+    assert.doesNotThrow(() =>
+      assertDemoAllowed({
+        nodeEnv: 'development',
+        databaseUrl: 'postgres://test:test@[::1]:5432/quill',
+        allowlist: '[::1]:5432',
+      }),
+    );
+  });
+});
+
+describe('E2E credential isolation', () => {
+  it('does not copy owner secrets or blank application defaults into a template', () => {
+    const defaults = e2eSeedEnvironment({
+      OWNER_EMAIL: 'real@example.test',
+      OWNER_PASSWORD: 'real-owner-secret',
+      NOTIFICATION_RECIPIENT_EMAIL: '',
+    });
+    assert.equal(defaults.OWNER_EMAIL, 'e2e.owner@example.test');
+    assert.notEqual(defaults.OWNER_PASSWORD, 'real-owner-secret');
+    assert.equal(defaults.NOTIFICATION_RECIPIENT_EMAIL, 'e2e@example.test');
+    assert.equal(
+      e2eSeedEnvironment({ E2E_OWNER_EMAIL: 'custom@example.test' })
+        .OWNER_EMAIL,
+      'custom@example.test',
     );
   });
 });

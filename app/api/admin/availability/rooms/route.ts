@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { listAvailableRoomsForStay } from '@/lib/db/repositories/reservations.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { listAvailableRoomsForStay } from '@/lib/reservations/admin-commands';
 
 export const dynamic = 'force-dynamic';
 

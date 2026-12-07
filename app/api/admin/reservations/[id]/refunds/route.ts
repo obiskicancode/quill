@@ -4,9 +4,9 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { requireStepUp } from '@/lib/auth/step-up';
-import { issueRefundAdmin } from '@/lib/db/repositories/reservations.repo';
 import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { issueRefundAdmin } from '@/lib/reservations/admin-commands';
 import { refundSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';

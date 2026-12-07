@@ -4,9 +4,9 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { isExclusionViolation } from '@/lib/db/errors';
-import { changeReservationDates } from '@/lib/db/repositories/reservations.repo';
 import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { changeReservationDates } from '@/lib/reservations/admin-commands';
 import { changeDatesSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';

@@ -62,9 +62,11 @@ export async function buildSnapshot(
         policies.houseRules.petsAllowed
           ? policies.houseRules.petsNote
           : 'No pets.',
-        policies.houseRules.smokingPolicy === 'not_allowed'
+        policies.houseRules.smokingPolicy === 'non_smoking'
           ? policies.houseRules.smokingNote
-          : 'Smoking is allowed only in designated areas.',
+          : policies.houseRules.smokingPolicy === 'designated_areas'
+            ? 'Smoking is allowed only in designated areas.'
+            : 'Smoking is permitted.',
         ...(policies.houseRules.quietHours
           ? [`Quiet hours: ${policies.houseRules.quietHours}.`]
           : []),

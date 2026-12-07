@@ -370,11 +370,10 @@ export const StepUpVerifySchema = z.object({
     .min(1, 'Password is required to confirm sensitive changes'),
 });
 
-/** Existing retention rules remain valid for historical booking snapshots. */
+/** Supported cancellation rules saved on current bookings. */
 export const AfterDeadlineRuleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('first_night') }),
   z.object({ kind: z.literal('full') }),
-  z.object({ kind: z.literal('percent'), percent: z.number().min(0).max(100) }),
   z.object({
     kind: z.literal('refund_percent'),
     percent: z.number().min(0).max(100),

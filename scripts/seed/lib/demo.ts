@@ -37,12 +37,19 @@ import {
   nightsBetween,
   startOfMonth,
   sundayIndex,
+  zonedInstant,
 } from '@/lib/dates';
+import { unitLabels } from '@/lib/format';
+import { resolveNightlyRate } from '@/lib/rate-resolution';
+import { balanceFromLedger } from '@/lib/reservations/ledger';
+import type { CheckoutBreakdown } from '@/types/checkout.types';
 import type { ISODate } from '@/types/dates.types';
+import type { RateRuleLike } from '@/types/inventory.types';
 
 import { requiredEnv } from './args';
 import { generateDemoImages } from './demo-images';
 import { createSeededRandom, deterministicUuid } from './deterministic';
+import { seedReservationSnapshot } from './reservation-snapshot';
 import { recordSeed, type SeedExecutor } from './seed-records';
 
 const DEMO_SEED = 'demo' as const;
@@ -393,24 +400,24 @@ interface ReservationScenario {
   holdExpired?: boolean;
 }
 
-function isFestive(date: ISODate): boolean {
-  const monthDay = date.slice(5);
-  return monthDay >= '12-20' || monthDay <= '01-02';
-}
-
 function nightlyRates(
   checkIn: ISODate,
   checkOut: ISODate,
   def: RoomTypeDef,
-): { date: ISODate; rateMinor: number }[] {
-  const rates: { date: ISODate; rateMinor: number }[] = [];
+  roomTypeId: string,
+  rules: RateRuleLike[],
+) {
+  const rates: { date: ISODate; rateMinor: number; note: null }[] = [];
   for (let date = checkIn; date < checkOut; date = addDays(date, 1)) {
-    const weekend =
-      def.weekendPriceMinor !== null &&
-      (sundayIndex(date) === 5 || sundayIndex(date) === 6);
-    let rate = weekend ? def.weekendPriceMinor! : def.basePriceMinor;
-    if (isFestive(date)) rate = Math.round(rate * 1.2);
-    rates.push({ date, rateMinor: rate });
+    const rate = resolveNightlyRate({
+      roomTypeId,
+      date,
+      basePriceMinor: def.basePriceMinor,
+      weekendPriceMinor: def.weekendPriceMinor,
+      stayNights: nightsBetween(checkIn, checkOut),
+      activeRules: rules,
+    });
+    rates.push({ date, rateMinor: rate.resolvedRateMinor, note: null });
   }
   return rates;
 }
@@ -475,10 +482,7 @@ export async function runDemo(options: DemoOptions): Promise<{
   const now = options.now ?? new Date();
   const rng = createSeededRandom(options.randomSeed ?? 'quill-demo-2026');
 
-  const [settings] = await executor
-    .select({ timezone: hotelSettings.timezone })
-    .from(hotelSettings)
-    .limit(1);
+  const [settings] = await executor.select().from(hotelSettings).limit(1);
   if (!settings) {
     throw new Error(
       'Hotel settings are missing. Run `pnpm seed:bootstrap` first.',
@@ -613,13 +617,15 @@ export async function runDemo(options: DemoOptions): Promise<{
     today,
     14 + ((5 - sundayIndex(today) + 7) % 7),
   );
+  const festiveYear =
+    Number(today.slice(0, 4)) - (today.slice(5) <= '01-02' ? 1 : 0);
   const rateRuleDefs = [
     {
       key: 'christmas',
       name: 'DEMO Christmas peak',
       roomTypeKey: null as string | null,
-      startDate: `${today.slice(0, 4)}-12-20`,
-      endDate: `${String(Number(today.slice(0, 4)) + 1)}-01-02`,
+      startDate: `${festiveYear}-12-20`,
+      endDate: `${festiveYear + 1}-01-02`,
       minNights: 2,
       adjustmentType: 'percent_markup' as const,
       adjustmentValue: 2000,
@@ -640,8 +646,8 @@ export async function runDemo(options: DemoOptions): Promise<{
       key: 'festive-minimum',
       name: 'DEMO Festive minimum stay',
       roomTypeKey: null as string | null,
-      startDate: `${today.slice(0, 4)}-12-23`,
-      endDate: `${String(Number(today.slice(0, 4)) + 1)}-01-01`,
+      startDate: `${festiveYear}-12-23`,
+      endDate: `${festiveYear + 1}-01-01`,
       minNights: 3,
       adjustmentType: 'percent_markup' as const,
       adjustmentValue: 1000,
@@ -1214,6 +1220,10 @@ export async function runDemo(options: DemoOptions): Promise<{
     },
   ];
 
+  const activeRules = (await executor.select().from(rateRules)).map((rule) => ({
+    ...rule,
+    daysOfWeek: rule.daysOfWeek as number[] | null,
+  }));
   const reservationIds = new Map<string, string>();
   const extraIds = new Map(
     EXTRA_DEFS.map((def) => [def.key, id(`extra:${def.key}`)]),
@@ -1225,23 +1235,32 @@ export async function runDemo(options: DemoOptions): Promise<{
     const def = roomTypeByNumber.get(scenario.roomNumber)!;
     const roomTypeId = roomTypeIds.get(def.key)!;
     const roomId = roomIds.get(scenario.roomNumber)!;
-    const rates = nightlyRates(scenario.checkIn, scenario.checkOut, def);
+    const rates = nightlyRates(
+      scenario.checkIn,
+      scenario.checkOut,
+      def,
+      roomTypeId,
+      activeRules,
+    );
     const nights = nightsBetween(scenario.checkIn, scenario.checkOut);
     const subtotalMinor = rates.reduce((sum, rate) => sum + rate.rateMinor, 0);
 
     let extrasMinor = 0;
     const extraRows = (scenario.extraKeys ?? []).map((key) => {
       const extraDef = EXTRA_DEFS.find((item) => item.key === key)!;
-      const quantity =
-        extraDef.pricingUnit === 'per_night'
-          ? nights
-          : extraDef.pricingUnit === 'per_guest_per_night'
-            ? nights * scenario.adults
-            : 1;
-      const totalMinor = extraDef.priceMinor * quantity;
+      const quantity = 1;
+      const guests = scenario.adults + scenario.children;
+      const multiplier = {
+        per_stay: 1,
+        per_night: nights,
+        per_guest: guests,
+        per_guest_per_night: nights * guests,
+      }[extraDef.pricingUnit];
+      const totalMinor = extraDef.priceMinor * quantity * multiplier;
       extrasMinor += totalMinor;
       return {
         extraId: extraIds.get(key)!,
+        slug: extraDef.slug,
         name: extraDef.name,
         quantity,
         unitPriceMinor: extraDef.priceMinor,
@@ -1254,7 +1273,9 @@ export async function runDemo(options: DemoOptions): Promise<{
     const depositRequiredMinor =
       scenario.paymentMode === 'deposit_online'
         ? Math.round(totalMinor * 0.3)
-        : 0;
+        : scenario.paymentMode === 'full_online'
+          ? totalMinor
+          : 0;
 
     let amountPaidMinor = 0;
     let amountRefundedMinor = 0;
@@ -1273,14 +1294,51 @@ export async function runDemo(options: DemoOptions): Promise<{
     if (scenario.payment === 'refund_paid') {
       amountRefundedMinor = Math.round(totalMinor * 0.5);
     }
-    if (scenario.status === 'cancelled' || scenario.status === 'no_show') {
-      balanceMinor = 0;
-    }
-
-    const createdAt =
-      scenario.status === 'checked_out' || scenario.status === 'no_show'
-        ? addDaysToDateLocal(now, -25)
-        : addDaysToDateLocal(now, -5);
+    balanceMinor = balanceFromLedger(
+      totalMinor,
+      amountPaidMinor,
+      amountRefundedMinor,
+    );
+    const breakdown: CheckoutBreakdown = {
+      nights,
+      lines: rates,
+      roomSubtotalMinor: subtotalMinor,
+      averageNightlyMinor: Math.round(subtotalMinor / nights),
+      extraBed: null,
+      serviceChargePercent: 0,
+      serviceChargeMinor: 0,
+      taxPercent: 0,
+      taxMinor: 0,
+      taxIncluded: false,
+      totalMinor,
+      extras: extraRows.map((extra) => ({
+        id: extra.slug,
+        name: extra.name,
+        quantity: extra.quantity,
+        unitLabel: unitLabels[extra.pricingUnit],
+        totalMinor: extra.totalMinor,
+      })),
+      discount: null,
+      otherLevy: null,
+    };
+    const snapshot = seedReservationSnapshot({
+      hotel: settings,
+      room: {
+        name: def.name,
+        slug: def.slug,
+        bedConfig: def.bedConfig,
+        image: def.coverImage,
+      },
+      checkIn: scenario.checkIn,
+      breakdown,
+    });
+    const createdAt = new Date(
+      Math.min(
+        addDaysToDateLocal(now, -5).getTime(),
+        zonedInstant(scenario.checkIn, '12:00', settings.timezone) -
+          2 * 86400000,
+      ),
+    );
     const confirmed = [
       'confirmed',
       'checked_in',
@@ -1302,7 +1360,7 @@ export async function runDemo(options: DemoOptions): Promise<{
         guestEmailMissing: false,
         guestPhone: scenario.guestPhone,
         guestCountry: 'NG',
-        arrivalTime: `${rng.int(13, 18)}:00`,
+        arrivalTime: rng.pick(['14-16', '16-18', '18-20']),
         specialRequests: scenario.notes ?? null,
         checkIn: scenario.checkIn,
         checkOut: scenario.checkOut,
@@ -1336,10 +1394,14 @@ export async function runDemo(options: DemoOptions): Promise<{
         staffTermsAccepted: scenario.bookingSource !== 'website',
         confirmedAt: confirmed ? addDaysToDateLocal(createdAt, 1) : null,
         confirmedBy: confirmed ? managerId : null,
-        checkedInAt: checkedIn ? atUtcLocal(scenario.checkIn, 14) : null,
+        checkedInAt: checkedIn
+          ? new Date(zonedInstant(scenario.checkIn, '14:00', settings.timezone))
+          : null,
         checkedOutAt:
           scenario.status === 'checked_out'
-            ? atUtcLocal(scenario.checkOut, 11)
+            ? new Date(
+                zonedInstant(scenario.checkOut, '11:00', settings.timezone),
+              )
             : null,
         cancelledAt:
           scenario.status === 'cancelled'
@@ -1347,7 +1409,44 @@ export async function runDemo(options: DemoOptions): Promise<{
             : null,
         cancellationReason: scenario.cancellationReason ?? null,
         changeCount: 0,
-        snapshot: { seed: DEMO_SEED, scenario: scenario.key },
+        snapshot: {
+          ...snapshot,
+          seed: DEMO_SEED,
+          scenario: scenario.key,
+          ...(scenario.status === 'cancelled'
+            ? {
+                cancellation: {
+                  at: addDaysToDateLocal(createdAt, 2).getTime(),
+                  reason: scenario.cancellationReason ?? null,
+                  note: null,
+                  refund: {
+                    kind: scenario.payment === 'none' ? 'unpaid' : 'partial',
+                    refundMinor:
+                      scenario.payment === 'refund_manual'
+                        ? Math.round(totalMinor * 0.5)
+                        : amountRefundedMinor,
+                    retainedMinor:
+                      amountPaidMinor -
+                      (scenario.payment === 'refund_manual'
+                        ? Math.round(totalMinor * 0.5)
+                        : amountRefundedMinor),
+                    rule: 'Demo cancellation example.',
+                    refundMethod:
+                      scenario.payment === 'refund_manual'
+                        ? 'manual_bank'
+                        : scenario.payment === 'refund_paid'
+                          ? 'original_payment'
+                          : 'none',
+                    timeline: null,
+                  },
+                  refundStatus:
+                    scenario.payment === 'refund_manual'
+                      ? 'pending_manual'
+                      : 'none',
+                },
+              }
+            : {}),
+        },
         notes: scenario.notes ?? null,
         createdAt,
         updatedAt: now,
@@ -1412,7 +1511,20 @@ export async function runDemo(options: DemoOptions): Promise<{
             ? null
             : managerId,
         metadata: { seed: DEMO_SEED },
-        createdAt: addDaysToDateLocal(createdAt, transitionIndex),
+        createdAt:
+          transition.to === 'checked_in'
+            ? new Date(
+                zonedInstant(scenario.checkIn, '14:00', settings.timezone),
+              )
+            : transition.to === 'checked_out'
+              ? new Date(
+                  zonedInstant(scenario.checkOut, '11:00', settings.timezone),
+                )
+              : transition.to === 'no_show'
+                ? new Date(
+                    zonedInstant(scenario.checkIn, '23:59', settings.timezone),
+                  )
+                : addDaysToDateLocal(createdAt, transitionIndex),
       });
       await recordSeed(
         executor,
@@ -1480,7 +1592,7 @@ export async function runDemo(options: DemoOptions): Promise<{
           reservationId,
           paymentId: refundPaymentId,
           amountMinor: amountRefundedMinor,
-          method: 'paystack',
+          method: 'original_payment',
           status: 'processed',
           timeline: '5-10 business days',
           reason: scenario.cancellationReason,
@@ -1516,7 +1628,7 @@ export async function runDemo(options: DemoOptions): Promise<{
           reservationId,
           paymentId: refundPaymentId,
           amountMinor: Math.round(totalMinor * 0.5),
-          method: 'bank_transfer',
+          method: 'manual_bank',
           status: 'pending_manual',
           timeline: 'Awaiting manual processing',
           reason: scenario.cancellationReason,
@@ -1709,8 +1821,7 @@ export async function runDemo(options: DemoOptions): Promise<{
         isSpam: def.isSpam,
         readAt: def.status === 'new' ? null : def.createdAt,
         assignedTo: def.status === 'new' || def.isSpam ? null : receptionId,
-        reservationId: null,
-        convertedReservationId: def.converted ?? null,
+        reservationId: def.converted ?? null,
         createdAt: def.createdAt,
         updatedAt: def.createdAt,
       })
@@ -1724,11 +1835,9 @@ export async function runDemo(options: DemoOptions): Promise<{
       await executor.insert(enquiryReplies).values({
         id: replyId,
         enquiryId,
-        staffUserId: receptionId,
         sentBy: receptionId,
         channel: 'email',
         message: def.reply,
-        sentVia: 'email',
         createdAt: addDaysToDateLocal(def.createdAt, 1),
       });
       await recordSeed(executor, 'enquiry_replies', replyId, DEMO_SEED);
@@ -1738,9 +1847,7 @@ export async function runDemo(options: DemoOptions): Promise<{
       await executor.insert(enquiryNotes).values({
         id: noteId,
         enquiryId,
-        staffUserId: receptionId,
         createdBy: receptionId,
-        note: def.note,
         body: def.note,
         createdAt: addDaysToDateLocal(def.createdAt, 1),
       });
@@ -1765,11 +1872,23 @@ export async function runDemo(options: DemoOptions): Promise<{
       key: 'failed',
       eventId: 'demo-event-2',
       eventType: 'charge.failed',
-      processed: true,
+      processed: false,
     },
   ];
   for (const def of webhookDefs) {
     const webhookId = id(`webhook:${def.key}`);
+    const scenarioKey =
+      def.key === 'failed'
+        ? 'pending-failed'
+        : def.key === 'processed'
+          ? 'upcoming-paid'
+          : 'upcoming-deposit';
+    const [charge] = await executor
+      .select()
+      .from(payments)
+      .where(eq(payments.id, id(`payment:${scenarioKey}:charge`)))
+      .limit(1);
+    if (!charge) throw new Error('Demo webhook is missing its source payment.');
     const [inserted] = await executor
       .insert(paymentWebhookEvents)
       .values({
@@ -1777,7 +1896,17 @@ export async function runDemo(options: DemoOptions): Promise<{
         provider: 'paystack',
         eventId: `${def.eventType}:demo:${webhookId}`,
         eventType: def.eventType,
-        payload: { seed: DEMO_SEED, event: def.eventId },
+        payload: {
+          seed: DEMO_SEED,
+          event: def.eventType,
+          data: {
+            id: `demo:${webhookId}`,
+            reference: charge.reference,
+            status: def.eventType === 'charge.success' ? 'success' : 'failed',
+            amount: charge.amountMinor,
+            currency: charge.currency,
+          },
+        },
         headers: { 'x-demo': 'true' },
         processed: def.processed,
         processedAt: def.processed ? addDaysToDateLocal(now, -1) : null,
@@ -1807,7 +1936,7 @@ export async function runDemo(options: DemoOptions): Promise<{
       key: 'failed',
       reservationKey: 'pending-failed',
       status: 'failed' as const,
-      attempts: 3,
+      attempts: 5,
     },
     {
       key: 'queued',
@@ -1857,8 +1986,4 @@ function addDaysToDateLocal(date: Date, days: number): Date {
 
 function addMinutesLocal(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60_000);
-}
-
-function atUtcLocal(isoDate: ISODate, hour: number): Date {
-  return new Date(`${isoDate}T${String(hour).padStart(2, '0')}:00:00.000Z`);
 }

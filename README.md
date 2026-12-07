@@ -69,9 +69,6 @@ the database connections close. Docker allows five minutes before forcing a stop
 Docker restarts a crashed worker. This polling worker does not provide exactly-once
 external delivery; existing refund and notification retry behavior still applies.
 
-The former `/api/cron/lifecycle` route has been removed. Remove external scheduler
-calls to that route and the obsolete `CRON_SECRET` deployment variable.
-
 Run `pnpm test` for worker loop, failure isolation, and process shutdown checks.
 To verify advisory lock contention against a test database, set
 `WORKER_TEST_DATABASE_URL` and run
@@ -140,3 +137,69 @@ uploads are not copied to production automatically.
 The configuration uses `STORAGE_ORACLE_*` and `PAYMENT_PAYSTACK_*` under
 `config.STORAGE.ORACLE` and `config.PAYMENT.PAYSTACK`.
 See `.env.example` for the complete configuration.
+
+## Seeding development data
+
+The current database schema is defined in `db/schema/` and versioned by
+`db/migrations/`. Apply migrations before seeding; seed commands do not replace them.
+
+```bash
+pnpm db:migrate
+pnpm db:verify
+pnpm seed:bootstrap
+pnpm seed:demo
+```
+
+Bootstrap needs `OWNER_EMAIL`, `OWNER_PASSWORD` and
+`NOTIFICATION_RECIPIENT_EMAIL`. It preserves existing owner credentials and edited
+settings and template wording. Seeds use the current schema and do not convert
+older data formats. Runtime reads use current content fields, notification keys
+and cancellation rules. Recreate disposable datasets instead of converting old
+formats at runtime. Legal pages remain drafts; configure real hotel contact
+details, payment accounts and policies before publishing.
+
+Demo seeding needs the three `DEMO_*_PASSWORD` values and a matching
+`DEMO_DB_HOST_ALLOWLIST`. It is refused in production. The explicit
+`--i-understand-this-is-demo-data` flag bypasses the host allowlist only; it cannot
+bypass the production guard. Demo images are local, and synthetic transfer receipts
+use `.uploads/private/proofs/seed-demo/` with local development storage, never a
+public receipt URL. Demo seeding does not upload files to Oracle. For proof previews, run the app
+with `NODE_ENV=development` and `STORAGE_PROVIDER=local`.
+
+Rerunning preserves existing records and credentials. To replace an older demo
+dataset or to regenerate dates, use the dedicated
+reset first, then reseed:
+
+```bash
+pnpm seed:reset-demo
+pnpm seed:demo
+```
+
+Reset removes tracked demo records and child records belonging to demo bookings.
+It preserves bootstrap/E2E data. Database constraints abort reset if independent
+records still reference demo data, including bookings using demo inventory or
+audit history referring to demo staff. Asset cleanup follows a
+successful database commit; a failed reset preserves both data and assets.
+`SEED_NOW` and `SEED_RANDOM_SEED` make demonstration dates and arrival choices
+reproducible. A real application's transactional records should never use demo
+inventory.
+
+`pnpm seed:e2e` recreates a separate template database on the same local PostgreSQL
+server. `E2E_TEMPLATE_DATABASE_URL` must contain `e2e` in the database name and must
+not point to `DATABASE_URL`; the default appends `_e2e_template`. The template is
+recreated deliberately, so use a disposable database. Templates use synthetic
+credentials, with optional `E2E_OWNER_EMAIL`, `E2E_OWNER_PASSWORD` and
+`E2E_NOTIFICATION_RECIPIENT_EMAIL` overrides; real `OWNER_*` values are not copied. `pnpm test:e2e` creates
+worker clones and runs each app against its matching clone.
+
+Run seed regression checks with `SEED_TEST_DATABASE_URL` pointing at a disposable
+local PostgreSQL server:
+
+```bash
+node --import tsx --test tests/seed-guards.test.ts tests/seed-integration.test.ts
+```
+
+The tests create their own migrated scratch database and check booking views,
+price itemization, payment/refund totals, relations, reruns, template rendering,
+current content contracts and reset rollback. They do not seed the supplied
+base database.

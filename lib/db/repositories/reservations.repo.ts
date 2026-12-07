@@ -869,18 +869,3 @@ export async function logExportAudit(
     changes: { rowCount, filters },
   });
 }
-// Compatibility exports for existing API consumers. Read projections stay in this module.
-export {
-  listAvailableRoomsForStay,
-  updateReservationDetails,
-  reassignReservationRoom,
-  recordAdminPayment,
-  verifyBankTransfer,
-  approveOrDeclineBooking,
-  changeReservationDates,
-  cancelReservationAdmin,
-  issueRefundAdmin,
-  markReservationNoShow,
-  resendReservationConfirmation,
-  adminCreateReservation,
-} from '@/lib/reservations/admin-commands';

@@ -2,6 +2,7 @@ import { db } from '@/db';
 
 import { flushLogger, logger } from '../../lib/logger';
 import { requiredEnv } from './lib/args';
+import { removeDemoImages } from './lib/demo-images';
 import { assertDemoAllowed, assertNotProduction } from './lib/guards';
 import { runResetDemo } from './lib/reset-demo';
 
@@ -10,10 +11,12 @@ async function main(): Promise<void> {
   const databaseUrl = requiredEnv('DATABASE_URL');
   assertDemoAllowed({
     databaseUrl,
+    argv: process.argv.slice(2),
     allowlist: process.env.DEMO_DB_HOST_ALLOWLIST,
   });
 
   const result = await db.transaction((tx) => runResetDemo(tx));
+  await removeDemoImages();
   logger.info(
     `Demo reset complete: removed ${result.records} tracked rows across ${result.tables} tables.`,
   );

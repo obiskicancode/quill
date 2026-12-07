@@ -158,9 +158,11 @@ export function mapRoomHotelSettings(
       : 'Children cannot be accommodated.',
     petsPolicy: row.petsPolicyText ?? '',
     smokingPolicy:
-      row.smokingPolicy === 'allowed'
+      row.smokingPolicy === 'permitted'
         ? 'Smoking is allowed.'
-        : 'Smoking is not allowed in rooms.',
+        : row.smokingPolicy === 'designated_areas'
+          ? 'Smoking is allowed only in designated areas.'
+          : 'Smoking is not allowed in rooms.',
     idPolicy: row.idRequirementText ?? '',
     bestPriceDirect: true,
     rateRules: rules,

@@ -22,15 +22,10 @@ export async function renderNotification(
     .where(eq(reservations.id, log.reservationId));
   const r = row && (await loadStoredReservation(row.reference));
   if (!r) throw new Error('Notification booking is unavailable');
-  const aliases: Record<string, string> = {
-    paid: 'payment_receipt',
-    dates_changed: 'booking_changed',
-    details_changed: 'booking_changed',
-    booking_cancelled: 'cancellation_notice',
-  };
-  const key =
-    aliases[log.templateKey ?? ''] ?? log.templateKey ?? 'booking_confirmation';
+  const key = log.templateKey;
+  if (!key) throw new Error('Notification template key is required');
   const template = TEMPLATE_REGISTRY[key];
+  if (!template) throw new Error('Notification template is not registered');
   const [saved] = await db
     .select()
     .from(notificationTemplates)

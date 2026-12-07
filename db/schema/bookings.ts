@@ -153,7 +153,9 @@ export const reservationExtras = pgTable('reservation_extras', {
   reservationId: uuid('reservation_id')
     .notNull()
     .references(() => reservations.id, { onDelete: 'cascade' }),
-  extraId: uuid('extra_id').references(() => extras.id),
+  extraId: uuid('extra_id')
+    .notNull()
+    .references(() => extras.id),
   name: varchar('name', { length: 150 }).notNull(),
   quantity: integer('quantity').notNull().default(1),
   unitPriceMinor: integer('unit_price_minor').notNull(),

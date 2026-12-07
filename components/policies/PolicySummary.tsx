@@ -8,6 +8,7 @@ const policyTypeLabels: Record<
 > = {
   flexible: 'Free cancellation within the window',
   moderate: 'Free cancellation within the window',
+  strict: 'Free cancellation within the window',
   non_refundable: 'Non-refundable rate',
   custom: 'See the terms below',
 };

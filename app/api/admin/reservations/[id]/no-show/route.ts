@@ -5,10 +5,10 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { can } from '@/lib/auth/permissions';
 import { zonedClock } from '@/lib/dates';
-import { markReservationNoShow } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { markReservationNoShow } from '@/lib/reservations/admin-commands';
 import { noShowSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';

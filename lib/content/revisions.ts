@@ -243,8 +243,6 @@ export async function updateAdminSitePage(params: {
       .where(eq(sitePageRevisions.pageId, existing.id))
       .limit(1);
     if (!priorRevision) {
-      const legacyBody =
-        (previous.page as { body?: RichBlock[] } | undefined)?.body ?? [];
       await recordPageRevision(
         {
           pageId: existing.id,
@@ -252,9 +250,7 @@ export async function updateAdminSitePage(params: {
           body:
             typeof previous.bodyMarkdown === 'string'
               ? previous.bodyMarkdown
-              : richBlocksToMarkdown(
-                  (previous.body ?? legacyBody) as RichBlock[],
-                ),
+              : richBlocksToMarkdown((previous.body ?? []) as RichBlock[]),
           content: previous,
           editedBy: params.staffUserId,
           note: 'Snapshot before save',
