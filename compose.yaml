@@ -1,3 +1,9 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
 services:
   quill:
     build:
@@ -32,11 +38,8 @@ services:
         limits:
           memory: 768M
 
-    logging:
-      driver: json-file
-      options:
-        max-size: '10m'
-        max-file: '5'
+    logging: *logging
+
   worker:
     healthcheck:
       test:
@@ -65,13 +68,10 @@ services:
       resources:
         limits:
           memory: 384M
-    logging:
-      driver: json-file
-      options:
-        max-size: '10m'
-        max-file: '5'
+    logging: *logging
 
   migrate:
+    command: ['pnpm', 'db:migrate']
     build:
       context: .
       target: migrator
