@@ -24,7 +24,6 @@ export type AmenityInput = AmenityInputSchema;
 export type ReorderItemsInput = ReorderItemsInputSchema;
 export type UpdateRoomTypeAmenities = UpdateRoomTypeAmenitiesSchema;
 
-// TypeScript Interfaces for entities and API responses
 export interface RateRuleLike {
   id: string;
   roomTypeId: string | null;

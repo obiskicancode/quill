@@ -1,8 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { cn } from 'cn';
 import {
   Bell,
   Building,
@@ -14,6 +11,8 @@ import {
   ShieldAlert,
   Sliders,
 } from 'lucide-react';
+
+import { SectionNav } from '@/components/admin/SectionNav';
 
 interface NavItem {
   href: string;
@@ -65,38 +64,5 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function SettingsNav() {
-  const pathname = usePathname();
-
-  return (
-    <nav
-      aria-label="Settings sections"
-      className="no-scrollbar flex gap-2 overflow-x-auto border-b border-line pb-3 text-sm sm:flex-wrap"
-    >
-      {NAV_ITEMS.map((item) => {
-        const isActive =
-          item.href === '/admin/settings'
-            ? pathname === '/admin/settings'
-            : pathname.startsWith(item.href);
-
-        const Icon = item.icon;
-
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={cn(
-              'flex min-h-11 shrink-0 items-center gap-2 rounded-control px-3.5 py-2 font-medium transition-colors',
-              isActive
-                ? 'bg-ink font-semibold text-paper shadow-xs'
-                : 'text-muted-foreground hover:bg-ink/5 hover:text-ink',
-            )}
-            aria-current={isActive ? 'page' : undefined}
-          >
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  return <SectionNav label="Settings sections" items={NAV_ITEMS} />;
 }

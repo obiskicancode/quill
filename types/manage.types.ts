@@ -10,7 +10,6 @@ import type { Violation } from '@/types/stay.types';
 
 /** Manage-booking contract. Money is integer minor units (kobo). The server decides every policy, refund, price and availability. */
 
-// ---------- refunds ----------
 export type RefundKind =
   | 'free'
   | 'partial'
@@ -38,7 +37,6 @@ export interface CancellationPreview extends RefundResult {
   evaluatedAt: string;
 }
 
-// ---------- allowed actions ----------
 /** Hotel rules for managing a booking, read from hotel settings. */
 export interface ManageSettings {
   /** Dates can be changed online until this many hours before check-in. */
@@ -59,7 +57,6 @@ export interface GuestAllowedActions {
   changesRemaining: number;
 }
 
-// ---------- activity ----------
 export type HistoryType =
   | 'created'
   | 'payment_received'
@@ -93,7 +90,6 @@ export interface TimelineEntry {
   detail?: string;
 }
 
-// ---------- stored on the reservation ----------
 export type RefundStatus = 'initiated' | 'pending_manual' | 'none';
 
 export interface StoredCancellation {
@@ -147,7 +143,6 @@ export interface PendingChangeView {
   providerName: string;
 }
 
-// ---------- what the manage page receives ----------
 export interface ManageData {
   /** Send back as the X-CSRF-Token header on every change. */
   csrfToken: string;
@@ -168,7 +163,6 @@ export interface ManageData {
   };
 }
 
-// ---------- requests and responses ----------
 export type ManageErrorCode =
   | 'session_expired'
   | 'csrf'

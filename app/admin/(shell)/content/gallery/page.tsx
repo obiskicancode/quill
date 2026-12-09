@@ -1,11 +1,9 @@
 'use client';
 
 import NextImage from 'next/image';
-import { useQueryClient } from '@tanstack/react-query';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   Check,
   CheckSquare,
   Edit,
@@ -15,29 +13,39 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { GalleryBulkBar } from '@/components/admin/content/GalleryBulkBar';
 import { GalleryUploadModal } from '@/components/admin/content/GalleryUploadModal';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ReorderButtons } from '@/components/admin/ReorderButtons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ChoiceSelect } from '@/components/ui/choice-select';
 import { useConfirm } from '@/components/ui/confirm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import {
   useAdminGallery,
+  useBulkGallery,
+  useDeleteGallery,
   useFacilities,
+  useReorderGallery,
+  useUpdateGallery,
 } from '@/hooks/services/admin/use-content';
 import { useRoomTypes } from '@/hooks/services/admin/use-inventory';
-import { queryKeys } from '@/hooks/services/query-keys';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { queryEnum, queryInteger, queryUuid } from '@/lib/url-query';
 import {
   GalleryBulkSchema,
+  GalleryCategoryEnum,
   GalleryUpdateSchema,
 } from '@/schemas/content-admin.schema';
 import type { GalleryAdminItem } from '@/types/content-admin.types';
@@ -53,32 +61,102 @@ const CATEGORIES = [
 ];
 
 export default function GalleryAdminPage() {
+  const form = useForm<
+    z.input<typeof GalleryUpdateSchema>,
+    unknown,
+    z.output<typeof GalleryUpdateSchema>
+  >({
+    resolver: zodResolver(GalleryUpdateSchema),
+    defaultValues: {
+      category: 'other',
+      altText: '',
+      caption: '',
+      isActive: true,
+    },
+  });
+  const bulkGalleryMutation = useBulkGallery();
+  const reorderGalleryMutation = useReorderGallery();
+  const deleteGalleryMutation = useDeleteGallery();
+  const updateGalleryMutation = useUpdateGallery();
+
   const confirm = useConfirm();
-  const queryClient = useQueryClient();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [isSavingImage, setIsSavingImage] = useState(false);
-  // Filters
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [roomTypeFilter, setRoomTypeFilter] = useState('all');
-  const [facilityFilter, setFacilityFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const { params: urlParams, updateQuery } = useUrlQuery();
+  const currentPage = queryInteger(urlParams, 'page', 1);
+  const setCurrentPage = (page: number) =>
+    updateQuery({ page: page === 1 ? null : page });
+  const isSavingImage =
+    form.formState.isSubmitting || updateGalleryMutation.isPending;
+  const categoryFilter = queryEnum(
+    urlParams,
+    'category',
+    [
+      'all',
+      'rooms',
+      'facilities',
+      'exterior',
+      'dining',
+      'events',
+      'surroundings',
+      'other',
+    ] as const,
+    'all',
+  );
+  const roomTypeFilter = queryUuid(urlParams, 'roomTypeId') ?? 'all';
+  const facilityFilter = queryUuid(urlParams, 'facilityId') ?? 'all';
+  const statusFilter = queryEnum(
+    urlParams,
+    'status',
+    ['all', 'published', 'draft'] as const,
+    'all',
+  );
+  const searchQuery = urlParams.get('search') ?? '';
+  function setFilter(key: string, value: string) {
+    updateQuery({ [key]: value === 'all' ? null : value, page: null });
+  }
+  const setCategoryFilter = (value: string) => setFilter('category', value);
+  const setRoomTypeFilter = (value: string) => setFilter('roomTypeId', value);
+  const setFacilityFilter = (value: string) => setFilter('facilityId', value);
+  const setStatusFilter = (value: string) => setFilter('status', value);
+  const setSearchQuery = (value: string) =>
+    updateQuery({ search: value || null, page: null }, { history: 'replace' });
 
   const { data: roomTypes = [] } = useRoomTypes();
   const { data: facilitiesList = [] } = useFacilities();
 
-  // Modals & Sheets
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [editingImage, setEditingImage] = useState<GalleryAdminItem | null>(
+  const [selectedImage, setSelectedImage] = useState<GalleryAdminItem | null>(
     null,
   );
+  const imageValues = useWatch({ control: form.control });
+  const editingImage = selectedImage
+    ? { ...selectedImage, ...imageValues }
+    : null;
+  function setEditingImage(image: GalleryAdminItem | null) {
+    setSelectedImage(image);
+    if (image)
+      form.reset({
+        ...image,
+        category: GalleryCategoryEnum.parse(image.category),
+      });
+  }
 
-  // Bulk selection
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selection, setSelection] = useState<{ key: string; ids: string[] }>({
+    key: '',
+    ids: [],
+  });
+  const selectedIds =
+    selection.key === urlParams.toString() ? selection.ids : [];
+  function setSelectedIds(next: string[] | ((previous: string[]) => string[])) {
+    const key = urlParams.toString();
+    setSelection((previous) => ({
+      key,
+      ids:
+        typeof next === 'function'
+          ? next(previous.key === key ? previous.ids : [])
+          : next,
+    }));
+  }
 
-  // Delete state
-
-  // Aria live announcement
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const params = new URLSearchParams();
@@ -128,13 +206,13 @@ export default function GalleryAdminPage() {
     extra?: Record<string, unknown>,
   ) {
     try {
-      const res = await adminService.bulkGallery(
+      const res = await bulkGalleryMutation.mutateAsync([
         GalleryBulkSchema.parse({
           ids: selectedIds,
           action,
           ...extra,
         }),
-      );
+      ]);
 
       const data = res;
 
@@ -164,6 +242,7 @@ export default function GalleryAdminPage() {
   }
 
   async function handleMove(index: number, direction: 'up' | 'down') {
+    if (reorderGalleryMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= images.length) return;
 
@@ -171,23 +250,18 @@ export default function GalleryAdminPage() {
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
 
-    queryClient.setQueryData(queryKeys.admin.content.gallery(galleryQuery), {
-      ...data,
-      items: reordered,
-    });
     setLiveAnnouncement(
       `Photo moved ${direction} to position ${targetIndex + 1}.`,
     );
 
     try {
-      await adminService.reorderGallery(reordered.map((i) => i.id));
+      await reorderGalleryMutation.mutateAsync([reordered.map((i) => i.id)]);
     } catch {
       toast.add({
         title: 'Reorder error',
         description: 'Failed to persist order.',
         type: 'error',
       });
-      loadImages();
     }
   }
 
@@ -202,14 +276,13 @@ export default function GalleryAdminPage() {
     )
       return;
     try {
-      await adminService.deleteGallery(image.id);
+      await deleteGalleryMutation.mutateAsync([image.id]);
 
       toast.add({
         title: 'Deleted',
         description: 'Photo removed from gallery.',
         type: 'success',
       });
-      loadImages();
     } catch (err) {
       toast.add({
         title: 'Delete blocked',
@@ -219,36 +292,19 @@ export default function GalleryAdminPage() {
     }
   }
 
-  async function handleSaveImageEdit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!editingImage || isSavingImage) return;
-
-    if (
-      editingImage.isActive &&
-      (!editingImage.altText || editingImage.altText.trim() === '')
-    ) {
-      toast.add({
-        title: 'Alt text required',
-        description: 'Alt text is required before publishing a gallery photo.',
-        type: 'warning',
-      });
-      return;
-    }
-
-    setIsSavingImage(true);
+  async function submitImage(values: z.output<typeof GalleryUpdateSchema>) {
+    if (!selectedImage || updateGalleryMutation.isPending) return;
     try {
-      await adminService.updateGallery(
-        editingImage.id,
-        GalleryUpdateSchema.parse({
-          category: editingImage.category,
-          title: editingImage.title || null,
-          altText: editingImage.altText,
-          caption: editingImage.caption || null,
-          roomTypeId: editingImage.roomTypeId || null,
-          facilityId: editingImage.facilityId || null,
-          isActive: editingImage.isActive,
-        }),
-      );
+      await updateGalleryMutation.mutateAsync([
+        selectedImage.id,
+        {
+          ...values,
+          title: values.title || null,
+          caption: values.caption || null,
+          roomTypeId: values.roomTypeId || null,
+          facilityId: values.facilityId || null,
+        },
+      ]);
 
       toast.add({
         title: 'Saved',
@@ -263,10 +319,10 @@ export default function GalleryAdminPage() {
         description: err instanceof Error ? err.message : 'Save failed',
         type: 'error',
       });
-    } finally {
-      setIsSavingImage(false);
     }
   }
+
+  const handleSaveImageEdit = form.handleSubmit(submitImage);
 
   return (
     <div className="space-y-6 pb-24">
@@ -282,19 +338,17 @@ export default function GalleryAdminPage() {
         </p>
       )}
 
-      {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </div>
 
-      {/* Soft Limit Warning Banner */}
       {stats.limitReached && (
         <div
           role="alert"
-          className="flex items-center justify-between rounded-card border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200"
+          className="flex items-center justify-between rounded-card border border-warning/20 bg-warning/10 p-4 text-caption text-warning"
         >
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="size-4 shrink-0 text-amber-600" />
+            <AlertTriangle className="size-4 shrink-0 text-warning" />
             <span>
               <strong>Soft Limit Reached:</strong> The photo library has reached
               the recommended limit of {stats.maxImages} photos (
@@ -305,42 +359,42 @@ export default function GalleryAdminPage() {
         </div>
       )}
 
-      {/* Action Strip: Category Tabs & Upload Button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Category Tabs */}
-        <div className="scrollbar-hidden flex items-center gap-1 overflow-x-auto rounded-lg border border-line bg-card p-1 text-xs font-semibold">
-          <button
+        <div className="scrollbar-hidden flex items-center gap-1 overflow-x-auto rounded-lg border border-line bg-card p-1 text-caption font-semibold">
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={() => {
               setCategoryFilter('all');
-              setCurrentPage(1);
               setSelectedIds([]);
             }}
             className={`rounded-md px-3 py-1.5 transition-colors ${
               categoryFilter === 'all'
-                ? 'bg-brand text-white shadow-xs'
+                ? 'bg-primary text-primary-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-ink'
             }`}
           >
             All Categories
-          </button>
+          </Button>
           {CATEGORIES.map((c) => (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               key={c}
               type="button"
               onClick={() => {
                 setCategoryFilter(c);
-                setCurrentPage(1);
                 setSelectedIds([]);
               }}
               className={`rounded-md px-3 py-1.5 capitalize transition-colors ${
                 categoryFilter === c
-                  ? 'bg-brand text-white shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-ink'
               }`}
             >
               {c}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -348,14 +402,13 @@ export default function GalleryAdminPage() {
           type="button"
           size="sm"
           onClick={() => setIsUploadModalOpen(true)}
-          className="min-h-9 gap-1.5 bg-brand px-3.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-brand-hover"
+          className="min-h-9 gap-1.5 bg-primary px-3.5 text-caption font-semibold text-primary-foreground shadow-xs hover:bg-brand-hover"
         >
           <Upload className="size-4" />
           Upload Photos
         </Button>
       </div>
 
-      {/* Filter and Search Bar */}
       <Card className="rounded-card border-line bg-card p-3.5 shadow-xs">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
@@ -365,108 +418,108 @@ export default function GalleryAdminPage() {
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setCurrentPage(1);
                 setSelectedIds([]);
               }}
               placeholder="Search captions & alt text..."
-              className="h-9 pl-9 text-xs"
+              className="h-9 pl-9 text-caption"
             />
           </div>
 
-          <select
-            value={roomTypeFilter}
-            onChange={(e) => {
-              setRoomTypeFilter(e.target.value);
-              setCurrentPage(1);
+          <ChoiceSelect
+            className="h-9 rounded-md border border-line bg-card px-2.5 text-caption"
+            aria-label="room Type"
+            value={String(roomTypeFilter ?? '')}
+            onValueChange={(next) => {
+              setRoomTypeFilter(next);
               setSelectedIds([]);
             }}
-            className="h-9 rounded-md border border-line bg-card px-2.5 text-xs"
-          >
-            <option value="all">All Room Types</option>
-            {roomTypes.map((r) => (
-              <option key={r.id} value={r.id}>
-                Room: {r.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: String('all'), label: 'All Room Types' },
+              ...roomTypes.map((r) => ({
+                value: String(r.id),
+                label: <>Room: {r.name}</>,
+              })),
+            ]}
+          />
 
-          <select
-            value={facilityFilter}
-            onChange={(e) => {
-              setFacilityFilter(e.target.value);
-              setCurrentPage(1);
+          <ChoiceSelect
+            className="h-9 rounded-md border border-line bg-card px-2.5 text-caption"
+            aria-label="facility"
+            value={String(facilityFilter ?? '')}
+            onValueChange={(next) => {
+              setFacilityFilter(next);
               setSelectedIds([]);
             }}
-            className="h-9 rounded-md border border-line bg-card px-2.5 text-xs"
-          >
-            <option value="all">All Facilities</option>
-            {facilitiesList.map((f) => (
-              <option key={f.id} value={f.id}>
-                Facility: {f.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: String('all'), label: 'All Facilities' },
+              ...facilitiesList.map((f) => ({
+                value: String(f.id),
+                label: <>Facility: {f.name}</>,
+              })),
+            ]}
+          />
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setCurrentPage(1);
+          <ChoiceSelect
+            className="h-9 rounded-md border border-line bg-card px-2.5 text-caption"
+            aria-label="status"
+            value={String(statusFilter ?? '')}
+            onValueChange={(next) => {
+              setStatusFilter(next);
               setSelectedIds([]);
             }}
-            className="h-9 rounded-md border border-line bg-card px-2.5 text-xs"
-          >
-            <option value="all">All Statuses</option>
-            <option value="published">Published Only</option>
-            <option value="draft">Drafts Only</option>
-          </select>
+            options={[
+              { value: String('all'), label: 'All Statuses' },
+              { value: String('published'), label: 'Published Only' },
+              { value: String('draft'), label: 'Drafts Only' },
+            ]}
+          />
         </div>
       </Card>
 
-      {/* Gallery Grid Controls */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
+      <div className="flex items-center justify-between text-caption text-muted-foreground">
         <div className="flex items-center gap-3">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={handleSelectAll}
-            className="flex items-center gap-1.5 font-semibold text-ink transition-colors hover:text-brand"
+            className="flex items-center gap-1.5 font-semibold text-ink transition-colors hover:text-brand-ink"
           >
             <CheckSquare className="size-4" />
             {selectedIds.length === images.length && images.length > 0
               ? 'Deselect All'
               : 'Select All on Page'}
-          </button>
+          </Button>
           <span>•</span>
           <span>Showing {images.length} photo(s)</span>
         </div>
 
-        <span className="text-[11px] italic">
+        <span className="text-caption italic">
           Ordering applies within each category.
         </span>
       </div>
 
-      {/* Grid of Photo Cards */}
       {isLoading ? (
-        <div className="py-20 text-center text-xs text-muted-foreground">
+        <div className="py-20 text-center text-caption text-muted-foreground">
           Loading gallery photos...
         </div>
       ) : images.length === 0 ? (
         <Card className="space-y-3 rounded-card border-dashed border-line bg-card/50 p-12 text-center">
-          <div className="mx-auto w-fit rounded-full bg-brand/10 p-3 text-brand">
+          <div className="mx-auto w-fit rounded-full bg-primary/10 p-3 text-brand-ink">
             <ImageIcon className="size-6" />
           </div>
-          <h3 className="text-sm font-semibold text-ink">
+          <h3 className="text-small font-semibold text-ink">
             Upload your first photos
           </h3>
-          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-            Build Dela Hotel&apos;s photo library. Upload room photos,
+          <p className="mx-auto max-w-sm text-caption text-muted-foreground">
+            Build Quill Apartments&apos; photo library. Upload room photos,
             amenities, exterior views, and local surroundings.
           </p>
           <Button
             type="button"
             size="sm"
             onClick={() => setIsUploadModalOpen(true)}
-            className="min-h-9 bg-brand px-4 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
+            className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
           >
             Upload Photos
           </Button>
@@ -480,13 +533,12 @@ export default function GalleryAdminPage() {
             return (
               <Card
                 key={img.id}
-                className={`group relative overflow-hidden rounded-card border-line bg-card shadow-2xs transition-all ${
+                className={`group relative overflow-hidden rounded-card border-line bg-card shadow-xs transition-all ${
                   isSelected
-                    ? 'border-brand ring-2 ring-brand'
-                    : 'hover:border-brand/40'
+                    ? 'border-primary ring-2 ring-brand'
+                    : 'hover:border-primary/40'
                 }`}
               >
-                {/* Thumbnail Image */}
                 <div className="relative aspect-4/3 overflow-hidden bg-muted">
                   <NextImage
                     unoptimized
@@ -497,28 +549,27 @@ export default function GalleryAdminPage() {
                     className="size-full object-cover transition-transform group-hover:scale-105"
                   />
 
-                  {/* Multi-select checkbox */}
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     type="button"
                     onClick={() => toggleSelect(img.id)}
                     aria-label={isSelected ? 'Deselect photo' : 'Select photo'}
-                    className={`absolute top-2 left-2 flex size-6 items-center justify-center rounded border transition-all ${
+                    className={`absolute top-2 left-2 flex size-6 items-center justify-center rounded-control border transition-all ${
                       isSelected
-                        ? 'border-brand bg-brand text-white'
+                        ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-white/60 bg-black/40 text-transparent hover:bg-black/60'
                     }`}
                   >
                     <Check className="size-3.5 stroke-[3]" />
-                  </button>
+                  </Button>
 
-                  {/* Category Badge */}
-                  <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white capitalize backdrop-blur-xs">
+                  <span className="absolute bottom-2 left-2 rounded-control bg-black/70 px-2 py-0.5 text-caption font-medium text-white capitalize backdrop-blur-xs">
                     {img.category}
                   </span>
 
-                  {/* Status Badge */}
                   <span
-                    className={`absolute top-2 right-2 rounded px-2 py-0.5 text-[10px] font-semibold text-white ${
+                    className={`absolute top-2 right-2 rounded-control px-2 py-0.5 text-caption font-semibold text-white ${
                       img.isActive ? 'bg-success' : 'bg-muted-foreground'
                     }`}
                   >
@@ -526,24 +577,22 @@ export default function GalleryAdminPage() {
                   </span>
                 </div>
 
-                {/* Card Content & Metadata */}
-                <div className="space-y-2 p-3 text-xs">
-                  {/* Needs alt text alert */}
+                <div className="space-y-2 p-3 text-caption">
                   {needsAlt && (
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-destructive">
+                    <div className="flex items-center gap-1 text-caption font-semibold text-destructive">
                       <AlertTriangle className="size-3.5 shrink-0" />
                       <span>Needs alt text</span>
                     </div>
                   )}
 
                   {img.isOgImage && (
-                    <div className="text-[10px] font-semibold text-brand">
+                    <div className="text-caption font-semibold text-brand-ink">
                       ★ Active Page OG Image
                     </div>
                   )}
 
                   {img.isRoomCover && (
-                    <div className="text-[10px] font-semibold text-emerald-600">
+                    <div className="text-caption font-semibold text-success">
                       ★ Room Type Cover Photo
                     </div>
                   )}
@@ -555,7 +604,7 @@ export default function GalleryAdminPage() {
                     {img.title || img.altText || 'Untitled Photo'}
                   </p>
 
-                  <div className="truncate text-[11px] text-muted-foreground">
+                  <div className="truncate text-caption text-muted-foreground">
                     {img.roomTypeName
                       ? `Room: ${img.roomTypeName}`
                       : img.facilityName
@@ -563,45 +612,32 @@ export default function GalleryAdminPage() {
                         : 'Property Wide'}
                   </div>
 
-                  {/* Actions & Ordering Row */}
                   <div className="flex items-center justify-between border-t border-line/60 pt-2">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleMove(idx, 'up')}
-                        disabled={idx === 0}
-                        aria-label="Move photo up"
-                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-30"
-                      >
-                        <ArrowUp className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMove(idx, 'down')}
-                        disabled={idx === images.length - 1}
-                        aria-label="Move photo down"
-                        className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-30"
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </button>
-                    </div>
+                    <ReorderButtons
+                      label="photo"
+                      index={idx}
+                      count={images.length}
+                      showPosition={false}
+                      onMove={(direction) => handleMove(idx, direction)}
+                    />
 
                     <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => setEditingImage(img)}
-                        className="h-7 px-2 text-xs"
+                        className="h-7 px-2 text-caption"
                       >
                         <Edit className="mr-1 size-3.5" />
                         Edit
                       </Button>
 
                       <Button
+                        aria-label="Delete photo"
                         variant="ghost"
                         size="sm"
                         onClick={() => void handleDeleteSingle(img)}
-                        className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-7 px-2 text-caption text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -614,7 +650,6 @@ export default function GalleryAdminPage() {
         </div>
       )}
 
-      {/* Floating Bulk Bar */}
       <GalleryBulkBar
         selectedCount={selectedIds.length}
         totalOnPage={images.length}
@@ -650,7 +685,6 @@ export default function GalleryAdminPage() {
           </Button>
         </div>
       )}
-      {/* Multi-file Upload Modal */}
       <GalleryUploadModal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
@@ -660,7 +694,6 @@ export default function GalleryAdminPage() {
         facilities={facilitiesList}
       />
 
-      {/* Edit Photo Details Side Sheet */}
       {editingImage && (
         <Sheet
           open={Boolean(editingImage)}
@@ -674,183 +707,357 @@ export default function GalleryAdminPage() {
             className="overflow-hidden"
           >
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <SheetTitle className="text-sm font-semibold text-ink">
+              <SheetTitle className="text-small font-semibold text-ink">
                 Edit Photo Details
               </SheetTitle>
-              <button
+              <Button
+                aria-label="Close dialog"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => setEditingImage(null)}
                 className="rounded-md p-1 text-muted-foreground hover:text-ink"
               >
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
 
             <form
+              noValidate
               onSubmit={handleSaveImageEdit}
-              className="flex-1 space-y-4 overflow-y-auto p-5 text-xs"
+              className="flex-1 space-y-4 overflow-y-auto p-5 text-caption"
             >
-              {/* Image Preview */}
-              <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-muted">
-                <NextImage
-                  unoptimized
-                  width={640}
-                  height={480}
-                  src={editingImage.imageUrl}
-                  alt={editingImage.altText}
-                  className="size-full object-cover"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="edit-alt">
-                  Alt Text (Required before publishing) *
-                </Label>
-                <Input
-                  id="edit-alt"
-                  value={editingImage.altText}
-                  onChange={(e) =>
-                    setEditingImage({
-                      ...editingImage,
-                      altText: e.target.value,
-                    })
-                  }
-                  placeholder="Describe this image for screen readers"
-                  className="mt-1 h-9 text-xs"
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Tip: Describe what is visible (e.g. &quot;Spacious master
-                  bedroom with king-sized bed and city balcony view&quot;).
-                </p>
-              </div>
-
-              <div>
-                <Label htmlFor="edit-caption">Caption (Optional)</Label>
-                <textarea
-                  id="edit-caption"
-                  value={editingImage.caption || ''}
-                  onChange={(e) =>
-                    setEditingImage({
-                      ...editingImage,
-                      caption: e.target.value,
-                    })
-                  }
-                  placeholder="Public caption shown under photo in lightbox..."
-                  rows={2}
-                  className="mt-1 w-full rounded-md border border-line bg-card p-2 text-xs"
-                />
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="edit-category">Category</Label>
-                  <select
-                    id="edit-category"
-                    value={editingImage.category}
-                    onChange={(e) =>
-                      setEditingImage({
-                        ...editingImage,
-                        category: e.target.value,
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-xs"
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c.charAt(0).toUpperCase() + c.slice(1)}
-                      </option>
-                    ))}
-                  </select>
+              <fieldset disabled={isSavingImage} className="contents">
+                <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-muted">
+                  <NextImage
+                    unoptimized
+                    width={640}
+                    height={480}
+                    src={editingImage.imageUrl}
+                    alt={editingImage.altText}
+                    className="size-full object-cover"
+                  />
                 </div>
 
                 <div>
-                  <Label htmlFor="edit-room-type">Room Type Tag</Label>
-                  <select
-                    id="edit-room-type"
-                    value={editingImage.roomTypeId || ''}
-                    onChange={(e) =>
-                      setEditingImage({
-                        ...editingImage,
-                        roomTypeId: e.target.value || null,
-                      })
-                    }
-                    className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-xs"
-                  >
-                    <option value="">None / Property Wide</option>
-                    {roomTypes.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="edit-facility">Facility Tag</Label>
-                <select
-                  id="edit-facility"
-                  value={editingImage.facilityId || ''}
-                  onChange={(e) =>
-                    setEditingImage({
-                      ...editingImage,
-                      facilityId: e.target.value || null,
-                    })
-                  }
-                  className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-xs"
-                >
-                  <option value="">None</option>
-                  {facilitiesList.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Published Toggle */}
-              <div className="flex items-center justify-between rounded-lg border border-line p-3">
-                <div>
-                  <p className="font-semibold text-ink">
-                    Publish in Public Gallery
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Unpublished photos remain drafts and do not show on the
-                    website.
+                  <Label htmlFor="edit-alt">
+                    Alt Text (Required before publishing) *
+                  </Label>
+                  <>
+                    <Input
+                      {...form.register('altText')}
+                      aria-invalid={Boolean(
+                        form.getFieldState('altText', form.formState).error,
+                      )}
+                      aria-describedby={
+                        form.getFieldState('altText', form.formState).error
+                          ? 'edit-alt-validation-error'
+                          : undefined
+                      }
+                      id="edit-alt"
+                      value={editingImage.altText}
+                      onChange={(e) =>
+                        form.setValue('altText', e.target.value, {
+                          shouldDirty: true,
+                        })
+                      }
+                      placeholder="Describe this image for screen readers"
+                      className="mt-1 h-9 text-caption"
+                    />
+                    {form.getFieldState('altText', form.formState).error && (
+                      <p
+                        id="edit-alt-validation-error"
+                        role="alert"
+                        className="text-caption text-destructive"
+                      >
+                        {
+                          form.getFieldState('altText', form.formState).error
+                            ?.message
+                        }
+                      </p>
+                    )}
+                  </>
+                  <p className="mt-1 text-caption text-muted-foreground">
+                    Tip: Describe what is visible (e.g. &quot;Spacious master
+                    bedroom with king-sized bed and city balcony view&quot;).
                   </p>
                 </div>
-                <Switch
-                  checked={editingImage.isActive}
-                  onCheckedChange={(checked) =>
-                    setEditingImage({ ...editingImage, isActive: checked })
-                  }
-                />
-              </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setEditingImage(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSavingImage}
-                  size="sm"
-                  className="h-8 bg-brand px-4 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
-                >
-                  Save Changes
-                </Button>
-              </div>
+                <div>
+                  <Label htmlFor="edit-caption">Caption (Optional)</Label>
+                  <>
+                    <Textarea
+                      {...form.register('caption')}
+                      aria-invalid={Boolean(
+                        form.getFieldState('caption', form.formState).error,
+                      )}
+                      aria-describedby={
+                        form.getFieldState('caption', form.formState).error
+                          ? 'edit-caption-validation-error'
+                          : undefined
+                      }
+                      id="edit-caption"
+                      value={editingImage.caption || ''}
+                      onChange={(e) =>
+                        form.setValue('caption', e.target.value, {
+                          shouldDirty: true,
+                        })
+                      }
+                      placeholder="Public caption shown under photo in lightbox..."
+                      rows={2}
+                      className="mt-1 w-full rounded-md border border-line bg-card p-2 text-caption"
+                    />
+                    {form.getFieldState('caption', form.formState).error && (
+                      <p
+                        id="edit-caption-validation-error"
+                        role="alert"
+                        className="text-caption text-destructive"
+                      >
+                        {
+                          form.getFieldState('caption', form.formState).error
+                            ?.message
+                        }
+                      </p>
+                    )}
+                  </>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="edit-category">Category</Label>
+                    <>
+                      <Controller
+                        control={form.control}
+                        name={'category'}
+                        render={({ field }) => (
+                          <ChoiceSelect
+                            aria-invalid={Boolean(
+                              form.getFieldState('category', form.formState)
+                                .error,
+                            )}
+                            aria-describedby={
+                              form.getFieldState('category', form.formState)
+                                .error
+                                ? 'edit-category-validation-error'
+                                : undefined
+                            }
+                            id="edit-category"
+                            className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-caption"
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={String(editingImage.category ?? '')}
+                            onValueChange={(next) =>
+                              form.setValue(
+                                'category',
+                                GalleryCategoryEnum.parse(next),
+                                { shouldDirty: true },
+                              )
+                            }
+                            options={[
+                              ...CATEGORIES.map((c) => ({
+                                value: String(c),
+                                label: c.charAt(0).toUpperCase() + c.slice(1),
+                              })),
+                            ]}
+                          />
+                        )}
+                      />
+                      {form.getFieldState('category', form.formState).error && (
+                        <p
+                          id="edit-category-validation-error"
+                          role="alert"
+                          className="text-caption text-destructive"
+                        >
+                          {
+                            form.getFieldState('category', form.formState).error
+                              ?.message
+                          }
+                        </p>
+                      )}
+                    </>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-room-type">Room Type Tag</Label>
+                    <>
+                      <Controller
+                        control={form.control}
+                        name={'roomTypeId'}
+                        render={({ field }) => (
+                          <ChoiceSelect
+                            aria-invalid={Boolean(
+                              form.getFieldState('roomTypeId', form.formState)
+                                .error,
+                            )}
+                            aria-describedby={
+                              form.getFieldState('roomTypeId', form.formState)
+                                .error
+                                ? 'edit-room-type-validation-error'
+                                : undefined
+                            }
+                            id="edit-room-type"
+                            className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-caption"
+                            name={field.name}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            value={String(
+                              (editingImage.roomTypeId || '') ?? '',
+                            )}
+                            onValueChange={(next) =>
+                              form.setValue('roomTypeId', next || null, {
+                                shouldDirty: true,
+                              })
+                            }
+                            options={[
+                              {
+                                value: String(''),
+                                label: 'None / Property Wide',
+                              },
+                              ...roomTypes.map((r) => ({
+                                value: String(r.id),
+                                label: r.name,
+                              })),
+                            ]}
+                          />
+                        )}
+                      />
+                      {form.getFieldState('roomTypeId', form.formState)
+                        .error && (
+                        <p
+                          id="edit-room-type-validation-error"
+                          role="alert"
+                          className="text-caption text-destructive"
+                        >
+                          {
+                            form.getFieldState('roomTypeId', form.formState)
+                              .error?.message
+                          }
+                        </p>
+                      )}
+                    </>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="edit-facility">Facility Tag</Label>
+                  <>
+                    <Controller
+                      control={form.control}
+                      name={'facilityId'}
+                      render={({ field }) => (
+                        <ChoiceSelect
+                          aria-invalid={Boolean(
+                            form.getFieldState('facilityId', form.formState)
+                              .error,
+                          )}
+                          aria-describedby={
+                            form.getFieldState('facilityId', form.formState)
+                              .error
+                              ? 'edit-facility-validation-error'
+                              : undefined
+                          }
+                          id="edit-facility"
+                          className="mt-1 h-9 w-full rounded-md border border-line bg-card px-2.5 text-caption"
+                          name={field.name}
+                          ref={field.ref}
+                          onBlur={field.onBlur}
+                          value={String((editingImage.facilityId || '') ?? '')}
+                          onValueChange={(next) =>
+                            form.setValue('facilityId', next || null, {
+                              shouldDirty: true,
+                            })
+                          }
+                          options={[
+                            { value: String(''), label: 'None' },
+                            ...facilitiesList.map((f) => ({
+                              value: String(f.id),
+                              label: f.name,
+                            })),
+                          ]}
+                        />
+                      )}
+                    />
+                    {form.getFieldState('facilityId', form.formState).error && (
+                      <p
+                        id="edit-facility-validation-error"
+                        role="alert"
+                        className="text-caption text-destructive"
+                      >
+                        {
+                          form.getFieldState('facilityId', form.formState).error
+                            ?.message
+                        }
+                      </p>
+                    )}
+                  </>
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg border border-line p-3">
+                  <div>
+                    <p className="font-semibold text-ink">
+                      Publish in Public Gallery
+                    </p>
+                    <p className="text-caption text-muted-foreground">
+                      Unpublished photos remain drafts and do not show on the
+                      website.
+                    </p>
+                  </div>
+                  <>
+                    <Controller
+                      control={form.control}
+                      name="isActive"
+                      render={({ field }) => (
+                        <Switch
+                          ref={field.ref}
+                          onBlur={field.onBlur}
+                          checked={editingImage.isActive}
+                          onCheckedChange={(checked) =>
+                            form.setValue('isActive', checked, {
+                              shouldDirty: true,
+                            })
+                          }
+                        />
+                      )}
+                    />
+                    {form.getFieldState('isActive', form.formState).error && (
+                      <p
+                        id="page-isActive-validation-error"
+                        role="alert"
+                        className="text-caption text-destructive"
+                      >
+                        {
+                          form.getFieldState('isActive', form.formState).error
+                            ?.message
+                        }
+                      </p>
+                    )}
+                  </>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setEditingImage(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isSavingImage}
+                    size="sm"
+                    className="h-8 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
+                  >
+                    Save Changes
+                  </Button>
+                </div>
+              </fieldset>
             </form>
           </SheetContent>
         </Sheet>
       )}
-
-      {/* Single Delete Confirm Dialog */}
     </div>
   );
 }

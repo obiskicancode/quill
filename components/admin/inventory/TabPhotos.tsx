@@ -44,7 +44,6 @@ type PhotoUploadOutput = z.output<typeof photoUploadFormSchema>;
 type PhotoEditInput = z.input<typeof photoEditFormSchema>;
 type PhotoEditOutput = z.output<typeof photoEditFormSchema>;
 
-/** Room photo manager: upload, crop/preview, alt text, publish state and ordering. */
 export function TabPhotos({
   roomTypeId,
   initialPhotos,
@@ -60,7 +59,6 @@ export function TabPhotos({
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Editing alt text inline
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -105,7 +103,6 @@ export function TabPhotos({
     }
 
     onChange(file);
-    // Suggest default alt text from filename
     uploadForm.setValue(
       'altText',
       file.name
@@ -234,7 +231,6 @@ export function TabPhotos({
         </Alert>
       )}
 
-      {/* Upload Zone */}
       {!atMaxPhotos ? (
         <div className="rounded-card border-2 border-dashed border-line bg-card p-6 text-center">
           <UploadCloud className="mx-auto size-10 text-muted-foreground" />
@@ -365,7 +361,6 @@ export function TabPhotos({
         </Alert>
       )}
 
-      {/* Photos Grid / List */}
       <div>
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-foreground">
@@ -394,7 +389,6 @@ export function TabPhotos({
                     : 'border-line'
                 } bg-card`}
               >
-                {/* Image display */}
                 <div className="relative aspect-4/3 w-full bg-paper">
                   <Image
                     src={p.thumbnailUrl || p.imageUrl}
@@ -410,7 +404,6 @@ export function TabPhotos({
                   )}
                 </div>
 
-                {/* Details & controls */}
                 <div className="flex flex-1 flex-col justify-between p-3">
                   {editingId === p.id ? (
                     <form

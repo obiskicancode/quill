@@ -70,10 +70,6 @@ interface ActionDescriptor {
 
 const GROUP_ORDER: ActionGroup[] = ['Stay', 'Payments', 'Guest', 'Danger'];
 
-/**
- * Only one action leads. The rest sit behind the menu so the operator reads one
- * next step instead of six equally weighted buttons.
- */
 const PRIMARY_PRIORITY: ActionKey[] = [
   'record_payment',
   'change_dates',
@@ -164,7 +160,6 @@ export function ReservationDetailHeader({
 
   return (
     <div className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      {/* Reference, Badges and Source */}
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="font-display text-h2 font-semibold tracking-tight text-ink">
@@ -208,7 +203,6 @@ export function ReservationDetailHeader({
         </p>
       </div>
 
-      {/* Contextual primary plus everything else behind one labelled menu */}
       <div className="flex flex-wrap items-center gap-2">
         {primary && (
           <Button

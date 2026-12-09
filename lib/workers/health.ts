@@ -1,36 +1,105 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 
-const heartbeatPath = () =>
-  process.env.WORKER_HEARTBEAT_PATH ??
-  path.join(tmpdir(), 'quill-worker-heartbeat.json');
-let writing: Promise<void> = Promise.resolve();
-export function recordWorkerHeartbeat(at = Date.now()): Promise<void> {
-  const target = heartbeatPath();
-  const operation = writing
-    .catch(() => {})
-    .then(() => writeHeartbeat(target, at));
-  writing = operation;
-  return operation;
+export function workerHealthPort(): number {
+  const port = Number(process.env.WORKER_HEALTH_PORT ?? 9091);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
+    throw new Error(
+      'WORKER_HEALTH_PORT must be an integer between 1 and 65535',
+    );
+  return port;
 }
-async function writeHeartbeat(target: string, at: number): Promise<void> {
-  const temp = `${target}.${process.pid}.tmp`;
-  await writeFile(temp, JSON.stringify({ completedAt: at }), { mode: 0o600 });
-  await rename(temp, target);
+
+/** Probes the running instance; no files or separate process state are involved. */
+export async function assertWorkerReady(): Promise<void> {
+  const response = await fetch(`http://127.0.0.1:${workerHealthPort()}/ready`, {
+    signal: AbortSignal.timeout(2000),
+  });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error('Background worker is not ready');
 }
-export async function assertWorkerHealthy(now = Date.now()): Promise<void> {
-  const interval = 30_000;
-  const { completedAt } = JSON.parse(
-    await readFile(heartbeatPath(), 'utf8'),
-  ) as {
-    completedAt: number;
+
+/** Loopback only. Coalesce probes without caching old successful results. */
+export async function startWorkerHealthServer(options: {
+  signal: AbortSignal;
+  ready: () => Promise<void>;
+  port?: number;
+  timeoutMs?: number;
+}) {
+  let inFlight: Promise<boolean> | undefined;
+  let closing = false;
+  const server = createServer(async (request, response) => {
+    response.setHeader('Content-Type', 'application/json');
+    response.setHeader('Cache-Control', 'no-store');
+    if (request.method !== 'GET') {
+      response.setHeader('Allow', 'GET');
+      response
+        .writeHead(405)
+        .end(JSON.stringify({ status: 'method_not_allowed' }));
+      return;
+    }
+    if (request.url === '/live') {
+      response.writeHead(200).end(JSON.stringify({ status: 'alive' }));
+      return;
+    }
+    if (request.url !== '/ready') {
+      response.writeHead(404).end(JSON.stringify({ status: 'not_found' }));
+      return;
+    }
+    let ready = false;
+    if (!closing && !options.signal.aborted) {
+      // Keep the original check tracked even after a probe times out. A slow
+      // dependency cannot accumulate checks/connections on subsequent requests.
+      if (!inFlight) {
+        inFlight = Promise.resolve()
+          .then(options.ready)
+          .then(
+            () => true,
+            () => false,
+          )
+          .finally(() => {
+            inFlight = undefined;
+          });
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        ready = await Promise.race([
+          inFlight,
+          new Promise<boolean>((resolve) => {
+            timer = setTimeout(() => resolve(false), options.timeoutMs ?? 1500);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    ready = ready && !closing && !options.signal.aborted;
+    response
+      .writeHead(ready ? 200 : 503)
+      .end(JSON.stringify({ status: ready ? 'ready' : 'not_ready' }));
+  });
+  server.requestTimeout = 3000;
+  server.headersTimeout = 3000;
+  server.keepAliveTimeout = 1000;
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(options.port ?? workerHealthPort(), '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+  const port = (server.address() as AddressInfo).port;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    async close() {
+      closing = true;
+      const closed = new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+      server.closeAllConnections();
+      await closed;
+      // Drain checks before the owning process closes its database connections.
+      await inFlight;
+    },
   };
-  if (
-    !Number.isFinite(interval) ||
-    !Number.isFinite(completedAt) ||
-    completedAt > now + 5000 ||
-    now - completedAt > Math.max(interval * 3, 90_000)
-  )
-    throw new Error('Worker has no recent readiness heartbeat');
 }

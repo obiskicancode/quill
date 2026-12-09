@@ -234,7 +234,6 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
         <aside aria-label="Booking" className="mt-12 lg:mt-0">
           <BookingCard
             room={bookingRoom}
-            initial={initial}
             bestPriceDirect={hotelSettings.bestPriceDirect}
           />
         </aside>

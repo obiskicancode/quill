@@ -1,3 +1,11 @@
+import type { z } from 'zod';
+
+import type {
+  AttractionFormSchema,
+  FacilityFormSchema,
+  TeamFormSchema,
+  TestimonialFormSchema,
+} from '@/schemas/content-admin.schema';
 import type { RichBlock } from '@/types/content.types';
 
 export type FixedSitePageSlug =
@@ -252,3 +260,12 @@ export interface MarkdownValidationResult {
   blocks: RichBlock[];
   sanitizedMarkdown: string;
 }
+
+export type AttractionFormInput = z.input<typeof AttractionFormSchema>;
+export type AttractionFormOutput = z.output<typeof AttractionFormSchema>;
+export type TeamFormInput = z.input<typeof TeamFormSchema>;
+export type TeamFormOutput = z.output<typeof TeamFormSchema>;
+export type FacilityFormInput = z.input<typeof FacilityFormSchema>;
+export type FacilityFormOutput = z.output<typeof FacilityFormSchema>;
+export type TestimonialFormInput = z.input<typeof TestimonialFormSchema>;
+export type TestimonialFormOutput = z.output<typeof TestimonialFormSchema>;

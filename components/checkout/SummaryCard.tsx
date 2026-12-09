@@ -135,14 +135,7 @@ export function StayFacts({
   );
 }
 
-/**
- * What the stay costs and how much of the hold is left.
- *
- * The rail scrolls on a short laptop, so the two facts a guest is working
- * against disappear exactly when they are needed most: while the form below is
- * long. Pinned to the top of the card they stay in view; the same numbers are
- * spelled out below, so the strip is hidden from assistive tech.
- */
+/** Repeats totals above the scroll region; hidden from assistive tech to avoid duplication. */
 function PinnedTotals({ quote, hold }: Pick<SummaryProps, 'quote' | 'hold'>) {
   return (
     <div

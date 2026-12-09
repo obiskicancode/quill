@@ -263,3 +263,86 @@ export const ReorderSchema = z.object({
       'Duplicate IDs are not allowed',
     ),
 });
+
+// Form controls use empty strings for optional fields; API payloads retain nulls.
+export const AttractionFormSchema = z
+  .object({
+    ...NearbyAttractionSchema.shape,
+    distance: z.string().transform((value) => value || null),
+    description: z.string().transform((value) => value || null),
+    imageUrl: z.string().transform((value) => value || null),
+    imageAlt: z.string().transform((value) => value || null),
+  })
+  .transform((value): z.input<typeof NearbyAttractionSchema> => value)
+  .pipe(NearbyAttractionSchema);
+export const TeamFormSchema = z
+  .object({
+    ...TeamMemberSchema.shape,
+    role: z.string().transform((value) => value || null),
+    bio: z.string().transform((value) => value || null),
+    email: z.string().transform((value) => value || null),
+    phone: z.string().transform((value) => value || null),
+    imageUrl: z.string().transform((value) => value || null),
+    imageAlt: z.string().transform((value) => value || null),
+  })
+  .transform((value): z.input<typeof TeamMemberSchema> => value)
+  .pipe(TeamMemberSchema);
+export const FacilityFormSchema = z
+  .object({
+    ...FacilitySchema.shape,
+    description: z.string().transform((value) => value || null),
+    openingHours: z.string().transform((value) => value || null),
+    priceNote: z.string().transform((value) => value || null),
+    capacity: z.string().transform((value) => value || null),
+    ctaLabel: z.string().transform((value) => value || null),
+    imageUrl: z.string().transform((value) => value || null),
+    imageAlt: z.string().transform((value) => value || null),
+    slug: z.string().transform((value) => value || undefined),
+    ctaTopic: z
+      .enum([
+        'none',
+        'general',
+        'group_booking',
+        'event_conference',
+        'corporate_account',
+      ])
+      .transform((value) => (value === 'none' ? null : value)),
+  })
+  .transform((value) => ({
+    ...value,
+    priceNote: value.pricing === 'free' ? null : value.priceNote,
+  }))
+  .transform((value): z.input<typeof FacilitySchema> => value)
+  .pipe(FacilitySchema);
+export const TestimonialFormSchema = z
+  .object({
+    ...TestimonialSchema.shape,
+    stayType: z.string().transform((value) => value || null),
+    location: z.string().transform((value) => value || null),
+    roomTypeId: z.string().transform((value) => value || null),
+    imageUrl: z.string().transform((value) => value || null),
+    imageAlt: z.string().transform((value) => value || null),
+  })
+  .transform((value): z.input<typeof TestimonialSchema> => value)
+  .pipe(TestimonialSchema);
+
+export const PageEditorFormSchema = SitePageUpdateSchema.omit({
+  expectedVersion: true,
+})
+  .extend({
+    structured: z.looseObject({
+      ...HomeStructuredContentSchema.shape,
+      ...AboutStructuredContentSchema.shape,
+      whyChooseUs:
+        HomeStructuredContentSchema.shape.whyChooseUs.removeDefault(),
+      valueCards: AboutStructuredContentSchema.shape.valueCards.removeDefault(),
+      supportingImages:
+        AboutStructuredContentSchema.shape.supportingImages.removeDefault(),
+    }),
+  })
+  .omit({ structuredContent: true });
+export const GalleryUploadFormSchema = z.object({
+  selectedCategory: GalleryCategoryEnum,
+  selectedRoomType: z.union([z.uuid(), z.literal('')]),
+  selectedFacility: z.union([z.uuid(), z.literal('')]),
+});

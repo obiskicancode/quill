@@ -87,7 +87,6 @@ interface VerifyTransferModalProps {
   onRefresh: () => void;
 }
 
-/** Verifies or rejects a bank-transfer proof and advances the booking. */
 export function VerifyTransferModal({
   open,
   onClose,
@@ -189,9 +188,7 @@ export function VerifyTransferModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Receipt and Details Row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {/* Left: Receipt Preview */}
           <div className="flex flex-col justify-center gap-2 rounded-control border border-line bg-muted p-4">
             <span className="text-caption font-semibold text-muted-foreground uppercase">
               Transfer receipt
@@ -217,7 +214,6 @@ export function VerifyTransferModal({
             )}
           </div>
 
-          {/* Right: Payment details */}
           <div className="space-y-2 rounded-control border border-line bg-muted p-4 text-small">
             <div>
               <span className="text-caption text-muted-foreground">
@@ -244,7 +240,6 @@ export function VerifyTransferModal({
           </div>
         </div>
 
-        {/* Decision */}
         <div className="space-y-2 border-t border-line pt-3">
           <p id={DECISION_LABEL_ID} className="font-semibold">
             What happened when you checked the bank account?

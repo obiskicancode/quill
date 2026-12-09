@@ -64,7 +64,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Determine current max sortOrder
     let nextOrder = await getNextGallerySortOrder();
 
     const results = [];

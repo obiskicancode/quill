@@ -4,7 +4,6 @@ import { assertDbUrl, config } from '../config';
 import { closeDb, db } from '../db';
 import { logger } from '../lib/logger';
 import { taskHandlers } from '../lib/workers/handlers';
-import { recordWorkerHeartbeat } from '../lib/workers/health';
 import { dispatchTasks } from '../lib/workers/producer';
 import { runQueueWorkers } from '../lib/workers/queue';
 import { maintenanceInterval } from '../lib/workers/settings';
@@ -50,9 +49,8 @@ async function main(): Promise<void> {
           if ((await dispatchTasks(producer)) < 100) break;
         }
       },
-      async heartbeat() {
+      async checkDatabase() {
         await db.execute(sql`SELECT 1`);
-        await recordWorkerHeartbeat();
       },
     });
   } finally {

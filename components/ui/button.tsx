@@ -15,14 +15,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-brand-hover',
+        primary:
+          'bg-primary text-primary-foreground hover:bg-brand-hover active:bg-brand-pressed',
         dark: 'bg-ink text-paper hover:bg-ink-soft active:bg-ink',
         secondary:
           'border-line bg-paper text-ink hover:bg-muted active:bg-muted/80 aria-expanded:bg-muted aria-expanded:text-foreground',
         secondaryOnDark:
           'border-paper text-paper hover:bg-paper hover:text-ink active:bg-paper active:text-ink',
         whatsapp:
-          'bg-whatsapp text-white hover:bg-whatsapp-hover active:bg-whatsapp',
+          'bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp-hover active:bg-whatsapp',
         ghost:
           'text-current hover:bg-accent hover:text-accent-foreground active:bg-accent',
         destructive:
@@ -135,13 +136,14 @@ function ButtonLink({
   );
   if (href.startsWith('/') && !external) {
     return (
-      <Link href={href} className={classes} {...rest}>
+      <Link data-slot="button" href={href} className={classes} {...rest}>
         {content}
       </Link>
     );
   }
   return (
     <a
+      data-slot="button"
       href={href}
       className={classes}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}

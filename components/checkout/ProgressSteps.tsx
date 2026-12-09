@@ -1,7 +1,9 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Check } from 'lucide-react';
+
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 export interface StepInfo {
   id: string;
@@ -23,7 +25,7 @@ export function ProgressSteps({ steps }: { steps: StepInfo[] }) {
             <a
               href={`#step-${s.id}`}
               aria-current={s.state === 'current' ? 'step' : undefined}
-              className="flex min-h-11 min-w-0 items-center gap-2"
+              className="flex min-h-11 min-w-0 flex-col items-start gap-2 md:flex-row md:items-center"
             >
               <span
                 className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-small font-semibold transition-colors duration-300 motion-reduce:transition-none ${
@@ -67,7 +69,7 @@ export function ProgressSteps({ steps }: { steps: StepInfo[] }) {
                 )}
               </span>
               <span
-                className={`truncate text-small ${s.state === 'upcoming' ? 'text-muted-foreground' : 'font-semibold'}`}
+                className={`text-small ${s.state === 'upcoming' ? 'text-muted-foreground' : 'font-semibold'}`}
               >
                 {s.label}
                 {s.state === 'complete' && (
@@ -81,7 +83,7 @@ export function ProgressSteps({ steps }: { steps: StepInfo[] }) {
             {i < steps.length - 1 && (
               <span
                 aria-hidden
-                className={`h-px flex-1 transition-colors duration-300 motion-reduce:transition-none ${s.state === 'complete' ? 'bg-ink/40' : 'bg-line'}`}
+                className={`hidden h-px flex-1 transition-colors duration-300 motion-reduce:transition-none md:block ${s.state === 'complete' ? 'bg-ink/40' : 'bg-line'}`}
               />
             )}
           </li>

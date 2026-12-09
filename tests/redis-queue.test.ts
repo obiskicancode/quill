@@ -66,12 +66,14 @@ test(
     const prefix = `quill-test-${randomUUID()}`;
     const producer = createTaskProducer(url!, prefix);
     const controller = new AbortController();
+    let healthUrl = '';
+    let databaseAvailable = true;
     let sweepStarted = false;
     let sweepFinished = false;
     let notifications = 0,
       refunds = 0,
       payments = 0,
-      heartbeats = 0;
+      databaseChecks = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -93,14 +95,19 @@ test(
       },
     };
     const runner = runQueueWorkers({
+      healthPort: 0,
+      onHealthListening: (url) => {
+        healthUrl = url;
+      },
       signal: controller.signal,
       intervalMs: 60_000,
       handlers,
       url,
       prefix,
       relay: async () => {},
-      heartbeat: async () => {
-        heartbeats++;
+      checkDatabase: async () => {
+        databaseChecks++;
+        if (!databaseAvailable) throw new Error('Database unavailable');
       },
     });
     try {
@@ -114,8 +121,16 @@ test(
         () => notifications === 1 && refunds === 1 && payments === 1,
       );
       assert.equal(sweepFinished, false);
-      await waitFor(() => heartbeats > 0);
+      await waitFor(async () => (await fetch(healthUrl + '/ready')).ok);
+      assert.ok(databaseChecks > 0);
+      databaseAvailable = false;
+      assert.equal((await fetch(healthUrl + '/ready')).status, 503);
+      assert.equal((await fetch(healthUrl + '/live')).status, 200);
+      databaseAvailable = true;
+      assert.equal((await fetch(healthUrl + '/ready')).status, 200);
       controller.abort();
+      assert.equal((await fetch(healthUrl + '/ready')).status, 503);
+      assert.equal((await fetch(healthUrl + '/live')).status, 200);
       let drained = false;
       void runner.then(() => {
         drained = true;
@@ -153,13 +168,14 @@ test(
       lifecycle: async () => {},
     };
     const runner = runQueueWorkers({
+      healthPort: 0,
       signal: controller.signal,
       intervalMs: 60_000,
       handlers,
       url,
       prefix,
       relay: async () => {},
-      heartbeat: async () => {},
+      checkDatabase: async () => {},
     });
     try {
       await waitFor(

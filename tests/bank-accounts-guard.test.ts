@@ -9,7 +9,7 @@ describe('Bank Accounts Guard & Step-Up Security Flow', () => {
   const mockContext = (stepUpVerifiedAt: Date | null): AdminContext => ({
     user: {
       id: 'staff-owner-uuid',
-      email: 'owner@delahotel.com',
+      email: 'owner@quillapartments.com',
       firstName: 'Owner',
       lastName: 'Admin',
       role: 'owner',

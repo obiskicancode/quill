@@ -44,7 +44,6 @@ export async function findAvailableRoom(
   preferredRoomId?: string,
 ) {
   const exclude = excludeReservationId ?? null;
-  // find active room not overlapping reservations/blocks
   const result = await executor.execute(sql`
     SELECT r.* FROM rooms r
     WHERE r.room_type_id = ${roomTypeId}

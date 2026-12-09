@@ -54,7 +54,6 @@ check 'default shadow scale (use shadow-raised / shadow-float / shadow-xs)' \
 check 'bare shadow' '(?<![\w-])shadow(?![\w-])'
 # Allowed arbitrary shadows, one reason each:
 #   ReservationsTable  1px hairline on sticky columns; no token is an edge
-#   Carousel           white ring around a dot sitting on a photograph
 check 'arbitrary shadow outside the allowlist' 'shadow-\[' \
   'shadow-\[0\.0625rem_0_0_0_var\(--color-line\)\]|shadow-\[0_0_0_0\.0625rem_rgb\(0_0_0/0\.25\)\]|shadow-\[--shadow'
 
@@ -165,26 +164,29 @@ PY
 echo
 echo "ui-check: consolidation guards"
 
-# The native dialog blocks the main thread, cannot be styled, and approves a
-# destructive action on a bare Enter. components/ui/Confirm.tsx owns this now,
-# and it can keep the dialog open while the action runs.
+# Display-only rich text retains semantic table markup.
+check 'native action/input/disclosure outside primitives' \
+  '<(button|select|textarea|dialog|details)[\s/>]' \
+  'components/ui/'
+check 'native data table outside primitives or rich text' \
+  '<table[\s/>]' \
+  'components/ui/|components/content/RichText\.tsx'
+check 'competing Tailwind palette' \
+  '(bg|text|border|fill|stroke|ring)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]'
+
+
+# ConfirmProvider keeps async confirmation errors inside the dialog.
 check 'native confirm dialog (use useConfirm())' \
   '(^|[^.\w])confirm\(\s*[\x27\x60"]|window\.confirm\('
 
-# Banner is deleted in favour of Alert variant x size. Comments still say the
-# word, so match the element rather than the letter.
+# Match the element so prose references do not trigger this guard.
 check 'removed <Banner> primitive (use Alert variant + size)' '<Banner[\s/>]'
 
-# The hero bar and the sticky rail are the same component now
-# (components/stay/StayPicker.tsx), so the dates, guests and the commit rule are
-# written once. A second rail copy drifts on the next change to any of them.
+# Keep date and guest selection in StayPicker.
 check 'removed <StaySelector> (use <StayPicker variant="rail">)' \
   '<StaySelector[\s/>]'
 
-# Five badge families each picked their own colour for the same word - a
-# pending booking was `info` here and `brand` there - and two more components
-# hand-rolled the dot. AdminStatusBadge owns the tone vocabulary, the dot and
-# the label spelling, so a status means the same colour wherever it is read.
+# AdminStatusBadge owns status labels and tones.
 check 'removed badge families (use AdminStatusBadge)' \
   '<(StatusBadge|PaymentBadge|PaymentStatusBadge|StaffStatusBadge|StatusDotBadge)[\s/>]'
 

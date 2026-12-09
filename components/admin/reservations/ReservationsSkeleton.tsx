@@ -3,7 +3,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 export function ReservationsSkeleton() {
   return (
     <div role="status" aria-label="Loading reservations" className="space-y-4">
-      {/* Desktop Table Skeleton */}
       <div className="hidden rounded-card border border-line bg-card p-4 shadow-raised md:block">
         <div className="flex items-center justify-between border-b border-line pb-3">
           <Skeleton className="h-4 w-32 rounded-sm" />
@@ -24,7 +23,6 @@ export function ReservationsSkeleton() {
         </div>
       </div>
 
-      {/* Mobile Cards Skeleton */}
       <div className="space-y-3 md:hidden">
         {Array.from({ length: 6 }).map((_, i) => (
           <div

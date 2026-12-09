@@ -1,5 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatMinor, unitLabels } from '@/lib/format';
 import type { ExtraItem } from '@/types/checkout.types';
 
@@ -82,7 +83,8 @@ export function ExtrasStep({
                 hint={`${formatMinor(item.priceMinor)} ${unitLabels[item.unit]}. ${item.description}`}
                 value={qty}
                 min={0}
-                max={disabled ? qty : item.maxQuantity}
+                max={item.maxQuantity}
+                disabled={disabled}
                 onChange={(n) => onQuantity(item.id, n)}
               />
               <AnimatePresence initial={false}>

@@ -1,9 +1,12 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Mail, MessageSquare, Plus, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { apiClient } from '@/app/api/axiosInstance';
+import { ServiceError } from '@/app/api/services/base.service';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,6 +30,14 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
+import {
+  useDeleteRecipient,
+  useRecipients,
+  useSaveRecipient,
+  useTestRecipient,
+  useUpdateRecipient,
+} from '@/hooks/services/admin/use-settings';
+import { RecipientInputSchema } from '@/schemas/settings-admin.schema';
 import type { RecipientDTO } from '@/types/settings-admin.types';
 
 interface RecipientsClientProps {
@@ -34,60 +45,60 @@ interface RecipientsClientProps {
 }
 
 export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
+  const saveRecipientMutation = useSaveRecipient();
+  const deleteRecipientMutation = useDeleteRecipient();
+  const updateRecipientMutation = useUpdateRecipient();
+  const testRecipientMutation = useTestRecipient();
+
   const confirm = useConfirm();
-  const [recipients, setRecipients] =
-    useState<RecipientDTO[]>(initialRecipients);
+  const recipientsQuery = useRecipients(initialRecipients);
+  const recipients = recipientsQuery.data;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Partial<RecipientDTO> | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const form = useForm<
+    z.input<typeof RecipientInputSchema>,
+    unknown,
+    z.output<typeof RecipientInputSchema>
+  >({
+    resolver: zodResolver(RecipientInputSchema),
+    defaultValues: {
+      channel: 'email',
+      destination: '',
+      label: '',
+      receivesBookings: true,
+      receivesEnquiries: true,
+      isActive: true,
+    },
+  });
+  const [editingId, setEditingId] = useState<string | undefined>();
+  const editing = { ...useWatch({ control: form.control }), id: editingId };
+  function setEditing(value: Partial<RecipientDTO> | null) {
+    setEditingId(value?.id);
+    form.reset({
+      ...{
+        channel: 'email',
+        destination: '',
+        label: '',
+        receivesBookings: true,
+        receivesEnquiries: true,
+        isActive: true,
+      },
+      ...value,
+    });
+  }
+  const isSubmitting =
+    form.formState.isSubmitting || saveRecipientMutation.isPending;
   const [testingId, setTestingId] = useState<string | null>(null);
 
   async function refresh() {
-    try {
-      const res = await apiClient(
-        '/api/admin/notifications/recipients'.replace(/^\/api(?=\/)/, ''),
-        {},
-      );
-      const data = res.data;
-      if (res.status >= 200 && res.status < 300) setRecipients(data.data || []);
-    } catch {
-      // Ignore
-    }
+    await recipientsQuery.refetch();
   }
 
-  async function handleSave() {
-    if (!editing?.destination) {
-      toast.add({
-        title: 'Missing destination',
-        description: 'Destination address/number is required.',
-        type: 'error',
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
+  async function submitEditor(values: z.output<typeof RecipientInputSchema>) {
+    if (saveRecipientMutation.isPending) return;
     try {
       const isNew = !editing.id;
-      const url = isNew
-        ? '/api/admin/notifications/recipients'
-        : `/api/admin/notifications/recipients/${editing.id}`;
-      const method = isNew ? 'POST' : 'PATCH';
 
-      const res = await apiClient(url.replace(/^\/api(?=\/)/, ''), {
-        method: method,
-        data: editing,
-        validateStatus: () => true,
-      });
-
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Save failed',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
+      await saveRecipientMutation.mutateAsync([editingId, values]);
 
       toast.add({
         title: isNew ? 'Recipient added' : 'Recipient updated',
@@ -96,18 +107,22 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       setIsDialogOpen(false);
       setEditing(null);
       await refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to save recipient.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to save recipient.',
         type: 'error',
       });
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
+  const handleSave = form.handleSubmit(submitEditor);
+
   async function handleDelete(recipient: RecipientDTO) {
+    if (deleteRecipientMutation.isPending) return;
     if (
       !(await confirm({
         title: 'Remove recipient?',
@@ -119,29 +134,17 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       return;
 
     try {
-      const res = await apiClient(
-        `/api/admin/notifications/recipients/${recipient.id}`.replace(
-          /^\/api(?=\/)/,
-          '',
-        ),
-        { method: 'DELETE', validateStatus: () => true },
-      );
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Action blocked',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
+      await deleteRecipientMutation.mutateAsync([recipient.id]);
 
       toast.add({ title: 'Recipient removed', type: 'success' });
       await refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to delete recipient.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to delete recipient.',
         type: 'error',
       });
     }
@@ -151,32 +154,18 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
     recipient: RecipientDTO,
     nextActive: boolean,
   ) {
+    if (updateRecipientMutation.isPending) return;
     try {
-      const res = await apiClient(
-        `/api/admin/notifications/recipients/${recipient.id}`.replace(
-          /^\/api(?=\/)/,
-          '',
-        ),
-        {
-          method: 'PATCH',
-          data: { isActive: nextActive },
-          validateStatus: () => true,
-        },
-      );
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Cannot deactivate',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
+      await updateRecipientMutation.mutateAsync([recipient.id, nextActive]);
+
       await refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to update status.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to update status.',
         type: 'error',
       });
     }
@@ -185,32 +174,21 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
   async function handleSendTest(id: string) {
     setTestingId(id);
     try {
-      const res = await apiClient(
-        `/api/admin/notifications/recipients/${id}/test`.replace(
-          /^\/api(?=\/)/,
-          '',
-        ),
-        { method: 'POST', validateStatus: () => true },
-      );
+      const res = await testRecipientMutation.mutateAsync([id]);
       const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Test alert failed',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
 
       toast.add({
         title: 'Test alert queued',
         description: data.message,
         type: 'success',
       });
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to trigger test alert.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to trigger test alert.',
         type: 'error',
       });
     } finally {
@@ -220,7 +198,7 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-h3 font-bold">Alert Recipients</h2>
           <p className="text-small text-muted-foreground">
@@ -248,17 +226,16 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
         </Button>
       </div>
 
-      {/* Recipient Cards */}
       <div className="space-y-3">
         {recipients.map((rec) => (
           <Card
             key={rec.id}
-            className={`flex flex-col gap-3 rounded-card border border-line p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between ${
+            className={`flex flex-col flex-wrap gap-3 rounded-card border border-line p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between ${
               !rec.isActive ? 'bg-muted-foreground/5 opacity-70' : 'bg-card'
             }`}
           >
             <div className="flex items-start gap-3">
-              <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
+              <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-control bg-primary/10 text-brand-ink">
                 {rec.channel === 'email' ? (
                   <Mail className="size-5" />
                 ) : (
@@ -268,22 +245,22 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
 
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-base font-semibold">
+                  <span className="text-body font-semibold">
                     {rec.destination}
                   </span>
                   {rec.label && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-caption text-muted-foreground">
                       ({rec.label})
                     </span>
                   )}
                   {rec.channel !== 'email' && (
-                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 text-caption font-semibold text-warning">
                       Not connected
                     </span>
                   )}
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                   <span className="font-medium capitalize">
                     Channel: {rec.channel}
                   </span>
@@ -355,132 +332,174 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
         )}
       </div>
 
-      {/* Recipient Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog
+        open={isDialogOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editing?.id ? 'Edit Recipient' : 'Add Alert Recipient'}
+              {editingId ? 'Edit Recipient' : 'Add Alert Recipient'}
             </DialogTitle>
             <DialogDescription>
               Configure who receives automated emails and staff notifications.
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div>
-              <Label htmlFor="channelSelect">Channel *</Label>
-              <Select
-                value={editing?.channel || 'email'}
-                onValueChange={(val) =>
-                  setEditing((prev) => ({
-                    ...prev,
-                    channel: val as 'email' | 'whatsapp' | 'sms',
-                  }))
-                }
-              >
-                <SelectTrigger id="channelSelect" className="mt-1 min-h-11">
-                  <SelectValue placeholder="Select channel" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="whatsapp">
-                    WhatsApp (Not connected)
-                  </SelectItem>
-                  <SelectItem value="sms">SMS (Not connected)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="destinationInput">
-                {editing?.channel === 'email'
-                  ? 'Email Address *'
-                  : 'E.164 Phone Number *'}
-              </Label>
-              <Input
-                id="destinationInput"
-                type={editing?.channel === 'email' ? 'email' : 'tel'}
-                value={editing?.destination || ''}
-                onChange={(e) =>
-                  setEditing((prev) => ({
-                    ...prev,
-                    destination: e.target.value,
-                  }))
-                }
-                placeholder={
-                  editing?.channel === 'email'
-                    ? 'reservations@delahotel.com'
-                    : '+2348012345678'
-                }
-                className="mt-1 min-h-11"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="labelInput">Label / Role (Optional)</Label>
-              <Input
-                id="labelInput"
-                value={editing?.label || ''}
-                onChange={(e) =>
-                  setEditing((prev) => ({ ...prev, label: e.target.value }))
-                }
-                placeholder="e.g. Front Desk Manager, Night Duty"
-                className="mt-1 min-h-11"
-              />
-            </div>
-
-            <div className="space-y-2 pt-2">
-              <Label className="text-small font-semibold">Alert Types</Label>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="chkBooking"
-                  checked={editing?.receivesBookings}
-                  onCheckedChange={(checked) =>
-                    setEditing((prev) => ({
-                      ...prev,
-                      receivesBookings: Boolean(checked),
-                    }))
-                  }
+          <form
+            id="RecipientsClient-form"
+            noValidate
+            onSubmit={handleSave}
+            className="space-y-4 py-2"
+          >
+            <fieldset disabled={isSubmitting} className="contents">
+              <div>
+                <Label htmlFor="channelSelect">Channel *</Label>
+                <Controller
+                  control={form.control}
+                  name="channel"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger
+                        id="channelSelect"
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        className="mt-1 min-h-11"
+                      >
+                        <SelectValue placeholder="Select channel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="email">Email</SelectItem>
+                        <SelectItem value="whatsapp">
+                          WhatsApp (Not connected)
+                        </SelectItem>
+                        <SelectItem value="sms">SMS (Not connected)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 />
-                <Label
-                  htmlFor="chkBooking"
-                  className="cursor-pointer text-small"
-                >
-                  Receive new reservation alerts
-                </Label>
               </div>
-
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="chkEnquiry"
-                  checked={editing?.receivesEnquiries}
-                  onCheckedChange={(checked) =>
-                    setEditing((prev) => ({
-                      ...prev,
-                      receivesEnquiries: Boolean(checked),
-                    }))
-                  }
-                />
-                <Label
-                  htmlFor="chkEnquiry"
-                  className="cursor-pointer text-small"
-                >
-                  Receive guest website enquiry alerts
+              <div>
+                <Label htmlFor="destinationInput">
+                  {editing.channel === 'email'
+                    ? 'Email Address *'
+                    : 'E.164 Phone Number *'}
                 </Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('destination', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('destination', form.formState).error
+                        ? 'destinationInput-validation-error'
+                        : undefined
+                    }
+                    id="destinationInput"
+                    type={editing.channel === 'email' ? 'email' : 'tel'}
+                    {...form.register('destination')}
+                    className="mt-1 min-h-11"
+                  />
+                  {form.getFieldState('destination', form.formState).error && (
+                    <p
+                      id="destinationInput-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('destination', form.formState).error
+                          ?.message
+                      }
+                    </p>
+                  )}
+                </>
               </div>
-            </div>
-          </div>
-
+              <div>
+                <Label htmlFor="labelInput">Label / Role (Optional)</Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('label', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('label', form.formState).error
+                        ? 'labelInput-validation-error'
+                        : undefined
+                    }
+                    id="labelInput"
+                    {...form.register('label')}
+                    className="mt-1 min-h-11"
+                  />
+                  {form.getFieldState('label', form.formState).error && (
+                    <p
+                      id="labelInput-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('label', form.formState).error
+                          ?.message
+                      }
+                    </p>
+                  )}
+                </>
+              </div>
+              <div className="space-y-2 pt-2">
+                <Label className="text-small font-semibold">Alert Types</Label>
+                <div className="flex items-center gap-2">
+                  <Controller
+                    control={form.control}
+                    name="receivesBookings"
+                    render={({ field }) => (
+                      <Checkbox
+                        id="chkBooking"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                      />
+                    )}
+                  />
+                  <Label htmlFor="chkBooking">
+                    Receive new reservation alerts
+                  </Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Controller
+                    control={form.control}
+                    name="receivesEnquiries"
+                    render={({ field }) => (
+                      <Checkbox
+                        id="chkEnquiry"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                      />
+                    )}
+                  />
+                  <Label htmlFor="chkEnquiry">
+                    Receive guest website enquiry alerts
+                  </Label>
+                </div>
+              </div>
+            </fieldset>
+          </form>
           <DialogFooter>
             <Button
               type="button"
               variant="secondary"
+              disabled={isSubmitting}
               onClick={() => setIsDialogOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="button" loading={isSubmitting} onClick={handleSave}>
+            <Button
+              type="submit"
+              form="RecipientsClient-form"
+              loading={isSubmitting}
+            >
               Save Recipient
             </Button>
           </DialogFooter>

@@ -242,7 +242,6 @@ export async function getPaymentsBreakdown(
     }),
   );
 
-  // Daily totals strip for last 7 dates
   const dailyStrip: DailyPaymentStripItem[] = [];
   const daysCount = 7;
   for (let i = daysCount - 1; i >= 0; i--) {
@@ -428,7 +427,6 @@ export async function getPaymentDetail(
     .orderBy(desc(paymentProofs.uploadedAt))
     .limit(1);
 
-  // Query linked webhook events for this payment reference
   const relatedWebhooks = await db
     .select()
     .from(paymentWebhookEvents)

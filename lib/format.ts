@@ -44,14 +44,7 @@ export const formatMinorExact = (minor: number): string =>
 export const formatMinorDigits = (minor: number, decimals = false): string =>
   (decimals ? digitsExact : digits).format(minor / 100);
 
-/**
- * Ops timestamps render in the hotel's own day. Most admin surfaces formatted
- * in the viewer's zone, so an event logged at 23:50 Lagos time read as the next
- * morning on a laptop set to UTC; the audit screen was the one place passing
- * `timeZone` explicitly, and that is now the rule for every stamp. `en-GB`
- * carries over from it because 24-hour times are what ops surfaces use — guest
- * dates stay on the hotel locale in `lib/dates`.
- */
+// Admin timestamps use the hotel timezone and 24-hour format; guest dates use lib/dates.
 export const HOTEL_TIME_ZONE = 'Africa/Lagos';
 
 type HotelStamp = string | Date;

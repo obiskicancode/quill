@@ -61,9 +61,6 @@ interface BlocksListClientProps {
   today: string;
 }
 
-/**
- * Paginated blocks list with status/reason filters and edit/delete actions.
- */
 export function BlocksListClient({
   initialRooms,
   initialRoomTypes,
@@ -74,7 +71,6 @@ export function BlocksListClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // URL state
   const rawPage = Number(searchParams.get('page'));
   const rawPageSize = Number(searchParams.get('pageSize'));
   const roomTypeParam = searchParams.get('roomTypeId') || '';
@@ -143,7 +139,6 @@ export function BlocksListClient({
     [page, pageSize, pathname, reason, roomId, roomTypeId, router, status],
   );
 
-  // Modal & Action states
   const ask = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -215,7 +210,6 @@ export function BlocksListClient({
 
   return (
     <div className="space-y-5">
-      {/* Page Header */}
       <Link
         href="/admin/calendar"
         className="inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground hover:text-ink"
@@ -241,10 +235,8 @@ export function BlocksListClient({
         }
       />
 
-      {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-paper p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Status Tabs */}
           <div className="flex items-center rounded-control border border-line bg-muted p-0.5">
             {(['all', 'upcoming', 'current', 'past'] as const).map((s) => (
               <Button
@@ -265,7 +257,6 @@ export function BlocksListClient({
             ))}
           </div>
 
-          {/* Room Type */}
           <Select
             items={[
               { value: 'all', label: 'All Room Types' },
@@ -295,7 +286,6 @@ export function BlocksListClient({
             </SelectContent>
           </Select>
 
-          {/* Room */}
           <Select
             items={[
               { value: 'all', label: 'All Rooms' },
@@ -324,7 +314,6 @@ export function BlocksListClient({
             </SelectContent>
           </Select>
 
-          {/* Reason */}
           <Select
             items={[
               { value: 'all', label: 'All Reasons' },
@@ -384,7 +373,6 @@ export function BlocksListClient({
         </Button>
       </div>
 
-      {/* Blocks Table */}
       {loading ? (
         <AdminLoading label="Loading room blocks..." />
       ) : error ? (
@@ -503,7 +491,6 @@ export function BlocksListClient({
             </Table>
           </div>
 
-          {/* Pagination Footer */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-muted/30 px-4 py-3 text-caption text-muted-foreground">
             <div className="flex items-center gap-3">
               <span>
@@ -562,7 +549,6 @@ export function BlocksListClient({
         </div>
       )}
 
-      {/* Block Modal */}
       {modalOpen && (
         <BlockModal
           isOpen={modalOpen}

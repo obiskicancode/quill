@@ -3,7 +3,15 @@
 import { useMemo } from 'react';
 
 import { Card } from '@/components/ui/card';
-import { minorToNaira } from '@/lib/rate-resolution';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { formatMinor } from '@/lib/format';
 import { calculatePricingWorkedExample } from '@/lib/settings/worked-examples';
 
 interface WorkedPricingExampleProps {
@@ -66,101 +74,104 @@ export function WorkedPricingExample({
       className="overflow-hidden rounded-card border border-line bg-card p-5 shadow-xs"
       aria-live="polite"
     >
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="font-display text-base font-semibold">
+      <div className="flex flex-col flex-wrap gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="font-display text-body font-semibold">
           Worked Stay Example (3 nights @ ₦50,000/night)
         </h3>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           Real-time pricing verification
         </span>
       </div>
 
       <div className="mt-4 overflow-x-auto">
-        <table
-          className="w-full text-left text-sm"
+        <Table
+          className="w-full text-left text-small"
           aria-label="Pricing comparison table"
         >
-          <thead>
-            <tr className="border-b border-line text-xs text-muted-foreground uppercase">
-              <th scope="col" className="py-2.5 pr-4 font-semibold">
+          <TableHeader>
+            <TableRow className="border-b border-line text-caption text-muted-foreground uppercase">
+              <TableHead scope="col" className="py-2.5 pr-4 font-semibold">
                 Item
-              </th>
-              <th scope="col" className="px-4 py-2.5 font-semibold">
+              </TableHead>
+              <TableHead scope="col" className="px-4 py-2.5 font-semibold">
                 Current Settings
-              </th>
-              <th scope="col" className="px-4 py-2.5 font-semibold">
+              </TableHead>
+              <TableHead scope="col" className="px-4 py-2.5 font-semibold">
                 Proposed Settings
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line text-small">
-            <tr>
-              <td className="py-2.5 pr-4">Room subtotal (3 x ₦50,000)</td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(current.subtotalMinor, true)}
-              </td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(proposed.subtotalMinor, true)}
-              </td>
-            </tr>
-            <tr>
-              <td className="py-2.5 pr-4">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-line text-small">
+            <TableRow>
+              <TableCell className="py-2.5 pr-4">
+                Room subtotal (3 x ₦50,000)
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(current.subtotalMinor)}
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(proposed.subtotalMinor)}
+              </TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell className="py-2.5 pr-4">
                 Service Charge ({proposed.serviceChargePercent}%)
-              </td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(current.serviceChargeMinor, true)}
-              </td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(proposed.serviceChargeMinor, true)}
-              </td>
-            </tr>
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(current.serviceChargeMinor)}
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(proposed.serviceChargeMinor)}
+              </TableCell>
+            </TableRow>
             {proposed.levyMinor > 0 && (
-              <tr>
-                <td className="py-2.5 pr-4">
+              <TableRow>
+                <TableCell className="py-2.5 pr-4">
                   Levy ({proposed.levyLabel || 'Other levy'})
-                </td>
-                <td className="px-4 py-2.5 font-mono text-muted-foreground">
+                </TableCell>
+                <TableCell className="px-4 py-2.5 font-mono text-muted-foreground">
                   ₦0.00
-                </td>
-                <td className="px-4 py-2.5 font-mono">
-                  ₦{minorToNaira(proposed.levyMinor, true)}
-                </td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-4 py-2.5 font-mono">
+                  {formatMinor(proposed.levyMinor)}
+                </TableCell>
+              </TableRow>
             )}
-            <tr>
-              <td className="py-2.5 pr-4">
+            <TableRow>
+              <TableCell className="py-2.5 pr-4">
                 VAT / Tax ({proposed.taxPercent}%)
                 {proposed.taxIncluded ? ' (Included)' : ' (Added)'}
-              </td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(current.taxMinor, true)}
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(current.taxMinor)}
                 {current.taxIncluded && ' (inc.)'}
-              </td>
-              <td className="px-4 py-2.5 font-mono">
-                ₦{minorToNaira(proposed.taxMinor, true)}
+              </TableCell>
+              <TableCell className="px-4 py-2.5 font-mono">
+                {formatMinor(proposed.taxMinor)}
                 {proposed.taxIncluded && ' (inc.)'}
-              </td>
-            </tr>
-            <tr className="bg-paper/60 font-semibold">
-              <td className="py-3 pr-4">Guest Total Due</td>
-              <td className="px-4 py-3 font-mono">
-                ₦{minorToNaira(current.totalMinor, true)}
-              </td>
-              <td className="px-4 py-3 font-mono">
-                ₦{minorToNaira(proposed.totalMinor, true)}
+              </TableCell>
+            </TableRow>
+            <TableRow className="bg-paper/60 font-semibold">
+              <TableCell className="py-3 pr-4">Guest Total Due</TableCell>
+              <TableCell className="px-4 py-3 font-mono">
+                {formatMinor(current.totalMinor)}
+              </TableCell>
+              <TableCell className="px-4 py-3 font-mono">
+                {formatMinor(proposed.totalMinor)}
                 {diffMinor !== 0 && (
                   <span
-                    className={`ml-2 text-xs ${
-                      diffMinor > 0 ? 'text-emerald-700' : 'text-amber-700'
+                    className={`ml-2 text-caption ${
+                      diffMinor > 0 ? 'text-success' : 'text-warning'
                     }`}
                   >
-                    ({diffMinor > 0 ? '+' : ''}₦{minorToNaira(diffMinor, true)})
+                    ({diffMinor > 0 ? '+' : ''}
+                    {formatMinor(diffMinor)})
                   </span>
                 )}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </div>
     </Card>
   );

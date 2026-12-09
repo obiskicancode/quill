@@ -68,7 +68,6 @@ interface ApproveDeclineModalProps {
   onRefresh: () => void;
 }
 
-/** Approves or declines a booking awaiting staff review. */
 export function ApproveDeclineModal({
   open,
   onClose,
@@ -151,7 +150,6 @@ export function ApproveDeclineModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Decision */}
         <div className="space-y-2">
           <p id={DECISION_LABEL_ID} className="font-semibold">
             Decision
@@ -196,7 +194,6 @@ export function ApproveDeclineModal({
           </RadioGroup>
         </div>
 
-        {/* Stay Summary */}
         <div className="space-y-1 rounded-control border border-line bg-muted p-3 text-small">
           <p>
             <span className="text-muted-foreground">Room:</span>{' '}

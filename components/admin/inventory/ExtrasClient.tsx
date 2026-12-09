@@ -71,7 +71,6 @@ interface ExtrasClientProps {
 type ExtraFormInput = z.input<typeof extraFormSchema>;
 type ExtraFormOutput = z.output<typeof extraFormSchema>;
 
-/** Extra catalogue with pricing units, availability, editing and reordering. */
 export function ExtrasClient({ initialExtras }: ExtrasClientProps) {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
@@ -279,7 +278,6 @@ export function ExtrasClient({ initialExtras }: ExtrasClientProps) {
         />
       )}
 
-      {/* Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-small text-muted-foreground">
           Showing {extras.length} extras and add-on services. Reorder to change
@@ -609,7 +607,6 @@ export function ExtrasClient({ initialExtras }: ExtrasClientProps) {
                 )}
               </Field>
 
-              {/* Live Calculation Preview */}
               <div className="rounded-sm border border-line bg-paper p-3 text-caption">
                 <span className="font-semibold text-foreground">
                   Live Calculation Example:

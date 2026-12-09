@@ -41,7 +41,6 @@ interface RoomTypesListClientProps {
   currentRole: 'owner' | 'manager' | 'reception';
 }
 
-/** Room-type list with create, reorder, publish state and editor links. */
 export function RoomTypesListClient({
   initialRoomTypes,
   currentRole,
@@ -80,7 +79,6 @@ export function RoomTypesListClient({
     const [moved] = updated.splice(index, 1);
     updated.splice(targetIndex, 0, moved);
 
-    // Assign new sequential sort orders
     const items = updated.map((rt, idx) => ({
       id: rt.id,
       sortOrder: idx + 1,
@@ -106,7 +104,6 @@ export function RoomTypesListClient({
 
   return (
     <div className="space-y-6">
-      {/* Soft Limit Alert Banner */}
       {atLimit && (
         <Alert
           variant="warning"
@@ -148,7 +145,6 @@ export function RoomTypesListClient({
         </Alert>
       )}
 
-      {/* Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-small text-muted-foreground">
           Showing {roomTypes.length}{' '}
@@ -238,7 +234,6 @@ export function RoomTypesListClient({
                   key={rt.id}
                   className="transition-colors hover:bg-paper/40"
                 >
-                  {/* Order controls */}
                   <TableCell className="py-3 pr-2 pl-4">
                     <div className="flex items-center gap-1">
                       <ReorderButtons
@@ -254,7 +249,6 @@ export function RoomTypesListClient({
                     </div>
                   </TableCell>
 
-                  {/* Room Type info */}
                   <TableCell className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative size-12 shrink-0 overflow-hidden rounded-sm border border-line bg-paper">
@@ -286,7 +280,6 @@ export function RoomTypesListClient({
                     </div>
                   </TableCell>
 
-                  {/* Base Price */}
                   <TableCell className="px-4 py-3">
                     <div>
                       <span className="font-semibold text-foreground">
@@ -300,19 +293,16 @@ export function RoomTypesListClient({
                     </div>
                   </TableCell>
 
-                  {/* Units */}
                   <TableCell className="px-4 py-3">
                     <Badge variant={rt.activeRooms > 0 ? 'success' : 'neutral'}>
                       {rt.activeRooms} of {rt.totalRooms} active
                     </Badge>
                   </TableCell>
 
-                  {/* Photos */}
                   <TableCell className="px-4 py-3 text-muted-foreground">
                     {rt.photoCount} / 8
                   </TableCell>
 
-                  {/* Public Status */}
                   <TableCell className="px-4 py-3">
                     <div className="flex flex-col items-start gap-1">
                       <AdminStatusBadge
@@ -334,7 +324,6 @@ export function RoomTypesListClient({
                     </div>
                   </TableCell>
 
-                  {/* Actions */}
                   <TableCell className="py-3 pr-6 pl-4 text-right">
                     <Link href={`/admin/rooms/${rt.id}`}>
                       <Button size="sm" variant="secondary">

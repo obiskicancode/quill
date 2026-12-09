@@ -24,7 +24,6 @@ interface ReservationsMobileListProps {
   canSelect: boolean;
 }
 
-/** Mobile card list for reservations with the same actions as the table. */
 export function ReservationsMobileList({
   rows,
   selectedIds,
@@ -59,7 +58,6 @@ export function ReservationsMobileList({
               ),
             )}
           >
-            {/* Header row: Reference & Copy & Badges */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-semibold text-ink">
                 {canSelect && (
@@ -96,7 +94,6 @@ export function ReservationsMobileList({
               </div>
             </div>
 
-            {/* Guest Name & Room info */}
             <div className="mt-2.5">
               <p className="font-semibold text-ink">{row.guestName}</p>
               {row.guestPhone && (
@@ -109,7 +106,6 @@ export function ReservationsMobileList({
               </p>
             </div>
 
-            {/* Stay Dates and Financials */}
             <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5 text-caption">
               <div>
                 <span className="font-medium text-ink">

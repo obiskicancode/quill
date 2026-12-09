@@ -1,10 +1,10 @@
 'use client';
 
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatMinor } from '@/lib/format';
 import type { PaymentsBreakdownResponse } from '@/types/payments.types';
 
-/** Payment breakdown by method, provider and day. */
 export function PaymentsBreakdown({
   breakdown,
   loading = false,
@@ -15,22 +15,23 @@ export function PaymentsBreakdown({
   if (loading || !breakdown) {
     return (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></div>
-        <div className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></div>
-        <div className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></div>
+        <Skeleton className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></Skeleton>
+        <Skeleton className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></Skeleton>
+        <Skeleton className="h-44 animate-pulse rounded-card border border-line bg-card p-4"></Skeleton>
       </div>
     );
   }
 
   const { byMethod, byProvider, dailyStrip } = breakdown;
   const maxDailyCollected = Math.max(
-    ...dailyStrip.map((d) => d.collectedMinor),
+    ...dailyStrip.map((d) => Math.abs(d.collectedMinor)),
     1,
   );
 
+  const hasNegativeDays = dailyStrip.some((day) => day.collectedMinor < 0);
+
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      {/* 1. By Method */}
       <div className="rounded-card border border-line bg-card p-4 shadow-raised">
         <h3 className="text-small font-semibold text-ink">
           Volume by Payment Method
@@ -53,7 +54,6 @@ export function PaymentsBreakdown({
         </div>
       </div>
 
-      {/* 2. By Provider */}
       <div className="rounded-card border border-line bg-card p-4 shadow-raised">
         <h3 className="text-small font-semibold text-ink">
           Volume by Provider
@@ -76,7 +76,6 @@ export function PaymentsBreakdown({
         </div>
       </div>
 
-      {/* 3. Daily Strip */}
       <div className="rounded-card border border-line bg-card p-4 shadow-raised">
         <h3 className="text-small font-semibold text-ink">
           Recent Daily Collections
@@ -86,26 +85,38 @@ export function PaymentsBreakdown({
         </p>
         <div className="flex h-24 items-end justify-between gap-1.5 pt-2">
           {dailyStrip.map((day) => {
-            const heightPercent = Math.max(
-              12,
-              Math.round((day.collectedMinor / maxDailyCollected) * 100),
+            const heightPercent = Math.round(
+              (Math.abs(day.collectedMinor) / maxDailyCollected) *
+                (hasNegativeDays ? 50 : 100),
             );
             return (
               <div
                 key={day.date}
-                className="group relative flex flex-1 flex-col items-center gap-1"
+                role="img"
+                aria-label={`${day.label}: ${formatMinor(day.collectedMinor)} net inflows, ${day.count} payments`}
+                className="group relative flex min-w-0 flex-1 flex-col items-center gap-1"
               >
-                {/* Tooltip on hover */}
-                <div className="absolute -top-8 z-10 hidden rounded-sm bg-ink px-1.5 py-0.5 text-micro whitespace-nowrap text-paper shadow-float group-hover:block">
+                <div className="absolute -top-8 z-10 hidden rounded-sm bg-ink px-1.5 py-0.5 text-caption whitespace-nowrap text-paper shadow-float group-hover:block">
                   {formatMinor(day.collectedMinor)} ({day.count})
                 </div>
-                <div className="flex h-16 w-full items-end justify-center rounded-t-control bg-paper">
+                <div className="relative h-16 w-full rounded-t-control bg-paper">
+                  {hasNegativeDays && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-0 top-1/2 border-t border-line"
+                    />
+                  )}
                   <div
-                    className="w-full max-w-5 rounded-t-control bg-primary/80 transition-colors group-hover:bg-primary"
-                    style={{ height: `${heightPercent}%` }}
+                    className={`absolute inset-x-0 mx-auto w-full max-w-5 rounded-control ${day.collectedMinor < 0 ? 'bg-destructive' : 'bg-primary/80'}`}
+                    style={{
+                      height: `${heightPercent}%`,
+                      ...(day.collectedMinor < 0
+                        ? { top: '50%' }
+                        : { bottom: hasNegativeDays ? '50%' : 0 }),
+                    }}
                   />
                 </div>
-                <span className="truncate text-micro text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                   {day.label.slice(0, 3)}
                 </span>
               </div>

@@ -1,8 +1,7 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Download, RefreshCw, Search } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import {
   AdminEmpty,
@@ -20,6 +19,9 @@ import {
 } from '@/components/ui/pagination';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useAuditDetail, useAuditLogs } from '@/hooks/services/admin/use-audit';
+import { useSearchDraft } from '@/hooks/use-search-draft';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { queryUuid, type QueryPatch } from '@/lib/url-query';
 import { AuditQuerySchema } from '@/schemas/audit.schema';
 import type {
   AuditDetailResponse,
@@ -31,25 +33,24 @@ import type {
 import { AuditDetailDrawer } from './AuditDetailDrawer';
 import { AuditTable } from './AuditTable';
 
-/**
- * Audit log page: filter/preset state in the URL, paginated list, detail drawer
- * and owner-only CSV export.
- */
 export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { params: searchParams, updateQuery } = useUrlQuery();
   const filters = useMemo<AuditQueryParams>(() => {
     const parsed = AuditQuerySchema.safeParse(
       Object.fromEntries(searchParams.entries()),
     );
     return parsed.success ? parsed.data : AuditQuerySchema.parse({});
   }, [searchParams]);
-  const [searchValue, setSearchValue] = useState(filters.q ?? '');
+  const [searchValue, setSearchValue] = useSearchDraft(filters.q ?? '', (q) =>
+    updateQuery(
+      { q: q || null, page: null, entry: null },
+      { history: 'replace' },
+    ),
+  );
 
   const updateUrlParams = useCallback(
     (updates: Partial<AuditQueryParams>) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const patch: QueryPatch = { entry: null };
 
       for (const [key, value] of Object.entries(updates)) {
         const isDefault =
@@ -60,45 +61,21 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
           (key === 'pageSize' && value === 25) ||
           (key === 'sort' && value === 'created_at') ||
           (key === 'order' && value === 'desc');
-        if (isDefault) params.delete(key);
-        else params.set(key, String(value));
+        patch[key] = isDefault ? null : String(value);
       }
 
-      if (!('page' in updates)) params.delete('page');
+      if (!('page' in updates)) patch.page = null;
 
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
-        scroll: false,
-      });
+      updateQuery(patch);
     },
-    [pathname, router, searchParams],
+    [updateQuery],
   );
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSearchValue(filters.q ?? '');
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [filters.q]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const nextQuery = searchValue.trim();
-      if ((filters.q ?? '') !== nextQuery) {
-        updateUrlParams({ q: nextQuery || undefined });
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [filters.q, searchValue, updateUrlParams]);
-
-  const [selectedItem, setSelectedItem] = useState<AuditListItem | null>(null);
+  const selectedId = queryUuid(searchParams, 'entry');
   const [refreshing, setRefreshing] = useState(false);
 
   const logsQuery = useAuditLogs(filters);
-  const detailQuery = useAuditDetail(
-    selectedItem?.id ?? null,
-    Boolean(selectedItem),
-  );
+  const detailQuery = useAuditDetail(selectedId, Boolean(selectedId));
 
   const logs = logsQuery.data?.items ?? [];
   const total = logsQuery.data?.total ?? 0;
@@ -119,7 +96,7 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
   };
 
   const handleRowClick = (item: AuditListItem) => {
-    setSelectedItem(item);
+    updateQuery({ entry: item.id });
   };
 
   const selectedAudit: AuditDetailResponse | null = detailQuery.data ?? null;
@@ -155,7 +132,6 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
 
   return (
     <div className="space-y-4">
-      {/* Preset Filters Strip */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {presets
@@ -184,7 +160,6 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
         )}
       </div>
 
-      {/* Search Bar & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative max-w-md min-w-60 flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -228,7 +203,6 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
         </div>
       </div>
 
-      {/* Content Table */}
       {loading ? (
         <AdminLoading label="Loading immutable audit logs..." />
       ) : error ? (
@@ -290,15 +264,14 @@ export function AuditClient({ isOwner = false }: { isOwner?: boolean }) {
         </div>
       )}
 
-      {/* Detail Drawer */}
-      {selectedItem && (
+      {selectedId && (
         <AuditDetailDrawer
           isOpen
           audit={selectedAudit}
           error={selectedAuditError}
           onRetry={() => void detailQuery.refetch()}
           isOwner={isOwner}
-          onClose={() => setSelectedItem(null)}
+          onClose={() => updateQuery({ entry: null })}
         />
       )}
     </div>

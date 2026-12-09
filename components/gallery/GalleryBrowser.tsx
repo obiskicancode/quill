@@ -1,10 +1,13 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Expand } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { GALLERY_CATEGORIES } from '@/constants/content';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { parseGalleryView } from '@/lib/content/gallery-query';
 import type {
   GalleryCategory,
   GalleryImageRecord,
@@ -27,16 +30,9 @@ const labels: Record<GalleryCategory | 'all', string> = {
   surroundings: 'Surroundings',
 };
 
-export interface GalleryInitial {
-  category: GalleryCategory | 'all';
-  room: string | null;
-  imageId: string | null;
-}
-
 interface GalleryBrowserProps {
   images: GalleryImageRecord[];
   roomTypes: { id: string; name: string }[];
-  initial: GalleryInitial;
 }
 
 /** Filter chip with a shared pill that slides between the active options. */
@@ -80,16 +76,12 @@ function Chip({
  * Category tabs (only those with photos), a room-type filter under Rooms, a masonry grid with each photo's ratio reserved,
  * "Load more" (24 at a time, no infinite scroll) and a lightbox. The category, room and open photo live in the URL.
  */
-export function GalleryBrowser({
-  images,
-  roomTypes,
-  initial,
-}: GalleryBrowserProps) {
-  const [category, setCategory] = useState<GalleryCategory | 'all'>(
-    initial.category,
+export function GalleryBrowser({ images, roomTypes }: GalleryBrowserProps) {
+  const { params, updateQuery } = useUrlQuery();
+  const { category, room, imageId, page } = parseGalleryView(
+    new URLSearchParams(params.toString()),
+    images,
   );
-  const [room, setRoom] = useState<string | null>(initial.room);
-  const [visible, setVisible] = useState(PAGE_SIZE);
   const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
   const gridRef = useRef<HTMLUListElement>(null);
   const reduced = useReducedMotion();
@@ -116,51 +108,31 @@ export function GalleryBrowser({
     [images, category, room],
   );
 
-  const startFromUrl = initial.imageId
-    ? filtered.findIndex((i) => i.id === initial.imageId)
+  const index = imageId
+    ? filtered.findIndex((image) => image.id === imageId)
     : -1;
-  const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
-    open: startFromUrl >= 0,
-    index: Math.max(0, startFromUrl),
-  });
-
-  const syncUrl = useCallback(
-    (next: {
-      category: GalleryCategory | 'all';
-      room: string | null;
-      image: string | null;
-    }) => {
-      const p = new URLSearchParams(window.location.search);
-      for (const k of ['category', 'room', 'image']) p.delete(k);
-      if (next.category !== 'all') p.set('category', next.category);
-      if (next.category === 'rooms' && next.room) p.set('room', next.room);
-      if (next.image) p.set('image', next.image);
-      const qs = p.toString();
-      window.history.replaceState(
-        null,
-        '',
-        qs ? `?${qs}` : window.location.pathname,
-      );
-    },
-    [],
+  const lightboxOpen = index >= 0;
+  const visible = Math.min(
+    filtered.length,
+    Math.max(page * PAGE_SIZE, Math.ceil((index + 1) / PAGE_SIZE) * PAGE_SIZE),
   );
 
   function pick(next: GalleryCategory | 'all') {
-    setCategory(next);
-    setRoom(null);
-    setVisible(PAGE_SIZE);
-    syncUrl({ category: next, room: null, image: null });
+    updateQuery({
+      category: next === 'all' ? null : next,
+      room: null,
+      page: null,
+      image: null,
+    });
   }
 
   function pickRoom(id: string | null) {
-    setRoom(id);
-    setVisible(PAGE_SIZE);
-    syncUrl({ category, room: id, image: null });
+    updateQuery({ room: id, page: null, image: null });
   }
 
   function loadMore() {
     const firstNew = visible;
-    setVisible((v) => v + PAGE_SIZE);
+    updateQuery({ page: Math.floor(visible / PAGE_SIZE) + 1 });
     // Keep keyboard focus where the new photos start, so the footer is never the next stop.
     window.setTimeout(
       () =>
@@ -259,8 +231,7 @@ export function GalleryBrowser({
                 aria-label={`Open photo: ${img.altText}`}
                 onClick={(e) => {
                   setTriggerEl(e.currentTarget);
-                  setLightbox({ open: true, index: i });
-                  syncUrl({ category, room, image: img.id });
+                  updateQuery({ image: img.id });
                 }}
                 className="group/media block h-auto w-full overflow-hidden rounded-card p-0 hover:bg-transparent"
               >
@@ -306,19 +277,20 @@ export function GalleryBrowser({
           alt: i.altText,
           caption: i.caption,
         }))}
-        open={lightbox.open}
-        startIndex={lightbox.index}
+        open={lightboxOpen}
+        startIndex={Math.max(0, index)}
+        index={Math.max(0, index)}
         counter="of"
         preloadNext
         returnFocusTo={triggerEl}
-        onIndexChange={(i) =>
-          lightbox.open &&
-          syncUrl({ category, room, image: filtered[i]?.id ?? null })
-        }
-        onClose={() => {
-          setLightbox((l) => ({ ...l, open: false }));
-          syncUrl({ category, room, image: null });
+        onIndexChange={(next) => {
+          if (lightboxOpen)
+            updateQuery(
+              { image: filtered[next]?.id ?? null },
+              { history: 'replace' },
+            );
         }}
+        onClose={() => updateQuery({ image: null })}
       />
     </div>
   );

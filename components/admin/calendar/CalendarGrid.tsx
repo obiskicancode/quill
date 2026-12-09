@@ -162,7 +162,6 @@ function ReservationBarCell({
 }) {
   const res = bar.item;
 
-  // Visual style cues by status
   let barBg = 'bg-success text-success-foreground';
   if (res.status === 'pending') {
     barBg = 'bg-primary text-primary-foreground border border-primary/40';
@@ -200,7 +199,6 @@ function ReservationBarCell({
           )}
         </div>
 
-        {/* Hold expiration warning for pending */}
         {res.status === 'pending' && (
           <span className="ml-1 flex shrink-0 items-center gap-0.5 font-mono text-micro font-bold">
             <Clock className="size-3 shrink-0" />
@@ -288,10 +286,6 @@ function BlockBarCell({
   );
 }
 
-/**
- * Scrollable room-by-day grid. Reservation and block bars are laid out into
- * lanes, clipped to the visible window and kept in sync with horizontal scroll.
- */
 export function CalendarGrid({
   data,
   today,
@@ -299,7 +293,6 @@ export function CalendarGrid({
   onEditBlock,
   onStartBlockWithRange,
 }: CalendarGridProps) {
-  // Collapsible groups stored in localStorage
   const [collapsedGroups, setCollapsedGroups] = useWebStorage<
     Record<string, boolean>
   >('localStorage', 'quill_calendar_collapsed', {});
@@ -311,8 +304,6 @@ export function CalendarGrid({
     }));
   };
 
-  // Range selection state
-  // startCell: { roomId: string; date: string } | null
   const [selectionStart, setSelectionStart] = useState<{
     roomId: string;
     date: string;
@@ -325,7 +316,6 @@ export function CalendarGrid({
     conflictReason?: string;
   } | null>(null);
 
-  // Escape key cancels selection
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -337,17 +327,14 @@ export function CalendarGrid({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Compute all dates in range
   const dates: string[] = [];
   for (let i = 0; i < data.days; i++) {
     dates.push(addDays(data.from, i));
   }
 
-  // Handle cell click
   const handleCellClick = (room: CalendarRoom, date: string) => {
     if (room.status !== 'active') return;
 
-    // Check if clicked cell is occupied by a reservation or block
     const isOccupied = data.reservations.some(
       (r) =>
         !r.isStaleHold &&
@@ -362,17 +349,14 @@ export function CalendarGrid({
     if (isOccupied || isBlocked) return;
 
     if (!selectionStart || selectionStart.roomId !== room.id) {
-      // Start selection
       setSelectionStart({ roomId: room.id, date });
       setActiveSelection(null);
     } else {
-      // End selection
       const [start, endExclusive] =
         selectionStart.date <= date
           ? [selectionStart.date, addDays(date, 1)]
           : [date, addDays(selectionStart.date, 1)];
 
-      // Check if range crosses an occupied night
       let hasConflict = false;
       let conflictReason = '';
 
@@ -415,14 +399,13 @@ export function CalendarGrid({
   const isWeekend = (isoDate: string) => {
     const d = new Date(isoDate + 'T00:00:00');
     const day = d.getDay();
-    return day === 0 || day === 6; // Sunday or Saturday
+    return day === 0 || day === 6;
   };
 
   const isMonthBoundary = (isoDate: string) => {
     return isoDate.endsWith('-01');
   };
 
-  // Group rooms by room type
   const roomsByType = data.roomTypes.map((rt) => ({
     ...rt,
     rooms: data.rooms.filter((r) => r.roomTypeId === rt.id),
@@ -431,14 +414,11 @@ export function CalendarGrid({
   return (
     <TooltipProvider delay={150}>
       <div className="relative flex flex-col rounded-card border border-line bg-paper shadow-xs">
-        {/* Horizontal Scrolling Grid Container */}
         <div className="relative max-h-[75vh] overflow-auto">
           <div className="min-w-fit">
-            {/* Header Row: Dates */}
             <div className="sticky top-0 z-30 flex border-b border-line bg-muted">
-              {/* Corner Cell: Sticky top and left */}
               <div className="sticky left-0 z-40 flex w-52 shrink-0 items-center justify-between border-r border-line bg-muted px-3 py-2 shadow-xs">
-                <span className="font-serif text-small font-semibold text-ink">
+                <span className="font-sans text-small font-semibold text-ink">
                   Rooms
                 </span>
                 <span className="font-mono text-caption text-muted-foreground">
@@ -446,7 +426,6 @@ export function CalendarGrid({
                 </span>
               </div>
 
-              {/* Date Columns */}
               <div className="flex">
                 {dates.map((date) => {
                   const isToday = date === today;
@@ -483,23 +462,19 @@ export function CalendarGrid({
               </div>
             </div>
 
-            {/* Summary Row */}
             <CalendarSummaryRow
               stats={data.stats}
               today={today}
               onSelectDate={onSelectDate}
             />
 
-            {/* Room Rows by Room Type */}
             <div className="divide-y divide-line/60">
               {roomsByType.map((group) => {
                 const isCollapsed = !!collapsedGroups[group.id];
 
                 return (
                   <div key={group.id} className="divide-y divide-line/40">
-                    {/* Collapsible Room Type Header */}
                     <div className="sticky left-0 flex w-full border-y border-line bg-muted/80 text-small font-medium">
-                      {/* Left Sticky Label with Accordion Button */}
                       <div className="sticky left-0 z-20 flex w-52 shrink-0 items-center justify-between gap-1.5 border-r border-line bg-muted/95 px-3 py-1.5 shadow-xs">
                         <Button
                           type="button"
@@ -522,7 +497,6 @@ export function CalendarGrid({
                         </span>
                       </div>
 
-                      {/* Free Units Across Dates (Visible when collapsed or expanded) */}
                       <div className="flex">
                         {dates.map((date) => {
                           const stat = data.stats.find((s) => s.date === date);
@@ -552,7 +526,6 @@ export function CalendarGrid({
                       </div>
                     </div>
 
-                    {/* Room Rows (Rendered when expanded) */}
                     {!isCollapsed &&
                       group.rooms.map((room) => {
                         const isOutOfService =
@@ -571,7 +544,6 @@ export function CalendarGrid({
                             className="relative flex items-center transition-colors hover:bg-muted/20"
                             style={{ height: `${layout.rowHeight}px` }}
                           >
-                            {/* Sticky Room Column */}
                             <div className="sticky left-0 z-20 flex h-full w-52 shrink-0 items-center justify-between border-r border-line bg-paper px-3 shadow-xs">
                               <div>
                                 <div className="flex items-center gap-1.5">
@@ -596,7 +568,6 @@ export function CalendarGrid({
                               )}
                             </div>
 
-                            {/* Date Cells / Slots */}
                             <div className="relative flex h-full">
                               {dates.map((date) => {
                                 const isToday = date === today;
@@ -631,7 +602,6 @@ export function CalendarGrid({
                                 );
                               })}
 
-                              {/* Reservation and block bars, one lane per overlap */}
                               {bars.map((bar) =>
                                 bar.kind === 'reservation' ? (
                                   <ReservationBarCell
@@ -661,7 +631,6 @@ export function CalendarGrid({
           </div>
         </div>
 
-        {/* Floating Range Selection Action Popover */}
         {activeSelection && (
           <div className="sticky bottom-4 z-40 mx-auto flex w-full max-w-lg animate-in items-center justify-between rounded-card border border-ink bg-ink p-3.5 text-paper shadow-float fade-in slide-in-from-bottom-2">
             <div>
@@ -733,7 +702,6 @@ export function CalendarGrid({
           </div>
         )}
 
-        {/* Grid Legend at Bottom */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-muted/40 px-4 py-2.5 text-caption text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-semibold text-ink">Legend:</span>

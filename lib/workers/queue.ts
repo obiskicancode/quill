@@ -1,9 +1,11 @@
+import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 
 import { logger } from '../logger';
 import { redisUrl } from '../redis';
+import { startWorkerHealthServer } from './health';
 import {
   createTaskProducer,
   JOB_OPTIONS,
@@ -58,7 +60,9 @@ export async function runQueueWorkers(options: {
   intervalMs: number;
   handlers: QueueHandlers;
   relay: (producer: TaskProducer) => Promise<void>;
-  heartbeat: () => Promise<void>;
+  checkDatabase: () => Promise<void>;
+  healthPort?: number;
+  onHealthListening?: (url: string) => void;
   url?: string;
   prefix?: string;
 }): Promise<void> {
@@ -103,8 +107,33 @@ export async function runQueueWorkers(options: {
   options.signal.addEventListener('abort', stop, { once: true });
   if (options.signal.aborted) stop();
   let loops: Promise<void>[] = [];
+  let health: Awaited<ReturnType<typeof startWorkerHealthServer>> | undefined;
+  let started = false;
+  let lastRelayAt: number | undefined;
   let startupTimeout: ReturnType<typeof setTimeout> | undefined;
   try {
+    health = await startWorkerHealthServer({
+      signal: controller.signal,
+      port: options.healthPort,
+      async ready() {
+        if (
+          !started ||
+          controller.signal.aborted ||
+          !workers.every((worker) => worker.isRunning()) ||
+          connections.some((connection) => connection.status !== 'ready') ||
+          (relayEnabled &&
+            (lastRelayAt === undefined ||
+              performance.now() - lastRelayAt > 45_000))
+        )
+          throw new Error('Worker is not ready');
+        await Promise.all([
+          producer.connection.ping(),
+          options.checkDatabase(),
+        ]);
+      },
+    });
+    options.onHealthListening?.(health.url);
+    logger.info('queue.health_listening', { url: health.url });
     const queueKeys = Object.keys(QUEUE_NAMES) as QueueKey[];
     const expectedConfiguration = JSON.stringify({
       version: 1,
@@ -140,17 +169,13 @@ export async function runQueueWorkers(options: {
         30,
       );
     };
-    await Promise.race([
-      ensureConfiguration(true),
-      stopping,
-      new Promise<never>((_, reject) => {
-        startupTimeout = setTimeout(
-          () => reject(new Error('Queue startup timed out')),
-          15_000,
-        );
-      }),
-    ]);
-    clearTimeout(startupTimeout);
+    const startupDeadline = new Promise<never>((_, reject) => {
+      startupTimeout = setTimeout(
+        () => reject(new Error('Queue startup timed out')),
+        15_000,
+      );
+    });
+    await Promise.race([ensureConfiguration(true), stopping, startupDeadline]);
     if (controller.signal.aborted) return;
     for (const key of keys) {
       const connection = new Redis(options.url ?? redisUrl(), {
@@ -178,7 +203,16 @@ export async function runQueueWorkers(options: {
       workers.push(worker);
     }
     const running = workers.map((worker) => worker.run());
-    let lastRelayAt = relayEnabled ? 0 : Date.now();
+    const consumers = Promise.all(running);
+    await Promise.race([
+      consumers,
+      Promise.all(workers.map((worker) => worker.waitUntilReady())),
+      stopping,
+      startupDeadline,
+    ]);
+    clearTimeout(startupTimeout);
+    if (controller.signal.aborted) return;
+    started = true;
     loops = [
       periodic(
         controller.signal,
@@ -187,7 +221,7 @@ export async function runQueueWorkers(options: {
           if (relayEnabled) {
             await ensureConfiguration();
             await options.relay(producer);
-            lastRelayAt = Date.now();
+            lastRelayAt = performance.now();
           }
         },
         'queue.relay_failed',
@@ -196,17 +230,9 @@ export async function runQueueWorkers(options: {
         controller.signal,
         15_000,
         async () => {
-          if (relayEnabled && lastRelayAt === 0) return;
           await ensureConfiguration();
-          await producer.connection.ping();
-          if (
-            !workers.every((worker) => worker.isRunning()) ||
-            (relayEnabled && Date.now() - lastRelayAt > 45_000)
-          )
-            throw new Error('Queue consumers or relay are not ready');
-          await options.heartbeat();
         },
-        'queue.heartbeat_failed',
+        'queue.configuration_failed',
       ),
     ];
     logger.info('queue.worker_started', {
@@ -214,7 +240,7 @@ export async function runQueueWorkers(options: {
       relayEnabled,
     });
     await Promise.race([
-      ...(running.length ? [Promise.all(running)] : []),
+      ...(running.length ? [consumers] : []),
       ...loops,
       stopping,
     ]);
@@ -223,11 +249,13 @@ export async function runQueueWorkers(options: {
   } finally {
     clearTimeout(startupTimeout);
     controller.abort();
-    // Keep worker connections alive until active work and settlement have drained.
+    started = false;
+    // Stop acquisition immediately while health still reports /ready=503 during drain.
     await Promise.allSettled(workers.map((worker) => worker.close()));
+    await Promise.allSettled(loops);
+    await health?.close();
     await producer.close();
     connections.forEach((connection) => connection.disconnect());
-    await Promise.allSettled(loops);
     options.signal.removeEventListener('abort', stop);
   }
 }

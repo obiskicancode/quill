@@ -161,7 +161,6 @@ export function ReservationDetailClient({
 
   return (
     <div className="space-y-5">
-      {/* Top Navigation Row: Back Link & Prev/Next within current filter */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <Link
           href={backUrl}
@@ -171,7 +170,6 @@ export function ReservationDetailClient({
           <span>Back to reservations</span>
         </Link>
 
-        {/* Previous / Next buttons */}
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
@@ -207,7 +205,6 @@ export function ReservationDetailClient({
         </div>
       </div>
 
-      {/* Concurrency Notification Banner */}
       {hasNewerVersion && (
         <Alert
           variant="brand"
@@ -230,7 +227,6 @@ export function ReservationDetailClient({
         </Alert>
       )}
 
-      {/* Loading & Error States */}
       {isLoading && !detail ? (
         <AdminLoading label="Loading reservation details…" />
       ) : error && !detail ? (
@@ -244,13 +240,11 @@ export function ReservationDetailClient({
         />
       ) : detail ? (
         <div className="space-y-6">
-          {/* Header */}
           <ReservationDetailHeader
             reservation={detail}
             onAction={(action) => setActiveModal(action)}
           />
 
-          {/* Operational Alerts */}
           <ReservationAlerts
             alerts={detail.alerts}
             cancellationReason={detail.cancellationReason}
@@ -280,9 +274,7 @@ export function ReservationDetailClient({
             }}
           />
 
-          {/* Two-Column Responsive Layout */}
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Left Column: Stay, Guest, Rates, Price */}
             <div className="space-y-6">
               <StayInfoCard reservation={detail} />
               <GuestInfoCard reservation={detail} />
@@ -290,7 +282,6 @@ export function ReservationDetailClient({
               <PriceBreakdownCard reservation={detail} />
             </div>
 
-            {/* Right Column: Timeline, Payments, Policy, Notifications, Audit */}
             <div className="space-y-6">
               <TimelineCard history={detail.statusHistory} />
               <PaymentsPanel
@@ -313,7 +304,6 @@ export function ReservationDetailClient({
             </div>
           </div>
 
-          {/* Active Modal Dialogs */}
           {activeModal === 'edit' && (
             <EditDetailsModal
               open={activeModal === 'edit'}

@@ -13,7 +13,6 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  // Owner only permission
   const csrfError = checkCsrf(request);
   if (csrfError) return csrfError;
 

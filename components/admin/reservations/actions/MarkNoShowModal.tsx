@@ -66,7 +66,6 @@ interface MarkNoShowModalProps {
   onRefresh: () => void;
 }
 
-/** Marks a reservation as a no-show with a confirmation reason. */
 export function MarkNoShowModal({
   open,
   onClose,
@@ -160,7 +159,6 @@ export function MarkNoShowModal({
           </p>
         </div>
 
-        {/* Override refund toggle */}
         {netPaidNaira > 0 && reservation.allowedActions.refund.allowed && (
           <div className="space-y-3 border-t border-line pt-3">
             <div className="flex items-center gap-2">

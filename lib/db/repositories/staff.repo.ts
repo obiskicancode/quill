@@ -847,7 +847,6 @@ export async function deactivateStaff(params: {
     })
     .where(eq(staffUsers.id, id));
 
-  // Revoke all sessions immediately
   await db
     .update(staffSessions)
     .set({ revokedAt: new Date() })
@@ -1079,7 +1078,6 @@ export async function resendInvite(params: {
   if (!target)
     return { ok: false, error: ERROR_MESSAGES.STAFF_MEMBER_NOT_FOUND };
 
-  // Invalidate existing tokens
   await db
     .update(passwordResetTokens)
     .set({ usedAt: new Date() })

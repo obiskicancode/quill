@@ -1,9 +1,10 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 
 import { textLinkClasses } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatNaira } from '@/lib/format';
 import { bedTypeLabels, filterAmenityOptions } from '@/lib/rooms';
 import { cn } from '@/lib/utils';
@@ -61,7 +62,6 @@ function buildChips(f: RoomFilters): Chip[] {
   return chips;
 }
 
-/** Removable chips summarizing the active room filters. */
 export function FilterChips({
   filters,
   onChange,

@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -9,6 +9,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useResendConfirmation } from '@/hooks/services/guest/use-booking';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatCountdown } from '@/lib/format';
 import { whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';

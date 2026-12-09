@@ -72,7 +72,7 @@ describe('Markdown AST Sanitizer & Parser', () => {
 | Swimming Pool | 7 AM - 10 PM |
 | Wi-Fi | 24/7 |
 
-Welcome to Dela Hotel. Visit our [Rooms](/rooms) page or [Google](https://google.com).`;
+Welcome to Quill Apartments. Visit our [Rooms](/rooms) page or [Google](https://google.com).`;
 
     const blocks = parseMarkdownToRichBlocks(md);
 

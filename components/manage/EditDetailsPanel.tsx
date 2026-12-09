@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useSaveDetails } from '@/hooks/services/guest/use-manage';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';
 import { detailsPatchSchema } from '@/schemas/checkout.schema';

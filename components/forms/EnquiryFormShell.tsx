@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -24,6 +24,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useSubmitEnquiry } from '@/hooks/services/content/use-submit-enquiry';
 import { useFormDraft } from '@/hooks/use-form-draft';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { focusFirstInvalid } from '@/lib/forms/focus-first-invalid';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import {
@@ -508,7 +509,6 @@ export function EnquiryFormShell({
   );
 }
 
-/** Preferred room type, shared by both pages. */
 export function RoomTypeField({
   ctx,
   rooms,

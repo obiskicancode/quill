@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { nairaToMinor, percentageToBps } from '@/lib/rate-resolution';
 import { normalizePhone } from '@/schemas/checkout.schema';
 import { ImageUrlSchema } from '@/schemas/image.schema';
 
@@ -379,3 +380,288 @@ export const AfterDeadlineRuleSchema = z.discriminatedUnion('kind', [
     percent: z.number().min(0).max(100),
   }),
 ]);
+
+// Editor values keep display units separate from validated API units.
+export const GeneralSettingsFormSchema = z
+  .object({
+    settings: GeneralSettingsSchema.extend({
+      yearEstablished: z.number().nullable().optional(),
+    }),
+  })
+  .transform(({ settings }) => settings)
+  .transform((value, ctx) => {
+    const parsed = GeneralSettingsSchema.safeParse(value);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path:
+            issue.path[0] === 'houseRules' || issue.path[0] === 'publicPhones'
+              ? issue.path
+              : ['settings', ...issue.path],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const ContactSettingsFormSchema = z
+  .object({
+    settings: ContactSettingsSchema.extend({
+      latitude: z.number().nullable().optional(),
+      longitude: z.number().nullable().optional(),
+      publicPhones: z.array(z.string()).optional(),
+    }),
+    publicPhones: z.array(z.string()),
+  })
+  .transform(({ settings, publicPhones }) => ({
+    ...settings,
+    publicPhones: publicPhones
+      .filter((phone) => phone.trim())
+      .map((phone) => normalizePhone(phone, 'NG') ?? phone),
+  }))
+  .transform((value, ctx) => {
+    const parsed = ContactSettingsSchema.safeParse(value);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path:
+            issue.path[0] === 'houseRules' || issue.path[0] === 'publicPhones'
+              ? issue.path
+              : ['settings', ...issue.path],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const StayRulesFormSchema = z
+  .object({
+    settings: z.object({
+      ...StayRulesSettingsSchema.shape,
+      minNights: z.number(),
+      maxNights: z.number(),
+      maxAdvanceBookingDays: z.number().optional(),
+    }),
+    houseRules: z.array(z.string()),
+  })
+  .transform(({ settings, houseRules }) => ({ ...settings, houseRules }))
+  .transform((value, ctx) => {
+    const parsed = StayRulesSettingsSchema.safeParse(value);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path:
+            issue.path[0] === 'houseRules' || issue.path[0] === 'publicPhones'
+              ? issue.path
+              : ['settings', ...issue.path],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const PricingSettingsFormSchema = z
+  .object({
+    taxPercent: z.number(),
+    serviceChargePercent: z.number(),
+    priceIncludesTax: z.boolean(),
+    secondaryCurrency: z.string(),
+    secondaryRate: z.string(),
+    otherLevyLabel: z.string(),
+    otherLevyNaira: z.string(),
+  })
+  .transform((values) => ({
+    currency: 'NGN' as const,
+    taxBps: percentageToBps(values.taxPercent),
+    serviceChargeBps: percentageToBps(values.serviceChargePercent),
+    priceDisplayIncludesTax: values.priceIncludesTax,
+    secondaryCurrency:
+      values.secondaryCurrency === 'none' ? null : values.secondaryCurrency,
+    secondaryExchangeRate: values.secondaryRate
+      ? Number(values.secondaryRate)
+      : null,
+    otherLevyLabel: values.otherLevyLabel || null,
+    otherLevyMinor: values.otherLevyNaira
+      ? nairaToMinor(values.otherLevyNaira)
+      : null,
+  }))
+  .transform((value, ctx) => {
+    const parsed = PricingSettingsSchema.safeParse(value);
+    const fieldNames: { [field: string]: string } = {
+      taxBps: 'taxPercent',
+      serviceChargeBps: 'serviceChargePercent',
+      priceDisplayIncludesTax: 'priceIncludesTax',
+      secondaryExchangeRate: 'secondaryRate',
+      otherLevyMinor: 'otherLevyNaira',
+    };
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path: [
+            fieldNames[String(issue.path[0])] ?? issue.path[0],
+            ...issue.path.slice(1),
+          ],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const PaymentsSettingsFormSchema = z
+  .object({
+    paymentMode: z.enum(['full', 'deposit', 'pay_at_hotel']),
+    depositPercent: z.number(),
+    allowCard: z.boolean(),
+    allowTransfer: z.boolean(),
+    allowPayAtHotel: z.boolean(),
+    onlineProvider: z.enum(['paystack', 'flutterwave', 'stripe']),
+    confirmationMode: z.enum(['instant', 'manual_approval']),
+    holdMinutes: z.number(),
+  })
+  .transform((values) => ({
+    paymentMode: values.paymentMode,
+    depositBps:
+      values.paymentMode === 'deposit'
+        ? percentageToBps(values.depositPercent)
+        : 0,
+    acceptedMethods: [
+      ...(values.allowCard ? ['card' as const] : []),
+      ...(values.allowTransfer ? ['bank_transfer' as const] : []),
+      ...(values.allowPayAtHotel ? ['pay_at_hotel' as const] : []),
+    ],
+    onlineProvider: values.onlineProvider,
+    confirmationModeDefault: values.confirmationMode,
+    holdMinutes: values.holdMinutes,
+  }))
+  .transform((value, ctx) => {
+    const parsed = PaymentsSettingsSchema.safeParse(value);
+    const fieldNames: { [field: string]: string } = {
+      depositBps: 'depositPercent',
+      acceptedMethods: 'allowCard',
+      confirmationModeDefault: 'confirmationMode',
+    };
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path: [
+            fieldNames[String(issue.path[0])] ?? issue.path[0],
+            ...issue.path.slice(1),
+          ],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const CancellationSettingsFormSchema = z
+  .object({
+    policyType: z.enum([
+      'flexible',
+      'moderate',
+      'strict',
+      'non_refundable',
+      'custom',
+    ]),
+    freeHours: z.number(),
+    refundPercent: z.number(),
+    refundTimeline: z.string(),
+    refundPolicyText: z.string(),
+    noShowPolicy: z.string(),
+  })
+  .transform((values) => ({
+    cancellationPolicyType: values.policyType,
+    freeCancellationHours: values.freeHours,
+    refundBpsAfterWindow: percentageToBps(values.refundPercent),
+    refundTimelineText: values.refundTimeline,
+    refundPolicyText: values.refundPolicyText || null,
+    noShowPolicyText: values.noShowPolicy,
+  }))
+  .transform((value, ctx) => {
+    const parsed = CancellationSettingsSchema.safeParse(value);
+    const fieldNames: { [field: string]: string } = {
+      cancellationPolicyType: 'policyType',
+      freeCancellationHours: 'freeHours',
+      refundBpsAfterWindow: 'refundPercent',
+      refundTimelineText: 'refundTimeline',
+      noShowPolicyText: 'noShowPolicy',
+    };
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path: [
+            fieldNames[String(issue.path[0])] ?? issue.path[0],
+            ...issue.path.slice(1),
+          ],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+export const TrackingSettingsFormSchema = z
+  .object({
+    gaId: z.string(),
+    pixelId: z.string(),
+    selectedLanguages: z.array(z.string()),
+  })
+  .transform((values) => ({
+    googleAnalyticsId: values.gaId || null,
+    metaPixelId: values.pixelId || null,
+    targetLanguages: values.selectedLanguages,
+  }))
+  .transform((value, ctx) => {
+    const parsed = TrackingSettingsSchema.safeParse(value);
+    const fieldNames: { [field: string]: string } = {
+      googleAnalyticsId: 'gaId',
+      metaPixelId: 'pixelId',
+      targetLanguages: 'selectedLanguages',
+    };
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues)
+        ctx.addIssue({
+          ...issue,
+          path: [
+            fieldNames[String(issue.path[0])] ?? issue.path[0],
+            ...issue.path.slice(1),
+          ],
+        });
+      return z.NEVER;
+    }
+    return parsed.data;
+  });
+
+export function notificationTemplateFormSchema(
+  requiredPlaceholders: string[],
+  isEmail: boolean,
+) {
+  return TemplateEditInputSchema.superRefine((values, ctx) => {
+    for (const placeholder of requiredPlaceholders) {
+      const token = `{{${placeholder}}}`;
+      if (
+        !values.body.includes(token) &&
+        (!isEmail || !values.subject?.includes(token))
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['body'],
+          message: `Missing required placeholder ${token}`,
+        });
+      }
+    }
+  });
+}
+
+export function paymentsSettingsFormSchema(hasActiveBankAccount: boolean) {
+  return PaymentsSettingsFormSchema.superRefine((values, ctx) => {
+    if (
+      values.acceptedMethods.includes('bank_transfer') &&
+      !hasActiveBankAccount
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['allowTransfer'],
+        message:
+          'You must have at least one active bank account while bank transfer is an accepted method.',
+      });
+  });
+}

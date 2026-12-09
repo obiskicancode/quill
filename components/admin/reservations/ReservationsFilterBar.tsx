@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { FilterSheetShell } from '@/components/admin/FilterSheetShell';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useSearchDraft } from '@/hooks/use-search-draft';
 import type {
   BookingSource,
   PaymentState,
@@ -94,7 +95,6 @@ interface ReservationsFilterBarProps {
   resultCount?: number;
 }
 
-/** Reservation filters with search, status/payment/source chips and saved views. */
 export function ReservationsFilterBar({
   currentFilters,
   options,
@@ -104,20 +104,12 @@ export function ReservationsFilterBar({
 }: ReservationsFilterBarProps) {
   const router = useRouter();
 
-  // Search state with debounce
-  const [searchValue, setSearchValue] = useState(currentFilters.q ?? '');
+  const [searchValue, setSearchValue] = useSearchDraft(
+    currentFilters.q ?? '',
+    (q) => onFilterChange({ q: q || undefined }),
+  );
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      if ((currentFilters.q ?? '') !== searchValue.trim()) {
-        onFilterChange({ q: searchValue.trim() || undefined });
-      }
-    }, 300);
-
-    return () => clearTimeout(handler);
-  }, [searchValue, currentFilters.q, onFilterChange]);
 
   // Handle direct navigation on Enter for reference-shaped input
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -182,9 +174,7 @@ export function ReservationsFilterBar({
 
   return (
     <div className="space-y-3">
-      {/* Primary Search & Quick Action Bar */}
       <div className="flex flex-col flex-wrap gap-2.5 sm:flex-row sm:items-center">
-        {/* Search Box */}
         <div className="relative min-w-0 flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -217,9 +207,7 @@ export function ReservationsFilterBar({
           )}
         </div>
 
-        {/* Filter Toggle Buttons */}
         <div className="flex items-center gap-2">
-          {/* Mobile bottom sheet trigger */}
           <Button
             type="button"
             variant="secondary"
@@ -234,7 +222,6 @@ export function ReservationsFilterBar({
             )}
           </Button>
 
-          {/* Desktop expandable filter toggle */}
           <Button
             type="button"
             variant={filtersOpen || hasActiveFilters ? 'primary' : 'secondary'}
@@ -263,7 +250,6 @@ export function ReservationsFilterBar({
         </div>
       </div>
 
-      {/* Quick Filters Bar */}
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
         <span className="mr-1 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
           Filters:
@@ -285,11 +271,9 @@ export function ReservationsFilterBar({
         })}
       </div>
 
-      {/* Desktop Detailed Filter Panel (Expandable) */}
       {filtersOpen && (
         <div className="hidden rounded-card border border-line bg-card p-4 shadow-raised sm:block">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {/* Status multi-select */}
             <div>
               <p className="mb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 Status
@@ -313,7 +297,6 @@ export function ReservationsFilterBar({
               </div>
             </div>
 
-            {/* Date field & range */}
             <div>
               <p className="mb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 Date Filter
@@ -402,7 +385,6 @@ export function ReservationsFilterBar({
               </div>
             </div>
 
-            {/* Room Type & Room */}
             <div>
               <p className="mb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 Room Inventory
@@ -478,7 +460,6 @@ export function ReservationsFilterBar({
               </div>
             </div>
 
-            {/* Source & Payment State */}
             <div>
               <p className="mb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 Payment & Source
@@ -545,7 +526,6 @@ export function ReservationsFilterBar({
         </div>
       )}
 
-      {/* Active Filter Chips */}
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {currentFilters.q && (
@@ -716,7 +696,6 @@ export function ReservationsFilterBar({
         resultCount={resultCount}
         onClearAll={handleClearAll}
       >
-        {/* Status */}
         <div>
           <p className="mb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
             Status
@@ -742,7 +721,6 @@ export function ReservationsFilterBar({
           </div>
         </div>
 
-        {/* Date Filter */}
         <div>
           <Label
             htmlFor="mobDateField"
@@ -836,7 +814,6 @@ export function ReservationsFilterBar({
           </div>
         </div>
 
-        {/* Room Inventory */}
         <div>
           <p className="mb-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
             Room Inventory
@@ -915,7 +892,6 @@ export function ReservationsFilterBar({
           </div>
         </div>
 
-        {/* Payment & Source */}
         <div>
           <p className="mb-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
             Payment & Source

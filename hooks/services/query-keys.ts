@@ -80,6 +80,7 @@ export const queryKeys = {
     all: ['admin'] as const,
     account: {
       all: ['admin', 'account'] as const,
+      profile: () => ['admin', 'account', 'profile'] as const,
       sessions: () => ['admin', 'account', 'sessions'] as const,
     },
     dashboard: {
@@ -94,6 +95,9 @@ export const queryKeys = {
     },
     enquiries: {
       all: ['admin', 'enquiries'] as const,
+      lists: () => ['admin', 'enquiries', 'list'] as const,
+      details: () => ['admin', 'enquiries', 'detail'] as const,
+      neighborLists: () => ['admin', 'enquiries', 'neighbors'] as const,
       list: (query: string) => ['admin', 'enquiries', 'list', query] as const,
       detail: (id: string) => ['admin', 'enquiries', 'detail', id] as const,
       neighbors: (id: string, query: string) =>
@@ -194,8 +198,19 @@ export const queryKeys = {
         ['admin', 'audit', 'list', queryString] as const,
       detail: (id: string) => ['admin', 'audit', 'detail', id] as const,
     },
+    settings: {
+      all: ['admin', 'settings'] as const,
+      recipients: () => ['admin', 'settings', 'recipients'] as const,
+      overview: () => ['admin', 'settings', 'overview'] as const,
+      bankAccounts: () => ['admin', 'settings', 'bank-accounts'] as const,
+      socialLinks: () => ['admin', 'settings', 'social-links'] as const,
+    },
     content: {
       all: ['admin', 'content'] as const,
+      page: (slug: string) => ['admin', 'content', 'page', slug] as const,
+      revisions: (slug: string) =>
+        ['admin', 'content', 'revisions', slug] as const,
+      galleries: () => ['admin', 'content', 'gallery'] as const,
       gallery: (query: string) =>
         ['admin', 'content', 'gallery', query] as const,
       attractions: () => ['admin', 'content', 'attractions'] as const,

@@ -10,7 +10,6 @@ import {
   CalendarDays,
   CreditCard,
   DollarSign,
-  Loader2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -37,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
@@ -516,7 +516,6 @@ export function NewReservationClient({
         </div>
       )}
 
-      {/* Top Breadcrumb */}
       <div>
         <Link
           href="/admin/reservations"
@@ -547,15 +546,12 @@ export function NewReservationClient({
 
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Main Form (2 columns) */}
           <div className="space-y-6 lg:col-span-2">
-            {/* 1. Stay & Room Picker */}
             <AdminCard
               title="Stay and Room Selection"
               description="Dates, guests, room category, and room allocation."
             >
               <div className="space-y-4">
-                {/* Dates */}
                 <div className="space-y-1.5">
                   <Label className="text-small font-semibold text-ink">
                     Stay Dates <span className="text-destructive">*</span>
@@ -623,7 +619,6 @@ export function NewReservationClient({
                   </Popover>
                 </div>
 
-                {/* Guests */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label
@@ -662,7 +657,6 @@ export function NewReservationClient({
                   </div>
                 </div>
 
-                {/* Room Type Selector */}
                 <div className="space-y-1.5">
                   <p
                     id="new-room-category-label"
@@ -718,7 +712,6 @@ export function NewReservationClient({
                   </RadioGroup>
                 </div>
 
-                {/* Specific Room Picker */}
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="room-assignment"
@@ -779,7 +772,6 @@ export function NewReservationClient({
                   </p>
                 </div>
 
-                {/* Extra Bed Toggle */}
                 {activeRoomType?.extraBedAvailable && (
                   <Label
                     htmlFor="extra-bed-toggle"
@@ -805,7 +797,6 @@ export function NewReservationClient({
               </div>
             </AdminCard>
 
-            {/* 2. Guest Information */}
             <AdminCard
               title="Guest Information"
               description="Primary contact and arrival details."
@@ -1012,7 +1003,6 @@ export function NewReservationClient({
               </div>
             </AdminCard>
 
-            {/* 3. Add-on Extras */}
             {extrasCatalog.length > 0 && (
               <AdminCard
                 title="Add-on Extras"
@@ -1072,7 +1062,6 @@ export function NewReservationClient({
               </AdminCard>
             )}
 
-            {/* 4. Staff Discount (Manager/Owner only) */}
             {isManagerOrOwner && (
               <AdminCard
                 title="Staff Discount (Manager / Owner)"
@@ -1203,7 +1192,6 @@ export function NewReservationClient({
               </AdminCard>
             )}
 
-            {/* 5. Payment and Status Mode */}
             <AdminCard
               title="Payment & Booking Mode"
               description="Choose initial reservation status and payment handling."
@@ -1272,7 +1260,6 @@ export function NewReservationClient({
                   </RadioGroup>
                 </div>
 
-                {/* Hold parameters */}
                 {paymentMode === 'hold' && (
                   <div className="space-y-2 rounded-control border border-line bg-muted p-4 text-small">
                     <p
@@ -1318,7 +1305,6 @@ export function NewReservationClient({
                   </div>
                 )}
 
-                {/* Immediate payment inputs */}
                 {paymentMode === 'record_payment' && (
                   <div className="space-y-3 rounded-control border border-line bg-muted p-4 text-small">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1450,14 +1436,12 @@ export function NewReservationClient({
             </AdminCard>
           </div>
 
-          {/* Sticky Financial Summary Sidebar */}
           <div className="space-y-6">
             <div className="sticky top-6 space-y-5 rounded-card border border-line bg-paper p-5 shadow-raised">
               <h2 className="font-display text-h3 font-semibold text-ink">
                 Booking Summary
               </h2>
 
-              {/* Basic Details */}
               <div className="space-y-2 border-b border-line pb-4 text-small">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Room:</span>
@@ -1481,10 +1465,9 @@ export function NewReservationClient({
                 </div>
               </div>
 
-              {/* Price Breakdown from Server Quote */}
               {quoting ? (
                 <div className="flex items-center justify-center p-6 text-small text-muted-foreground">
-                  <Loader2
+                  <Spinner
                     className="mr-2 size-4 animate-spin"
                     aria-hidden="true"
                   />
@@ -1549,7 +1532,6 @@ export function NewReservationClient({
                 </Alert>
               ) : null}
 
-              {/* Staff Terms Acknowledgment */}
               <div className="border-t border-line pt-4">
                 <Label
                   htmlFor="terms-accepted-checkbox"
@@ -1575,7 +1557,6 @@ export function NewReservationClient({
                 </Label>
               </div>
 
-              {/* Submit Button */}
               <Button
                 type="submit"
                 disabled={busy || submitBlockedReason !== null}
@@ -1583,7 +1564,7 @@ export function NewReservationClient({
               >
                 {busy ? (
                   <>
-                    <Loader2
+                    <Spinner
                       className="mr-2 size-4 animate-spin"
                       aria-hidden="true"
                     />

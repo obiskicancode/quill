@@ -12,7 +12,6 @@ export async function GET(request: Request) {
   });
   if (!guard.ok) return guard.response;
 
-  // Retrieve customized templates from database joined with staff_users
   const customRows = await listNotificationTemplatesWithEditors();
 
   const customMap = new Map<string, (typeof customRows)[number]>();

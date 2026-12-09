@@ -42,7 +42,6 @@ export async function PATCH(
 
   const { section } = await params;
 
-  // Determine required permission
   const requiredPermission =
     section === 'payments'
       ? 'settings.payments.manage'
@@ -62,8 +61,7 @@ export async function PATCH(
   }
 
   const parsedBody = z
-    .object({ version: z.iso.datetime() })
-    .passthrough()
+    .looseObject({ version: z.iso.datetime() })
     .safeParse(body);
   if (!parsedBody.success)
     return apiFail(400, 'A valid settings version is required', undefined, {
@@ -80,7 +78,6 @@ export async function PATCH(
 
   let requiresActiveBankAccount = false;
 
-  // Validate according to section schema
   let validatedFields: Partial<NewHotelSettings> = {};
 
   switch (section as SettingsSectionKey) {

@@ -42,6 +42,7 @@ import {
 import { unitLabels } from '@/lib/format';
 import { resolveNightlyRate } from '@/lib/rate-resolution';
 import { balanceFromLedger } from '@/lib/reservations/ledger';
+import { AfterDeadlineRuleSchema } from '@/schemas/settings-admin.schema';
 import type { CheckoutBreakdown } from '@/types/checkout.types';
 import type { ISODate } from '@/types/dates.types';
 import type { RateRuleLike } from '@/types/inventory.types';
@@ -486,6 +487,12 @@ export async function runDemo(options: DemoOptions): Promise<{
   if (!settings) {
     throw new Error(
       'Hotel settings are missing. Run `pnpm seed:bootstrap` first.',
+    );
+  }
+
+  if (!AfterDeadlineRuleSchema.safeParse(settings.afterDeadlineRule).success) {
+    throw new Error(
+      'Hotel cancellation settings use an invalid or outdated format. Run `pnpm db:migrate` before `pnpm seed:demo`.',
     );
   }
 

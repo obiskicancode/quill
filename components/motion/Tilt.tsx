@@ -1,13 +1,9 @@
 'use client';
 
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useRef, type ReactNode } from 'react';
+
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 interface TiltProps {
   children: ReactNode;

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, HelpCircle } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { StaggerItem } from '@/components/motion/StaggerItem';
@@ -41,7 +41,7 @@ export function KpiCard({
         className="group relative flex h-full min-h-34 flex-col justify-between rounded-card border border-line bg-card p-4 shadow-raised transition-all duration-150 hover:-translate-y-0.5 hover:border-ink/30 sm:p-5"
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {icon && (
               <span className="shrink-0" aria-hidden="true">
                 {icon}
@@ -68,13 +68,10 @@ export function KpiCard({
               </Tooltip>
             )}
           </div>
-          <span className="grid size-7 shrink-0 place-items-center rounded-control bg-paper text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-ink">
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </span>
         </div>
 
         <div className="mt-2">
-          <div className="font-display text-h2 font-semibold tracking-tight text-ink">
+          <div className="text-h2 font-semibold tracking-tight text-ink tabular-nums">
             {value}
           </div>
           {typeof progressPercent === 'number' && (

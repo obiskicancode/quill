@@ -50,7 +50,6 @@ export async function POST(request: Request) {
     : null;
   const resolvedBody = resolvePlaceholders(templateBody, reg.sampleVariables);
 
-  // Render HTML preview using branded container
   const html = `
     <!DOCTYPE html>
     <html>
@@ -70,7 +69,7 @@ export async function POST(request: Request) {
       <body>
         <div class="card">
           <div class="header">
-            <div class="logo">DELA HOTEL & APARTMENTS</div>
+            <div class="logo">QUILL APARTMENTS</div>
           </div>
           ${resolvedSubject ? `<div class="subject">${escapeHtml(resolvedSubject)}</div>` : ''}
           <div class="body">${formatEmailBodyHtml(resolvedBody)}</div>
@@ -105,7 +104,6 @@ function escapeHtml(text: string): string {
 
 function formatEmailBodyHtml(text: string): string {
   const escaped = escapeHtml(text);
-  // Auto link https URLs
   const withLinks = escaped.replace(
     /(https:\/\/[^\s]+)/g,
     '<a href="$1" target="_blank" style="color: #0D5C3A; text-decoration: underline;">$1</a>',

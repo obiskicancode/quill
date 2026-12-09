@@ -33,7 +33,6 @@ export async function recordPageRevision(
 
   const { pageId, title, body, content, editedBy, note } = params;
 
-  // Insert revision
   const [created] = await db
     .insert(sitePageRevisions)
     .values({
@@ -46,7 +45,6 @@ export async function recordPageRevision(
     })
     .returning({ id: sitePageRevisions.id });
 
-  // Prune revisions beyond the latest 50
   await prunePageRevisions(pageId, MAX_PAGE_REVISIONS, db);
 
   return created.id;
@@ -155,7 +153,6 @@ export async function restorePageRevision(params: {
       );
     }
 
-    // Update site_pages
     await tx
       .update(sitePages)
       .set({
@@ -165,7 +162,6 @@ export async function restorePageRevision(params: {
       })
       .where(eq(sitePages.id, pageId));
 
-    // Record restoration revision
     const newRevId = await recordPageRevision(
       {
         pageId,

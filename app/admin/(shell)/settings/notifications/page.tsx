@@ -30,7 +30,6 @@ const GROUP_LABELS: Record<string, string> = {
 export default async function NotificationTemplatesPage() {
   await requireAdminPage('settings.hotel.manage');
 
-  // Load custom templates from database joined with staff_users
   const customRows = await db
     .select({
       template: notificationTemplates,
@@ -94,28 +93,27 @@ export default async function NotificationTemplatesPage() {
 
       <SettingsNav />
 
-      {/* Channel Connection Status Panel */}
       <Card className="rounded-card border-line bg-card p-5 shadow-xs">
-        <h2 className="font-display text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+        <h2 className="font-display text-small font-semibold tracking-wider text-muted-foreground uppercase">
           Delivery Channels Status
         </h2>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <div className="flex items-center gap-3 rounded-control border border-line bg-paper/60 p-3 text-small">
-            <Mail className="size-5 text-primary" aria-hidden />
+            <Mail className="size-5 text-brand-ink" aria-hidden />
             <div>
               <div className="font-semibold">Email Channel</div>
-              <div className="mt-0.5 flex items-center gap-1 text-xs font-medium text-primary">
+              <div className="mt-0.5 flex items-center gap-1 text-caption font-medium text-brand-ink">
                 <CheckCircle2 className="size-3" /> Sending Active
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3 rounded-control border border-line bg-paper/60 p-3 text-small">
-            <MessageSquare className="size-5 text-amber-600" aria-hidden />
+            <MessageSquare className="size-5 text-warning" aria-hidden />
             <div>
               <div className="font-semibold">WhatsApp Channel</div>
-              <div className="mt-0.5 text-xs font-medium text-amber-700">
+              <div className="mt-0.5 text-caption font-medium text-warning">
                 Not connected (wa.me link only)
               </div>
             </div>
@@ -125,7 +123,7 @@ export default async function NotificationTemplatesPage() {
             <Send className="size-5 text-muted-foreground" aria-hidden />
             <div>
               <div className="font-semibold">SMS Channel</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
+              <div className="mt-0.5 text-caption text-muted-foreground">
                 Not connected
               </div>
             </div>
@@ -133,11 +131,10 @@ export default async function NotificationTemplatesPage() {
         </div>
       </Card>
 
-      {/* Template Groups */}
       <div className="space-y-6">
         {Object.entries(grouped).map(([groupKey, templates]) => (
           <div key={groupKey} className="space-y-3">
-            <h3 className="font-display text-base font-semibold">
+            <h3 className="font-display text-body font-semibold">
               {GROUP_LABELS[groupKey]}
             </h3>
 
@@ -145,33 +142,33 @@ export default async function NotificationTemplatesPage() {
               {templates.map((tpl) => (
                 <div
                   key={`${tpl.key}_${tpl.channel}`}
-                  className="flex flex-col gap-2 p-4 transition-colors hover:bg-paper/40 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col flex-wrap gap-2 p-4 transition-colors hover:bg-paper/40 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-small font-semibold">
                         {tpl.name}
                       </span>
-                      <span className="rounded-full bg-ink/10 px-2 py-0.5 font-mono text-xs text-muted-foreground uppercase">
+                      <span className="rounded-full bg-ink/10 px-2 py-0.5 font-mono text-caption text-muted-foreground uppercase">
                         {tpl.channel}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
                           tpl.isCustomized
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary/10 text-brand-ink'
                             : 'bg-ink/5 text-muted-foreground'
                         }`}
                       >
                         {tpl.isCustomized ? 'Customised' : 'Default'}
                       </span>
                       {!tpl.isActive && (
-                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-caption font-semibold text-destructive">
                           Disabled
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                       <span className="font-mono">{tpl.key}</span>
                       {tpl.updatedAt && (
                         <>

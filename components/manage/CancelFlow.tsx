@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -11,6 +11,7 @@ import { ServiceError } from '@/app/api/services/base.service';
 import { newKey } from '@/app/api/services/checkout.service';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SuccessMark } from '@/components/ui/icon-badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { CANCEL_REASONS } from '@/constants/manage';
@@ -19,6 +20,7 @@ import {
   useCancelBooking,
   useCancellationPreview,
 } from '@/hooks/services/guest/use-manage';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatMinor } from '@/lib/format';
 import {
   cancelRequestSchema,
@@ -302,7 +304,7 @@ export function CancelFlow({
               <p className="sr-only">Working out your refund</p>
               <div aria-hidden className="space-y-3">
                 {[0, 1, 2, 3].map((i) => (
-                  <div
+                  <Skeleton
                     key={i}
                     className="h-10 rounded-sm bg-ink/10 motion-safe:animate-pulse"
                   />

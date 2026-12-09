@@ -39,7 +39,6 @@ import {
 } from '@/lib/format';
 import type { PaymentDetailResponse } from '@/types/payments.types';
 
-/** Payment detail drawer: ledger, refunds, webhook events and owner-only payloads. */
 export function PaymentDetailDrawer({
   isOpen,
   payment,
@@ -124,7 +123,6 @@ export function PaymentDetailDrawer({
             )
           ) : (
             <>
-              {/* Amount banner */}
               <div className="flex items-center justify-between rounded-control border border-line bg-paper p-4">
                 <div>
                   <span className="text-caption text-muted-foreground">
@@ -144,7 +142,6 @@ export function PaymentDetailDrawer({
                 )}
               </div>
 
-              {/* Reservation Summary */}
               <div className="space-y-2 rounded-control border border-line p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
@@ -171,7 +168,6 @@ export function PaymentDetailDrawer({
                 </div>
               </div>
 
-              {/* Payment metadata */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <span className="block text-caption text-muted-foreground">
@@ -223,14 +219,12 @@ export function PaymentDetailDrawer({
                 </div>
               </div>
 
-              {/* Failure reason if any */}
               {payment.failureReason && (
                 <Alert variant="destructive" size="sm" role="note">
                   <strong>Failure Reason:</strong> {payment.failureReason}
                 </Alert>
               )}
 
-              {/* Transfer Proof Lightbox */}
               {payment.proofUrl && (
                 <div className="space-y-2 rounded-control border border-line p-4">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
@@ -251,7 +245,6 @@ export function PaymentDetailDrawer({
                 </div>
               )}
 
-              {/* Reconciliation Status & Actions */}
               <div className="space-y-3 rounded-control border border-line bg-paper/50 p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
@@ -312,7 +305,6 @@ export function PaymentDetailDrawer({
                 </div>
               </div>
 
-              {/* Related Webhook Events */}
               {payment.webhooks && payment.webhooks.length > 0 && (
                 <div className="space-y-2 rounded-control border border-line p-4">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
@@ -341,7 +333,6 @@ export function PaymentDetailDrawer({
                 </div>
               )}
 
-              {/* Owner Only: Raw Gateway Response Block */}
               {isOwner && payment.rawGatewayResponse && (
                 <div className="overflow-hidden rounded-control border border-line">
                   <Button

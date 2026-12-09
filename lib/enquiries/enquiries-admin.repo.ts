@@ -62,10 +62,8 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     overdue,
   } = params;
 
-  // 1. Build where conditions
   const conditions = [];
 
-  // Tab filter
   if (tab === 'spam') {
     conditions.push(eq(enquiries.isSpam, true));
   } else {
@@ -78,7 +76,6 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     else if (tab === 'closed') conditions.push(eq(enquiries.status, 'closed'));
   }
 
-  // Search filter
   if (q && q.trim()) {
     const term = `%${q.trim()}%`;
     conditions.push(
@@ -92,7 +89,6 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     );
   }
 
-  // Type filter
   if (type && type.length > 0) {
     conditions.push(
       inArray(
@@ -109,7 +105,6 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     );
   }
 
-  // Assignee filter
   if (assignedTo) {
     if (assignedTo === 'me') {
       conditions.push(eq(enquiries.assignedTo, currentUserId));
@@ -120,7 +115,6 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     }
   }
 
-  // Date received range
   if (from) {
     conditions.push(gte(enquiries.createdAt, new Date(`${from}T00:00:00Z`)));
   }
@@ -128,7 +122,6 @@ function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
     conditions.push(lte(enquiries.createdAt, new Date(`${to}T23:59:59Z`)));
   }
 
-  // Requested check-in range
   if (checkInFrom) {
     conditions.push(gte(enquiries.checkIn, checkInFrom));
   }
@@ -162,21 +155,18 @@ export async function listAdminEnquiries(
   const whereClause = enquiryWhere(params, currentUserId);
   const twentyFourHoursAgo = new Date(Date.now() - 24 * 3600 * 1000);
 
-  // 2. Count total rows matching criteria
   const [totalRes] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(enquiries)
     .where(whereClause);
   const total = totalRes?.count ?? 0;
 
-  // 3. Sorting
   const sortDirection = order === 'asc' ? asc : desc;
   let sortColumn;
   if (sort === 'status') sortColumn = enquiries.status;
   else if (sort === 'checkIn') sortColumn = enquiries.checkIn;
   else sortColumn = enquiries.createdAt;
 
-  // 4. Fetch page items with assigned staff
   const offset = (page - 1) * pageSize;
   const rows = await db
     .select({
@@ -196,7 +186,6 @@ export async function listAdminEnquiries(
     .limit(pageSize)
     .offset(offset);
 
-  // 5. Compute duplicate hints (< 7 days) for the fetched batch
   const items: EnquiryListItemDTO[] = rows.map(
     ({
       duplicateCount,
@@ -242,7 +231,6 @@ export async function listAdminEnquiries(
     },
   );
 
-  // 6. Compute tab counts
   const [countsRes] = await db
     .select({
       newCount: sql<number>`count(*) filter (where status = 'new' and is_spam = false)::int`,
@@ -335,7 +323,6 @@ export async function getAdminEnquiryDetail(
   if (!row) return null;
   const { enquiry, assigneeFirstName, assigneeLastName, assigneeRole } = row;
 
-  // Mark read if it was unread
   if (!enquiry.readAt) {
     await db
       .update(enquiries)
@@ -343,7 +330,6 @@ export async function getAdminEnquiryDetail(
       .where(eq(enquiries.id, id));
   }
 
-  // Calculate nights
   let nights: number | null = null;
   if (enquiry.checkIn && enquiry.checkOut) {
     const d1 = new Date(enquiry.checkIn).getTime();
@@ -351,7 +337,6 @@ export async function getAdminEnquiryDetail(
     nights = Math.max(1, Math.round((d2 - d1) / (24 * 3600 * 1000)));
   }
 
-  // Fetch converted reservation if present
   let convertedReservation = null;
   const resId = enquiry.reservationId;
   if (resId) {
@@ -381,7 +366,6 @@ export async function getAdminEnquiryDetail(
     }
   }
 
-  // Fetch replies
   const replies = await db
     .select({
       reply: enquiryReplies,
@@ -394,7 +378,6 @@ export async function getAdminEnquiryDetail(
     .where(eq(enquiryReplies.enquiryId, id))
     .orderBy(asc(enquiryReplies.createdAt));
 
-  // Fetch notes
   const notes = await db
     .select({
       note: enquiryNotes,
@@ -407,10 +390,8 @@ export async function getAdminEnquiryDetail(
     .where(eq(enquiryNotes.enquiryId, id))
     .orderBy(asc(enquiryNotes.createdAt));
 
-  // Build unified chronological timeline
   const timeline: EnquiryTimelineItem[] = [];
 
-  // Original guest enquiry
   timeline.push({
     id: `orig-${enquiry.id}`,
     kind: 'original',
@@ -433,7 +414,6 @@ export async function getAdminEnquiryDetail(
   const deliveryStatus = new Map(
     deliveryLogs.map((log) => [log.id, log.status]),
   );
-  // Replies
   for (const r of replies) {
     const channel = (r.reply.channel ?? 'email') as 'email' | 'whatsapp';
     timeline.push({
@@ -452,7 +432,6 @@ export async function getAdminEnquiryDetail(
     });
   }
 
-  // Notes
   for (const n of notes) {
     timeline.push({
       id: n.note.id,
@@ -467,12 +446,10 @@ export async function getAdminEnquiryDetail(
     });
   }
 
-  // Sort timeline chronologically
   timeline.sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
-  // Fetch related enquiries (same email or phone, excluding current id)
   const relatedFilters = [eq(enquiries.email, enquiry.email)];
   if (enquiry.phone) {
     relatedFilters.push(eq(enquiries.phone, enquiry.phone));
@@ -499,7 +476,6 @@ export async function getAdminEnquiryDetail(
     createdAt: r.createdAt.toISOString(),
   }));
 
-  // Fetch related reservations (matching email or phone)
   const resFilters = [eq(reservations.guestEmail, enquiry.email)];
   if (enquiry.phone) {
     resFilters.push(eq(reservations.guestPhone, enquiry.phone));
@@ -710,7 +686,6 @@ export async function addEnquiryNoteRepo(
       })
       .returning();
 
-    // Bump enquiry updatedAt
     await tx
       .update(enquiries)
       .set({ updatedAt: new Date() })
@@ -743,7 +718,6 @@ export async function addEnquiryReplyRepo(
     })
     .returning();
 
-  // Load current status
   const [enq] = await executor
     .select()
     .from(enquiries)

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -15,6 +15,7 @@ import {
   useManageSignOut,
 } from '@/hooks/services/guest/use-manage';
 import { queryKeys } from '@/hooks/services/query-keys';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { headerKind } from '@/lib/booking/status';
 import type { GuestReservation } from '@/types/booking.types';
 

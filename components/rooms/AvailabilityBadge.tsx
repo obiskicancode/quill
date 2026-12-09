@@ -5,11 +5,6 @@ import { cn } from '@/lib/utils';
 
 type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'overlay';
 
-/**
- * Tones are named for what they mean, not for how they look, and each one reuses
- * a shadcn variant so the tint, the border and the contrast pairing live in one
- * place instead of being retyped per label.
- */
 const toneVariant: Record<Tone, BadgeVariant> = {
   neutral: 'info',
   accent: 'default',
@@ -22,7 +17,6 @@ const toneVariant: Record<Tone, BadgeVariant> = {
 /** The one tone with no shadcn equivalent: it sits on a photo, so it needs an opaque fill. */
 const overlayClassName = 'border-transparent bg-ink/80 text-paper';
 
-/** Small label composed from shadcn Badge. All pairings are 4.5:1 or better. */
 export function Badge({
   tone = 'neutral',
   icon,

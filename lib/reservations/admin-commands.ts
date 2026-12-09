@@ -191,7 +191,6 @@ export async function reassignReservationRoom(
     if (targetRoom.roomTypeId !== res.roomTypeId) {
       throw new Error(ERROR_MESSAGES.ROOM_REASSIGN_TYPE_MISMATCH);
     }
-    // Check conflict
     const conflictRes = await tx.execute(sql`
       SELECT x.reference FROM reservations x
       WHERE x.room_id = ${newRoomId}
@@ -240,7 +239,6 @@ export async function reassignReservationRoom(
     return updated;
   });
 }
-/** Records a cash or manual payment and recomputes the reservation ledger. */
 export async function recordAdminPayment(
   id: string,
   version: string,
@@ -550,7 +548,6 @@ export async function verifyBankTransfer(
       });
       return updated;
     } else {
-      // Reject
       if (!reason || reason.trim().length < 3) {
         throw new Error(ERROR_MESSAGES.REJECTION_REASON_REQUIRED);
       }
@@ -600,7 +597,6 @@ export async function verifyBankTransfer(
     }
   });
 }
-/** Approves or declines a booking that is waiting for staff review. */
 export async function approveOrDeclineBooking(
   id: string,
   version: string,
@@ -760,7 +756,6 @@ export async function changeReservationDates(
       targetRoom.status !== 'active'
     )
       throw new Error(ERROR_MESSAGES.ROOM_REASSIGN_TYPE_MISMATCH);
-    // Check availability
     const conflictRes = await tx.execute(sql`
       SELECT x.reference FROM reservations x
       WHERE x.room_id = ${targetRoomId}
@@ -774,7 +769,6 @@ export async function changeReservationDates(
     }
     const stored = await loadStoredReservation(res.res.reference, tx);
     if (!stored) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
-    // Call server quote helper
     const quote = await buildCheckoutQuote({
       room: res.roomSlug,
       checkIn: data.checkIn,
@@ -789,7 +783,6 @@ export async function changeReservationDates(
       throw new Error(ERROR_MESSAGES.QUOTE_NEW_STAY_FAILED(quote.status));
     }
     const b = quote.breakdown;
-    // Delete old nights and insert new
     await tx
       .delete(reservationNights)
       .where(eq(reservationNights.reservationId, id));
@@ -1043,7 +1036,6 @@ export async function issueRefundAdmin(
     return updated;
   });
 }
-/** Marks a reservation as a no-show after the check-in window. */
 export async function markReservationNoShow(
   id: string,
   version: string,
@@ -1162,7 +1154,6 @@ export async function adminCreateReservation(
       !can(staffRole, 'payments.record')
     )
       throw new Error(ERROR_MESSAGES.ADMIN_FORBIDDEN);
-    // 1. Verify Room Type
     const [rt] = await tx
       .select()
       .from(roomTypes)
@@ -1171,7 +1162,6 @@ export async function adminCreateReservation(
       )
       .limit(1);
     if (!rt) throw new Error(ERROR_MESSAGES.ROOM_TYPE_INACTIVE);
-    // 2. Select Room
     let assignedRoomId = input.roomId;
     if (!assignedRoomId) {
       const available = await findAvailableRoom(
@@ -1208,7 +1198,6 @@ export async function adminCreateReservation(
       assigned.status !== 'active'
     )
       throw new Error(ERROR_MESSAGES.ROOM_REASSIGN_TYPE_MISMATCH);
-    // 3. Compute Quote
     const quote = await buildCheckoutQuote({
       room: rt.slug,
       checkIn: input.checkIn,
@@ -1227,7 +1216,6 @@ export async function adminCreateReservation(
     const serviceChargeMinor = quote.breakdown.serviceChargeMinor;
     const taxMinor = quote.breakdown.taxMinor;
     let totalMinor = quote.breakdown.totalMinor;
-    // Apply Staff Discount if allowed
     let discountMinor = 0;
     if (input.discount) {
       if (staffRole === 'reception') {
@@ -1299,7 +1287,6 @@ export async function adminCreateReservation(
         : fullyPaid
           ? totalMinor
           : Math.round(totalMinor * 0.3);
-    // 4. Insert Reservation
     const [res] = await tx
       .insert(reservations)
       .values({
@@ -1340,7 +1327,6 @@ export async function adminCreateReservation(
         notes: input.internalNotes,
       })
       .returning();
-    // 5. Insert Nights
     for (const line of quote.breakdown.lines) {
       await tx.insert(reservationNights).values({
         reservationId,
@@ -1348,9 +1334,7 @@ export async function adminCreateReservation(
         rateMinor: line.rateMinor,
       });
     }
-    // 6. Insert Extras
     await replaceReservationExtras(reservationId, quote.breakdown.extras, tx);
-    // 7. Insert Payment if recorded
     if (input.paymentChoice.mode === 'record_payment') {
       const pChoice = input.paymentChoice;
       await tx.insert(payments).values({
@@ -1374,7 +1358,6 @@ export async function adminCreateReservation(
         paidAt: new Date(),
       });
     }
-    // 8. History & Audit
     await tx.insert(reservationStatusHistory).values({
       reservationId,
       fromStatus: null,
@@ -1395,7 +1378,6 @@ export async function adminCreateReservation(
         discount: input.discount,
       },
     });
-    // 8.1 Link Enquiry if converted from an enquiry
     if (input.enquiryId) {
       await tx
         .update(enquiries)
@@ -1418,7 +1400,6 @@ export async function adminCreateReservation(
         },
       });
     }
-    // 9. Queue Email
     if (!input.noEmail && input.guest.email) {
       await tx.insert(notificationLogs).values({
         reservationId,

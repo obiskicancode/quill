@@ -87,7 +87,9 @@ Email delivery requires `NOTIFICATION_WEBHOOK_URL`.
 `LIFECYCLE_INTERVAL_MS` (default 60000) controls the bounded expiry repair sweep;
 it never sends emails or calls payment providers. The relay repairs expired
 execution leases every second and missing task records every five minutes.
-Heartbeat readiness runs every 15 seconds, including while queues are idle.
+The worker exposes loopback-only `/live` and `/ready` endpoints on
+`WORKER_HEALTH_PORT` (default 9091). Readiness checks current dependencies and
+configured worker responsibilities, including while queues are idle.
 SIGTERM/SIGINT stops acquisition and drains active work before closing connections.
 See [operations](docs/OPERATIONS.md) for retries, rollout, alerts and recovery.
 

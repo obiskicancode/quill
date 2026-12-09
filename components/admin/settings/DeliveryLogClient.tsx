@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import { apiClient } from '@/app/api/axiosInstance';
+import { ServiceError } from '@/app/api/services/base.service';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -32,7 +32,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
+import {
+  useRetryFailedNotifications,
+  useRetryNotification,
+} from '@/hooks/services/admin/use-settings';
 
 interface LogItem {
   id: string;
@@ -65,6 +77,9 @@ export function DeliveryLogClient({
   logs,
   pagination,
 }: DeliveryLogClientProps) {
+  const retryNotificationMutation = useRetryNotification();
+  const retryFailedNotificationsMutation = useRetryFailedNotifications();
+
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -94,19 +109,8 @@ export function DeliveryLogClient({
   async function handleRetry(id: string) {
     setRetryingId(id);
     try {
-      const res = await apiClient(
-        `/api/admin/notifications/log/${id}/retry`.replace(/^\/api(?=\/)/, ''),
-        { method: 'POST', validateStatus: () => true },
-      );
+      const res = await retryNotificationMutation.mutateAsync([id]);
       const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Retry failed',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
 
       toast.add({
         title: 'Retry queued',
@@ -114,10 +118,13 @@ export function DeliveryLogClient({
         type: 'success',
       });
       router.refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Could not contact server.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Could not contact server.',
         type: 'error',
       });
     } finally {
@@ -128,26 +135,11 @@ export function DeliveryLogClient({
   async function handleBulkRetry() {
     setIsBulkRetrying(true);
     try {
-      const res = await apiClient(
-        '/api/admin/notifications/log/retry-failed'.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'POST',
-          data: {
-            channel: currentChannel !== 'all' ? currentChannel : undefined,
-          },
-          validateStatus: () => true,
-        },
-      );
+      const res = await retryFailedNotificationsMutation.mutateAsync([
+        currentChannel !== 'all' ? currentChannel : undefined,
+      ]);
 
       const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Bulk retry failed',
-          description: data.message,
-          type: 'error',
-        });
-        return;
-      }
 
       toast.add({
         title: 'Bulk retry finished',
@@ -156,10 +148,13 @@ export function DeliveryLogClient({
       });
       setBulkRetryOpen(false);
       router.refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to process bulk retry.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to process bulk retry.',
         type: 'error',
       });
     } finally {
@@ -169,8 +164,7 @@ export function DeliveryLogClient({
 
   return (
     <div className="space-y-6">
-      {/* Header and Filter Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-h3 font-bold">Delivery Log</h2>
           <p className="text-small text-muted-foreground">
@@ -205,9 +199,8 @@ export function DeliveryLogClient({
         </div>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-card p-3 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <div className="flex items-center gap-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
           <Filter className="size-3.5" /> Filters:
         </div>
 
@@ -216,7 +209,7 @@ export function DeliveryLogClient({
             value={currentStatus}
             onValueChange={(val) => val && updateQuery('status', val)}
           >
-            <SelectTrigger className="h-9 text-xs">
+            <SelectTrigger className="h-9 text-caption">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -233,7 +226,7 @@ export function DeliveryLogClient({
             value={currentChannel}
             onValueChange={(val) => val && updateQuery('channel', val)}
           >
-            <SelectTrigger className="h-9 text-xs">
+            <SelectTrigger className="h-9 text-caption">
               <SelectValue placeholder="Channel" />
             </SelectTrigger>
             <SelectContent>
@@ -251,87 +244,91 @@ export function DeliveryLogClient({
             variant="ghost"
             size="sm"
             onClick={() => router.push('/admin/settings/notifications/log')}
-            className="h-9 px-2 text-xs"
+            className="h-9 px-2 text-caption"
           >
             Clear filters
           </Button>
         )}
       </div>
 
-      {/* Table */}
       <Card className="overflow-hidden rounded-card border border-line bg-card shadow-xs">
         <div className="overflow-x-auto">
-          <table
-            className="w-full text-left text-sm"
+          <Table
+            className="w-full text-left text-small"
             aria-label="Notification delivery log"
           >
-            <thead>
-              <tr className="border-b border-line bg-paper/50 text-xs text-muted-foreground uppercase">
-                <th scope="col" className="px-4 py-3 font-semibold">
+            <TableHeader>
+              <TableRow className="border-b border-line bg-paper/50 text-caption text-muted-foreground uppercase">
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Time
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Template
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Channel
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Recipient
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Status
-                </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-3 font-semibold">
                   Attempts
-                </th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="px-4 py-3 text-right font-semibold"
+                >
                   Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line text-small">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line text-small">
               {logs.map((log) => {
                 const isRevealed = Boolean(revealedIds[log.id]);
 
                 return (
-                  <tr
+                  <TableRow
                     key={log.id}
                     className="transition-colors hover:bg-paper/40"
                   >
-                    <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                    <TableCell className="px-4 py-3 font-mono text-caption whitespace-nowrap text-muted-foreground">
                       {new Date(log.createdAt).toLocaleString('en-GB', {
                         day: '2-digit',
                         month: 'short',
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 font-medium">
+                    <TableCell className="px-4 py-3 font-medium">
                       <div>
                         <span>{log.templateKey}</span>
                         {log.reservationRef && (
                           <Link
                             href={`/admin/reservations/${log.reservationId}`}
-                            className="block font-mono text-xs text-primary underline"
+                            className="block font-mono text-caption text-brand-ink underline"
                           >
                             Ref: {log.reservationRef}
                           </Link>
                         )}
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">
+                    <TableCell className="px-4 py-3 text-caption font-semibold text-muted-foreground uppercase">
                       {log.channel}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 font-mono text-xs">
+                    <TableCell className="px-4 py-3 font-mono text-caption">
                       <div className="flex items-center gap-1.5">
                         <span>
                           {isRevealed ? log.recipientFull : log.recipientMasked}
                         </span>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           type="button"
                           onClick={() => toggleReveal(log.id)}
                           className="inline-flex size-6 items-center justify-center rounded-control text-muted-foreground hover:text-ink"
@@ -344,29 +341,29 @@ export function DeliveryLogClient({
                           ) : (
                             <Eye className="size-3" />
                           )}
-                        </button>
+                        </Button>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <TableCell className="px-4 py-3 whitespace-nowrap">
                       {log.status === 'sent' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-caption font-semibold text-brand-ink">
                           <CheckCircle2 className="size-3" /> Sent
                         </span>
                       )}
                       {log.status === 'queued' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-muted-foreground">
                           <Clock className="size-3" /> Queued
                         </span>
                       )}
                       {log.status === 'failed' && (
                         <div>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-caption font-semibold text-destructive">
                             <AlertCircle className="size-3" /> Failed
                           </span>
                           {log.error && (
                             <p
-                              className="mt-0.5 max-w-xs truncate font-mono text-xs text-destructive"
+                              className="mt-0.5 max-w-xs truncate font-mono text-caption text-destructive"
                               title={log.error}
                             >
                               {log.error}
@@ -374,13 +371,13 @@ export function DeliveryLogClient({
                           )}
                         </div>
                       )}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 font-mono text-xs">
+                    <TableCell className="px-4 py-3 font-mono text-caption">
                       {log.attempts} / 5
-                    </td>
+                    </TableCell>
 
-                    <td className="px-4 py-3 text-right">
+                    <TableCell className="px-4 py-3 text-right">
                       {log.status === 'failed' && log.attempts < 5 && (
                         <Button
                           type="button"
@@ -388,33 +385,32 @@ export function DeliveryLogClient({
                           size="sm"
                           loading={retryingId === log.id}
                           onClick={() => handleRetry(log.id)}
-                          className="h-8 text-xs font-semibold"
+                          className="h-8 text-caption font-semibold"
                         >
                           Retry
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
 
               {logs.length === 0 && (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={7}
                     className="py-12 text-center text-muted-foreground"
                   >
                     No notification logs found matching filter.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
-        {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between border-t border-line px-4 py-3 text-caption text-muted-foreground">
             <span>
               Page {pagination.page} of {pagination.totalPages} (
               {pagination.total} records)
@@ -426,7 +422,7 @@ export function DeliveryLogClient({
                 size="sm"
                 disabled={pagination.page <= 1}
                 onClick={() => updateQuery('page', String(pagination.page - 1))}
-                className="h-8 text-xs"
+                className="h-8 text-caption"
               >
                 Previous
               </Button>
@@ -436,7 +432,7 @@ export function DeliveryLogClient({
                 size="sm"
                 disabled={pagination.page >= pagination.totalPages}
                 onClick={() => updateQuery('page', String(pagination.page + 1))}
-                className="h-8 text-xs"
+                className="h-8 text-caption"
               >
                 Next
               </Button>
@@ -445,7 +441,6 @@ export function DeliveryLogClient({
         )}
       </Card>
 
-      {/* Bulk Retry Confirmation Dialog */}
       <Dialog open={bulkRetryOpen} onOpenChange={setBulkRetryOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>

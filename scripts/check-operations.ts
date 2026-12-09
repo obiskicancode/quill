@@ -3,10 +3,10 @@ import { sql } from 'drizzle-orm';
 
 import { closeDb, db } from '@/db';
 import { logger } from '@/lib/logger';
-import { assertWorkerHealthy } from '@/lib/workers/health';
+import { assertWorkerReady } from '@/lib/workers/health';
 
 async function check() {
-  await assertWorkerHealthy();
+  await assertWorkerReady();
   const result = await db.execute(sql`
     SELECT
       (SELECT count(*)::int FROM payments WHERE type='refund' AND status='pending' AND

@@ -32,7 +32,7 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}. Your booking has been confirmed.\n\nBooking Reference: {{reference}}\nRoom: {{room_name}}\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\nNights: {{nights}}\nGuests: {{guests}}\n\nTotal: {{total_amount}}\nPaid: {{paid_amount}}\nBalance Due: {{balance_amount}}\n\nYou can view and manage your reservation at:\n{{manage_url}}\n\nWe look forward to welcoming you!\n{{hotel_name}}\n{{hotel_address}}\nTel: {{hotel_phone}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       room_name: 'Executive Deluxe Suite',
       check_in: '2026-11-15 (14:00)',
       check_out: '2026-11-18 (12:00)',
@@ -41,10 +41,10 @@ export const TEMPLATE_REGISTRY: Record<
       total_amount: '₦150,000.00',
       paid_amount: '₦150,000.00',
       balance_amount: '₦0.00',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_address: 'Plot 14 Victoria Island, Lagos, Nigeria',
       hotel_phone: '+234 1 234 5678',
-      manage_url: 'https://delahotel.com/manage/DELA-789012',
+      manage_url: 'https://quillapartments.com/manage/QUILL-789012',
     },
   },
 
@@ -75,14 +75,14 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nWe have received your payment of {{amount}} for booking {{reference}}.\n\nPayment Reference: {{payment_reference}}\nPayment Method: {{payment_method}}\nDate: {{payment_date}}\n\nView booking receipt and status:\n{{manage_url}}\n\nWarm regards,\n{{hotel_name}}\n{{hotel_phone}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       payment_reference: 'PAY-98765432',
       amount: '₦150,000.00',
       payment_method: 'Online Card (Paystack)',
       payment_date: '30 Oct 2026, 14:20',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
-      manage_url: 'https://delahotel.com/manage/DELA-789012',
+      manage_url: 'https://quillapartments.com/manage/QUILL-789012',
     },
   },
 
@@ -112,11 +112,11 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nPlease complete your payment of {{amount_due}} for booking {{reference}}.\n\nSecure Payment Link:\n{{payment_url}}\n\nPlease note this payment link is valid until {{due_date}}.\n\nIf you have already paid or have questions, contact us at {{hotel_phone}}.\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       amount_due: '₦75,000.00',
-      payment_url: 'https://delahotel.com/pay/DELA-789012?token=xyz123',
+      payment_url: 'https://quillapartments.com/pay/QUILL-789012?token=xyz123',
       due_date: '31 Oct 2026, 18:00',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -151,14 +151,15 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nTo confirm your booking {{reference}}, please transfer {{amount_due}} to the following bank account:\n\nBank: {{bank_name}}\nAccount Name: {{account_name}}\nAccount Number: {{account_number}}\nReference to quote: {{reference}}\n\nYour room hold is reserved until {{hold_expires_at}}. After making payment, please upload your proof of transfer here:\n{{upload_proof_url}}\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       amount_due: '₦150,000.00',
       bank_name: 'Zenith Bank PLC',
-      account_name: 'Dela Apartments Ltd',
+      account_name: 'Quill Apartments Ltd',
       account_number: '1012345678',
-      upload_proof_url: 'https://delahotel.com/manage/DELA-789012?upload=proof',
+      upload_proof_url:
+        'https://quillapartments.com/manage/QUILL-789012?upload=proof',
       hold_expires_at: '30 Oct 2026, 16:30',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
     },
   },
 
@@ -182,10 +183,11 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nWe could not verify your transfer proof for booking {{reference}}.\n\nReason: {{reason}}\n\nPlease re-upload a clear receipt or contact our accounts desk:\n{{reupload_url}}\n\nHotline: {{hotel_phone}}\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       reason: 'Transaction reference not found on bank statement',
-      reupload_url: 'https://delahotel.com/manage/DELA-789012?upload=proof',
-      hotel_name: 'Dela Luxury Apartments',
+      reupload_url:
+        'https://quillapartments.com/manage/QUILL-789012?upload=proof',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -210,12 +212,12 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nGreat news! Your booking request {{reference}} for {{room_name}} has been reviewed and approved.\n\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\n\nManage your reservation:\n{{manage_url}}\n\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       room_name: 'Executive Deluxe Suite',
       check_in: '15 Nov 2026',
       check_out: '18 Nov 2026',
-      manage_url: 'https://delahotel.com/manage/DELA-789012',
-      hotel_name: 'Dela Luxury Apartments',
+      manage_url: 'https://quillapartments.com/manage/QUILL-789012',
+      hotel_name: 'Quill Apartments',
     },
   },
 
@@ -237,9 +239,9 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nWe regret to inform you that your booking request {{reference}} could not be accommodated.\n\nNote: {{reason}}\n\nAny amounts held will be released immediately. If you have any questions, please reach us at {{hotel_phone}}.\n\nSincerely,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       reason: 'Property maintenance during requested stay dates',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -269,12 +271,12 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nYour booking {{reference}} has been updated.\n\nSummary of changes:\n{{changes_summary}}\n\nNew Check-in: {{new_check_in}}\nNew Check-out: {{new_check_out}}\n\nView your updated itinerary:\n{{manage_url}}\n\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       changes_summary: 'Dates updated from 15-18 Nov to 16-19 Nov',
       new_check_in: '16 Nov 2026 (14:00)',
       new_check_out: '19 Nov 2026 (12:00)',
-      manage_url: 'https://delahotel.com/manage/DELA-789012',
-      hotel_name: 'Dela Luxury Apartments',
+      manage_url: 'https://quillapartments.com/manage/QUILL-789012',
+      hotel_name: 'Quill Apartments',
     },
   },
 
@@ -298,11 +300,11 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nYour booking {{reference}} has been cancelled as requested on {{cancellation_date}}.\n\nRefund Details:\nRefund Amount: {{refund_amount}}\nTimeline: {{refund_timeline}}\n\nIf you have any questions, please contact {{hotel_name}} at {{hotel_phone}}.\n\nBest regards,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       cancellation_date: '30 Oct 2026',
       refund_amount: '₦150,000.00 (Full refund under free cancellation policy)',
       refund_timeline: '5-10 business days',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -326,11 +328,11 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nA refund of {{refund_amount}} has been processed for booking {{reference}}.\n\nMethod: {{refund_method}}\nTransaction Reference: {{refund_reference}}\n\nDepending on your banking provider, funds should reflect in your account within a few business days.\n\nSincerely,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       refund_amount: '₦150,000.00',
       refund_method: 'Original card (Paystack)',
       refund_reference: 'REF-76543210',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
     },
   },
 
@@ -356,12 +358,12 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nYour stay at {{hotel_name}} begins tomorrow!\n\nCheck-in Date: {{check_in_date}} (from {{check_in_time}})\nAddress: {{hotel_address}}\nDirections: {{directions_url}}\n\nNeed assistance or early arrival? Call us at {{hotel_phone}}.\n\nSafe travels,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       check_in_date: 'Tomorrow, 31 Oct 2026',
       check_in_time: '14:00',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_address: 'Plot 14 Victoria Island, Lagos',
-      directions_url: 'https://maps.google.com/?q=Dela+Apartments',
+      directions_url: 'https://maps.google.com/?q=Quill+Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -378,8 +380,8 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}! We hope you enjoyed your stay.\n\nCould you take a moment to share your experience?\n{{review_url}}\n\nWe look forward to hosting you again soon.\n\nWarm regards,\nThe Management Team\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
-      hotel_name: 'Dela Luxury Apartments',
-      review_url: 'https://g.page/r/dela-apartments/review',
+      hotel_name: 'Quill Apartments',
+      review_url: 'https://g.page/r/quill-apartments/review',
     },
   },
 
@@ -403,14 +405,14 @@ export const TEMPLATE_REGISTRY: Record<
     defaultSubject: '[Alert] New Booking: {{reference}} - {{guest_name}}',
     defaultBody: `New reservation received:\n\nReference: {{reference}}\nGuest: {{guest_name}}\nRoom: {{room_name}}\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\nTotal: {{total_amount}}\nPayment Status: {{payment_status}}\n\nOpen reservation in Admin:\n{{admin_url}}`,
     sampleVariables: {
-      reference: 'DELA-789012',
+      reference: 'QUILL-789012',
       guest_name: 'Amara Okafor',
       room_name: 'Executive Deluxe Suite',
       check_in: '15 Nov 2026',
       check_out: '18 Nov 2026',
       total_amount: '₦150,000.00',
       payment_status: 'Paid in Full',
-      admin_url: 'https://delahotel.com/admin/reservations/DELA-789012',
+      admin_url: 'https://quillapartments.com/admin/reservations/QUILL-789012',
     },
   },
 
@@ -438,7 +440,7 @@ export const TEMPLATE_REGISTRY: Record<
       sender_email: 'tunde@example.com',
       topic: 'Group Booking & Corporate Retreat',
       message: 'Looking to book 8 suites for an executive retreat next month.',
-      admin_url: 'https://delahotel.com/admin/enquiries?id=enq_12345',
+      admin_url: 'https://quillapartments.com/admin/enquiries?id=enq_12345',
     },
   },
 
@@ -459,7 +461,7 @@ export const TEMPLATE_REGISTRY: Record<
     defaultBody: `Hello {{sender_name}},\n\nThank you for reaching out to {{hotel_name}}. We have received your message and our reservations team will respond within {{response_hours}} hours.\n\nIf your request is urgent, please call our 24/7 reception desk at {{hotel_phone}}.\n\nBest regards,\n{{hotel_name}}`,
     sampleVariables: {
       sender_name: 'Dr. Tunde Fashola',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       response_hours: '24',
       hotel_phone: '+234 1 234 5678',
     },
@@ -486,7 +488,7 @@ export const TEMPLATE_REGISTRY: Record<
       reply_body:
         'We would be delighted to host your retreat. I have reserved 8 executive suites on hold for your review.',
       staff_name: 'Bukky Adeleke (Front Desk Manager)',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
   },
@@ -512,8 +514,8 @@ export const TEMPLATE_REGISTRY: Record<
       quote_details:
         '8 Executive Suites x 3 Nights (15-18 Nov 2026)\nComplimentary Breakfast & Executive Lounge Access Included',
       total_price: '₦1,200,000.00 (Tax and service charges included)',
-      booking_link: 'https://delahotel.com/checkout?quote=Q-88231',
-      hotel_name: 'Dela Luxury Apartments',
+      booking_link: 'https://quillapartments.com/checkout?quote=Q-88231',
+      hotel_name: 'Quill Apartments',
     },
   },
 
@@ -539,7 +541,7 @@ export const TEMPLATE_REGISTRY: Record<
       availability_dates: '15-18 Nov 2026',
       alternative_options:
         'The Penthouse is fully booked, but our Two-Bedroom Executive Suites are available at ₦85,000/night.',
-      hotel_name: 'Dela Luxury Apartments',
+      hotel_name: 'Quill Apartments',
     },
   },
 };
@@ -580,7 +582,6 @@ export function validateTemplateVariables(
   const textToCheck = `${subject ?? ''} ${body}`;
   const found = extractPlaceholders(textToCheck);
 
-  // Check for unknown placeholders
   for (const ph of found) {
     if (!entry.allowedPlaceholders.includes(ph)) {
       errors.push(
@@ -589,7 +590,6 @@ export function validateTemplateVariables(
     }
   }
 
-  // Check for missing required placeholders
   for (const req of entry.requiredPlaceholders) {
     if (!found.includes(req)) {
       errors.push(`Missing required placeholder "{{${req}}}"`);

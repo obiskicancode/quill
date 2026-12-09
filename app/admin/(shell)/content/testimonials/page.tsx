@@ -1,31 +1,43 @@
 'use client';
 
 import NextImage from 'next/image';
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Edit, Plus, Star, Trash2 } from 'lucide-react';
+import { Edit, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { TestimonialDialog } from '@/components/admin/content/TestimonialDialog';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ReorderButtons } from '@/components/admin/ReorderButtons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useTestimonials } from '@/hooks/services/admin/use-content';
+import {
+  useDeleteTestimonial,
+  useReorderTestimonials,
+  useTestimonials,
+} from '@/hooks/services/admin/use-content';
 import { useRoomTypes } from '@/hooks/services/admin/use-inventory';
-import { queryKeys } from '@/hooks/services/query-keys';
 import type { TestimonialAdminItem } from '@/types/content-admin.types';
 
 export default function TestimonialsAdminPage() {
+  const reorderTestimonialsMutation = useReorderTestimonials();
+  const deleteTestimonialMutation = useDeleteTestimonial();
+
   const confirm = useConfirm();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedTestimonial, setSelectedTestimonial] =
     useState<TestimonialAdminItem | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
 
-  const queryClient = useQueryClient();
   const {
     data,
     isPending: isLoading,
@@ -36,6 +48,7 @@ export default function TestimonialsAdminPage() {
   const { data: roomTypes = [] } = useRoomTypes();
 
   async function handleMove(index: number, direction: 'up' | 'down') {
+    if (reorderTestimonialsMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= testimonials.length) return;
 
@@ -43,13 +56,14 @@ export default function TestimonialsAdminPage() {
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
 
-    queryClient.setQueryData(queryKeys.admin.content.testimonials(), reordered);
     setReorderAnnouncement(
       `Review from ${moved.guestName} moved ${direction} to position ${targetIndex + 1}.`,
     );
 
     try {
-      await adminService.reorderTestimonials(reordered.map((item) => item.id));
+      await reorderTestimonialsMutation.mutateAsync([
+        reordered.map((item) => item.id),
+      ]);
     } catch {
       toast.add({
         title: 'Reorder error',
@@ -61,6 +75,7 @@ export default function TestimonialsAdminPage() {
   }
 
   async function handleDelete(t: TestimonialAdminItem) {
+    if (deleteTestimonialMutation.isPending) return;
     if (
       !(await confirm({
         title: 'Delete testimonial?',
@@ -71,14 +86,13 @@ export default function TestimonialsAdminPage() {
     )
       return;
     try {
-      await adminService.deleteTestimonial(t.id);
+      await deleteTestimonialMutation.mutateAsync([t.id]);
 
       toast.add({
         title: 'Deleted',
         description: 'Testimonial removed.',
         type: 'success',
       });
-      loadData();
     } catch (err) {
       toast.add({
         title: 'Delete error',
@@ -116,10 +130,10 @@ export default function TestimonialsAdminPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ink">
+          <h2 className="text-small font-semibold text-ink">
             Guest Testimonials ({testimonials.length})
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {featuredCount} of 6 featured on the home page. Reorder using Move
             Up and Down.
           </p>
@@ -132,7 +146,7 @@ export default function TestimonialsAdminPage() {
             setSelectedTestimonial(null);
             setIsDialogOpen(true);
           }}
-          className="min-h-9 gap-1.5 bg-brand px-3.5 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
+          className="min-h-9 gap-1.5 bg-primary px-3.5 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
         >
           <Plus className="size-4" />
           Add Testimonial
@@ -141,73 +155,55 @@ export default function TestimonialsAdminPage() {
 
       <Card className="overflow-hidden rounded-card border-line bg-card shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-line bg-muted font-semibold text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Guest & Review</th>
-                <th className="px-4 py-3">Rating</th>
-                <th className="px-4 py-3">Room Tag</th>
-                <th className="px-4 py-3">Placement</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-left text-caption">
+            <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-4 py-3">Order</TableHead>
+                <TableHead className="px-4 py-3">Guest & Review</TableHead>
+                <TableHead className="px-4 py-3">Rating</TableHead>
+                <TableHead className="px-4 py-3">Room Tag</TableHead>
+                <TableHead className="px-4 py-3">Placement</TableHead>
+                <TableHead className="px-4 py-3">Status</TableHead>
+                <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {isLoading ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={7}
                     className="py-12 text-center text-muted-foreground"
                   >
                     Loading testimonials...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : testimonials.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={7}
                     className="py-12 text-center text-muted-foreground"
                   >
                     No testimonials added yet. Click &quot;Add Testimonial&quot;
                     to add verified guest reviews.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 testimonials.map((t, idx) => (
-                  <tr
+                  <TableRow
                     key={t.id}
                     className="transition-colors hover:bg-muted/50"
                   >
-                    {/* Order */}
-                    <td className="w-16 px-4 py-3 text-center">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'up')}
-                          disabled={idx === 0}
-                          aria-label={`Move ${t.guestName} review up`}
-                          className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowUp className="size-3.5" />
-                        </button>
-                        <span className="w-4 font-semibold text-ink">
-                          {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'down')}
-                          disabled={idx === testimonials.length - 1}
-                          aria-label={`Move ${t.guestName} review down`}
-                          className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowDown className="size-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    <TableCell className="w-16 px-4 py-3 text-center">
+                      <ReorderButtons
+                        label={`${t.guestName} review`}
+                        index={idx}
+                        count={testimonials.length}
+                        showPosition={true}
+                        onMove={(direction) => handleMove(idx, direction)}
+                      />
+                    </TableCell>
 
-                    {/* Guest & Quote */}
-                    <td className="max-w-sm px-4 py-3">
+                    <TableCell className="max-w-sm px-4 py-3">
                       <div className="flex items-start gap-3">
                         {t.imageUrl ? (
                           <NextImage
@@ -219,7 +215,7 @@ export default function TestimonialsAdminPage() {
                             className="size-9 shrink-0 rounded-full border border-line object-cover"
                           />
                         ) : (
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand">
+                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-bold text-brand-ink">
                             {t.guestName.charAt(0).toUpperCase()}
                           </div>
                         )}
@@ -228,66 +224,61 @@ export default function TestimonialsAdminPage() {
                             {t.guestName}
                           </div>
                           {t.location && (
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-caption text-muted-foreground">
                               {t.location}
                             </div>
                           )}
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground italic">
+                          <p className="mt-1 line-clamp-2 text-caption text-muted-foreground italic">
                             &quot;{t.quote}&quot;
                           </p>
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Rating */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       {t.rating ? (
-                        <div className="flex items-center gap-0.5 text-amber-500">
+                        <div className="flex items-center gap-0.5 text-warning">
                           {Array.from({ length: t.rating }).map((_, i) => (
                             <Star
                               key={i}
-                              className="size-3.5 fill-amber-400 text-amber-400"
+                              className="size-3.5 fill-primary text-warning"
                             />
                           ))}
                         </div>
                       ) : (
                         <span className="text-muted-foreground/60">—</span>
                       )}
-                    </td>
+                    </TableCell>
 
-                    {/* Room Type Tag */}
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <TableCell className="px-4 py-3 text-muted-foreground">
                       {t.roomTypeName || 'Property Wide'}
-                    </td>
+                    </TableCell>
 
-                    {/* Placement */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       {t.isFeatured ? (
-                        <span className="inline-flex items-center gap-1 rounded bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">
+                        <span className="inline-flex items-center gap-1 rounded-control bg-primary/10 px-2 py-0.5 text-caption font-semibold text-brand-ink">
                           ★ Home Featured
                         </span>
                       ) : (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           Room / About
                         </span>
                       )}
-                    </td>
+                    </TableCell>
 
-                    {/* Status */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${
                           t.isActive
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                            : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                            ? 'bg-success/10 text-success'
+                            : 'bg-muted/10 text-muted-foreground'
                         }`}
                       >
                         {t.isActive ? 'Published' : 'Draft'}
                       </span>
-                    </td>
+                    </TableCell>
 
-                    {/* Actions */}
-                    <td className="px-4 py-3 text-right">
+                    <TableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="ghost"
@@ -296,7 +287,7 @@ export default function TestimonialsAdminPage() {
                             setSelectedTestimonial(t);
                             setIsDialogOpen(true);
                           }}
-                          className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                          className="h-8 gap-1 px-2.5 text-caption font-semibold"
                         >
                           <Edit className="size-3.5" />
                           Edit
@@ -306,18 +297,18 @@ export default function TestimonialsAdminPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => void handleDelete(t)}
-                          className="h-8 gap-1 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="h-8 gap-1 px-2.5 text-caption text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
                           Delete
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
 
@@ -328,7 +319,6 @@ export default function TestimonialsAdminPage() {
           setIsDialogOpen(false);
           setSelectedTestimonial(null);
         }}
-        onSave={loadData}
         roomTypes={roomTypes}
       />
     </div>

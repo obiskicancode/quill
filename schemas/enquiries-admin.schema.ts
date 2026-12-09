@@ -102,3 +102,30 @@ export const EnquiryAnonymiseSchema = z.object({
 });
 
 export type EnquiryAnonymiseInput = z.infer<typeof EnquiryAnonymiseSchema>;
+
+export const EnquiryNoteFormSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Internal note cannot be empty')
+    .max(2000, 'Note is too long (max 2000 characters)'),
+});
+
+export const EnquiryReplyFormSchema = EnquiryReplySchema.omit({
+  idempotencyKey: true,
+})
+  .extend({
+    selectedTemplateKey: z.string().default('none'),
+  })
+  .refine((values) => !/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/.test(values.body), {
+    path: ['body'],
+    message: 'Please resolve all template placeholders before sending.',
+  });
+
+export const EnquiryAnonymiseFormSchema = EnquiryAnonymiseSchema.omit({
+  version: true,
+}).extend({
+  reason: EnquiryAnonymiseSchema.shape.reason
+    .trim()
+    .min(3, 'A reason is required for guest data anonymisation'),
+});

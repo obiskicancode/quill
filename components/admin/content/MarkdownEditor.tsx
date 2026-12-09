@@ -14,18 +14,31 @@ import {
   Quote,
   Table as TableIcon,
 } from 'lucide-react';
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { RichText } from '@/components/content/RichText';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   parseMarkdownToRichBlocks,
   validateMarkdownSecurity,
 } from '@/lib/content/markdown-sanitizer';
 
 interface MarkdownEditorProps {
+  inputRef?: React.Ref<HTMLTextAreaElement>;
+  onBlur?: React.FocusEventHandler<HTMLTextAreaElement>;
+  invalid?: boolean;
+  describedBy?: string;
   value: string;
   onChange: (value: string) => void;
   label?: string;
@@ -47,6 +60,10 @@ const INTERNAL_ROUTES = [
 ];
 
 export function MarkdownEditor({
+  inputRef,
+  onBlur,
+  invalid,
+  describedBy,
   value,
   onChange,
   label = 'Content Body',
@@ -57,6 +74,11 @@ export function MarkdownEditor({
   const [viewMode, setViewMode] = useState<'split' | 'edit' | 'preview'>(
     'split',
   );
+  useImperativeHandle<HTMLTextAreaElement | null, HTMLTextAreaElement | null>(
+    inputRef,
+    () => textareaRef.current,
+  );
+
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [linkText, setLinkText] = useState('');
   const [linkHref, setLinkHref] = useState('');
@@ -64,10 +86,8 @@ export function MarkdownEditor({
 
   const editorId = useId();
 
-  // Validate security on the fly
   const security = useMemo(() => validateMarkdownSecurity(value), [value]);
 
-  // Parse rich blocks for public preview
   const richBlocks = useMemo(() => parseMarkdownToRichBlocks(value), [value]);
 
   function insertFormatting(prefix: string, suffix = '', defaultText = '') {
@@ -123,44 +143,50 @@ export function MarkdownEditor({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={editorId} className="text-sm font-semibold">
+        <Label htmlFor={editorId} className="text-small font-semibold">
           {label}
         </Label>
         <div className="flex items-center gap-1.5">
           <div className="flex items-center rounded-md border border-line bg-muted p-0.5">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => setViewMode('edit')}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-control px-2.5 py-1 text-caption font-medium transition-colors ${
                 viewMode === 'edit'
-                  ? 'bg-card font-semibold text-brand shadow-2xs'
+                  ? 'bg-card font-semibold text-brand-ink shadow-xs'
                   : 'text-muted-foreground hover:text-ink'
               }`}
             >
               Write
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => setViewMode('split')}
-              className={`hidden rounded px-2.5 py-1 text-xs font-medium transition-colors md:inline-block ${
+              className={`hidden rounded-control px-2.5 py-1 text-caption font-medium transition-colors md:inline-block ${
                 viewMode === 'split'
-                  ? 'bg-card font-semibold text-brand shadow-2xs'
+                  ? 'bg-card font-semibold text-brand-ink shadow-xs'
                   : 'text-muted-foreground hover:text-ink'
               }`}
             >
               Side-by-side
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => setViewMode('preview')}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-control px-2.5 py-1 text-caption font-medium transition-colors ${
                 viewMode === 'preview'
-                  ? 'bg-card font-semibold text-brand shadow-2xs'
+                  ? 'bg-card font-semibold text-brand-ink shadow-xs'
                   : 'text-muted-foreground hover:text-ink'
               }`}
             >
               Preview
-            </button>
+            </Button>
           </div>
 
           <Button
@@ -168,7 +194,7 @@ export function MarkdownEditor({
             variant="ghost"
             size="sm"
             onClick={() => setShowHelp(!showHelp)}
-            className="h-8 px-2 text-xs text-muted-foreground hover:text-ink"
+            className="h-8 px-2 text-caption text-muted-foreground hover:text-ink"
             aria-expanded={showHelp}
           >
             <HelpCircle className="mr-1 size-3.5" />
@@ -177,12 +203,8 @@ export function MarkdownEditor({
         </div>
       </div>
 
-      {/* Security alert if disallowed tags are found */}
       {!security.valid && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive"
-        >
+        <Alert variant="destructive" size="sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <div className="space-y-1">
             <p className="font-semibold">Security rule violation detected:</p>
@@ -196,12 +218,11 @@ export function MarkdownEditor({
               markdown formatting instead.
             </p>
           </div>
-        </div>
+        </Alert>
       )}
 
-      {/* Formatting help drawer / card */}
       {showHelp && (
-        <Card className="space-y-2 rounded-card border-line bg-muted p-4 text-xs">
+        <Card className="space-y-2 rounded-card border-line bg-muted p-4 text-caption">
           <p className="font-semibold text-ink">Supported Markdown Syntax:</p>
           <div className="grid gap-2 text-muted-foreground sm:grid-cols-2 md:grid-cols-3">
             <div>
@@ -241,16 +262,14 @@ export function MarkdownEditor({
               Data table
             </div>
           </div>
-          <p className="border-t border-line pt-1 text-[11px] text-muted-foreground">
+          <p className="border-t border-line pt-1 text-caption text-muted-foreground">
             Raw HTML scripts, iframes, inline event handlers (onclick, onerror),
             and data: image URLs are blocked for security.
           </p>
         </Card>
       )}
 
-      {/* Editor Main Container */}
       <div className="overflow-hidden rounded-card border border-line bg-card shadow-xs">
-        {/* Formatting Toolbar */}
         <div
           role="toolbar"
           aria-label="Markdown formatting toolbar"
@@ -395,65 +414,76 @@ export function MarkdownEditor({
           </Button>
         </div>
 
-        {/* Link insertion modal/popover */}
         {showLinkDialog && (
-          <div className="space-y-3 border-b border-line bg-muted p-3 text-xs">
+          <div className="space-y-3 border-b border-line bg-muted p-3 text-caption">
             <div className="flex items-center justify-between font-semibold text-ink">
               <span>Insert Safe Link</span>
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => setShowLinkDialog(false)}
                 className="text-muted-foreground hover:text-ink"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-muted-foreground">
+                <Label
+                  htmlFor={`${editorId}-link-text`}
+                  className="mb-1 block text-muted-foreground"
+                >
                   Link Display Text
-                </label>
-                <input
+                </Label>
+                <Input
                   type="text"
+                  id={`${editorId}-link-text`}
                   value={linkText}
                   onChange={(e) => setLinkText(e.target.value)}
                   placeholder="e.g. Terms and Conditions"
-                  className="w-full rounded border border-line bg-card px-2.5 py-1.5"
+                  className="w-full rounded-control border border-line bg-card px-2.5 py-1.5"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-muted-foreground">
+                <Label
+                  htmlFor={`${editorId}-link-href`}
+                  className="mb-1 block text-muted-foreground"
+                >
                   Destination URL or Internal Route
-                </label>
-                <input
+                </Label>
+                <Input
                   type="text"
+                  id={`${editorId}-link-href`}
                   value={linkHref}
                   onChange={(e) => setLinkHref(e.target.value)}
                   placeholder="e.g. /policies/terms or https://..."
-                  className="w-full rounded border border-line bg-card px-2.5 py-1.5"
+                  className="w-full rounded-control border border-line bg-card px-2.5 py-1.5"
                 />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <span className="text-muted-foreground">Quick pick:</span>
               {INTERNAL_ROUTES.slice(0, 6).map((route) => (
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   key={route.href}
                   type="button"
                   onClick={() => {
                     setLinkHref(route.href);
                     if (!linkText) setLinkText(route.label);
                   }}
-                  className="rounded border border-line bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-ink"
+                  className="rounded-control border border-line bg-card px-2 py-0.5 text-caption text-muted-foreground hover:bg-muted hover:text-ink"
                 >
                   {route.label}
-                </button>
+                </Button>
               ))}
               <Button
                 type="button"
                 size="sm"
                 onClick={handleInsertLink}
-                className="ml-auto h-7 bg-brand px-3 text-xs text-primary-foreground hover:bg-brand-hover"
+                className="ml-auto h-7 bg-primary px-3 text-caption text-primary-foreground hover:bg-brand-hover"
               >
                 Insert Link
               </Button>
@@ -461,7 +491,6 @@ export function MarkdownEditor({
           </div>
         )}
 
-        {/* Editor Body: Split / Edit / Preview */}
         <div
           className={`grid ${
             viewMode === 'split'
@@ -469,36 +498,38 @@ export function MarkdownEditor({
               : 'grid-cols-1'
           }`}
         >
-          {/* Write Pane */}
           {(viewMode === 'edit' || viewMode === 'split') && (
             <div className="p-3">
-              <textarea
+              <Textarea
                 ref={textareaRef}
+                aria-invalid={invalid || !security.valid}
+                onBlur={onBlur}
                 id={editorId}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
-                className={`w-full resize-y font-mono text-sm leading-relaxed outline-none ${minHeight} bg-transparent placeholder:text-muted-foreground/60`}
+                className={`w-full resize-y font-mono text-small leading-relaxed outline-none ${minHeight} bg-transparent placeholder:text-muted-foreground/60`}
                 aria-describedby={
-                  !security.valid ? 'security-error' : undefined
+                  [describedBy, !security.valid ? 'security-error' : undefined]
+                    .filter(Boolean)
+                    .join(' ') || undefined
                 }
               />
             </div>
           )}
 
-          {/* Live Preview Pane using public RichText */}
           {(viewMode === 'preview' || viewMode === 'split') && (
             <div
               className={`bg-card/60 p-4 ${minHeight} overflow-y-auto`}
               aria-label="Live formatted preview"
             >
-              <div className="mb-3 flex items-center justify-between border-b border-line pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className="mb-3 flex items-center justify-between border-b border-line pb-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 <span>Guest Preview (Matches Public Page)</span>
                 <span>{richBlocks.length} block(s)</span>
               </div>
               {richBlocks.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground/60 italic">
+                <p className="py-8 text-center text-small text-muted-foreground/60 italic">
                   Preview will appear here as you type...
                 </p>
               ) : (

@@ -1,9 +1,10 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Images } from 'lucide-react';
 import { useState } from 'react';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { RoomGalleryImage } from '@/types/rooms.types';
 
 import { Carousel } from '../Carousel';
@@ -37,7 +38,6 @@ const LAYOUTS: Record<number, { grid: string; spans: string[] }> = {
   },
 };
 
-/** Room photo gallery with responsive layouts and a lightbox. */
 export function RoomGallery({
   roomName,
   images,
@@ -72,7 +72,6 @@ export function RoomGallery({
 
   return (
     <div>
-      {/* Desktop: 1 large + up to 4 small */}
       <div className="relative hidden md:block">
         <div
           className={`grid gap-2 overflow-hidden rounded-card ${layout.grid}`}
@@ -111,7 +110,6 @@ export function RoomGallery({
         )}
       </div>
 
-      {/* Mobile: swipeable carousel */}
       <div className="relative md:hidden">
         <div className="overflow-hidden rounded-card">
           <Carousel

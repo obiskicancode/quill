@@ -20,7 +20,6 @@ export async function assertBankAccountStepUp(
   const check = requireStepUp(context);
   if (!check.ok) return check;
 
-  // Retrieve all owner email addresses for security alert
   try {
     const owners = await executor
       .select({ email: staffUsers.email })

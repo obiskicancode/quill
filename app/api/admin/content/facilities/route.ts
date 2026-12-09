@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
   const data = parsed.data;
   const slug = await resolveUniqueFacilitySlug(data.slug || data.name);
 
-  // Determine max sortOrder
   const created = await createFacility({
     name: data.name,
     slug,

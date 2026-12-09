@@ -1,9 +1,12 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { apiClient } from '@/app/api/axiosInstance';
+import { ServiceError } from '@/app/api/services/base.service';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,6 +27,11 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
 import type { SocialLink } from '@/db/types';
+import {
+  useCreateSocialLink,
+  useDeleteSocialLink,
+} from '@/hooks/services/admin/use-settings';
+import { SocialLinkInputSchema } from '@/schemas/settings-admin.schema';
 
 const ALLOWED_PLATFORMS = [
   { value: 'instagram', label: 'Instagram' },
@@ -44,86 +52,63 @@ export function SocialLinksManager({
   links,
   onRefresh,
 }: SocialLinksManagerProps) {
+  const createSocialLinkMutation = useCreateSocialLink();
+  const deleteSocialLinkMutation = useDeleteSocialLink();
+
   const [isOpen, setIsOpen] = useState(false);
-  const [platform, setPlatform] = useState('instagram');
-  const [url, setUrl] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const form = useForm<
+    z.input<typeof SocialLinkInputSchema>,
+    unknown,
+    z.output<typeof SocialLinkInputSchema>
+  >({
+    resolver: zodResolver(SocialLinkInputSchema),
+    defaultValues: { platform: 'instagram', url: '' },
+  });
+  const isSubmitting =
+    form.formState.isSubmitting || createSocialLinkMutation.isPending;
 
   const availablePlatforms = ALLOWED_PLATFORMS.filter(
     (p) =>
       !links.some((l) => l.platform.toLowerCase() === p.value.toLowerCase()),
   );
 
-  async function handleAddLink() {
-    if (!url.startsWith('https://')) {
-      toast.add({
-        title: 'Invalid URL',
-        description: 'Social links must start with https://',
-        type: 'error',
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
+  async function handleAddLink(values: z.output<typeof SocialLinkInputSchema>) {
+    if (createSocialLinkMutation.isPending) return;
     try {
-      const res = await apiClient(
-        '/api/admin/social-links'.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'POST',
-          data: {
-            platform,
-            url,
-            isActive: true,
-            sortOrder: links.length,
-          },
-          validateStatus: () => true,
-        },
-      );
-
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({ title: 'Error', description: data.message, type: 'error' });
-        return;
-      }
+      await createSocialLinkMutation.mutateAsync([
+        { ...values, isActive: true, sortOrder: links.length },
+      ]);
 
       toast.add({ title: 'Social link added', type: 'success' });
       setIsOpen(false);
-      setUrl('');
+      form.reset();
       await onRefresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to create social link.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to create social link.',
         type: 'error',
       });
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
   async function handleDeleteLink(id: string) {
+    if (deleteSocialLinkMutation.isPending) return;
     try {
-      const res = await apiClient(
-        `/api/admin/social-links/${id}`.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'DELETE',
-          validateStatus: () => true,
-        },
-      );
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Error',
-          description: 'Failed to delete link.',
-          type: 'error',
-        });
-        return;
-      }
+      await deleteSocialLinkMutation.mutateAsync([id]);
+
       toast.add({ title: 'Social link removed', type: 'success' });
       await onRefresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to delete link.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to delete link.',
         type: 'error',
       });
     }
@@ -132,7 +117,7 @@ export function SocialLinksManager({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label className="text-base font-semibold">Social Media Links</Label>
+        <Label className="text-body font-semibold">Social Media Links</Label>
         {availablePlatforms.length > 0 && (
           <Button
             type="button"
@@ -153,7 +138,7 @@ export function SocialLinksManager({
             className="flex items-center justify-between rounded-control border border-line bg-card p-3 text-small"
           >
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold tracking-wider uppercase">
+              <span className="text-caption font-semibold tracking-wider uppercase">
                 {link.platform}
               </span>
               <a
@@ -166,14 +151,16 @@ export function SocialLinksManager({
               </a>
             </div>
 
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               onClick={() => handleDeleteLink(link.id)}
               className="inline-flex size-8 items-center justify-center rounded-control text-destructive hover:bg-destructive/10"
               aria-label={`Remove ${link.platform} link`}
             >
               <Trash2 className="size-4" />
-            </button>
+            </Button>
           </div>
         ))}
 
@@ -184,7 +171,6 @@ export function SocialLinksManager({
         )}
       </div>
 
-      {/* Add Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -194,38 +180,59 @@ export function SocialLinksManager({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div>
-              <Label htmlFor="platformSelect">Platform</Label>
-              <Select
-                value={platform}
-                onValueChange={(val) => val && setPlatform(val)}
-              >
-                <SelectTrigger id="platformSelect" className="mt-1 min-h-11">
-                  <SelectValue placeholder="Select platform" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availablePlatforms.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <form
+            id="social-link-form"
+            noValidate
+            onSubmit={form.handleSubmit(handleAddLink)}
+            className="space-y-4 py-2"
+          >
+            <fieldset disabled={isSubmitting} className="contents">
+              <div>
+                <Label htmlFor="platformSelect">Platform</Label>
+                <Controller
+                  control={form.control}
+                  name="platform"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger
+                        id="platformSelect"
+                        className="mt-1 min-h-11"
+                      >
+                        <SelectValue placeholder="Select platform" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availablePlatforms.map((p) => (
+                          <SelectItem key={p.value} value={p.value}>
+                            {p.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
 
-            <div>
-              <Label htmlFor="socialUrl">Profile URL *</Label>
-              <Input
-                id="socialUrl"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://instagram.com/delahotel"
-                className="mt-1 min-h-11"
-              />
-            </div>
-          </div>
+              <div>
+                <Label htmlFor="socialUrl">Profile URL *</Label>
+                <Input
+                  id="socialUrl"
+                  {...form.register('url')}
+                  aria-invalid={Boolean(form.formState.errors.url)}
+                  aria-describedby={
+                    form.formState.errors.url ? 'social-url-error' : undefined
+                  }
+                  placeholder="https://instagram.com/quillapartments"
+                  className="mt-1 min-h-11"
+                />
+              </div>
+            </fieldset>
+          </form>
 
+          {form.formState.errors.url && (
+            <p id="social-url-error" role="alert" className="text-destructive">
+              {form.formState.errors.url.message}
+            </p>
+          )}
           <DialogFooter>
             <Button
               type="button"
@@ -235,9 +242,9 @@ export function SocialLinksManager({
               Cancel
             </Button>
             <Button
-              type="button"
+              type="submit"
+              form="social-link-form"
               loading={isSubmitting}
-              onClick={handleAddLink}
             >
               Add Link
             </Button>

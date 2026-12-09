@@ -157,6 +157,17 @@ export const hotelSettings = pgTable(
   (table) => [
     check('hotel_settings_singleton', sql`${table.id} = 1`),
     check(
+      'hotel_settings_after_deadline_rule',
+      sql`CASE
+      WHEN jsonb_typeof(${table.afterDeadlineRule}) = 'object' THEN CASE
+        WHEN ${table.afterDeadlineRule}->>'kind' IN ('first_night','full') THEN true
+        WHEN ${table.afterDeadlineRule}->>'kind' = 'refund_percent'
+          AND jsonb_typeof(${table.afterDeadlineRule}->'percent') = 'number'
+          THEN (${table.afterDeadlineRule}->>'percent')::numeric BETWEEN 0 AND 100
+        ELSE false END
+      ELSE false END`,
+    ),
+    check(
       'chk_bps',
       sql`${table.taxBps} BETWEEN 0 AND 10000 AND ${table.serviceChargeBps} BETWEEN 0 AND 10000 AND ${table.depositBps} BETWEEN 0 AND 10000 AND ${table.refundBpsAfterWindow} BETWEEN 0 AND 10000`,
     ),

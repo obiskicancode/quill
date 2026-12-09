@@ -15,7 +15,6 @@ export function sanitizeCsvCell(value: unknown): string {
     str = `'${str}`;
   }
 
-  // Escape double quotes
   if (
     str.includes('"') ||
     str.includes(',') ||

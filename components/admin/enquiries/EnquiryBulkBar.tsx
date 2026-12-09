@@ -1,9 +1,7 @@
 'use client';
 
 import { Archive, ShieldAlert, UserCheck, X } from 'lucide-react';
-import { useState } from 'react';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import {
@@ -14,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
+import { useBulkEnquiries } from '@/hooks/services/admin/use-enquiries';
 import type { StaffOption } from '@/types/enquiries-admin.types';
 
 interface EnquiryBulkBarProps {
@@ -21,7 +20,6 @@ interface EnquiryBulkBarProps {
   totalOnPage: number;
   staffMembers: StaffOption[];
   onClearSelection: () => void;
-  onRefresh: () => void;
 }
 
 export function EnquiryBulkBar({
@@ -29,9 +27,10 @@ export function EnquiryBulkBar({
   totalOnPage,
   staffMembers,
   onClearSelection,
-  onRefresh,
 }: EnquiryBulkBarProps) {
-  const [isProcessing, setIsProcessing] = useState(false);
+  const bulkEnquiriesMutation = useBulkEnquiries();
+
+  const isProcessing = bulkEnquiriesMutation.isPending;
   const confirm = useConfirm();
 
   async function setConfirmDialog(options: {
@@ -58,13 +57,15 @@ export function EnquiryBulkBar({
     action: 'assign' | 'close' | 'spam' | 'not_spam',
     assignedTo?: string,
   ) {
-    setIsProcessing(true);
+    if (bulkEnquiriesMutation.isPending) return;
     try {
-      const res = await adminService.bulkEnquiries({
-        action,
-        ids: selectedIds,
-        assignedTo: assignedTo || null,
-      });
+      const res = await bulkEnquiriesMutation.mutateAsync([
+        {
+          action,
+          ids: selectedIds,
+          assignedTo: assignedTo || null,
+        },
+      ]);
 
       const data = res;
 
@@ -75,7 +76,6 @@ export function EnquiryBulkBar({
       });
 
       onClearSelection();
-      onRefresh();
     } catch (err: unknown) {
       toast.add({
         title: 'Bulk action failed',
@@ -85,17 +85,15 @@ export function EnquiryBulkBar({
             : 'An error occurred during bulk update.',
         type: 'error',
       });
-    } finally {
-      setIsProcessing(false);
     }
   }
 
   return (
     <>
       <div className="fixed bottom-6 left-1/2 z-40 w-[95%] max-w-2xl -translate-x-1/2">
-        <div className="flex animate-in flex-wrap items-center justify-between gap-3 rounded-xl border border-white/20 bg-ink p-3 text-paper shadow-2xl duration-200 fade-in slide-in-from-bottom-4">
+        <div className="flex animate-in flex-wrap items-center justify-between gap-3 rounded-xl border border-white/20 bg-ink p-3 text-paper shadow-float duration-200 fade-in slide-in-from-bottom-4">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-paper">
+            <span className="rounded-full bg-primary px-2 py-0.5 text-caption font-bold text-primary-foreground">
               {selectedIds.length} of {totalOnPage} selected
             </span>
             <span className="hidden text-caption text-white/70 sm:inline">
@@ -104,7 +102,6 @@ export function EnquiryBulkBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* Assign Dropdown */}
             <Select
               onValueChange={(val) => {
                 if (!val) return;
@@ -120,7 +117,7 @@ export function EnquiryBulkBar({
                 });
               }}
             >
-              <SelectTrigger className="h-8 w-32.5 border-white/20 bg-white/10 text-xs text-white hover:bg-white/20">
+              <SelectTrigger className="h-8 w-32.5 border-white/20 bg-white/10 text-caption text-white hover:bg-white/20">
                 <UserCheck className="mr-1 size-3" />
                 <SelectValue placeholder="Assign to..." />
               </SelectTrigger>
@@ -133,7 +130,6 @@ export function EnquiryBulkBar({
               </SelectContent>
             </Select>
 
-            {/* Mark as Closed */}
             <Button
               variant="ghost"
               size="sm"
@@ -147,13 +143,12 @@ export function EnquiryBulkBar({
                   action: 'close',
                 });
               }}
-              className="h-8 px-2.5 text-xs text-white hover:bg-white/20"
+              className="h-8 px-2.5 text-caption text-white hover:bg-white/20"
             >
               <Archive className="mr-1 size-3.5" />
               Close
             </Button>
 
-            {/* Mark as Spam */}
             <Button
               variant="ghost"
               size="sm"
@@ -167,13 +162,12 @@ export function EnquiryBulkBar({
                   action: 'spam',
                 });
               }}
-              className="h-8 px-2.5 text-xs text-destructive-on-dark hover:bg-destructive/20"
+              className="h-8 px-2.5 text-caption text-destructive-on-dark hover:bg-destructive/20"
             >
               <ShieldAlert className="mr-1 size-3.5" />
               Spam
             </Button>
 
-            {/* Clear selection */}
             <Button
               variant="ghost"
               size="icon"

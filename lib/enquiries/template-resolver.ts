@@ -42,7 +42,7 @@ export function resolveEnquiryTemplate(
     guest_name: variables.guest_name ? String(variables.guest_name).trim() : '',
     hotel_name: variables.hotel_name
       ? String(variables.hotel_name).trim()
-      : 'Dela Hotel',
+      : 'Quill Apartments',
     check_in: variables.check_in ? String(variables.check_in).trim() : '',
     check_out: variables.check_out ? String(variables.check_out).trim() : '',
     room_type: variables.room_type ? String(variables.room_type).trim() : '',
@@ -55,7 +55,6 @@ export function resolveEnquiryTemplate(
       : 'Reservations Team',
   };
 
-  // Replace recognized placeholders
   for (const [key, val] of Object.entries(map)) {
     const pattern = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g');
     if (pattern.test(resolved)) {
@@ -67,7 +66,6 @@ export function resolveEnquiryTemplate(
     }
   }
 
-  // Check if any unrecognized placeholder patterns like {{unknown}} exist
   const remaining = resolved.match(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g);
   if (remaining) {
     for (const item of remaining) {

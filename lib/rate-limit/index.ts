@@ -82,7 +82,6 @@ export async function rateLimit(
       return { allowed: true, remaining: Math.max(0, limit - count) };
     } catch (error) {
       logFallback(error);
-      // fallback to memory
       return memory.check(key, limit, windowMs);
     }
   }

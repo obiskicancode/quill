@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  Trash2,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -26,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { BLOCK_REASONS } from '@/constants/calendar';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
@@ -134,10 +129,6 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
   });
 }
 
-/**
- * Creates or edits a room block: validates the date range, checks conflicts,
- * supports bulk room selection and records a backdate reason when needed.
- */
 export function BlockModal({
   isOpen,
   onClose,
@@ -238,7 +229,6 @@ export function BlockModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedRoomIds is represented by roomIdsKey.
   }, [isOpen, roomIdsKey, startDate, lastNight, blockToEdit?.id]);
 
-  // Bulk room selection helpers
   const handleSelectAllOfType = (typeId: string) => {
     const typeRoomIds = rooms
       .filter((r) => r.roomTypeId === typeId)
@@ -274,7 +264,6 @@ export function BlockModal({
   const busy = submitting || updating;
   const deleting = deleteBlock.isPending;
 
-  // Submit Handler
   const onSubmit = async (input: BlockFormOutput) => {
     setFormError(null);
 
@@ -331,7 +320,6 @@ export function BlockModal({
     }
   };
 
-  // Delete Handler
   const handleDelete = async () => {
     if (!blockToEdit) return;
     setFormError(null);
@@ -375,7 +363,6 @@ export function BlockModal({
           </Alert>
         )}
 
-        {/* Delete Confirmation Banner */}
         {confirmDelete && (
           <Alert variant="destructive" size="panel" className="gap-2">
             <div className="flex items-center gap-2 font-semibold">
@@ -409,7 +396,6 @@ export function BlockModal({
           </Alert>
         )}
 
-        {/* Room Selection */}
         <div>
           <div className="flex items-center justify-between">
             <Label className="block text-small font-semibold text-ink">
@@ -448,7 +434,6 @@ export function BlockModal({
             </div>
           )}
 
-          {/* Room Pills */}
           <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-control border border-line bg-muted/30 p-2">
             {rooms.map((room) => {
               const isSelected = selectedRoomIds.includes(room.id);
@@ -473,7 +458,6 @@ export function BlockModal({
           )}
         </div>
 
-        {/* Dates Selection */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field
             id="block-start-date"
@@ -511,7 +495,6 @@ export function BlockModal({
           on {formatShort(exclusiveEndDate)} for check-in).
         </p>
 
-        {/* Backdate Reason Banner (Manager/Owner only) */}
         {isBackdated && (
           <Alert variant="brand" className="gap-1.5">
             <div className="flex items-center gap-1.5 font-semibold">
@@ -548,7 +531,6 @@ export function BlockModal({
           </Alert>
         )}
 
-        {/* Reason and Note */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field
             id="block-reason"
@@ -623,11 +605,10 @@ export function BlockModal({
           </Field>
         </div>
 
-        {/* Live Conflict Alerts */}
         <div className="pt-1">
           {checking ? (
             <div className="flex items-center gap-2 text-caption text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" />
+              <Spinner className="size-3.5 animate-spin" />
               <span>Verifying calendar availability...</span>
             </div>
           ) : conflicts.length > 0 ? (
@@ -692,7 +673,6 @@ export function BlockModal({
           )}
         </div>
 
-        {/* Footer Actions */}
         <div className="flex items-center justify-between border-t border-line pt-3">
           {isEditing && !confirmDelete ? (
             <Button

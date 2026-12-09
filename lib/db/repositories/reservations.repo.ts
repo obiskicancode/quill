@@ -72,7 +72,6 @@ function buildWhereConditions(
   today: ISODate,
 ) {
   const conditions = [];
-  // 1. Search Query
   if (params.q && params.q.trim().length > 0) {
     const rawQ = params.q.trim();
     const queryTerm = `%${rawQ}%`;
@@ -90,7 +89,6 @@ function buildWhereConditions(
       ),
     );
   }
-  // 2. Status multi-select
   if (params.status && params.status.length > 0) {
     conditions.push(
       sql`${reservations.status} = ANY(ARRAY[${sql.join(
@@ -99,7 +97,6 @@ function buildWhereConditions(
       )}]::reservation_status[])`,
     );
   }
-  // 3. Date field filter
   if (params.dateField) {
     const field =
       params.dateField === 'check_out'
@@ -122,18 +119,15 @@ function buildWhereConditions(
       }
     }
   }
-  // 4. Room & RoomType
   if (params.roomTypeId) {
     conditions.push(eq(reservations.roomTypeId, params.roomTypeId));
   }
   if (params.roomId) {
     conditions.push(eq(reservations.roomId, params.roomId));
   }
-  // 5. Booking source
   if (params.source) {
     conditions.push(eq(reservations.bookingSource, params.source));
   }
-  // 6. Payment state
   if (params.paymentState) {
     if (params.paymentState === 'refunded') {
       conditions.push(sql`${reservations.amountRefundedMinor} > 0`);
@@ -151,7 +145,6 @@ function buildWhereConditions(
       );
     }
   }
-  // 7. Quick filters
   if (params.filter) {
     if (params.filter === 'arriving_today') {
       conditions.push(
@@ -201,7 +194,6 @@ export async function getReservationsAdminList(
   const selectedSort = sortMap[params.sort] ?? reservations.checkIn;
   const orderDirection =
     params.order === 'desc' ? desc(selectedSort) : selectedSort;
-  // Total count
   const countQuery = db
     .select({ count: sql<number>`count(*)::int` })
     .from(reservations)
@@ -212,7 +204,6 @@ export async function getReservationsAdminList(
   }
   const countResult = await countQuery;
   const total = countResult[0]?.count ?? 0;
-  // Paginated Rows
   const rowsQuery = db
     .select({
       id: reservations.id,
@@ -506,7 +497,6 @@ export async function getReservationAdminDetail(
   if (!resRow) return null;
   const { res, roomNumber, roomStatus, roomTypeName, extraBedAvailable } =
     resRow;
-  // Parallel fetch relations
   const [
     nightsRaw,
     extrasRaw,
@@ -599,14 +589,12 @@ export async function getReservationAdminDetail(
       ),
   ]);
   const hotelSetting = settings[0];
-  // Process Nights & Rate Rules
   const nightsList: ReservationNightItem[] = nightsRaw.map((n) => ({
     id: n.id,
     date: n.date,
     rateMinor: n.rateMinor,
     ruleName: null,
   }));
-  // Process Extras
   const extrasList: ReservationExtraItem[] = extrasRaw.map((e) => ({
     id: e.id,
     name: e.name,
@@ -615,7 +603,6 @@ export async function getReservationAdminDetail(
     totalMinor: e.totalMinor,
     pricingUnit: e.pricingUnit,
   }));
-  // Process Status History
   const statusHistory: ReservationStatusHistoryItem[] = historyRaw.map((h) => {
     let actorName = 'System';
     if (h.staffFirstName || h.staffLastName) {
@@ -654,7 +641,6 @@ export async function getReservationAdminDetail(
       proofMimeType: proof?.mimeType ?? null,
     }));
   }
-  // Process Notifications
   const notifications: ReservationNotificationLogItem[] = notificationsRaw.map(
     (nl) => ({
       id: nl.id,
@@ -670,7 +656,6 @@ export async function getReservationAdminDetail(
       createdAt: nl.createdAt.toISOString(),
     }),
   );
-  // Process Audit Logs
   let auditLogsList: ReservationAuditEntry[] | null = null;
   if (permissions.canViewPayments) {
     auditLogsList = auditRaw.map((a) => ({
@@ -684,7 +669,6 @@ export async function getReservationAdminDetail(
       createdAt: a.createdAt.toISOString(),
     }));
   }
-  // Policy & Free Cancellation calculation
   const freeHours = hotelSetting?.freeCancellationHours ?? 48;
   const checkInDate = fromISO(res.checkIn);
   const freeCancellationUntilDate = new Date(
@@ -698,7 +682,6 @@ export async function getReservationAdminDetail(
     checkOutTime: hotelSetting?.checkOutTime ?? '12:00',
     houseRules: hotelSetting?.houseRules ?? [],
   };
-  // Alert Flags
   const tenMinutesFromNow = new Date(now.getTime() + 10 * 60 * 1000);
   const twoDaysLater = addDays(today, 2);
   const hasPendingProof = paymentsRaw.some(
@@ -828,7 +811,6 @@ export async function getReservationNeighbors(
     .innerJoin(rooms, eq(reservations.roomId, rooms.id))
     .innerJoin(roomTypes, eq(reservations.roomTypeId, roomTypes.id));
   if (where) query.where(where);
-  // Fetch up to 500 IDs in active sequence
   const allIds = await query.orderBy(orderDirection).limit(500);
   const idx = allIds.findIndex((r) => r.id === currentId);
   if (idx === -1) {

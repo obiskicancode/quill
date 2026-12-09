@@ -90,7 +90,7 @@ export default async function SettingsOverviewPage() {
   const cards = [
     {
       title: 'General details',
-      description: `${settings?.displayName || 'Dela Hotel'} • ${settings?.propertyType || 'Apartment'} • Established ${settings?.yearEstablished || 2024}`,
+      description: `${settings?.displayName || 'Quill Apartments'} • ${settings?.propertyType || 'Apartment'} • Established ${settings?.yearEstablished || 2024}`,
       href: '/admin/settings/general',
       icon: Building,
     },
@@ -142,10 +142,8 @@ export default async function SettingsOverviewPage() {
 
       <SettingsNav />
 
-      {/* Screen 1: Go-Live Checklist */}
       <GoLiveChecklist checklist={checklist} />
 
-      {/* Settings Area Cards */}
       <div>
         <h2 className="mb-3 font-display text-h3 font-semibold">
           Settings Areas
@@ -156,13 +154,13 @@ export default async function SettingsOverviewPage() {
             return (
               <Card
                 key={c.href}
-                className="flex flex-col justify-between rounded-card border border-line bg-card p-5 shadow-xs transition-shadow hover:shadow-sm"
+                className="flex flex-col justify-between rounded-card border border-line bg-card p-5 shadow-xs transition-shadow hover:shadow-xs"
               >
                 <div>
-                  <div className="grid size-10 place-items-center rounded-control bg-primary/10 text-primary">
+                  <div className="grid size-10 place-items-center rounded-control bg-primary/10 text-brand-ink">
                     <Icon className="size-5" aria-hidden />
                   </div>
-                  <h3 className="mt-3 font-display text-base font-semibold">
+                  <h3 className="mt-3 font-display text-body font-semibold">
                     {c.title}
                   </h3>
                   <p className="mt-1 line-clamp-2 text-small text-muted-foreground">
@@ -172,7 +170,7 @@ export default async function SettingsOverviewPage() {
 
                 <Link
                   href={c.href}
-                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-primary hover:underline"
+                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-brand-ink hover:underline"
                 >
                   Edit settings
                   <ArrowRight className="size-4" aria-hidden />

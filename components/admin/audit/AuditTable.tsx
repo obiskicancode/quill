@@ -7,6 +7,7 @@ import { clickableRowProps } from '@/components/admin/clickableRow';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -19,7 +20,6 @@ import {
 } from '@/lib/format';
 import type { AuditListItem } from '@/types/audit.types';
 
-/** Responsive audit table with desktop rows and a mobile card list. */
 export function AuditTable({
   items,
   onRowClick,
@@ -31,10 +31,9 @@ export function AuditTable({
 }) {
   return (
     <div>
-      {/* Desktop Table */}
       <div className="hidden overflow-hidden rounded-card border border-line bg-card md:block">
         <Table className="w-full text-left text-small">
-          <caption className="sr-only">Audit log entries</caption>
+          <TableCaption className="sr-only">Audit log entries</TableCaption>
           <TableHeader className="sticky top-0 z-10 border-b border-line bg-paper text-caption font-semibold text-muted-foreground uppercase">
             <TableRow className="hover:bg-transparent">
               <TableHead
@@ -152,7 +151,6 @@ export function AuditTable({
         </Table>
       </div>
 
-      {/* Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {items.map((entry) => (
           <div

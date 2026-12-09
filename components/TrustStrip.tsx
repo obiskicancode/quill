@@ -30,7 +30,6 @@ function reviewsLabel(site: SiteConfig, fallback: string): string {
     : fallback;
 }
 
-/** Trust signals under the search bar, loaded from the database settings. */
 export function TrustStrip({ revealDelay = 0 }: { revealDelay?: number }) {
   const site = useSite();
   const items = site.trust.filter((t) => t.enabled);

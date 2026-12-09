@@ -69,7 +69,9 @@ export function ActionBarSummary({
 }) {
   return (
     <div className="min-w-0">
-      <p className="truncate font-semibold">{primary}</p>
+      <p className="text-small font-semibold break-words tabular-nums">
+        {primary}
+      </p>
       {secondary && (
         <p className="truncate text-small text-muted-foreground">{secondary}</p>
       )}

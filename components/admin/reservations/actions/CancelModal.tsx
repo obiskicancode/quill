@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -68,7 +69,6 @@ interface CancelModalProps {
   onRefresh: () => void;
 }
 
-/** Admin cancellation with refund preview, reason and optional note. */
 export function CancelModal({
   open,
   onClose,
@@ -177,7 +177,6 @@ export function CancelModal({
       onRefresh={onRefresh}
     >
       <form noValidate onSubmit={submit} className="space-y-4">
-        {/* Warning Alert */}
         <Alert variant="destructive" className="items-start gap-2.5">
           <AlertTriangle className="shrink-0" aria-hidden="true" />
           <span>
@@ -186,10 +185,9 @@ export function CancelModal({
           </span>
         </Alert>
 
-        {/* Policy Refund Preview */}
         {previewQuery.isPending ? (
           <div className="flex items-center justify-center p-6 text-small text-muted-foreground">
-            <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+            <Spinner className="mr-2 size-4 animate-spin" aria-hidden="true" />
             Calculating policy refund...
           </div>
         ) : preview ? (
@@ -215,7 +213,6 @@ export function CancelModal({
           </div>
         ) : null}
 
-        {/* Override Refund Option */}
         <div className="space-y-3 border-t border-line pt-3">
           <div className="flex items-center gap-2">
             <Controller
@@ -282,7 +279,6 @@ export function CancelModal({
           )}
         </div>
 
-        {/* Cancellation Reason Selection */}
         <Field
           id="cancel-reason"
           label="Reason for Cancellation *"
@@ -369,7 +365,6 @@ export function CancelModal({
           )}
         </Field>
 
-        {/* Options */}
         <div className="space-y-2 border-t border-line pt-3">
           <div className="flex items-center gap-2">
             <Controller

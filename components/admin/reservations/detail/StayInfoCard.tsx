@@ -12,7 +12,6 @@ export function StayInfoCard({
   return (
     <AdminCard title="Stay details">
       <div className="grid gap-4 sm:grid-cols-2">
-        {/* Room Type & Number */}
         <div className="flex items-start gap-2.5">
           <Bed
             className="mt-1 size-4 shrink-0 text-muted-foreground"
@@ -34,7 +33,6 @@ export function StayInfoCard({
           </div>
         </div>
 
-        {/* Guests */}
         <div className="flex items-start gap-2.5">
           <Users
             className="mt-1 size-4 shrink-0 text-muted-foreground"
@@ -55,7 +53,6 @@ export function StayInfoCard({
           </div>
         </div>
 
-        {/* Check-in */}
         <div className="flex items-start gap-2.5">
           <Calendar
             className="mt-1 size-4 shrink-0 text-muted-foreground"
@@ -78,7 +75,6 @@ export function StayInfoCard({
           </div>
         </div>
 
-        {/* Check-out */}
         <div className="flex items-start gap-2.5">
           <Calendar
             className="mt-1 size-4 shrink-0 text-muted-foreground"

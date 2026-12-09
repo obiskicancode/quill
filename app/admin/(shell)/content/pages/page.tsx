@@ -6,6 +6,14 @@ import { ContentNav } from '@/components/admin/content/ContentNav';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { db } from '@/db';
 import { sitePageRevisions, sitePages, staffUsers } from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
@@ -85,10 +93,10 @@ export default async function SitePagesListPage() {
       <Card className="overflow-hidden rounded-card border-line bg-card shadow-xs">
         <div className="flex items-center justify-between border-b border-line bg-muted/40 px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-semibold text-ink">
+            <h2 className="text-small font-semibold text-ink">
               Fixed Site Pages ({pages.length})
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               Page URLs are fixed to ensure routing consistency with public
               guest links.
             </p>
@@ -96,75 +104,75 @@ export default async function SitePagesListPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-line bg-muted font-semibold text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3">Page Title & Slug</th>
-                <th className="px-5 py-3">Summary</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Last Updated</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-left text-caption">
+            <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-5 py-3">Page Title & Slug</TableHead>
+                <TableHead className="px-5 py-3">Summary</TableHead>
+                <TableHead className="px-5 py-3">Status</TableHead>
+                <TableHead className="px-5 py-3">Last Updated</TableHead>
+                <TableHead className="px-5 py-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {pages.map((p) => {
                 const isPublished = p.status === 'published';
                 return (
-                  <tr
+                  <TableRow
                     key={p.id}
                     className="transition-colors hover:bg-muted/60"
                   >
-                    <td className="px-5 py-3.5">
+                    <TableCell className="px-5 py-3.5">
                       <div className="font-semibold text-ink">{p.title}</div>
-                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      <div className="mt-0.5 font-mono text-caption text-muted-foreground">
                         /{p.slug === 'home' ? '' : p.slug}
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td className="line-clamp-2 max-w-xs px-5 py-3.5 text-muted-foreground">
+                    <TableCell className="line-clamp-2 max-w-xs px-5 py-3.5 text-muted-foreground">
                       {p.description}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-5 py-3.5">
+                    <TableCell className="px-5 py-3.5">
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${
                           isPublished
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                            : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                            ? 'bg-success/10 text-success'
+                            : 'bg-muted/10 text-muted-foreground'
                         }`}
                       >
                         {isPublished ? 'Published' : 'Draft'}
                       </span>
-                    </td>
+                    </TableCell>
 
-                    <td className="px-5 py-3.5 text-muted-foreground">
+                    <TableCell className="px-5 py-3.5 text-muted-foreground">
                       <div>
                         {new Date(p.updatedAt).toLocaleDateString('en-GB')}
                       </div>
                       {p.editorName && (
-                        <div className="mt-0.5 text-[11px] text-muted-foreground/80">
+                        <div className="mt-0.5 text-caption text-muted-foreground/80">
                           by {p.editorName}
                         </div>
                       )}
-                    </td>
+                    </TableCell>
 
-                    <td className="px-5 py-3.5 text-right">
+                    <TableCell className="px-5 py-3.5 text-right">
                       <Link href={`/admin/content/pages/${p.slug}`}>
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="h-8 gap-1.5 px-3 text-xs font-semibold text-ink hover:text-brand"
+                          className="h-8 gap-1.5 px-3 text-caption font-semibold text-ink hover:text-brand-ink"
                         >
                           <Edit className="size-3.5" />
                           Edit Page
                         </Button>
                       </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
     </div>

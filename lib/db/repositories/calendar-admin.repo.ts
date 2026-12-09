@@ -39,7 +39,6 @@ export async function getCalendarData(options: {
   const { from, days, roomTypeId } = options;
   const to = addDays(from, days);
 
-  // 1. Hotel Settings
   const [settings] = await db
     .select({ timezone: hotelSettings.timezone })
     .from(hotelSettings)
@@ -47,7 +46,6 @@ export async function getCalendarData(options: {
   const timezone = settings?.timezone || 'Africa/Lagos';
   const { today } = zonedClock(new Date(), timezone);
 
-  // 2. Query Rooms
   const roomQuery = db
     .select({
       id: rooms.id,
@@ -76,7 +74,6 @@ export async function getCalendarData(options: {
     sortOrder: r.sortOrder,
   }));
 
-  // Group Room Types
   const typeMap = new Map<
     string,
     { id: string; name: string; slug: string; totalRooms: number }
@@ -95,7 +92,6 @@ export async function getCalendarData(options: {
     }
   }
 
-  // 3. Overlapping Reservations in [from, to)
   const roomIds = calendarRooms.map((r) => r.id);
   let rawReservations: Array<{
     id: string;
@@ -175,7 +171,6 @@ export async function getCalendarData(options: {
     },
   );
 
-  // 4. Overlapping Blocks in [from, to)
   let rawBlocks: Array<{
     id: string;
     roomId: string;
@@ -223,24 +218,20 @@ export async function getCalendarData(options: {
     updatedAt: b.updatedAt.toISOString(),
   }));
 
-  // 5. Per-Night Statistics & Free Units
   const stats: CalendarNightStat[] = [];
   const totalRoomsCount = calendarRooms.length;
 
   for (let i = 0; i < days; i++) {
     const nightDate = addDays(from, i);
 
-    // Active non-stale reservations occupying this night
     const occupiedInNight = calendarReservations.filter(
       (r) => !r.isStaleHold && r.checkIn <= nightDate && r.checkOut > nightDate,
     );
 
-    // Blocks occupying this night
     const blockedInNight = calendarBlocks.filter(
       (b) => b.startDate <= nightDate && b.endDate > nightDate,
     );
 
-    // Inactive/Maintenance rooms
     const outOfServiceInNight = calendarRooms.filter(
       (r) => r.status === 'maintenance' || r.status === 'inactive',
     );
@@ -273,7 +264,6 @@ export async function getCalendarData(options: {
       (r) => !r.isStaleHold && r.checkOut === nightDate,
     ).length;
 
-    // Free by room type
     const freeByType: Record<string, { total: number; free: number }> = {};
     for (const type of typeMap.values()) {
       const typeRooms = calendarRooms.filter((r) => r.roomTypeId === type.id);
@@ -319,7 +309,6 @@ export async function getCalendarData(options: {
 export async function getCalendarDayData(
   date: string,
 ): Promise<CalendarDayResponse> {
-  // 1. Query Arrivals (checkIn === date)
   const arrivalsRows = await db
     .select({
       id: reservations.id,
@@ -341,7 +330,6 @@ export async function getCalendarDayData(
       ),
     );
 
-  // 2. Query Departures (checkOut === date)
   const departuresRows = await db
     .select({
       id: reservations.id,
@@ -367,7 +355,6 @@ export async function getCalendarDayData(
       ),
     );
 
-  // 3. Query In-House (stay covers date: checkIn < date AND checkOut > date)
   const inHouseRows = await db
     .select({
       id: reservations.id,
@@ -390,7 +377,6 @@ export async function getCalendarDayData(
       ),
     );
 
-  // 4. Query Blocks on this date
   const blocksRows = await db
     .select({
       id: roomBlocks.id,
@@ -407,7 +393,6 @@ export async function getCalendarDayData(
     .innerJoin(roomTypes, eq(rooms.roomTypeId, roomTypes.id))
     .where(and(lte(roomBlocks.startDate, date), gt(roomBlocks.endDate, date)));
 
-  // 5. Compute Free Rooms By Type for this date
   const allRooms = await db
     .select({
       id: rooms.id,
@@ -420,7 +405,6 @@ export async function getCalendarDayData(
     .innerJoin(roomTypes, eq(rooms.roomTypeId, roomTypes.id))
     .orderBy(asc(roomTypes.sortOrder), asc(rooms.roomNumber));
 
-  // Occupied set on this date (checkIn <= date AND checkOut > date)
   const occupiedRows = await db
     .select({ roomId: reservations.roomId })
     .from(reservations)
@@ -516,7 +500,6 @@ export async function checkBlockConflicts(options: {
 
   const conflicts: BlockCheckConflict[] = [];
 
-  // 1. Check reservation conflicts
   const overlappingRes = await db
     .select({
       id: reservations.id,
@@ -555,7 +538,6 @@ export async function checkBlockConflicts(options: {
     });
   }
 
-  // 2. Check other room block conflicts
   const blockConditions = [
     inArray(roomBlocks.roomId, roomIds),
     sql`daterange(${roomBlocks.startDate}, ${roomBlocks.endDate}, '[)') && daterange(${startDate}::date, ${endDate}::date, '[)')`,
@@ -616,7 +598,6 @@ export async function bulkCreateRoomBlocks(
   },
   ipAddress?: string,
 ): Promise<{ ok: boolean; count: number; conflicts?: BlockCheckConflict[] }> {
-  // Pre-flight conflict check
   const conflictCheck = await checkBlockConflicts({
     roomIds: data.roomIds,
     startDate: data.startDate,
@@ -650,7 +631,6 @@ export async function bulkCreateRoomBlocks(
 
       createdCount += 1;
 
-      // Audit log entry
       await createAuditLog({
         actorId: staffUser.id,
         actorRole: staffUser.role,
@@ -716,7 +696,6 @@ export async function updateRoomBlockAdmin(
     return { ok: false, stale: true };
   }
 
-  // Check conflicts
   const conflictCheck = await checkBlockConflicts({
     roomIds: [data.roomId],
     startDate: data.startDate,
@@ -848,14 +827,12 @@ export async function listBlocksPaginated(params: {
 
   const whereClause = conditions.length ? and(...conditions) : sql`1=1`;
 
-  // Count total
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(roomBlocks)
     .innerJoin(rooms, eq(roomBlocks.roomId, rooms.id))
     .where(whereClause);
 
-  // Fetch paginated rows
   const rows = await db
     .select({
       id: roomBlocks.id,

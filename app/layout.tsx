@@ -104,7 +104,9 @@ export default async function RootLayout({
               <HideOnCheckout>
                 <Header />
               </HideOnCheckout>
-              <main id="main">{children}</main>
+              <main id="main" tabIndex={-1}>
+                {children}
+              </main>
               <HideOnCheckout>
                 <Footer site={site} />
                 <StickyBookBar />

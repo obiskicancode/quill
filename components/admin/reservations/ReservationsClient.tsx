@@ -33,10 +33,6 @@ interface ReservationsClientProps {
   permissions: readonly Permission[];
 }
 
-/**
- * Reservations page coordinator: URL-backed filters, table/mobile list,
- * pagination and the action modals available to the current role.
- */
 export function ReservationsClient({ permissions }: ReservationsClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -101,7 +97,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
       ids: next(prev.key === currentParamsString ? prev.ids : []),
     }));
 
-  // Update URL Search Params helper
   const updateUrlParams = (
     updates: Record<string, string | string[] | undefined>,
   ) => {
@@ -299,7 +294,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
       }}
       className="space-y-5"
     >
-      {/* 1. Page Header */}
       <PageHeader
         title="Reservations"
         description={
@@ -322,7 +316,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
               </Button>
             )}
 
-            {/* New Reservation Action */}
             <Link href="/admin/reservations/new">
               <Button
                 variant="primary"
@@ -336,10 +329,8 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
         }
       />
 
-      {/* Stale Data Warning Banner */}
       {isStale && <StaleBanner onRefresh={() => void refetch()} />}
 
-      {/* Unknown Quick-Filter Notice */}
       {invalidFilterRaw && (
         <Alert variant="warning" size="panel" role="status">
           <AlertTitle>Unknown quick filter ignored</AlertTitle>
@@ -351,7 +342,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
         </Alert>
       )}
 
-      {/* 2. Filter Bar */}
       <ReservationsFilterBar
         currentFilters={appliedFilters}
         options={data?.options ?? { roomTypes: [], rooms: [] }}
@@ -360,7 +350,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
         resultCount={data?.total}
       />
 
-      {/* Bulk actions for the rows ticked on this page */}
       {canMarkNoShow && selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-card px-4 py-3 shadow-raised">
           <p className="text-small font-semibold text-ink" aria-live="polite">
@@ -395,7 +384,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
         </div>
       )}
 
-      {/* 3. Main Content: Loading, Error, Empty, or Table */}
       {isLoading && !data ? (
         <ReservationsSkeleton />
       ) : error && !data ? (
@@ -445,7 +433,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
         )
       ) : data ? (
         <div className="space-y-4">
-          {/* Desktop Table View */}
           <div className="hidden md:block">
             <ReservationsTable
               rows={data.rows}
@@ -459,7 +446,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
             />
           </div>
 
-          {/* Mobile Card List View */}
           <ReservationsMobileList
             rows={data.rows}
             selectedIds={selectedIds}
@@ -467,7 +453,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
             canSelect={canMarkNoShow}
           />
 
-          {/* Pagination Controls */}
           <ReservationsPagination
             page={data.page}
             pageSize={data.pageSize}

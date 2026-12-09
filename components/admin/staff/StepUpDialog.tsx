@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
@@ -20,6 +20,11 @@ import {
 } from '@/components/ui/dialog';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from '@/components/ui/input-otp';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useVerifyStepUp } from '@/hooks/services/admin/use-staff';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
@@ -69,7 +74,6 @@ export function StepUpDialog({
     register,
     setError: setFieldError,
   } = form;
-  const { onChange: onTotpChange, ...totpField } = register('totpCode');
 
   if (!isOpen) return null;
 
@@ -155,17 +159,35 @@ export function StepUpDialog({
               error={errors.totpCode?.message}
             >
               {(a11y) => (
-                <Input
-                  {...a11y}
-                  {...totpField}
-                  onChange={(event) => {
-                    event.target.value = event.target.value.replace(/\D/g, '');
-                    void onTotpChange(event);
-                  }}
-                  type="text"
-                  maxLength={6}
-                  placeholder="123456"
-                  className={`${inputClass(errors.totpCode?.message)} text-center font-mono tracking-widest`}
+                <Controller
+                  control={form.control}
+                  name="totpCode"
+                  render={({ field }) => (
+                    <InputOTP
+                      {...a11y}
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onChange={(value) =>
+                        field.onChange(value.replace(/\D/g, ''))
+                      }
+                      onBlur={field.onBlur}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      disabled={busy}
+                    >
+                      <InputOTPGroup>
+                        {Array.from({ length: 6 }, (_, index) => (
+                          <InputOTPSlot
+                            key={index}
+                            index={index}
+                            aria-invalid={Boolean(errors.totpCode)}
+                          />
+                        ))}
+                      </InputOTPGroup>
+                    </InputOTP>
+                  )}
                 />
               )}
             </Field>

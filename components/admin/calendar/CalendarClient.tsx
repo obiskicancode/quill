@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, BedDouble, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, BedDouble, RefreshCw } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useCalendarRange } from '@/hooks/services/admin/use-calendar';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -27,17 +28,12 @@ interface CalendarClientProps {
   role: AdminRole;
 }
 
-/**
- * Admin calendar coordinator: date window, filters, grid/agenda switch, day
- * panel and block modal, with query invalidation after mutations.
- */
 export function CalendarClient({ initialData, role }: CalendarClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
 
-  // URL state
   const fromParam = searchParams.get('from');
   const daysParam = searchParams.get('days');
   const roomTypeParam = searchParams.get('roomTypeId');
@@ -45,7 +41,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
   const dayParam = searchParams.get('day');
   const parsedDays = daysParam ? Number(daysParam) : NaN;
 
-  // Block Modal state
   const [blockModalOpen, setBlockModalOpen] = useState(false);
   const [blockToEdit, setBlockToEdit] = useState<CalendarBlockBar | null>(null);
   const [prefillBlock, setPrefillBlock] = useState<{
@@ -75,7 +70,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
   const selectedDay =
     dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null;
 
-  // Sync state to URL search parameters
   const updateUrl = useCallback(
     (patch: {
       from?: string;
@@ -143,7 +137,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
     }
   };
 
-  // Handle Header Changes
   const handleFromChange = (newFrom: string) => {
     updateUrl({ from: newFrom });
   };
@@ -160,7 +153,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
     updateUrl({ view: newView });
   };
 
-  // Block Modal triggers
   const handleOpenNewBlock = () => {
     setBlockToEdit(null);
     setPrefillBlock(null);
@@ -185,7 +177,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <CalendarHeader
         from={from}
         days={days}
@@ -216,10 +207,9 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
         </Alert>
       )}
 
-      {/* Main Content States */}
       {loading ? (
         <div className="flex h-96 flex-col items-center justify-center rounded-card border border-line bg-paper">
-          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+          <Spinner className="size-8 animate-spin text-muted-foreground" />
           <p className="mt-3 text-small text-muted-foreground">
             Loading calendar availability...
           </p>
@@ -276,7 +266,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
         />
       )}
 
-      {/* Day Details Drawer/Panel */}
       {selectedDay && (
         <CalendarDayPanel
           date={selectedDay}
@@ -284,7 +273,6 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
         />
       )}
 
-      {/* Block Create/Edit Modal */}
       {blockModalOpen && (
         <BlockModal
           isOpen={blockModalOpen}

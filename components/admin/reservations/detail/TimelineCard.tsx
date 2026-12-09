@@ -25,7 +25,6 @@ export function TimelineCard({
 
             return (
               <div key={item.id} className="relative">
-                {/* Timeline node */}
                 <span className="absolute top-1 -left-6 size-2.5 rounded-full border-2 border-card bg-ink ring-2 ring-line" />
 
                 <div className="flex flex-wrap items-center gap-2">

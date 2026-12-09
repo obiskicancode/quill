@@ -56,7 +56,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Size limit check
   const maxBytes = assetType === 'hero' ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
   if (buffer.length > maxBytes) {
     return apiFail(
@@ -80,7 +79,6 @@ export async function POST(request: Request) {
     });
   }
 
-  // Dimension requirements
   if (assetType === 'favicon') {
     if (
       metadata.width < 512 ||

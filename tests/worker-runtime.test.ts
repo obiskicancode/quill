@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { runJobs } from '../lib/workers/jobs';
 import { maintenanceInterval } from '../lib/workers/settings';
+import { unusedPort } from './support/isolated-app';
 
 test('worker validates interval configuration', () => {
   assert.equal(maintenanceInterval(undefined), 60_000);
@@ -48,6 +49,7 @@ test(
           DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test',
           REDIS_URL: 'redis://127.0.0.1:1',
           LIFECYCLE_INTERVAL_MS: '60000',
+          WORKER_HEALTH_PORT: String(await unusedPort()),
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       },

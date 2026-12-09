@@ -134,6 +134,13 @@
       "when": 1796674564033,
       "tag": "0018_background_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796684037430,
+      "tag": "0019_normalize_cancellation_rule",
+      "breakpoints": true
     }
   ]
 }

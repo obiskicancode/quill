@@ -21,14 +21,14 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
 
   return (
     <Card className="overflow-hidden rounded-card border border-line bg-card p-5 shadow-xs">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-display text-h3">
               Ready to go live checklist
             </span>
             {isFullyReady && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-small font-semibold text-primary">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-small font-semibold text-brand-ink">
                 <Sparkles className="size-3.5" aria-hidden /> All systems ready
               </span>
             )}
@@ -40,14 +40,15 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
         </div>
 
         <div className="flex items-baseline gap-1.5 self-start sm:self-auto">
-          <span className="font-display text-2xl font-bold">{readyCount}</span>
+          <span className="font-display text-figure font-bold">
+            {readyCount}
+          </span>
           <span className="text-small font-medium text-muted-foreground">
             of {totalCount} ready
           </span>
         </div>
       </div>
 
-      {/* Progress bar */}
       <div
         className="mt-4 h-2 w-full overflow-hidden rounded-full bg-ink/10"
         role="progressbar"
@@ -64,7 +65,6 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
         />
       </div>
 
-      {/* List items */}
       <ul
         className="mt-5 divide-y divide-line"
         aria-label="Go-live requirements"
@@ -72,12 +72,12 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
         {items.map((item) => (
           <li
             key={item.id}
-            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col flex-wrap gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
               {item.isReady ? (
                 <CheckCircle2
-                  className="mt-0.5 size-5 shrink-0 text-primary"
+                  className="mt-0.5 size-5 shrink-0 text-brand-ink"
                   aria-hidden
                 />
               ) : (
@@ -96,7 +96,7 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
                   </span>
                 </p>
                 {item.details && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-caption text-muted-foreground">
                     {item.details}
                   </p>
                 )}
@@ -106,9 +106,9 @@ export function GoLiveChecklist({ checklist }: GoLiveChecklistProps) {
             <div className="flex items-center gap-3 pl-8 sm:pl-0">
               <span
                 className={cn(
-                  'rounded-control px-2 py-0.5 text-xs font-semibold',
+                  'rounded-control px-2 py-0.5 text-caption font-semibold',
                   item.isReady
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-primary/10 text-brand-ink'
                     : 'bg-muted-foreground/10 text-muted-foreground',
                 )}
               >

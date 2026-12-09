@@ -65,7 +65,6 @@ interface RecordPaymentModalProps {
   onRefresh: () => void;
 }
 
-/** Records a cash or manual payment against a reservation. */
 export function RecordPaymentModal({
   open,
   onClose,
@@ -142,7 +141,6 @@ export function RecordPaymentModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Outstanding Balance Banner */}
         <div className="flex items-center justify-between rounded-control border border-line bg-muted p-3.5 text-small">
           <span className="text-muted-foreground">Balance Due:</span>
           <span className="font-bold text-ink">

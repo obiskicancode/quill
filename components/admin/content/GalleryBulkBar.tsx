@@ -5,6 +5,13 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface GalleryBulkBarProps {
   selectedCount: number;
@@ -25,7 +32,6 @@ export function GalleryBulkBar({
   categories,
 }: GalleryBulkBarProps) {
   const confirm = useConfirm();
-  const [selectedCategory, setSelectedCategory] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   if (selectedCount === 0) return null;
@@ -56,87 +62,92 @@ export function GalleryBulkBar({
         role="region"
         aria-live="polite"
         aria-label="Bulk actions bar"
-        className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-line bg-card/95 px-4 py-2.5 text-xs font-medium text-ink shadow-xl backdrop-blur-md"
+        className="fixed bottom-6 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-line bg-card/95 px-4 py-2.5 text-caption font-medium text-ink shadow-float backdrop-blur-md"
       >
         <div className="flex items-center gap-1.5 border-r border-line pr-3">
-          <CheckSquare className="size-4 text-brand" />
+          <CheckSquare className="size-4 text-brand-ink" />
           <span>
             <strong>{selectedCount}</strong> of {totalOnPage} selected
           </span>
-          <span className="hidden text-[11px] text-muted-foreground sm:inline">
+          <span className="hidden text-caption text-muted-foreground sm:inline">
             (current page only)
           </span>
         </div>
 
-        {/* Change category */}
         <div className="flex items-center gap-1">
-          <select
-            value={selectedCategory}
-            onChange={(e) => {
-              const cat = e.target.value;
-              setSelectedCategory('');
-              if (cat) handleAction('categorize', { category: cat });
+          <Select
+            value={null}
+            items={categories.map((c) => ({
+              value: c,
+              label: c.charAt(0).toUpperCase() + c.slice(1),
+            }))}
+            onValueChange={(category) => {
+              if (category) void handleAction('categorize', { category });
             }}
             disabled={isProcessing}
-            className="h-8 rounded border border-line bg-muted px-2 text-xs"
           >
-            <option value="">Set category...</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c.charAt(0).toUpperCase() + c.slice(1)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label="Set category for selected photos"
+              className="min-h-11 w-40 text-small"
+            >
+              <SelectValue placeholder="Set category" />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c.charAt(0).toUpperCase() + c.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Publish */}
         <Button
           type="button"
           variant="secondary"
           size="sm"
           disabled={isProcessing}
           onClick={() => handleAction('publish')}
-          className="h-8 gap-1 px-2.5 text-xs"
+          className="min-h-11 gap-1 px-3 text-small"
         >
           <Eye className="size-3.5" />
           Publish
         </Button>
 
-        {/* Unpublish */}
         <Button
           type="button"
           variant="secondary"
           size="sm"
           disabled={isProcessing}
           onClick={() => handleAction('unpublish')}
-          className="h-8 gap-1 px-2.5 text-xs"
+          className="min-h-11 gap-1 px-3 text-small"
         >
           <EyeOff className="size-3.5" />
           Unpublish
         </Button>
 
-        {/* Delete */}
         <Button
           type="button"
           variant="destructive"
           size="sm"
           disabled={isProcessing}
           onClick={() => void handleAction('delete')}
-          className="h-8 gap-1 px-2.5 text-xs"
+          className="min-h-11 gap-1 px-3 text-small"
         >
           <Trash2 className="size-3.5" />
           Delete
         </Button>
 
-        {/* Close / Deselect */}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           onClick={onClear}
-          className="ml-1 rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-          title="Clear selection"
+          aria-label="Clear selection"
+          className="ml-auto text-muted-foreground"
         >
-          <X className="size-4" />
-        </button>
+          <X className="size-4" aria-hidden />
+        </Button>
       </div>
     </>
   );

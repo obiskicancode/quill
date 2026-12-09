@@ -3,7 +3,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-label="Loading dashboard" role="status">
-      {/* Work Queue Skeleton */}
       <div className="rounded-card border border-line bg-card">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <Skeleton className="h-5 w-28 rounded-sm" />
@@ -16,7 +15,6 @@ export function DashboardSkeleton() {
         </div>
       </div>
 
-      {/* KPI Cards Skeleton */}
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <div
@@ -35,7 +33,6 @@ export function DashboardSkeleton() {
         ))}
       </div>
 
-      {/* Two Tables Skeleton */}
       <div className="grid gap-5 lg:grid-cols-2">
         {[1, 2].map((i) => (
           <div
@@ -55,7 +52,6 @@ export function DashboardSkeleton() {
         ))}
       </div>
 
-      {/* Occupancy Strip Skeleton */}
       <div className="rounded-card border border-line bg-card p-5 shadow-raised">
         <Skeleton className="h-5 w-44 rounded-sm" />
         <div className="mt-6 flex h-36 items-end gap-2">

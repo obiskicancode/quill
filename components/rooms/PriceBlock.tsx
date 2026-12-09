@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { textLinkClasses } from '@/components/ui/text-link';
 import { formatNaira } from '@/lib/format';
 import type { RoomAvailability, RoomType } from '@/types/rooms.types';
@@ -69,13 +70,15 @@ export function PriceBlock({
         <div className="mt-1 space-y-1 text-small text-muted-foreground">
           <p>Starting rate. We could not get a price for your dates.</p>
           {onRetry && (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={onRetry}
               className={`${textLinkClasses} text-small`}
             >
               Try again
-            </button>
+            </Button>
           )}
         </div>
       ) : (

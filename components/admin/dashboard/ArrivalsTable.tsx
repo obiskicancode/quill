@@ -15,6 +15,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -30,7 +31,6 @@ interface ArrivalsTableProps {
   onCheckIn: (id: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-/** Today's arrivals with room, guest and payment status. */
 export function ArrivalsTable({
   rows,
   canManage,
@@ -64,11 +64,10 @@ export function ArrivalsTable({
           </AdminEmpty>
         ) : (
           <div>
-            {/* Desktop Table View */}
             <Table className="hidden w-full text-left text-small md:table">
-              <caption className="sr-only">
+              <TableCaption className="sr-only">
                 List of guests arriving today
-              </caption>
+              </TableCaption>
               <TableHeader className="border-b border-line text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 <TableRow className="hover:bg-transparent">
                   <TableHead
@@ -208,7 +207,6 @@ export function ArrivalsTable({
               </TableBody>
             </Table>
 
-            {/* Mobile Card List View */}
             <div className="space-y-3 md:hidden">
               {rows.map((row) => (
                 <div

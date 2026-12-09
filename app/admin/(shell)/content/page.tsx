@@ -227,28 +227,28 @@ export default async function ContentHubPage() {
               href={c.href}
               className="group block focus-visible:outline-none"
             >
-              <Card className="flex h-full flex-col justify-between rounded-card border-line bg-card p-5 transition-all group-hover:border-brand/40 group-hover:shadow-md">
+              <Card className="flex h-full flex-col justify-between rounded-card border-line bg-card p-5 transition-all group-hover:border-primary/40 group-hover:shadow-raised">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="rounded-md bg-brand/10 p-2 text-brand">
+                    <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
                       <Icon className="size-5" />
                     </div>
-                    <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors group-hover:text-brand">
+                    <span className="flex items-center gap-1 text-caption font-semibold text-muted-foreground transition-colors group-hover:text-brand-ink">
                       Manage <ArrowRight className="size-3.5" />
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-semibold text-ink transition-colors group-hover:text-brand">
+                    <h3 className="text-small font-semibold text-ink transition-colors group-hover:text-brand-ink">
                       {c.title}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-1 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
                       {c.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-[11px] text-muted-foreground">
+                <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-caption text-muted-foreground">
                   <span className="font-semibold text-ink">{c.counts}</span>
                   <span>{c.lastUpdated}</span>
                 </div>

@@ -7,12 +7,6 @@ import { PageHeader } from '@/components/admin/PageHeader';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { reportClientError } from '@/lib/client-logger';
 
-/**
- * A server page under the admin shell that cannot render - a booking that
- * vanished mid-load, a database call that timed out - used to fall through to
- * the guest-facing root boundary, which offered "Back to home" to a signed-in
- * operator. This keeps the failure inside the admin chrome.
- */
 export default function AdminErrorBoundary({
   error,
   reset,

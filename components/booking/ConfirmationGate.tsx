@@ -1,8 +1,9 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { GuestReservation } from '@/types/booking.types';
 
 import { EASE_OUT } from '../motion/variants';

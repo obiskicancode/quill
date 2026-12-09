@@ -114,7 +114,6 @@ export async function PUT(
     );
   }
 
-  // Validate placeholder constraints
   const validation = validateTemplateVariables(
     key,
     parsed.data.body,

@@ -71,7 +71,6 @@ export default async function PaymentFailedPage({
       }).toString()}`
     : '/rooms';
 
-  /** The recovery move comes first; browsing is the fallback, never the headline. */
   const recoveryHref = retryHref
     ? retryHref
     : ref

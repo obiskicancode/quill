@@ -1092,6 +1092,7 @@ test(
             assert.fail('Started queue work after shutdown');
           };
           await runQueueWorkers({
+            healthPort: 0,
             signal: stop.signal,
             intervalMs: 60_000,
             handlers: {
@@ -1101,7 +1102,7 @@ test(
               lifecycle: unexpected,
             },
             relay: unexpected,
-            heartbeat: unexpected,
+            checkDatabase: unexpected,
             url: 'redis://127.0.0.1:1',
           });
           assert.equal(refundPosts, posts);

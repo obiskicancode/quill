@@ -63,7 +63,6 @@ export async function PATCH(
 
   const data = parsed.data;
 
-  // Slug lock check
   const slugLock = validateFacilitySlugLock({
     isPublished: existing.isActive,
     currentSlug: existing.slug,
@@ -136,7 +135,6 @@ export async function DELETE(
     return apiFail(404, 'Facility not found');
   }
 
-  // Check gallery dependencies
   const depCheck = await checkFacilityDeleteDependencies(id);
   if (!depCheck.canDelete) {
     if (detachImages) {

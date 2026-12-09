@@ -1,32 +1,37 @@
 'use client';
 
 import NextImage from 'next/image';
-import { useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowDown,
-  ArrowUp,
-  Edit,
-  Image as ImageIcon,
-  Plus,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { Edit, Image as ImageIcon, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { ServiceError } from '@/app/api/services/base.service';
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { FacilityDialog } from '@/components/admin/content/FacilityDialog';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ReorderButtons } from '@/components/admin/ReorderButtons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useFacilities } from '@/hooks/services/admin/use-content';
-import { queryKeys } from '@/hooks/services/query-keys';
+import {
+  useDeleteFacility,
+  useFacilities,
+  useReorderFacilities,
+} from '@/hooks/services/admin/use-content';
 import type { FacilityAdminItem } from '@/types/content-admin.types';
 
 export default function FacilitiesAdminPage() {
+  const reorderFacilitiesMutation = useReorderFacilities();
+  const deleteFacilityMutation = useDeleteFacility();
+
   const confirm = useConfirm();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedFacility, setSelectedFacility] =
@@ -37,7 +42,6 @@ export default function FacilitiesAdminPage() {
   // Aria-live announcement for reordering
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
 
-  const queryClient = useQueryClient();
   const {
     data,
     isPending: isLoading,
@@ -47,6 +51,7 @@ export default function FacilitiesAdminPage() {
   const facilities = data ?? [];
 
   async function handleMove(index: number, direction: 'up' | 'down') {
+    if (reorderFacilitiesMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= facilities.length) return;
 
@@ -54,13 +59,14 @@ export default function FacilitiesAdminPage() {
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
 
-    queryClient.setQueryData(queryKeys.admin.content.facilities(), reordered);
     setReorderAnnouncement(
       `${moved.name} moved ${direction} to position ${targetIndex + 1}.`,
     );
 
     try {
-      await adminService.reorderFacilities(reordered.map((item) => item.id));
+      await reorderFacilitiesMutation.mutateAsync([
+        reordered.map((item) => item.id),
+      ]);
     } catch {
       toast.add({
         title: 'Reorder error',
@@ -72,6 +78,7 @@ export default function FacilitiesAdminPage() {
   }
 
   async function handleDelete(facility: FacilityAdminItem, detach = false) {
+    if (deleteFacilityMutation.isPending) return;
     if (
       !detach &&
       !(await confirm({
@@ -84,7 +91,7 @@ export default function FacilitiesAdminPage() {
       return;
     setIsDeleting(true);
     try {
-      await adminService.deleteFacility(facility.id, detach);
+      await deleteFacilityMutation.mutateAsync([facility.id, detach]);
 
       toast.add({
         title: 'Deleted',
@@ -139,17 +146,16 @@ export default function FacilitiesAdminPage() {
         </div>
       )}
 
-      {/* Screen-reader aria-live announcement */}
       <div className="sr-only" aria-live="polite">
         {reorderAnnouncement}
       </div>
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ink">
+          <h2 className="text-small font-semibold text-ink">
             Hotel Facilities ({facilities.length})
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Use the Move Up and Move Down buttons to control the public display
             order.
           </p>
@@ -162,7 +168,7 @@ export default function FacilitiesAdminPage() {
             setSelectedFacility(null);
             setIsDialogOpen(true);
           }}
-          className="min-h-9 gap-1.5 bg-brand px-3.5 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
+          className="min-h-9 gap-1.5 bg-primary px-3.5 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
         >
           <Plus className="size-4" />
           Add Facility
@@ -171,72 +177,54 @@ export default function FacilitiesAdminPage() {
 
       <Card className="overflow-hidden rounded-card border-line bg-card shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-line bg-muted font-semibold text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Facility & Details</th>
-                <th className="px-4 py-3">Hours & Pricing</th>
-                <th className="px-4 py-3">Gallery Photos</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-left text-caption">
+            <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-4 py-3">Order</TableHead>
+                <TableHead className="px-4 py-3">Facility & Details</TableHead>
+                <TableHead className="px-4 py-3">Hours & Pricing</TableHead>
+                <TableHead className="px-4 py-3">Gallery Photos</TableHead>
+                <TableHead className="px-4 py-3">Status</TableHead>
+                <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {isLoading ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={6}
                     className="py-12 text-center text-muted-foreground"
                   >
                     Loading facilities...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : facilities.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={6}
                     className="py-12 text-center text-muted-foreground"
                   >
                     No facilities created yet. Click &quot;Add Facility&quot; to
                     add your first.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 facilities.map((f, idx) => (
-                  <tr
+                  <TableRow
                     key={f.id}
                     className="transition-colors hover:bg-muted/50"
                   >
-                    {/* Order Controls */}
-                    <td className="w-16 px-4 py-3 text-center">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'up')}
-                          disabled={idx === 0}
-                          aria-label={`Move ${f.name} up`}
-                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowUp className="size-3.5" />
-                        </button>
-                        <span className="w-4 font-semibold text-ink">
-                          {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'down')}
-                          disabled={idx === facilities.length - 1}
-                          aria-label={`Move ${f.name} down`}
-                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowDown className="size-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    <TableCell className="w-16 px-4 py-3 text-center">
+                      <ReorderButtons
+                        label={`${f.name}`}
+                        index={idx}
+                        count={facilities.length}
+                        showPosition={true}
+                        onMove={(direction) => handleMove(idx, direction)}
+                      />
+                    </TableCell>
 
-                    {/* Facility Info */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {f.imageUrl ? (
                           <NextImage
@@ -253,56 +241,52 @@ export default function FacilitiesAdminPage() {
                           </div>
                         )}
                         <div>
-                          <div className="text-sm font-semibold text-ink">
+                          <div className="text-small font-semibold text-ink">
                             {f.name}
                           </div>
-                          <div className="font-mono text-[11px] text-muted-foreground">
+                          <div className="font-mono text-caption text-muted-foreground">
                             slug: {f.slug}
                           </div>
                           {f.ctaTopic && (
-                            <span className="text-[10px] font-medium text-brand">
+                            <span className="text-caption font-medium text-brand-ink">
                               Enquiry: {f.ctaTopic.replace('_', ' ')}
                             </span>
                           )}
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Hours & Pricing */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <div className="font-medium text-ink">
                         {f.openingHours || 'Open daily'}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-muted-foreground capitalize">
+                      <div className="mt-0.5 text-caption text-muted-foreground capitalize">
                         {f.pricing === 'free'
                           ? 'Complimentary'
                           : f.priceNote || f.pricing}
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Linked Gallery Photos */}
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                    <TableCell className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 rounded-control bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                         <ImageIcon className="size-3" />
                         {f.linkedGalleryCount} photo(s)
                       </span>
-                    </td>
+                    </TableCell>
 
-                    {/* Status */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${
                           f.isActive
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                            : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                            ? 'bg-success/10 text-success'
+                            : 'bg-muted/10 text-muted-foreground'
                         }`}
                       >
                         {f.isActive ? 'Published' : 'Draft'}
                       </span>
-                    </td>
+                    </TableCell>
 
-                    {/* Actions */}
-                    <td className="px-4 py-3 text-right">
+                    <TableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="ghost"
@@ -311,7 +295,7 @@ export default function FacilitiesAdminPage() {
                             setSelectedFacility(f);
                             setIsDialogOpen(true);
                           }}
-                          className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                          className="h-8 gap-1 px-2.5 text-caption font-semibold"
                         >
                           <Edit className="size-3.5" />
                           Edit
@@ -322,22 +306,21 @@ export default function FacilitiesAdminPage() {
                           size="sm"
                           disabled={isDeleting}
                           onClick={() => handleDelete(f)}
-                          className="h-8 gap-1 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="h-8 gap-1 px-2.5 text-caption text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
                           Delete
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
 
-      {/* Facility Create/Edit Dialog */}
       <FacilityDialog
         facility={selectedFacility}
         isOpen={isDialogOpen}
@@ -345,10 +328,7 @@ export default function FacilitiesAdminPage() {
           setIsDialogOpen(false);
           setSelectedFacility(null);
         }}
-        onSave={loadFacilities}
       />
-
-      {/* Delete Conflict Dialog (when linked photos exist) */}
     </div>
   );
 }

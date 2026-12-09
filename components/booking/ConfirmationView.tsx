@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Settings2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -10,6 +10,7 @@ import {
   useGuestBooking,
   useGuestBookingStatus,
 } from '@/hooks/services/guest/use-booking';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { trackBookingConfirmedOnce } from '@/lib/booking/analytics';
 import { headerKind } from '@/lib/booking/status';
 import type { GuestReservation } from '@/types/booking.types';

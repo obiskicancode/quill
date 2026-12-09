@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   CalendarPlus,
@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 
 import { bookingService } from '@/app/api/services/booking.service';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { calendarEventFor, googleCalendarUrl } from '@/lib/booking/ics';
 import { headerOwnsCalendar } from '@/lib/booking/status';
 import { formatCountdown, formatMinor } from '@/lib/format';

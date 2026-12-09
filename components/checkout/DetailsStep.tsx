@@ -126,6 +126,7 @@ export function DetailsStep({
               <SelectTrigger
                 id={a.id}
                 aria-describedby={a['aria-describedby']}
+                aria-invalid={a['aria-invalid']}
                 className={inputClass(errors.country)}
               >
                 <SelectValue placeholder="Country" />
@@ -199,6 +200,7 @@ export function DetailsStep({
             <SelectTrigger
               id={a.id}
               aria-describedby={a['aria-describedby']}
+              aria-invalid={a['aria-invalid']}
               className={inputClass(errors.arrivalTime)}
             >
               <SelectValue placeholder="Choose a time" />

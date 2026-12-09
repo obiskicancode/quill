@@ -11,7 +11,7 @@ describe('Go-Live Checklist Evaluator', () => {
   const completeSettings: Partial<HotelSettings> = {
     address: 'Plot 14 Victoria Island',
     city: 'Lagos',
-    publicEmail: 'info@delahotel.com',
+    publicEmail: 'info@quillapartments.com',
     publicPhones: ['+23412345678'],
     whatsappNumber: '+2348012345678',
     checkInTime: '14:00:00',

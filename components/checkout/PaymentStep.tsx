@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 import { BankTransferCard } from '@/components/payment/BankTransferCard';
@@ -9,6 +9,7 @@ import {
   providerNames,
 } from '@/components/payment/PaymentMethodPicker';
 import { TextLink } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatMinor } from '@/lib/format';
 import type {
   BankDetails,

@@ -3,7 +3,6 @@ import type { TimelineEntry } from '@/types/manage.types';
 
 import { StaggerGroup, StaggerItem } from '../motion';
 
-/** The booking's history in plain language, newest first. */
 export function ActivityTimeline({ entries }: { entries: TimelineEntry[] }) {
   return (
     <section

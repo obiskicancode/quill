@@ -45,19 +45,30 @@ the recovery point. Never rerun seeds or destructive schema push in production.
 
 ## Health and financial review
 
-The worker serializes readiness heartbeat writes every 15 seconds after checking
-Redis, PostgreSQL, configured consumers and recent relay progress. Idle queues do
-not make the process unhealthy. Compose rejects heartbeats older than 90 seconds.
-A live process or successful Redis ping alone does not establish queue progress;
-also monitor due task age and blocked work. SIGTERM stops acquisition and drains
-active bounded requests. After 270 seconds the process exits with a failure;
-Docker allows five minutes in total. Expired database leases recover interrupted
-work after restart.
+The worker serves HTTP health checks on `127.0.0.1:9091` inside its container
+(`WORKER_HEALTH_PORT` overrides the port). No port is published. `/live` returns
+200 while the process can respond. `/ready` returns 200 only after startup, with
+all configured consumers running, Redis/PostgreSQL responding, and recent relay
+progress when the relay is enabled. Dependency checks are read-only, coalesced
+across simultaneous requests, and each probe has a 1.5-second response deadline.
+Probe failures return 503 without exposing dependency errors or credentials.
+Readiness is checked directly; there are no heartbeat files or periodic readiness
+writes. Idle queues remain ready. Queue configuration reconciliation still runs
+independently of health probes.
+
+SIGTERM/SIGINT marks readiness unavailable immediately and stops acquisition.
+The health server continues answering `/live` (200) and `/ready` (503) while active
+jobs drain, then closes before database connections are released. After 270
+seconds the process exits with a failure; Docker allows five minutes in total.
+Expired database leases recover interrupted work after restart. Docker probes
+`/ready` using Node's built-in fetch with a two-second timeout. Queue backlog and
+blocked obligations remain separate operational alerts; process readiness does
+not establish business progress.
 
 Run `docker compose exec worker node --import tsx scripts/check-operations.ts`
 from the existing deployment monitor at least once per minute. A nonzero result or
 `operations.attention_required` requires investigation. The command checks the
-heartbeat, refund errors/obligations older than 30 minutes, failed or old queued
+worker readiness, refund errors/obligations older than 30 minutes, failed or old queued
 notifications, and instant bookings left pending with collected money for over
 five minutes. It emits counts rather than guest/payment payloads. Monitor container
 health and `queue.maintenance_task_failed` as well. Configure the actual alert destination
@@ -159,7 +170,7 @@ Resuming a blocked task does not authorize creating a new refund identity.
 
 Review `queue.enqueue_failed`, `queue.relay_failed`, `queue.job_failed`,
 `queue.task_failed`, `queue.settlement_failed`, `queue.stale_result_ignored`, and
-`queue.heartbeat_failed`. `pnpm ops:check` also reports blocked/dead tasks, expired
+`queue.configuration_failed`. `pnpm ops:check` also reports blocked/dead tasks, expired
 execution leases, and tasks overdue by more than five minutes. Alert on Redis
 memory/rejected writes, disk/AOF errors, queue backlog age and relay publication
 lag through the existing deployment monitor. Logs and Redis payloads carry IDs,

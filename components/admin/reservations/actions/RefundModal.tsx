@@ -70,7 +70,6 @@ interface RefundModalProps {
   onRefresh: () => void;
 }
 
-/** Issues an admin refund with method, amount and reason validation. */
 export function RefundModal({
   open,
   onClose,
@@ -151,7 +150,6 @@ export function RefundModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Payment Summary */}
         <div className="flex items-center justify-between rounded-control border border-line bg-muted p-3 text-small">
           <div>
             <span className="text-caption text-muted-foreground">

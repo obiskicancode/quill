@@ -29,7 +29,6 @@ export function setAdminAccessCookie(
   );
 }
 
-/** Sets the admin refresh-token cookie. */
 export function setRefreshCookie(
   response: NextResponse,
   token: string,
@@ -55,7 +54,6 @@ export function setChallengeCookie(
   );
 }
 
-/** Clears the MFA challenge cookie. */
 export function clearChallengeCookie(response: NextResponse): void {
   response.cookies.set(
     ADMIN_CHALLENGE_COOKIE_NAME,

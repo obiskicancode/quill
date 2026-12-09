@@ -34,8 +34,10 @@ import {
   useDeleteRateRule,
   useRateRules,
 } from '@/hooks/services/admin/use-inventory';
+import { useUrlQuery } from '@/hooks/use-url-query';
 import { formatMinor } from '@/lib/format';
 import { bpsToPercentage } from '@/lib/rate-resolution';
+import { queryEnum, queryUuid } from '@/lib/url-query';
 import type {
   AdminRateRule,
   AdminRoomTypeListItem,
@@ -48,7 +50,6 @@ interface RateRulesClientProps {
   roomTypes: AdminRoomTypeListItem[];
 }
 
-/** Seasonal rate-rule list with create/edit/delete and pricing preview. */
 export function RateRulesClient({
   initialRules,
   roomTypes,
@@ -67,13 +68,19 @@ export function RateRulesClient({
         ? ERROR_MESSAGES.FAILED_TO_LOAD_RATE_RULES_UI
         : null);
 
-  // Filters
-  const [selectedRoomTypeId, setSelectedRoomTypeId] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<
-    'all' | 'active' | 'inactive'
-  >('all');
+  const { params, updateQuery } = useUrlQuery();
+  const selectedRoomTypeId = queryUuid(params, 'roomTypeId') ?? 'all';
+  const statusFilter = queryEnum(
+    params,
+    'status',
+    ['all', 'active', 'inactive'] as const,
+    'all',
+  );
+  const setSelectedRoomTypeId = (value: string) =>
+    updateQuery({ roomTypeId: value === 'all' ? null : value });
+  const setStatusFilter = (value: string) =>
+    updateQuery({ status: value === 'all' ? null : value });
 
-  // Dialog State
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<AdminRateRule | null>(null);
 
@@ -85,8 +92,7 @@ export function RateRulesClient({
   const filtersActive = selectedRoomTypeId !== 'all' || statusFilter !== 'all';
 
   function clearFilters() {
-    setSelectedRoomTypeId('all');
-    setStatusFilter('all');
+    updateQuery({ roomTypeId: null, status: null });
   }
 
   function openCreate() {
@@ -147,7 +153,6 @@ export function RateRulesClient({
 
   return (
     <div className="space-y-6">
-      {/* Filters & Action Bar */}
       <div className="flex flex-col flex-wrap gap-3 rounded-card border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
@@ -353,7 +358,6 @@ export function RateRulesClient({
         </div>
       )}
 
-      {/* Create / Edit Dialog */}
       {dialogOpen && (
         <RateRuleDialog
           key={editingRule?.id || 'new'}

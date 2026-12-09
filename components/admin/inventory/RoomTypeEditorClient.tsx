@@ -11,7 +11,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
 
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +25,8 @@ import {
   useRoomType,
   useUpdateRoomType,
 } from '@/hooks/services/admin/use-inventory';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { queryEnum } from '@/lib/url-query';
 import type {
   AdminRoomTypeDetail,
   RoomTypeInput,
@@ -44,7 +45,6 @@ interface RoomTypeEditorClientProps {
 
 type TabKey = 'details' | 'photos' | 'amenities' | 'rooms' | 'pricing';
 
-/** Room-type editor shell that coordinates details, rooms, photos and amenities tabs. */
 export function RoomTypeEditorClient({
   initialData,
   currentRole,
@@ -55,7 +55,16 @@ export function RoomTypeEditorClient({
   const createRoomType = useCreateRoomType();
   const updateRoomType = useUpdateRoomType(initialData?.id ?? '');
   const deleteRoomType = useDeleteRoomType();
-  const [activeTab, setActiveTab] = useState<TabKey>('details');
+  const { params, updateQuery } = useUrlQuery();
+  const requestedTab = queryEnum(
+    params,
+    'tab',
+    ['details', 'photos', 'amenities', 'rooms', 'pricing'] as const,
+    'details',
+  );
+  const activeTab = initialData?.id ? requestedTab : 'details';
+  const setActiveTab = (tab: TabKey) =>
+    updateQuery({ tab: tab === 'details' ? null : tab });
 
   const data: AdminRoomTypeDetail | null =
     roomTypeQuery.data ?? initialData ?? null;
@@ -136,7 +145,6 @@ export function RoomTypeEditorClient({
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Breadcrumb */}
       <div className="flex flex-col flex-wrap gap-3 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
@@ -174,7 +182,6 @@ export function RoomTypeEditorClient({
         )}
       </div>
 
-      {/* Tabs Bar */}
       <Tabs
         value={activeTab}
         onValueChange={(val) => setActiveTab(val as TabKey)}
@@ -213,7 +220,6 @@ export function RoomTypeEditorClient({
         </TabsList>
       </Tabs>
 
-      {/* Tab Panels */}
       <div>
         {activeTab === 'details' && (
           <TabDetails

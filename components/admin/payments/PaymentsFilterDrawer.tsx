@@ -104,7 +104,6 @@ function FilterField({
   );
 }
 
-/** Mobile filter drawer for payment status, type, method and provider. */
 export function PaymentsFilterDrawer({
   filters,
   onChange,
@@ -150,7 +149,6 @@ export function PaymentsFilterDrawer({
 
   return (
     <div className="space-y-2">
-      {/* Search and primary bar */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-55 flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -164,7 +162,6 @@ export function PaymentsFilterDrawer({
           />
         </div>
 
-        {/* Quick shortcut: Needs reconciliation */}
         <Button
           type="button"
           variant={
@@ -185,7 +182,6 @@ export function PaymentsFilterDrawer({
           Needs Reconciliation
         </Button>
 
-        {/* Desktop inline dropdowns */}
         <div className="hidden flex-wrap items-center gap-2 lg:flex">
           <Select
             items={STATUS_OPTIONS}
@@ -323,7 +319,6 @@ export function PaymentsFilterDrawer({
           </Select>
         </div>
 
-        {/* Mobile toggle */}
         <Button
           type="button"
           variant="secondary"
@@ -336,7 +331,6 @@ export function PaymentsFilterDrawer({
         </Button>
       </div>
 
-      {/* Removable chips */}
       {activeChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {activeChips.map((chip) => (

@@ -21,11 +21,6 @@ interface BookingDocProps {
   print: ReactNode;
 }
 
-/**
- * The spine both post-booking pages share. One document about one booking: where
- * it stands, what you can do, what it costs, what happens next — and only then the
- * reference material, quieter and behind a rule.
- */
 export function BookingDoc({
   announcement,
   session,

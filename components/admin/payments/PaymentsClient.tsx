@@ -34,6 +34,8 @@ import {
   useUnreconcilePayment,
   useWebhookEvents,
 } from '@/hooks/services/admin/use-payments';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { queryUuid } from '@/lib/url-query';
 import type {
   ManualRefundPayoutInput,
   PaymentListItem,
@@ -146,10 +148,6 @@ function parseFilters(params: URLSearchParams): PaymentsQueryParams {
   };
 }
 
-/**
- * Payments page coordinator: summary cards, filters, list/detail drawer,
- * reconciliation, manual refunds and owner-only webhook tools.
- */
 export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -201,8 +199,9 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
       ids: next(prev.key === viewKey ? prev.ids : []),
     }));
 
-  const [detailSelection, setDetailSelection] =
-    useState<PaymentListItem | null>(null);
+  const { updateQuery } = useUrlQuery();
+  const detailId = queryUuid(searchParams, 'payment');
+  const setDetailId = (payment: string | null) => updateQuery({ payment });
   const [reconcileModalState, setReconcileModalState] = useState<{
     isOpen: boolean;
     mode: 'reconcile' | 'unreconcile';
@@ -219,7 +218,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
   const paymentsQuery = usePayments(filters);
   const refundsQuery = useManualRefunds();
   const webhooksQuery = useWebhookEvents();
-  const detailQuery = usePaymentDetail(detailSelection?.id ?? null);
+  const detailQuery = usePaymentDetail(detailId);
 
   const reconcilePayments = useReconcilePayments();
   const unreconcilePayment = useUnreconcilePayment();
@@ -263,7 +262,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
       if (
         document.hidden ||
         isUserInteracting.current ||
-        detailSelection !== null ||
+        detailId !== null ||
         reconcileModalState.isOpen
       ) {
         return;
@@ -280,11 +279,10 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
     refetchPayments,
     refetchRefunds,
     refetchWebhooks,
-    detailSelection,
+    detailId,
     reconcileModalState.isOpen,
   ]);
 
-  // Handlers
   const handleToggleSelect = (id: string) => {
     updatePaymentSelection((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
@@ -296,7 +294,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
   };
 
   const handleOpenDetail = (paymentItem: PaymentListItem) => {
-    setDetailSelection(paymentItem);
+    setDetailId(paymentItem.id);
   };
 
   const handleConfirmReconcile = async (note?: string) => {
@@ -311,7 +309,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         paymentIds: [],
       });
       updatePaymentSelection(() => []);
-      setDetailSelection(null);
+      setDetailId(null);
       toast.add({
         title: SUCCESS_MESSAGES.PAYMENTS_RECONCILED,
         type: 'success',
@@ -334,7 +332,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         mode: 'unreconcile',
         paymentIds: [],
       });
-      setDetailSelection(null);
+      setDetailId(null);
       toast.add({
         title: SUCCESS_MESSAGES.PAYMENT_UNRECONCILED,
         type: 'success',
@@ -381,29 +379,46 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
-      <PaymentsSummaryCards
-        summary={summary}
-        loading={summaryLoading}
-        selectedRange={rangePreset}
-        onRangeShortcut={(preset) =>
-          updateParams({ range: preset === 'this_month' ? undefined : preset })
-        }
-      />
+      {summaryQuery.isError && (
+        <AdminError
+          message="Payment summary could not be loaded. Retry to see totals for this period."
+          action={
+            <Button variant="secondary" onClick={() => void refetchSummary()}>
+              Retry summary
+            </Button>
+          }
+        />
+      )}
+      {(!summaryQuery.isError || summary) && (
+        <PaymentsSummaryCards
+          summary={summary}
+          loading={summaryLoading}
+          selectedRange={rangePreset}
+          onRangeShortcut={(preset) =>
+            updateParams({
+              range: preset === 'this_month' ? undefined : preset,
+            })
+          }
+        />
+      )}
 
-      {/* Visual Volume Breakdown */}
-      <PaymentsBreakdown breakdown={breakdown} loading={summaryLoading} />
+      {(!summaryQuery.isError || breakdown) && (
+        <PaymentsBreakdown breakdown={breakdown} loading={summaryLoading} />
+      )}
 
-      {/* Tabs Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
         <Tabs
+          className="max-w-full min-w-0 overflow-x-auto pb-2"
           value={activeTab}
           onValueChange={(val) =>
             updateParams({ tab: val === 'payments' ? undefined : val })
           }
         >
-          <TabsList variant="line" className="h-auto gap-2 p-0">
-            <TabsTrigger value="payments" className="pb-2 font-semibold">
+          <TabsList variant="line" className="h-auto min-h-11 w-max gap-2 p-0">
+            <TabsTrigger
+              value="payments"
+              className="min-h-11 pb-2 font-semibold"
+            >
               Payments Register ({totalPayments})
             </TabsTrigger>
             <TabsTrigger
@@ -427,7 +442,6 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
           </TabsList>
         </Tabs>
 
-        {/* Global Toolbar Actions */}
         <div className="flex items-center gap-2">
           {activeTab === 'payments' && selectedPaymentIds.length > 0 && (
             <Button
@@ -474,7 +488,6 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         </div>
       </div>
 
-      {/* TAB 1: Payments Register */}
       {activeTab === 'payments' && (
         <div className="space-y-4">
           <PaymentsFilterDrawer
@@ -573,35 +586,54 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         </div>
       )}
 
-      {/* TAB 2: Manual Refunds Due */}
-      {activeTab === 'refunds' && (
-        <ManualRefundsTab
-          refunds={manualRefunds}
-          loading={refundsLoading}
-          onMarkPaidOut={handleMarkRefundPaidOut}
-          onRecheckProvider={handleRecheckProviderRefund}
+      {activeTab === 'refunds' && refundsQuery.isError && (
+        <AdminError
+          message="Refunds could not be loaded."
+          action={
+            <Button variant="secondary" onClick={() => void refetchRefunds()}>
+              Retry refunds
+            </Button>
+          }
         />
       )}
+      {activeTab === 'refunds' &&
+        (!refundsQuery.isError || manualRefunds.length > 0) && (
+          <ManualRefundsTab
+            refunds={manualRefunds}
+            loading={refundsLoading}
+            onMarkPaidOut={handleMarkRefundPaidOut}
+            onRecheckProvider={handleRecheckProviderRefund}
+          />
+        )}
 
-      {/* TAB 3: Webhook Events */}
-      {activeTab === 'webhooks' && (
-        <WebhooksTab
-          events={webhooks}
-          loading={webhooksLoading}
-          onReprocess={handleReprocessWebhook}
-          isOwner={isOwner}
+      {activeTab === 'webhooks' && webhooksQuery.isError && (
+        <AdminError
+          message="Webhook events could not be loaded."
+          action={
+            <Button variant="secondary" onClick={() => void refetchWebhooks()}>
+              Retry events
+            </Button>
+          }
         />
       )}
+      {activeTab === 'webhooks' &&
+        (!webhooksQuery.isError || webhooks.length > 0) && (
+          <WebhooksTab
+            events={webhooks}
+            loading={webhooksLoading}
+            onReprocess={handleReprocessWebhook}
+            isOwner={isOwner}
+          />
+        )}
 
-      {/* Detail Drawer */}
-      {detailSelection && (
+      {detailId && (
         <PaymentDetailDrawer
           isOpen
           payment={detailPayment}
           error={detailError}
           onRetry={() => void detailQuery.refetch()}
           isOwner={isOwner}
-          onClose={() => setDetailSelection(null)}
+          onClose={() => setDetailId(null)}
           onReconcile={(id) => {
             setReconcileModalState({
               isOpen: true,
@@ -619,7 +651,6 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         />
       )}
 
-      {/* Reconciliation Modal */}
       <ReconciliationModal
         isOpen={reconcileModalState.isOpen}
         mode={reconcileModalState.mode}

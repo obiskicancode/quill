@@ -41,7 +41,6 @@ export async function GET(
     return apiFail(404, `Site page '${slug}' not found.`);
   }
 
-  // Extract body and structured content from page.content
   const rawContent = (page.content as Record<string, unknown>) ?? {};
   let bodyMarkdown = '';
   let parsedBlocks: RichBlock[] = [];
@@ -122,13 +121,11 @@ export async function PATCH(
 
   const payload = parsed.data;
 
-  // Verify markdown security
   const secCheck = validateMarkdownSecurity(payload.bodyMarkdown);
   if (!secCheck.valid) {
     return apiFail(422, secCheck.errors.join(' '));
   }
 
-  // Verify unpublish dependency rules
   if (payload.status === 'draft') {
     const unpublishCheck = checkPageUnpublishDependencies(slug);
     if (!unpublishCheck.canUnpublish) {

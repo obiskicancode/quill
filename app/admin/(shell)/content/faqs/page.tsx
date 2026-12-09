@@ -1,33 +1,46 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Edit, Plus, Trash2 } from 'lucide-react';
+import { Edit, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { FaqDialog } from '@/components/admin/content/FaqDialog';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ReorderButtons } from '@/components/admin/ReorderButtons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useFaqs } from '@/hooks/services/admin/use-content';
-import { queryKeys } from '@/hooks/services/query-keys';
+import {
+  useDeleteFaq,
+  useFaqs,
+  useReorderFaqs,
+} from '@/hooks/services/admin/use-content';
 import type { FaqAdminItem } from '@/types/content-admin.types';
 
 export default function FaqsAdminPage() {
+  const reorderFaqsMutation = useReorderFaqs();
+  const deleteFaqMutation = useDeleteFaq();
+
   const confirm = useConfirm();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedFaq, setSelectedFaq] = useState<FaqAdminItem | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
 
-  const queryClient = useQueryClient();
   const { data, isPending: isLoading, error, refetch: loadFaqs } = useFaqs();
   const faqs = data?.items ?? [];
   const categories = data?.categories ?? [];
 
   async function handleMove(index: number, direction: 'up' | 'down') {
+    if (reorderFaqsMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= faqs.length) return;
 
@@ -35,17 +48,12 @@ export default function FaqsAdminPage() {
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
 
-    queryClient.setQueryData(queryKeys.admin.content.faqs(), {
-      ...data,
-      items: reordered,
-      categories,
-    });
     setReorderAnnouncement(
       `FAQ moved ${direction} to position ${targetIndex + 1}.`,
     );
 
     try {
-      await adminService.reorderFaqs(reordered.map((item) => item.id));
+      await reorderFaqsMutation.mutateAsync([reordered.map((item) => item.id)]);
     } catch {
       toast.add({
         title: 'Reorder error',
@@ -57,6 +65,7 @@ export default function FaqsAdminPage() {
   }
 
   async function handleDelete(faq: FaqAdminItem) {
+    if (deleteFaqMutation.isPending) return;
     if (
       !(await confirm({
         title: 'Delete FAQ?',
@@ -67,14 +76,13 @@ export default function FaqsAdminPage() {
     )
       return;
     try {
-      await adminService.deleteFaq(faq.id);
+      await deleteFaqMutation.mutateAsync([faq.id]);
 
       toast.add({
         title: 'Deleted',
         description: 'FAQ removed.',
         type: 'success',
       });
-      loadFaqs();
     } catch (err) {
       toast.add({
         title: 'Delete error',
@@ -109,10 +117,10 @@ export default function FaqsAdminPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ink">
+          <h2 className="text-small font-semibold text-ink">
             Frequently Asked Questions ({faqs.length})
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {publishedCount} published on the public Contact page. Reorder using
             Move Up and Down.
           </p>
@@ -125,7 +133,7 @@ export default function FaqsAdminPage() {
             setSelectedFaq(null);
             setIsDialogOpen(true);
           }}
-          className="min-h-9 gap-1.5 bg-brand px-3.5 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
+          className="min-h-9 gap-1.5 bg-primary px-3.5 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
         >
           <Plus className="size-4" />
           Add FAQ
@@ -134,100 +142,81 @@ export default function FaqsAdminPage() {
 
       <Card className="overflow-hidden rounded-card border-line bg-card shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-line bg-muted font-semibold text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Question & Answer Preview</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-left text-caption">
+            <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-4 py-3">Order</TableHead>
+                <TableHead className="px-4 py-3">Category</TableHead>
+                <TableHead className="px-4 py-3">
+                  Question & Answer Preview
+                </TableHead>
+                <TableHead className="px-4 py-3">Status</TableHead>
+                <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {isLoading ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
                     Loading FAQs...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : faqs.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
                     No FAQs added yet. Click &quot;Add FAQ&quot; to answer
                     common guest questions.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 faqs.map((f, idx) => {
                   return (
-                    <tr
+                    <TableRow
                       key={f.id}
                       className="transition-colors hover:bg-muted/50"
                     >
-                      {/* Order */}
-                      <td className="w-16 px-4 py-3 text-center">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleMove(idx, 'up')}
-                            disabled={idx === 0}
-                            aria-label={`Move question up`}
-                            className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                          >
-                            <ArrowUp className="size-3.5" />
-                          </button>
-                          <span className="w-4 font-semibold text-ink">
-                            {idx + 1}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleMove(idx, 'down')}
-                            disabled={idx === faqs.length - 1}
-                            aria-label={`Move question down`}
-                            className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                          >
-                            <ArrowDown className="size-3.5" />
-                          </button>
-                        </div>
-                      </td>
+                      <TableCell className="w-16 px-4 py-3 text-center">
+                        <ReorderButtons
+                          label={`question`}
+                          index={idx}
+                          count={faqs.length}
+                          showPosition={true}
+                          onMove={(direction) => handleMove(idx, direction)}
+                        />
+                      </TableCell>
 
-                      {/* Category */}
-                      <td className="px-4 py-3 font-medium text-muted-foreground">
+                      <TableCell className="px-4 py-3 font-medium text-muted-foreground">
                         {f.category || 'General'}
-                      </td>
+                      </TableCell>
 
-                      {/* Question & Answer */}
-                      <td className="max-w-md px-4 py-3">
-                        <div className="text-sm font-semibold text-ink">
+                      <TableCell className="max-w-md px-4 py-3">
+                        <div className="text-small font-semibold text-ink">
                           {f.question}
                         </div>
-                        <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                        <div className="mt-1 line-clamp-2 text-caption text-muted-foreground">
                           {f.answer.replace(/#|\*|-/g, '')}
                         </div>
-                      </td>
+                      </TableCell>
 
-                      {/* Status */}
-                      <td className="px-4 py-3">
+                      <TableCell className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${
                             f.isActive
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                              : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                              ? 'bg-success/10 text-success'
+                              : 'bg-muted/10 text-muted-foreground'
                           }`}
                         >
                           {f.isActive ? 'Published' : 'Draft'}
                         </span>
-                      </td>
+                      </TableCell>
 
-                      {/* Actions */}
-                      <td className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="ghost"
@@ -236,7 +225,7 @@ export default function FaqsAdminPage() {
                               setSelectedFaq(f);
                               setIsDialogOpen(true);
                             }}
-                            className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                            className="h-8 gap-1 px-2.5 text-caption font-semibold"
                           >
                             <Edit className="size-3.5" />
                             Edit
@@ -246,19 +235,19 @@ export default function FaqsAdminPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => void handleDelete(f)}
-                            className="h-8 gap-1 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            className="h-8 gap-1 px-2.5 text-caption text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="size-3.5" />
                             Delete
                           </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
 
@@ -269,7 +258,6 @@ export default function FaqsAdminPage() {
           setIsDialogOpen(false);
           setSelectedFaq(null);
         }}
-        onSave={loadFaqs}
         categories={categories}
       />
     </div>

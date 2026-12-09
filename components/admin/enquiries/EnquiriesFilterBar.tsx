@@ -113,10 +113,8 @@ export function EnquiriesFilterBar({
 
   return (
     <div className="space-y-3">
-      {/* Desktop Bar */}
-      <Card className="hidden border-line bg-card p-3.5 shadow-sm md:block">
+      <Card className="hidden border-line bg-card p-3.5 shadow-xs md:block">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Search Input */}
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input
@@ -126,21 +124,22 @@ export function EnquiriesFilterBar({
               onChange={(e) =>
                 onFilterChange({ ...filters, q: e.target.value })
               }
-              className="h-9 pr-8 pl-9 text-xs"
+              className="h-9 pr-8 pl-9 text-caption"
             />
             {filters.q && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 onClick={() => onFilterChange({ ...filters, q: '' })}
                 className="absolute top-2.5 right-2.5 text-muted-foreground hover:text-foreground"
                 aria-label="Clear search"
               >
                 <X className="size-3.5" />
-              </button>
+              </Button>
             )}
           </div>
 
-          {/* Type Filter */}
           <div className="w-[170px]">
             <Select
               value={filters.type[0] || 'all'}
@@ -151,7 +150,7 @@ export function EnquiriesFilterBar({
                 })
               }
             >
-              <SelectTrigger className="h-9 text-xs">
+              <SelectTrigger className="h-9 text-caption">
                 <SelectValue placeholder="All types" />
               </SelectTrigger>
               <SelectContent>
@@ -165,7 +164,6 @@ export function EnquiriesFilterBar({
             </Select>
           </div>
 
-          {/* Assignee Filter */}
           <div className="w-[170px]">
             <Select
               value={filters.assignedTo || 'all'}
@@ -176,7 +174,7 @@ export function EnquiriesFilterBar({
                 })
               }
             >
-              <SelectTrigger className="h-9 text-xs">
+              <SelectTrigger className="h-9 text-caption">
                 <SelectValue placeholder="All assignees" />
               </SelectTrigger>
               <SelectContent>
@@ -192,8 +190,7 @@ export function EnquiriesFilterBar({
             </Select>
           </div>
 
-          {/* Overdue Checkbox */}
-          <div className="flex items-center gap-2 rounded border border-line bg-muted px-2 py-1">
+          <div className="flex items-center gap-2 rounded-control border border-line bg-muted px-2 py-1">
             <Checkbox
               id="overdue-toggle"
               checked={filters.overdue}
@@ -203,20 +200,19 @@ export function EnquiriesFilterBar({
             />
             <Label
               htmlFor="overdue-toggle"
-              className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-destructive"
+              className="flex cursor-pointer items-center gap-1 text-caption font-semibold text-destructive"
             >
               <AlertCircle className="size-3" />
               Overdue (&gt;24h)
             </Label>
           </div>
 
-          {/* Clear Filters Button */}
           {activeChips.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
               onClick={onClearFilters}
-              className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+              className="h-9 px-2.5 text-caption text-muted-foreground hover:text-foreground"
             >
               Reset
             </Button>
@@ -224,7 +220,6 @@ export function EnquiriesFilterBar({
         </div>
       </Card>
 
-      {/* Mobile Bar Trigger */}
       <div className="flex items-center gap-2 md:hidden">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
@@ -233,88 +228,93 @@ export function EnquiriesFilterBar({
             placeholder="Search enquiries..."
             value={filters.q}
             onChange={(e) => onFilterChange({ ...filters, q: e.target.value })}
-            className="h-10 pr-8 pl-9 text-xs"
+            className="h-10 pr-8 pl-9 text-caption"
           />
           {filters.q && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               onClick={() => onFilterChange({ ...filters, q: '' })}
               className="absolute top-3 right-3 text-muted-foreground"
               aria-label="Clear search"
             >
               <X className="size-4" />
-            </button>
+            </Button>
           )}
         </div>
         <Button
           variant="secondary"
           onClick={() => setMobileOpen(true)}
-          className="h-10 gap-1.5 px-3 text-xs"
+          className="h-10 gap-1.5 px-3 text-caption"
         >
           <Filter className="size-3.5" />
           Filters {activeChips.length > 0 && `(${activeChips.length})`}
         </Button>
       </div>
 
-      {/* Active Filter Chips */}
       {activeChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+          <span className="mr-1 text-caption font-medium text-muted-foreground">
             Active filters:
           </span>
           {activeChips.map((chip) => (
             <span
               key={chip.key}
-              className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+              className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-caption font-medium text-brand-ink"
             >
               <span>{chip.label}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 onClick={chip.onRemove}
                 className="inline-flex size-3.5 items-center justify-center rounded-full transition-colors hover:bg-primary hover:text-primary-foreground"
                 aria-label={`Remove filter ${chip.label}`}
               >
                 <X className="size-2.5" />
-              </button>
+              </Button>
             </span>
           ))}
 
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={onClearFilters}
-            className="ml-2 text-xs font-semibold text-brand hover:underline"
+            className="ml-2 text-caption font-semibold text-brand-ink hover:underline"
           >
             Clear all
-          </button>
+          </Button>
         </div>
       )}
 
-      {/* Screen Reader Live Announcement */}
       <div className="sr-only" aria-live="polite">
         Showing {totalResults} enquiry results.
       </div>
 
-      {/* Mobile Filter Sheet Modal */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs md:hidden">
           <div className="max-h-[85vh] space-y-4 overflow-y-auto rounded-t-2xl border-t border-line bg-card p-5">
             <div className="flex items-center justify-between border-b border-line pb-2">
-              <h3 className="font-display text-base font-bold">
+              <h3 className="font-display text-body font-bold">
                 Filter Enquiries
               </h3>
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="p-1 text-muted-foreground hover:text-foreground"
                 aria-label="Close filters"
               >
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
 
             <div className="space-y-4">
               <div>
-                <Label className="mb-1 block text-xs font-semibold">
+                <Label className="mb-1 block text-caption font-semibold">
                   Enquiry Type
                 </Label>
                 <Select
@@ -326,7 +326,7 @@ export function EnquiriesFilterBar({
                     })
                   }
                 >
-                  <SelectTrigger className="h-10 text-xs">
+                  <SelectTrigger className="h-10 text-caption">
                     <SelectValue placeholder="All types" />
                   </SelectTrigger>
                   <SelectContent>
@@ -341,7 +341,7 @@ export function EnquiriesFilterBar({
               </div>
 
               <div>
-                <Label className="mb-1 block text-xs font-semibold">
+                <Label className="mb-1 block text-caption font-semibold">
                   Assigned To
                 </Label>
                 <Select
@@ -353,7 +353,7 @@ export function EnquiriesFilterBar({
                     })
                   }
                 >
-                  <SelectTrigger className="h-10 text-xs">
+                  <SelectTrigger className="h-10 text-caption">
                     <SelectValue placeholder="All assignees" />
                   </SelectTrigger>
                   <SelectContent>
@@ -370,7 +370,7 @@ export function EnquiriesFilterBar({
               </div>
 
               <div>
-                <Label className="mb-1 block text-xs font-semibold">
+                <Label className="mb-1 block text-caption font-semibold">
                   Date Received (Range)
                 </Label>
                 <div className="grid grid-cols-2 gap-2">
@@ -380,7 +380,7 @@ export function EnquiriesFilterBar({
                     onChange={(e) =>
                       onFilterChange({ ...filters, from: e.target.value })
                     }
-                    className="h-10 text-xs"
+                    className="h-10 text-caption"
                   />
                   <Input
                     type="date"
@@ -388,7 +388,7 @@ export function EnquiriesFilterBar({
                     onChange={(e) =>
                       onFilterChange({ ...filters, to: e.target.value })
                     }
-                    className="h-10 text-xs"
+                    className="h-10 text-caption"
                   />
                 </div>
               </div>
@@ -403,7 +403,7 @@ export function EnquiriesFilterBar({
                 />
                 <Label
                   htmlFor="mobile-overdue"
-                  className="cursor-pointer text-xs font-semibold"
+                  className="cursor-pointer text-caption font-semibold"
                 >
                   Unanswered for more than 24 hours (Overdue)
                 </Label>

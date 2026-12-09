@@ -27,14 +27,8 @@ interface ConfirmOptions {
   description: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Destructive asks say so on the button, not only in the sentence. */
   tone?: 'primary' | 'danger';
-  /**
-   * The work to do if the operator confirms. While it runs the dialog stays open
-   * with the button in its loading state, and a thrown message is shown inside
-   * the dialog so the operator can retry or back out without losing context —
-   * which is the whole reason this exists instead of a native confirm().
-   */
+  /** Keeps the dialog open while running; failures remain visible for retry. */
   run?: () => Promise<void>;
 }
 
@@ -139,13 +133,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Ask before an action that cannot be undone.
- *
- * Resolves true only when the operator confirms, and never on dismissal — the
- * native confirm() these replaced blocked the main thread, ignored the design
- * system, and returned true for a bare Enter on a destructive label.
- */
+/** Resolves false on dismissal and true only after confirmation succeeds. */
 export function useConfirm(): Ask {
   const ask = useContext(ConfirmContext);
   if (!ask) {

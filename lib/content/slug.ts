@@ -8,9 +8,9 @@ export function slugify(text: string): string {
     .replace(/[\u0300-\u036f]/g, '') // remove accent diacritics
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, '') // remove non-alphanumeric characters
-    .replace(/[\s_-]+/g, '-') // collapse whitespace and underscores into single hyphens
-    .replace(/^-+|-+$/g, ''); // strip leading/trailing hyphens
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 /**

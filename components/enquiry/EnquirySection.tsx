@@ -10,7 +10,6 @@ interface EnquirySectionProps {
   refCode: string | null;
 }
 
-/** The intro above the booking enquiry form. It has a single WhatsApp shortcut and can mention a booking reference. */
 export function EnquirySection({ whatsappHref, refCode }: EnquirySectionProps) {
   return (
     <section aria-labelledby="enquiry-intro-title" className="section-y">

@@ -57,7 +57,6 @@ export async function POST(request: NextRequest) {
 
   const data = parsed.data;
 
-  // Validate answer markdown security
   const sec = validateMarkdownSecurity(data.answer);
   if (!sec.valid) {
     return apiFail(422, sec.errors.join(' '));

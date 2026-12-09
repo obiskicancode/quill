@@ -514,6 +514,7 @@ test(
           const { taskHandlers } = await import('../lib/workers/handlers');
           const controller = new AbortController();
           const runner = runQueueWorkers({
+            healthPort: 0,
             signal: controller.signal,
             intervalMs: 60_000,
             url: redisUrl,
@@ -523,7 +524,7 @@ test(
               await tasks.recoverTaskLeases();
               await dispatchTasks(producer);
             },
-            heartbeat: async () => {
+            checkDatabase: async () => {
               await db.execute((await import('drizzle-orm')).sql`SELECT 1`);
             },
           });

@@ -122,7 +122,6 @@ export async function cancelBooking(
   return { status: 'cancelled' };
 }
 
-// ---------------------------------------------------------------- edit details
 /** Result of a guest details edit. */
 export type DetailsOutcome =
   { status: 'saved' } | { status: 'not_allowed'; reason: string };
@@ -160,7 +159,6 @@ export async function saveDetails(
   return { status: 'saved' };
 }
 
-// ---------------------------------------------------------------- change dates
 const sameDates = (r: StoredReservation, a: ISODate, b: ISODate) =>
   r.stay.checkIn === a && r.stay.checkOut === b;
 

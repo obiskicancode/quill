@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -24,7 +25,6 @@ import {
 import { formatHotelDate, formatMinorExact } from '@/lib/format';
 import type { PaymentListItem } from '@/types/payments.types';
 
-/** Responsive payments table with selection and row detail actions. */
 export function PaymentsTable({
   items,
   selectedIds,
@@ -52,12 +52,11 @@ export function PaymentsTable({
 
   return (
     <div>
-      {/* Desktop Table */}
       <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
         <Table className="w-full text-left text-small">
-          <caption className="sr-only">
+          <TableCaption className="sr-only">
             Payments and transactions register
-          </caption>
+          </TableCaption>
           <TableHeader className="sticky top-0 z-10 border-b border-line bg-paper text-caption font-semibold text-muted-foreground uppercase">
             <TableRow className="border-line hover:bg-transparent">
               <TableHead scope="col" className="w-10 px-4 py-3">
@@ -222,7 +221,6 @@ export function PaymentsTable({
         </Table>
       </div>
 
-      {/* Mobile Cards */}
       <div className="space-y-3 md:hidden">
         {items.map((payment) => {
           const isSelected = selectedIds.includes(payment.id);

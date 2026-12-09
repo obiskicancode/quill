@@ -43,10 +43,6 @@ import type {
  * amenity replacements run inside transactions.
  */
 
-// ==========================================
-// 1. ROOM TYPES
-// ==========================================
-
 /**
  * Lists room types with aggregate room and photo counts for the admin table,
  * ordered by sort order then name.
@@ -104,20 +100,17 @@ export async function getAdminRoomTypeById(
 
   if (!rt) return null;
 
-  // 1. Photos
   const photos = await db
     .select()
     .from(galleryImages)
     .where(eq(galleryImages.roomTypeId, id))
     .orderBy(asc(galleryImages.sortOrder), asc(galleryImages.createdAt));
 
-  // 2. Assigned Amenities
   const assignedAmenities = await db
     .select({ amenityId: roomTypeAmenities.amenityId })
     .from(roomTypeAmenities)
     .where(eq(roomTypeAmenities.roomTypeId, id));
 
-  // 3. Room Units with next booking and block info
   const units = await db
     .select()
     .from(rooms)
@@ -128,7 +121,6 @@ export async function getAdminRoomTypeById(
 
   const populatedUnits: AdminRoomUnit[] = await Promise.all(
     units.map(async (u) => {
-      // Find next upcoming reservation
       const [nextRes] = await db
         .select({
           id: reservations.id,
@@ -153,7 +145,6 @@ export async function getAdminRoomTypeById(
         .orderBy(asc(reservations.checkIn))
         .limit(1);
 
-      // Find next active or upcoming block
       const [nextBlk] = await db
         .select({
           id: roomBlocks.id,
@@ -187,7 +178,6 @@ export async function getAdminRoomTypeById(
     }),
   );
 
-  // Check if room type has any booking history
   const [resCount] = await db
     .select({ count: count() })
     .from(reservations)
@@ -233,7 +223,6 @@ export async function createAdminRoomType(params: {
 }): Promise<AdminRoomTypeListItem> {
   const { input, actorId, actorRole, ipAddress } = params;
 
-  // Verify unique slug
   const [existingSlug] = await db
     .select({ id: roomTypes.id })
     .from(roomTypes)
@@ -244,7 +233,6 @@ export async function createAdminRoomType(params: {
     throw new Error(ERROR_MESSAGES.ROOM_TYPE_SLUG_EXISTS(input.slug));
   }
 
-  // Get max sort order
   const [maxOrder] = await db
     .select({ max: sql<number>`coalesce(max(${roomTypes.sortOrder}), 0)::int` })
     .from(roomTypes);
@@ -325,7 +313,6 @@ export async function updateAdminRoomTypeDetails(params: {
     throw new Error(ERROR_MESSAGES.ROOM_TYPE_NOT_FOUND);
   }
 
-  // If slug is changing
   if (existing.slug !== input.slug) {
     const [slugConflict] = await db
       .select({ id: roomTypes.id })
@@ -415,7 +402,6 @@ export async function deleteAdminRoomType(params: {
 }): Promise<void> {
   const { id, actorId, actorRole, ipAddress } = params;
 
-  // Check booking history
   const [resCount] = await db
     .select({ count: count() })
     .from(reservations)
@@ -425,7 +411,6 @@ export async function deleteAdminRoomType(params: {
     throw new Error(ERROR_MESSAGES.ROOM_TYPE_HAS_BOOKINGS);
   }
 
-  // Delete units, image references, amenity links, then room type
   await db.delete(rooms).where(eq(rooms.roomTypeId, id));
   await db.delete(galleryImages).where(eq(galleryImages.roomTypeId, id));
   await db
@@ -466,10 +451,6 @@ export async function reorderRoomTypes(
     changes: items,
   });
 }
-
-// ==========================================
-// 2. ROOM PHOTOS & AMENITIES
-// ==========================================
 
 /** Adds a gallery image to a room type and returns the admin image row. */
 export async function addRoomTypeImage(params: {
@@ -611,7 +592,6 @@ export async function deleteRoomTypeImage(imageId: string): Promise<void> {
   ]);
 
   if (img.roomTypeId) {
-    // Check if it was cover image
     const [rt] = await db
       .select({ coverImageUrl: roomTypes.coverImageUrl })
       .from(roomTypes)
@@ -619,7 +599,6 @@ export async function deleteRoomTypeImage(imageId: string): Promise<void> {
       .limit(1);
 
     if (rt?.coverImageUrl === img.imageUrl) {
-      // Pick next photo or set to null
       const [nextPhoto] = await db
         .select()
         .from(galleryImages)
@@ -680,10 +659,6 @@ export async function updateRoomTypeAmenities(
   });
 }
 
-// ==========================================
-// 3. ROOM UNITS & IMPACT CHECK
-// ==========================================
-
 /**
  * Reports whether taking a physical room out of service would affect upcoming
  * reservations, so the admin can confirm before applying it.
@@ -693,7 +668,6 @@ export async function checkRoomStatusImpact(
 ): Promise<RoomImpactCheckResponse> {
   const today = todayISO();
 
-  // Look up future/active reservations
   const activeReservations = await db
     .select({
       id: reservations.id,
@@ -713,7 +687,6 @@ export async function checkRoomStatusImpact(
     )
     .orderBy(asc(reservations.checkIn));
 
-  // Look up active/future blocks
   const activeBlocks = await db
     .select({
       id: roomBlocks.id,
@@ -751,7 +724,6 @@ export async function createAdminRoom(params: {
 }): Promise<AdminRoomUnit> {
   const { roomTypeId, input, actorId, actorRole, ipAddress } = params;
 
-  // Check unique roomNumber
   const [existing] = await db
     .select({ id: rooms.id })
     .from(rooms)
@@ -815,7 +787,6 @@ export async function updateAdminRoom(params: {
 
   if (!existing) throw new Error(ERROR_MESSAGES.ROOM_NOT_FOUND_BARE);
 
-  // Check room number uniqueness if changing
   if (existing.roomNumber !== input.roomNumber) {
     const [conflict] = await db
       .select({ id: rooms.id })
@@ -830,7 +801,6 @@ export async function updateAdminRoom(params: {
     }
   }
 
-  // If changing status to maintenance or inactive, run impact check
   if (
     (input.status === 'maintenance' || input.status === 'inactive') &&
     existing.status !== input.status
@@ -884,7 +854,6 @@ export async function deleteAdminRoom(params: {
 }): Promise<void> {
   const { id, actorId, actorRole, ipAddress } = params;
 
-  // Check if any reservation has ever used this room
   const [resCount] = await db
     .select({ count: count() })
     .from(reservations)
@@ -894,7 +863,6 @@ export async function deleteAdminRoom(params: {
     throw new Error(ERROR_MESSAGES.ROOM_HAS_RESERVATIONS);
   }
 
-  // Delete any blocks on this room
   await db.delete(roomBlocks).where(eq(roomBlocks.roomId, id));
   await db.delete(rooms).where(eq(rooms.id, id));
 
@@ -907,10 +875,6 @@ export async function deleteAdminRoom(params: {
     ipAddress,
   });
 }
-
-// ==========================================
-// 4. RATE RULES & PRICING PREVIEW
-// ==========================================
 
 /** Lists rate rules for the admin table. */
 export async function listAdminRateRules(
@@ -1187,10 +1151,6 @@ export async function getPricingCalendar(params: {
   return result;
 }
 
-// ==========================================
-// 5. EXTRAS
-// ==========================================
-
 /** Lists all extras for the admin table. */
 export async function listAdminExtras(): Promise<AdminExtra[]> {
   const rows = await db
@@ -1350,7 +1310,6 @@ export async function deleteAdminExtra(params: {
 }): Promise<void> {
   const { id, actorId, actorRole, ipAddress } = params;
 
-  // Check if ever used in reservation extras
   const [resCount] = await db
     .select({ count: count() })
     .from(reservationExtras)
@@ -1385,10 +1344,6 @@ export async function reorderExtras(
     }
   });
 }
-
-// ==========================================
-// 6. AMENITIES
-// ==========================================
 
 /** Lists amenities with the number of room types using each one. */
 export async function listAdminAmenitiesWithUsage(): Promise<AdminAmenity[]> {
@@ -1530,7 +1485,6 @@ export async function deleteAdminAmenity(params: {
 }): Promise<void> {
   const { id, actorId, actorRole, ipAddress } = params;
 
-  // Check if assigned to any room types
   const assigned = await db
     .select({
       roomTypeId: roomTypeAmenities.roomTypeId,

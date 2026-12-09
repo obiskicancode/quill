@@ -3,7 +3,6 @@ import Link from 'next/link';
 
 import type { SiteConfig } from '@/types/site.types';
 
-/** Logo for the public app, using the database-backed site config. */
 export function SiteLogo({
   site,
   className = '',

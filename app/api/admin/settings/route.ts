@@ -29,7 +29,6 @@ export async function GET(request: Request) {
     });
   }
 
-  // Gather stats for Go-Live Checklist
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);
 
   const stats = await getAdminSettingsChecklistStats(thirtyDaysAgo);

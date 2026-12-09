@@ -23,7 +23,6 @@ export async function GET(request: Request) {
   if (!guard.ok) return guard.response;
 
   const accounts = await listBankAccounts(false);
-  // Sort by sortOrder ascending
   accounts.sort((a, b) => a.sortOrder - b.sortOrder);
 
   return apiOk(accounts, { noCache: true });
@@ -59,7 +58,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Step-up authentication guard
   const stepUpCheck = await assertBankAccountStepUp(
     context,
     'Create',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminService } from '@/app/api/services/admin.service';
 import { queryKeys } from '@/hooks/services/query-keys';
@@ -55,5 +55,118 @@ export function useEnquiryAvailability(id: string, hasDates: boolean) {
     queryKey: queryKeys.admin.enquiries.availability(id),
     queryFn: async () => (await adminService.getEnquiryAvailability(id)).data,
     enabled: Boolean(id) && hasDates,
+  });
+}
+
+export function useUpdateEnquiry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof adminService.updateEnquiry>) =>
+      adminService.updateEnquiry(...input),
+    onSuccess: async (_response, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.detail(input[0]),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.lists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.neighborLists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.newCount(),
+        }),
+      ]);
+    },
+  });
+}
+
+export function useAnonymiseEnquiry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof adminService.anonymiseEnquiry>) =>
+      adminService.anonymiseEnquiry(...input),
+    onSuccess: async (_response, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.detail(input[0]),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.lists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.neighborLists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.newCount(),
+        }),
+      ]);
+    },
+  });
+}
+
+export function useReplyToEnquiry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof adminService.replyToEnquiry>) =>
+      adminService.replyToEnquiry(...input),
+    onSuccess: async (_response, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.detail(input[0]),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.lists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.neighborLists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.newCount(),
+        }),
+      ]);
+    },
+  });
+}
+
+export function useAddEnquiryNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof adminService.addEnquiryNote>) =>
+      adminService.addEnquiryNote(...input),
+    onSuccess: async (_response, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.detail(input[0]),
+        }),
+      ]);
+    },
+  });
+}
+
+export function useBulkEnquiries() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Parameters<typeof adminService.bulkEnquiries>) =>
+      adminService.bulkEnquiries(...input),
+    onSuccess: async (_response, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.lists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.neighborLists(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.admin.enquiries.newCount(),
+        }),
+        ...input[0].ids.map((id) =>
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.admin.enquiries.detail(id),
+          }),
+        ),
+      ]);
+    },
   });
 }

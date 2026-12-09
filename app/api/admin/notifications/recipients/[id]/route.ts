@@ -83,7 +83,7 @@ export async function PATCH(
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
       return apiFail(
         400,
-        'Cannot deactivate or change this recipient. Dela Hotel requires at least one active email recipient to receive new booking alerts.',
+        'Cannot deactivate or change this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
         undefined,
         { noCache: true },
       );
@@ -158,7 +158,7 @@ export async function DELETE(
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
       return apiFail(
         400,
-        'Cannot remove this recipient. Dela Hotel requires at least one active email recipient to receive new booking alerts.',
+        'Cannot remove this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
         undefined,
         { noCache: true },
       );

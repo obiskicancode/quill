@@ -72,10 +72,10 @@ describe('Content Admin Zod Validation Schemas', () => {
 
   it('6. SitePageUpdateSchema validates status and body length', () => {
     const valid = {
-      title: 'About Dela Hotel',
+      title: 'About Quill Apartments',
       expectedVersion: '2026-12-02T12:00:00.000Z',
       status: 'published',
-      bodyMarkdown: '## Our Story\n\nWelcome to Dela Hotel.',
+      bodyMarkdown: '## Our Story\n\nWelcome to Quill Apartments.',
     };
     const res = SitePageUpdateSchema.safeParse(valid);
     assert.strictEqual(res.success, true);

@@ -1,5 +1,6 @@
 'use client';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowDown,
   ArrowUp,
@@ -11,8 +12,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
-import { apiClient } from '@/app/api/axiosInstance';
+import { ServiceError } from '@/app/api/services/base.service';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
@@ -29,6 +32,17 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import type { BankAccount } from '@/db/types';
+import {
+  useDeleteBankAccount,
+  useReorderBankAccounts,
+  useSaveBankAccount,
+  useUpdateBankAccount,
+  useVerifySettingsStepUp,
+} from '@/hooks/services/admin/use-settings';
+import {
+  BankAccountInputSchema,
+  StepUpVerifySchema,
+} from '@/schemas/settings-admin.schema';
 
 interface BankAccountsManagerProps {
   accounts: BankAccount[];
@@ -41,18 +55,64 @@ export function BankAccountsManager({
   readOnly = false,
   onRefresh,
 }: BankAccountsManagerProps) {
+  const verifySettingsStepUpMutation = useVerifySettingsStepUp();
+  const saveBankAccountMutation = useSaveBankAccount();
+  const deleteBankAccountMutation = useDeleteBankAccount();
+  const updateBankAccountMutation = useUpdateBankAccount();
+  const reorderBankAccountsMutation = useReorderBankAccounts();
+
   const confirm = useConfirm();
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
-  const [editingAccount, setEditingAccount] =
-    useState<Partial<BankAccount> | null>(null);
+  const form = useForm<
+    z.input<typeof BankAccountInputSchema>,
+    unknown,
+    z.output<typeof BankAccountInputSchema>
+  >({
+    resolver: zodResolver(BankAccountInputSchema),
+    defaultValues: {
+      bankName: '',
+      accountName: '',
+      accountNumber: '',
+      instructions: '',
+      currency: 'NGN',
+      isActive: true,
+      sortOrder: 0,
+    },
+  });
+  const [editingId, setEditingId] = useState<string | undefined>();
+  const editingAccount = {
+    ...useWatch({ control: form.control }),
+    id: editingId,
+  };
+  function setEditingAccount(value: Partial<BankAccount> | null) {
+    setEditingId(value?.id);
+    form.reset({
+      ...{
+        bankName: '',
+        accountName: '',
+        accountNumber: '',
+        instructions: '',
+        currency: 'NGN',
+        isActive: true,
+        sortOrder: 0,
+      },
+      ...value,
+    });
+  }
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [stepUpOpen, setStepUpOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<
     (() => Promise<void>) | null
   >(null);
-  const [password, setPassword] = useState('');
-  const [isVerifyingPassword, setIsVerifyingPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const passwordForm = useForm<z.input<typeof StepUpVerifySchema>>({
+    resolver: zodResolver(StepUpVerifySchema),
+    defaultValues: { password: '' },
+  });
+  const isVerifyingPassword =
+    passwordForm.formState.isSubmitting ||
+    verifySettingsStepUpMutation.isPending;
+  const isSubmitting =
+    form.formState.isSubmitting || saveBankAccountMutation.isPending;
 
   function toggleReveal(id: string) {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -66,98 +126,41 @@ export function BankAccountsManager({
 
   function requireStepUp(action: () => Promise<void>) {
     setPendingAction(() => action);
-    setPassword('');
+    passwordForm.reset();
     setStepUpOpen(true);
   }
 
-  async function handleVerifyStepUp() {
-    if (!password) {
-      toast.add({
-        title: 'Password required',
-        description: 'Please enter your password to proceed.',
-        type: 'error',
-      });
-      return;
-    }
-
-    setIsVerifyingPassword(true);
+  async function submitStepUp({
+    password,
+  }: z.output<typeof StepUpVerifySchema>) {
     try {
-      const res = await apiClient(
-        '/api/admin/auth/step-up'.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'POST',
-          data: { password },
-          validateStatus: () => true,
-        },
-      );
+      await verifySettingsStepUpMutation.mutateAsync([password]);
 
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        toast.add({
-          title: 'Verification failed',
-          description: data.message || 'Incorrect password.',
-          type: 'error',
-        });
-        return;
-      }
-
+      passwordForm.reset();
       setStepUpOpen(false);
-      if (pendingAction) {
-        await pendingAction();
-        setPendingAction(null);
-      }
-    } catch {
+      const action = pendingAction;
+      setPendingAction(null);
+      if (action) await action();
+    } catch (error) {
       toast.add({
         title: 'Network error',
-        description: 'Could not verify step-up authentication.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Could not verify step-up authentication.',
         type: 'error',
       });
-    } finally {
-      setIsVerifyingPassword(false);
     }
   }
 
-  async function handleSaveAccount() {
-    if (
-      !editingAccount?.bankName ||
-      !editingAccount?.accountName ||
-      !editingAccount?.accountNumber
-    ) {
-      toast.add({
-        title: 'Missing fields',
-        description: 'Please complete all required bank fields.',
-        type: 'error',
-      });
-      return;
-    }
+  const handleVerifyStepUp = passwordForm.handleSubmit(submitStepUp);
 
-    setIsSubmitting(true);
+  async function submitEditor(values: z.output<typeof BankAccountInputSchema>) {
+    if (saveBankAccountMutation.isPending) return;
     try {
       const isNew = !editingAccount.id;
-      const url = isNew
-        ? '/api/admin/bank-accounts'
-        : `/api/admin/bank-accounts/${editingAccount.id}`;
-      const method = isNew ? 'POST' : 'PATCH';
 
-      const res = await apiClient(url.replace(/^\/api(?=\/)/, ''), {
-        method: method,
-        data: editingAccount,
-        validateStatus: () => true,
-      });
-
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        if (data.data?.code === 'STEP_UP_REQUIRED') {
-          requireStepUp(handleSaveAccount);
-          return;
-        }
-        toast.add({
-          title: 'Save failed',
-          description: data.message || 'Could not save bank account.',
-          type: 'error',
-        });
-        return;
-      }
+      await saveBankAccountMutation.mutateAsync([editingId, values]);
 
       toast.add({
         title: isNew ? 'Bank account added' : 'Bank account updated',
@@ -166,18 +169,29 @@ export function BankAccountsManager({
       setIsDialogOpen(false);
       setEditingAccount(null);
       await onRefresh();
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof ServiceError &&
+        error.body?.code === 'STEP_UP_REQUIRED'
+      ) {
+        requireStepUp(() => submitEditor(values));
+        return;
+      }
       toast.add({
         title: 'Error',
-        description: 'Failed to save account.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to save account.',
         type: 'error',
       });
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
+  const handleSaveAccount = form.handleSubmit(submitEditor);
+
   async function handleDeleteAccount(id: string) {
+    if (deleteBankAccountMutation.isPending) return;
     if (
       !(await confirm({
         title: 'Remove bank account?',
@@ -189,72 +203,59 @@ export function BankAccountsManager({
       return;
 
     try {
-      const res = await apiClient(
-        `/api/admin/bank-accounts/${id}`.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'DELETE',
-          validateStatus: () => true,
-        },
-      );
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        if (data.data?.code === 'STEP_UP_REQUIRED') {
-          requireStepUp(() => handleDeleteAccount(id));
-          return;
-        }
-        toast.add({
-          title: 'Delete blocked',
-          description: data.message || 'Could not delete bank account.',
-          type: 'error',
-        });
-        return;
-      }
+      await deleteBankAccountMutation.mutateAsync([id]);
 
       toast.add({ title: 'Bank account removed', type: 'success' });
       await onRefresh();
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof ServiceError &&
+        error.body?.code === 'STEP_UP_REQUIRED'
+      ) {
+        requireStepUp(() => handleDeleteAccount(id));
+        return;
+      }
       toast.add({
         title: 'Error',
-        description: 'Failed to delete account.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to delete account.',
         type: 'error',
       });
     }
   }
 
   async function handleToggleActive(account: BankAccount, nextActive: boolean) {
+    if (updateBankAccountMutation.isPending) return;
     try {
-      const res = await apiClient(
-        `/api/admin/bank-accounts/${account.id}`.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'PATCH',
-          data: { isActive: nextActive },
-          validateStatus: () => true,
-        },
-      );
-      const data = res.data;
-      if (res.status < 200 || res.status >= 300) {
-        if (data.data?.code === 'STEP_UP_REQUIRED') {
-          requireStepUp(() => handleToggleActive(account, nextActive));
-          return;
-        }
-        toast.add({
-          title: 'Update failed',
-          description: data.message,
-          type: 'error',
-        });
+      await updateBankAccountMutation.mutateAsync([
+        account.id,
+        { isActive: nextActive },
+      ]);
+
+      await onRefresh();
+    } catch (error) {
+      if (
+        error instanceof ServiceError &&
+        error.body?.code === 'STEP_UP_REQUIRED'
+      ) {
+        requireStepUp(() => handleToggleActive(account, nextActive));
         return;
       }
-      await onRefresh();
-    } catch {
       toast.add({
         title: 'Error',
-        description: 'Failed to toggle account status.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to toggle account status.',
         type: 'error',
       });
     }
   }
 
   async function handleReorder(index: number, direction: 'up' | 'down') {
+    if (reorderBankAccountsMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= accounts.length) return;
 
@@ -264,18 +265,15 @@ export function BankAccountsManager({
 
     const ids = newAccounts.map((a) => a.id);
     try {
-      await apiClient(
-        '/api/admin/bank-accounts/reorder'.replace(/^\/api(?=\/)/, ''),
-        {
-          method: 'POST',
-          data: { ids },
-        },
-      );
+      await reorderBankAccountsMutation.mutateAsync([ids]);
       await onRefresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: 'Error',
-        description: 'Failed to reorder accounts.',
+        description:
+          error instanceof ServiceError
+            ? error.message
+            : 'Failed to reorder accounts.',
         type: 'error',
       });
     }
@@ -285,7 +283,7 @@ export function BankAccountsManager({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-base font-semibold">
+          <h3 className="font-display text-body font-semibold">
             Receiving Bank Accounts
           </h3>
           <p className="text-small text-muted-foreground">
@@ -321,23 +319,23 @@ export function BankAccountsManager({
           return (
             <Card
               key={acc.id}
-              className={`flex flex-col gap-3 rounded-card border border-line p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between ${
+              className={`flex flex-col flex-wrap gap-3 rounded-card border border-line p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between ${
                 !acc.isActive ? 'bg-muted-foreground/5 opacity-75' : 'bg-card'
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-control bg-primary/10 text-primary">
+                <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-control bg-primary/10 text-brand-ink">
                   <Building className="size-5" aria-hidden />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-semibold">
+                    <span className="text-body font-semibold">
                       {acc.bankName}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-caption font-semibold ${
                         acc.isActive
-                          ? 'bg-primary/10 text-primary'
+                          ? 'bg-primary/10 text-brand-ink'
                           : 'bg-ink/10 text-muted-foreground'
                       }`}
                     >
@@ -349,7 +347,9 @@ export function BankAccountsManager({
                   </p>
                   <div className="mt-1 flex items-center gap-2 font-mono text-small">
                     <span>{maskNumber(acc.accountNumber, isRevealed)}</span>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       onClick={() => toggleReveal(acc.id)}
                       className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded-control text-muted-foreground hover:text-ink"
@@ -364,7 +364,7 @@ export function BankAccountsManager({
                       ) : (
                         <Eye className="size-4" />
                       )}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -372,7 +372,9 @@ export function BankAccountsManager({
               {!readOnly && (
                 <div className="flex items-center gap-2 self-end sm:self-auto">
                   <div className="mr-2 flex items-center gap-1">
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       disabled={index === 0}
                       onClick={() => handleReorder(index, 'up')}
@@ -380,8 +382,10 @@ export function BankAccountsManager({
                       aria-label="Move bank account up"
                     >
                       <ArrowUp className="size-3.5" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
                       disabled={index === accounts.length - 1}
                       onClick={() => handleReorder(index, 'down')}
@@ -389,7 +393,7 @@ export function BankAccountsManager({
                       aria-label="Move bank account down"
                     >
                       <ArrowDown className="size-3.5" />
-                    </button>
+                    </Button>
                   </div>
 
                   <Switch
@@ -436,7 +440,6 @@ export function BankAccountsManager({
         )}
       </div>
 
-      {/* Edit / Create Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -449,78 +452,148 @@ export function BankAccountsManager({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div>
-              <Label htmlFor="bankName">Bank Name *</Label>
-              <Input
-                id="bankName"
-                value={editingAccount?.bankName || ''}
-                onChange={(e) =>
-                  setEditingAccount((prev) => ({
-                    ...prev,
-                    bankName: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Zenith Bank PLC"
-                className="mt-1 min-h-11"
-              />
-            </div>
+          <form
+            id="BankAccountsManager-form"
+            noValidate
+            onSubmit={handleSaveAccount}
+            className="space-y-4 py-2"
+          >
+            <fieldset disabled={isSubmitting} className="contents">
+              <div>
+                <Label htmlFor="bankName">Bank Name *</Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('bankName', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('bankName', form.formState).error
+                        ? 'bankName-validation-error'
+                        : undefined
+                    }
+                    id="bankName"
+                    {...form.register('bankName')}
+                    placeholder="e.g. Zenith Bank PLC"
+                    className="mt-1 min-h-11"
+                  />
+                  {form.getFieldState('bankName', form.formState).error && (
+                    <p
+                      id="bankName-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('bankName', form.formState).error
+                          ?.message
+                      }
+                    </p>
+                  )}
+                </>
+              </div>
 
-            <div>
-              <Label htmlFor="accountName">Account Name *</Label>
-              <Input
-                id="accountName"
-                value={editingAccount?.accountName || ''}
-                onChange={(e) =>
-                  setEditingAccount((prev) => ({
-                    ...prev,
-                    accountName: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Dela Luxury Suites Ltd"
-                className="mt-1 min-h-11"
-              />
-            </div>
+              <div>
+                <Label htmlFor="accountName">Account Name *</Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('accountName', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('accountName', form.formState).error
+                        ? 'accountName-validation-error'
+                        : undefined
+                    }
+                    id="accountName"
+                    {...form.register('accountName')}
+                    placeholder="e.g. Quill Apartments Ltd"
+                    className="mt-1 min-h-11"
+                  />
+                  {form.getFieldState('accountName', form.formState).error && (
+                    <p
+                      id="accountName-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('accountName', form.formState).error
+                          ?.message
+                      }
+                    </p>
+                  )}
+                </>
+              </div>
 
-            <div>
-              <Label htmlFor="accountNumber">
-                Account Number (10 Digits) *
-              </Label>
-              <Input
-                id="accountNumber"
-                value={editingAccount?.accountNumber || ''}
-                onChange={(e) =>
-                  setEditingAccount((prev) => ({
-                    ...prev,
-                    accountNumber: e.target.value
-                      .replace(/\D/g, '')
-                      .slice(0, 10),
-                  }))
-                }
-                placeholder="1012345678"
-                maxLength={10}
-                className="mt-1 min-h-11 font-mono"
-              />
-            </div>
+              <div>
+                <Label htmlFor="accountNumber">
+                  Account Number (10 Digits) *
+                </Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('accountNumber', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('accountNumber', form.formState).error
+                        ? 'accountNumber-validation-error'
+                        : undefined
+                    }
+                    id="accountNumber"
+                    {...form.register('accountNumber')}
+                    placeholder="1012345678"
+                    maxLength={10}
+                    className="mt-1 min-h-11 font-mono"
+                  />
+                  {form.getFieldState('accountNumber', form.formState)
+                    .error && (
+                    <p
+                      id="accountNumber-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('accountNumber', form.formState)
+                          .error?.message
+                      }
+                    </p>
+                  )}
+                </>
+              </div>
 
-            <div>
-              <Label htmlFor="instructions">
-                Payment Instructions (Optional)
-              </Label>
-              <Input
-                id="instructions"
-                value={editingAccount?.instructions || ''}
-                onChange={(e) =>
-                  setEditingAccount((prev) => ({
-                    ...prev,
-                    instructions: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Use booking reference as transaction narration"
-                className="mt-1 min-h-11"
-              />
-            </div>
-          </div>
+              <div>
+                <Label htmlFor="instructions">
+                  Payment Instructions (Optional)
+                </Label>
+                <>
+                  <Input
+                    aria-invalid={Boolean(
+                      form.getFieldState('instructions', form.formState).error,
+                    )}
+                    aria-describedby={
+                      form.getFieldState('instructions', form.formState).error
+                        ? 'instructions-validation-error'
+                        : undefined
+                    }
+                    id="instructions"
+                    {...form.register('instructions')}
+                    placeholder="e.g. Use booking reference as transaction narration"
+                    className="mt-1 min-h-11"
+                  />
+                  {form.getFieldState('instructions', form.formState).error && (
+                    <p
+                      id="instructions-validation-error"
+                      role="alert"
+                      className="text-caption text-destructive"
+                    >
+                      {
+                        form.getFieldState('instructions', form.formState).error
+                          ?.message
+                      }
+                    </p>
+                  )}
+                </>
+              </div>
+            </fieldset>
+          </form>
 
           <DialogFooter>
             <Button
@@ -531,9 +604,9 @@ export function BankAccountsManager({
               Cancel
             </Button>
             <Button
-              type="button"
+              type="submit"
+              form="BankAccountsManager-form"
               loading={isSubmitting}
-              onClick={handleSaveAccount}
             >
               Save Account
             </Button>
@@ -541,7 +614,6 @@ export function BankAccountsManager({
         </DialogContent>
       </Dialog>
 
-      {/* Step-Up Password Modal */}
       <Dialog open={stepUpOpen} onOpenChange={setStepUpOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -555,20 +627,54 @@ export function BankAccountsManager({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-2">
-            <Label htmlFor="stepUpPassword">Admin Password</Label>
-            <Input
-              id="stepUpPassword"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="mt-1 min-h-11"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleVerifyStepUp();
-              }}
-            />
-          </div>
+          <form
+            id="bank-step-up-form"
+            noValidate
+            onSubmit={handleVerifyStepUp}
+            className="py-2"
+          >
+            <fieldset disabled={isVerifyingPassword} className="contents">
+              <Label htmlFor="stepUpPassword">Admin Password</Label>
+              <>
+                <Input
+                  aria-invalid={Boolean(
+                    passwordForm.getFieldState(
+                      'password',
+                      passwordForm.formState,
+                    ).error,
+                  )}
+                  aria-describedby={
+                    passwordForm.getFieldState(
+                      'password',
+                      passwordForm.formState,
+                    ).error
+                      ? 'stepUpPassword-validation-error'
+                      : undefined
+                  }
+                  id="stepUpPassword"
+                  type="password"
+                  {...passwordForm.register('password')}
+                  placeholder="••••••••••••"
+                  className="mt-1 min-h-11"
+                />
+                {passwordForm.getFieldState('password', passwordForm.formState)
+                  .error && (
+                  <p
+                    id="stepUpPassword-validation-error"
+                    role="alert"
+                    className="text-caption text-destructive"
+                  >
+                    {
+                      passwordForm.getFieldState(
+                        'password',
+                        passwordForm.formState,
+                      ).error?.message
+                    }
+                  </p>
+                )}
+              </>
+            </fieldset>
+          </form>
 
           <DialogFooter>
             <Button
@@ -579,9 +685,9 @@ export function BankAccountsManager({
               Cancel
             </Button>
             <Button
-              type="button"
+              type="submit"
+              form="bank-step-up-form"
               loading={isVerifyingPassword}
-              onClick={handleVerifyStepUp}
             >
               Verify & Proceed
             </Button>

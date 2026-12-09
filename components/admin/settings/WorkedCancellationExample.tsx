@@ -5,7 +5,15 @@ import { useMemo } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
-import { minorToNaira } from '@/lib/rate-resolution';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { formatMinor } from '@/lib/format';
 import {
   calculateCancellationWorkedExample,
   checkPolicyTextContradictions,
@@ -49,9 +57,9 @@ export function WorkedCancellationExample({
       {contradiction && (
         <Alert
           variant="default"
-          className="border-amber-500/40 bg-amber-500/10 text-amber-900"
+          className="border-warning/40 bg-warning/10 text-warning"
         >
-          <AlertCircle className="size-4 text-amber-700" aria-hidden />
+          <AlertCircle className="size-4 text-warning" aria-hidden />
           <AlertTitle className="font-semibold">
             Text & Settings Mismatch (Advisory)
           </AlertTitle>
@@ -64,8 +72,8 @@ export function WorkedCancellationExample({
       <Card className="overflow-hidden rounded-card border border-line bg-card p-5 shadow-xs">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="size-5 text-primary" aria-hidden />
-            <h3 className="font-display text-base font-semibold">
+            <ShieldAlert className="size-5 text-brand-ink" aria-hidden />
+            <h3 className="font-display text-body font-semibold">
               Plain-Language Policy Summary
             </h3>
           </div>
@@ -75,61 +83,61 @@ export function WorkedCancellationExample({
         </div>
 
         <div className="mt-5 overflow-x-auto">
-          <table
-            className="w-full text-left text-sm"
+          <Table
+            className="w-full text-left text-small"
             aria-label="Cancellation refund simulation"
           >
-            <thead>
-              <tr className="border-b border-line text-xs text-muted-foreground uppercase">
-                <th scope="col" className="py-2.5 pr-4 font-semibold">
+            <TableHeader>
+              <TableRow className="border-b border-line text-caption text-muted-foreground uppercase">
+                <TableHead scope="col" className="py-2.5 pr-4 font-semibold">
                   Stay Starts
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-2.5 font-semibold">
                   Cancellation Deadline
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-2.5 font-semibold">
                   Refund if Cancelled Today
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">
+                </TableHead>
+                <TableHead scope="col" className="px-4 py-2.5 font-semibold">
                   Hotel Retains
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line text-small">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line text-small">
               {worked.examples.map((ex) => (
-                <tr
+                <TableRow
                   key={ex.daysAhead}
                   className={ex.inFreeWindow ? 'bg-primary/5' : ''}
                 >
-                  <td className="py-2.5 pr-4 font-medium">
+                  <TableCell className="py-2.5 pr-4 font-medium">
                     In {ex.daysAhead} days ({ex.checkInDate})
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 font-mono text-caption text-muted-foreground">
                     {ex.deadlineDisplay}
-                  </td>
-                  <td className="px-4 py-2.5 font-mono font-semibold">
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 font-mono font-semibold">
                     <span
                       className={
                         ex.refundMinor > 0
-                          ? 'text-primary'
+                          ? 'text-brand-ink'
                           : 'text-muted-foreground'
                       }
                     >
-                      ₦{minorToNaira(ex.refundMinor, true)}
+                      {formatMinor(ex.refundMinor)}
                     </span>
-                    <span className="block font-sans text-xs font-normal text-muted-foreground">
+                    <span className="block font-sans text-caption font-normal text-muted-foreground">
                       {ex.inFreeWindow
                         ? '100% (Free window)'
                         : `${worked.refundPercentAfterWindow}%`}
                     </span>
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-muted-foreground">
-                    ₦{minorToNaira(ex.retainedMinor, true)}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5 font-mono text-muted-foreground">
+                    {formatMinor(ex.retainedMinor)}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
     </div>

@@ -58,7 +58,6 @@ export async function GET(
 
     const availMap = await fetchAvailability(stay, allRooms);
 
-    // Identify preferred room type
     let preferredRoom = null;
     if (enquiry.roomTypeInterest) {
       const match = allRooms.find(
@@ -84,7 +83,6 @@ export async function GET(
     const totalNgn =
       preferredAvail?.status === 'available' ? preferredAvail.totalNgn : null;
 
-    // Room alternatives
     const alternatives: EnquiryAvailabilityRoomAlternative[] = [];
     for (const room of allRooms) {
       if (preferredRoom && room.id === preferredRoom.id) continue;
@@ -100,7 +98,6 @@ export async function GET(
       }
     }
 
-    // Date suggestions
     const dateSuggestions: EnquiryAvailabilityDateSuggestion[] = [];
     if (preferredAvail?.status === 'sold-out' && preferredAvail.suggestions) {
       for (const s of preferredAvail.suggestions) {

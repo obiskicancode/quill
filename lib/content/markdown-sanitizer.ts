@@ -74,22 +74,18 @@ export function validateMarkdownSecurity(markdown: string): {
 export function sanitizeMarkdownText(markdown: string): string {
   let cleaned = markdown;
 
-  // Strip script and iframe tags
   cleaned = cleaned.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
   cleaned = cleaned.replace(/<script[\s\S]*?>/gi, '');
   cleaned = cleaned.replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '');
   cleaned = cleaned.replace(/<iframe[\s\S]*?>/gi, '');
 
-  // Strip event handlers
   cleaned = cleaned.replace(/on\w+\s*=\s*(['"]).*?\1/gi, '');
   cleaned = cleaned.replace(/on\w+\s*=\s*[^>\s]+/gi, '');
 
-  // Neutralize javascript: and data: links
   cleaned = cleaned.replace(/\[([^\]]+)\]\(javascript:[^)]*\)/gi, '$1');
   cleaned = cleaned.replace(/\[([^\]]+)\]\(data:[^)]*\)/gi, '$1');
   cleaned = cleaned.replace(/!\[([^\]]*)\]\(data:[^)]*\)/gi, '');
 
-  // Strip raw inline styles
   cleaned = cleaned.replace(/style\s*=\s*(['"]).*?\1/gi, '');
 
   return cleaned.trim();
@@ -110,7 +106,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
     const rawLine = lines[i];
     const line = rawLine.trim();
 
-    // Skip empty lines
     if (!line) {
       i++;
       continue;
@@ -166,7 +161,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
       }
 
       if (tableLines.length >= 2) {
-        // First row is header
         const head = tableLines[0]
           .split('|')
           .slice(1, -1)
@@ -258,7 +252,6 @@ function extractLinksAndCleanText(text: string): {
     }
   }
 
-  // Remove markdown bold/italics markers for clean rendering
   const clean = text
     .replace(linkRegex, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -336,7 +329,6 @@ export function richBlocksToMarkdown(blocks: RichBlock[]): string {
         let text = block.text;
         if (block.links && block.links.length > 0) {
           for (const link of block.links) {
-            // Replace first occurrence of label with [label](href)
             if (text.includes(link.label)) {
               text = text.replace(link.label, `[${link.label}](${link.href})`);
             }

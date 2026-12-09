@@ -79,7 +79,6 @@ export async function checkGalleryImageDeleteDependencies(
 
   const blockingReasons: string[] = [];
 
-  // Check site pages OG image
   const pagesWithOg = await db
     .select({ slug: sitePages.slug, title: sitePages.title })
     .from(sitePages)
@@ -92,7 +91,6 @@ export async function checkGalleryImageDeleteDependencies(
     );
   }
 
-  // Check room types cover image
   const roomsWithCover = await db
     .select({ id: roomTypes.id, name: roomTypes.name })
     .from(roomTypes)

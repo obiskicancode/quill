@@ -1,9 +1,10 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Cookie } from 'lucide-react';
 
 import { TextLink } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useConsent } from '@/providers/consent.provider';
 
 import { EASE_OUT } from './motion/variants';

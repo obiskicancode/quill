@@ -1,6 +1,8 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 import { springGentle } from '../motion/variants';
 import { SearchBar } from '../SearchBar';

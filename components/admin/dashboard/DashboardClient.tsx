@@ -1,11 +1,12 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Lock, Plus } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 
 import { AdminError } from '@/components/admin/AdminStates';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -37,10 +38,6 @@ interface DashboardClientProps {
   formattedToday: string;
 }
 
-/**
- * Operations dashboard: KPI strip, arrivals/departures, occupancy, work queue,
- * recent activity and stale-data warnings, refreshed from the admin query.
- */
 export function DashboardClient({
   permissions,
   timezone,
@@ -70,7 +67,6 @@ export function DashboardClient({
   const checkInReservation = useCheckInReservation();
   const checkOutReservation = useCheckOutReservation();
 
-  // 1. Fetch Summary (KPI, attention, arrivals, departures, activity)
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -81,7 +77,6 @@ export function DashboardClient({
     setHovering,
   } = useDashboardSummary();
 
-  // 2. Fetch Occupancy (14 days)
   const {
     data: occupancyData,
     isLoading: occupancyLoading,
@@ -89,7 +84,6 @@ export function DashboardClient({
     refresh: refreshOccupancy,
   } = useDashboardOccupancy(summary?.todayDate);
 
-  // 3. Fetch Revenue (Permission-gated: only if canViewRevenue is true)
   const {
     data: revenueData,
     isLoading: revenueLoading,
@@ -97,7 +91,6 @@ export function DashboardClient({
     refresh: refreshRevenue,
   } = useDashboardRevenue(revenueRange, canViewRevenue);
 
-  // Row Quick Actions handlers
   async function handleCheckIn(
     id: string,
   ): Promise<{ success: boolean; error?: string }> {
@@ -147,12 +140,10 @@ export function DashboardClient({
       onMouseLeave={() => setHovering(false)}
       className="space-y-6"
     >
-      {/* Politely announced live updates for screen readers */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
 
-      {/* 1. Page Header */}
       <PageHeader
         title="Dashboard"
         description={`${formattedToday} • Hotel time (${timezone})`}
@@ -172,21 +163,18 @@ export function DashboardClient({
               href="/admin/calendar"
               variant="secondary"
               size="sm"
-              icon={<Lock className="size-4" aria-hidden="true" />}
+              icon={<CalendarDays className="size-4" aria-hidden="true" />}
             >
-              Block dates
+              View calendar
             </ButtonLink>
           </div>
         }
       />
 
-      {/* Stale data warning */}
       {isStale && <StaleBanner onRefresh={refreshSummary} />}
 
-      {/* Loading state */}
       {summaryLoading && !summary && <DashboardSkeleton />}
 
-      {/* Error state for Summary */}
       {summaryError && !summary && (
         <AdminError
           message={summaryError}
@@ -198,23 +186,19 @@ export function DashboardClient({
         />
       )}
 
-      {/* Main dashboard content once summary is available */}
       {summary && (
         <>
           {!summary.hasRooms ? (
             <NoRoomsState />
           ) : (
             <>
-              {/* 2. Today's work queue, with a deep link per item */}
               <WorkQueue
                 attention={summary.attention}
                 arrivals={summary.arrivals}
               />
 
-              {/* 3. KPI row */}
               <KpiRow kpi={summary.kpi} />
 
-              {/* 4. Today's arrivals and departures */}
               <div className="grid gap-6 lg:grid-cols-2">
                 <ArrivalsTable
                   rows={summary.arrivals}
@@ -228,11 +212,10 @@ export function DashboardClient({
                 />
               </div>
 
-              {/* 5. Next 14 days occupancy */}
               {occupancyLoading && !occupancyData ? (
                 <div className="rounded-card border border-line bg-card p-6">
-                  <div className="h-5 w-40 animate-pulse rounded-sm bg-line/80" />
-                  <div className="mt-6 h-32 animate-pulse rounded-sm bg-line/30" />
+                  <Skeleton className="h-5 w-40 animate-pulse rounded-sm bg-line/80" />
+                  <Skeleton className="mt-6 h-32 animate-pulse rounded-sm bg-line/30" />
                 </div>
               ) : occupancyError && !occupancyData ? (
                 <AdminError
@@ -251,7 +234,6 @@ export function DashboardClient({
                 <OccupancyStrip days={occupancyData.days} />
               ) : null}
 
-              {/* 6. Revenue summary (Owner and Manager only) */}
               {canViewRevenue && (
                 <RevenueSummary
                   data={revenueData?.revenue ?? null}
@@ -263,7 +245,6 @@ export function DashboardClient({
                 />
               )}
 
-              {/* 7. Recent activity */}
               <RecentActivity events={summary.activity} />
             </>
           )}

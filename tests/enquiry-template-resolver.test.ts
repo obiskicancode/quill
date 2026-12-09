@@ -15,7 +15,7 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
 
     const res = resolveEnquiryTemplate(template, {
       guest_name: 'Dr. Jane Doe',
-      hotel_name: 'Dela Hotel & Suites',
+      hotel_name: 'Quill Apartments & Suites',
       check_in: '2026-11-01',
       check_out: '2026-11-05',
       room_type: 'Executive Royal Suite',
@@ -27,7 +27,7 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
     if (res.success) {
       assert.strictEqual(
         res.resolved,
-        'Hello Dr. Jane Doe, welcome to Dela Hotel & Suites! Your stay from 2026-11-01 to 2026-11-05 for Executive Royal Suite (2 guest(s)) has been noted by Amara Okafor.',
+        'Hello Dr. Jane Doe, welcome to Quill Apartments & Suites! Your stay from 2026-11-01 to 2026-11-05 for Executive Royal Suite (2 guest(s)) has been noted by Amara Okafor.',
       );
     }
   });
@@ -38,7 +38,7 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
 
     const res = resolveEnquiryTemplate(template, {
       guest_name: 'Chief Adeleke',
-      // hotel_name omitted -> Dela Hotel
+      // hotel_name omitted -> Quill Apartments
       // staff_name omitted -> Reservations Team
     });
 
@@ -46,7 +46,7 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
     if (res.success) {
       assert.strictEqual(
         res.resolved,
-        'Greetings from Dela Hotel, Chief Adeleke! Signed, Reservations Team.',
+        'Greetings from Quill Apartments, Chief Adeleke! Signed, Reservations Team.',
       );
     }
   });
@@ -117,7 +117,7 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
   it('7. Default starter templates compile cleanly with full variables', () => {
     const sampleVars = {
       guest_name: 'Tunde Bakare',
-      hotel_name: 'Dela Luxury Boutique Hotel',
+      hotel_name: 'Quill Luxury Apartments',
       check_in: '2026-12-10',
       check_out: '2026-12-14',
       room_type: 'Penthouse Suite',

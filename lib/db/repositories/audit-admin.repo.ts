@@ -57,7 +57,6 @@ export async function listAuditRepo(
       conditions.push(notInArray(auditLogs.entity, SECURITY_ENTITIES));
     }
 
-    // Apply Presets
     if (params.preset === 'rates') {
       conditions.push(inArray(auditLogs.entity, ['room_type', 'rate_rule']));
     } else if (params.preset === 'payments') {
@@ -331,7 +330,6 @@ export async function exportAuditCsvRepo(
     maxRows: 10_000,
   });
 
-  // Audited action
   await recordAuditLog({
     actorId: actor.id,
     actorRole: actor.role,

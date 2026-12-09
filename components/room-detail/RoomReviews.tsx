@@ -5,7 +5,6 @@ import type { RoomTestimonial } from '@/types/rooms.types';
 import { StaggerGroup } from '../motion/StaggerGroup';
 import { StaggerItem } from '../motion/StaggerItem';
 
-/** Rendered only when this room has reviews. */
 export function RoomReviews({ reviews }: { reviews: RoomTestimonial[] }) {
   if (reviews.length === 0) return null;
   return (

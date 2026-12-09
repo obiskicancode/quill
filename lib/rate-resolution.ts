@@ -83,7 +83,6 @@ export function resolveNightlyRate(params: {
   // Native Javascript getDay: 0=Sun, 1=Mon, ..., 5=Fri, 6=Sat
   const dayOfWeek = fromISO(date).getDay();
 
-  // Filter eligible active rules
   const eligibleRules = activeRules.filter((rule) => {
     if (!rule.isActive) return false;
 
@@ -104,12 +103,10 @@ export function resolveNightlyRate(params: {
       }
     }
 
-    // Minimum stay nights
     if (rule.minNights !== null && stayNights < rule.minNights) {
       return false;
     }
 
-    // Maximum stay nights
     if (rule.maxNights !== null && stayNights > rule.maxNights) {
       return false;
     }
@@ -127,7 +124,6 @@ export function resolveNightlyRate(params: {
     };
   }
 
-  // Sort candidate rules by priority descending
   // Tie-breaker 1: Room-specific rule beats property-wide rule
   // Tie-breaker 2: Highest absolute adjustment value
   eligibleRules.sort((a, b) => {

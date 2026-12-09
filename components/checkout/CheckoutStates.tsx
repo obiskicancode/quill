@@ -5,15 +5,17 @@
  * payment confirmation and the terminal transfer/request states.
  */
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Clock, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Clock, RefreshCw, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { SuccessMark } from '@/components/ui/icon-badge';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatCountdown, formatMinor } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { telHref, whatsappHref } from '@/lib/site';
@@ -374,7 +376,7 @@ export function ConfirmingScreen({
             exit={reduced ? undefined : { opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.2, ease: EASE_OUT }}
           >
-            <Loader2
+            <Spinner
               className="mx-auto size-10 animate-spin text-brand-ink motion-reduce:animate-none"
               aria-hidden
             />

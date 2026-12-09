@@ -1,30 +1,42 @@
 'use client';
 
 import NextImage from 'next/image';
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Edit, MapPin, Plus, Trash2 } from 'lucide-react';
+import { Edit, MapPin, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { adminService } from '@/app/api/services/admin.service';
 import { AttractionDialog } from '@/components/admin/content/AttractionDialog';
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ReorderButtons } from '@/components/admin/ReorderButtons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useAttractions } from '@/hooks/services/admin/use-content';
-import { queryKeys } from '@/hooks/services/query-keys';
+import {
+  useAttractions,
+  useDeleteAttraction,
+  useReorderAttractions,
+} from '@/hooks/services/admin/use-content';
 import type { NearbyAttractionAdminItem } from '@/types/content-admin.types';
 
 export default function AttractionsAdminPage() {
+  const reorderAttractionsMutation = useReorderAttractions();
+  const deleteAttractionMutation = useDeleteAttraction();
+
   const confirm = useConfirm();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedAttraction, setSelectedAttraction] =
     useState<NearbyAttractionAdminItem | null>(null);
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
 
-  const queryClient = useQueryClient();
   const {
     data,
     isPending: isLoading,
@@ -34,6 +46,7 @@ export default function AttractionsAdminPage() {
   const attractions = data ?? [];
 
   async function handleMove(index: number, direction: 'up' | 'down') {
+    if (reorderAttractionsMutation.isPending) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= attractions.length) return;
 
@@ -41,13 +54,14 @@ export default function AttractionsAdminPage() {
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
 
-    queryClient.setQueryData(queryKeys.admin.content.attractions(), reordered);
     setReorderAnnouncement(
       `${moved.name} moved ${direction} to position ${targetIndex + 1}.`,
     );
 
     try {
-      await adminService.reorderAttractions(reordered.map((item) => item.id));
+      await reorderAttractionsMutation.mutateAsync([
+        reordered.map((item) => item.id),
+      ]);
     } catch {
       toast.add({
         title: 'Reorder error',
@@ -59,6 +73,7 @@ export default function AttractionsAdminPage() {
   }
 
   async function handleDelete(a: NearbyAttractionAdminItem) {
+    if (deleteAttractionMutation.isPending) return;
     if (
       !(await confirm({
         title: 'Delete attraction?',
@@ -69,14 +84,13 @@ export default function AttractionsAdminPage() {
     )
       return;
     try {
-      await adminService.deleteAttraction(a.id);
+      await deleteAttractionMutation.mutateAsync([a.id]);
 
       toast.add({
         title: 'Deleted',
         description: 'Attraction removed.',
         type: 'success',
       });
-      loadAttractions();
     } catch (err) {
       toast.add({
         title: 'Delete error',
@@ -110,10 +124,10 @@ export default function AttractionsAdminPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-ink">
+          <h2 className="text-small font-semibold text-ink">
             Nearby Attractions ({attractions.length})
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Attractions have no draft toggle and are automatically displayed on
             the public About and Surroundings sections.
           </p>
@@ -126,7 +140,7 @@ export default function AttractionsAdminPage() {
             setSelectedAttraction(null);
             setIsDialogOpen(true);
           }}
-          className="min-h-9 gap-1.5 bg-brand px-3.5 text-xs font-semibold text-primary-foreground hover:bg-brand-hover"
+          className="min-h-9 gap-1.5 bg-primary px-3.5 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
         >
           <Plus className="size-4" />
           Add Attraction
@@ -135,71 +149,53 @@ export default function AttractionsAdminPage() {
 
       <Card className="overflow-hidden rounded-card border-line bg-card shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-line bg-muted font-semibold text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Attraction & Photo</th>
-                <th className="px-4 py-3">Distance</th>
-                <th className="px-4 py-3">Description</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-left text-caption">
+            <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
+              <TableRow>
+                <TableHead className="px-4 py-3">Order</TableHead>
+                <TableHead className="px-4 py-3">Attraction & Photo</TableHead>
+                <TableHead className="px-4 py-3">Distance</TableHead>
+                <TableHead className="px-4 py-3">Description</TableHead>
+                <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {isLoading ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
                     Loading attractions...
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : attractions.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
                     No attractions added yet. Click &quot;Add Attraction&quot;
                     to guide guests to local spots.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 attractions.map((a, idx) => (
-                  <tr
+                  <TableRow
                     key={a.id}
                     className="transition-colors hover:bg-muted/50"
                   >
-                    {/* Order */}
-                    <td className="w-16 px-4 py-3 text-center">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'up')}
-                          disabled={idx === 0}
-                          aria-label={`Move ${a.name} up`}
-                          className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowUp className="size-3.5" />
-                        </button>
-                        <span className="w-4 font-semibold text-ink">
-                          {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleMove(idx, 'down')}
-                          disabled={idx === attractions.length - 1}
-                          aria-label={`Move ${a.name} down`}
-                          className="rounded p-1 text-muted-foreground hover:bg-card hover:text-ink disabled:opacity-30"
-                        >
-                          <ArrowDown className="size-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    <TableCell className="w-16 px-4 py-3 text-center">
+                      <ReorderButtons
+                        label={`${a.name}`}
+                        index={idx}
+                        count={attractions.length}
+                        showPosition={true}
+                        onMove={(direction) => handleMove(idx, direction)}
+                      />
+                    </TableCell>
 
-                    {/* Attraction Info */}
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {a.imageUrl ? (
                           <NextImage
@@ -216,25 +212,22 @@ export default function AttractionsAdminPage() {
                           </div>
                         )}
                         <div>
-                          <div className="text-sm font-semibold text-ink">
+                          <div className="text-small font-semibold text-ink">
                             {a.name}
                           </div>
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    {/* Distance */}
-                    <td className="px-4 py-3 font-medium text-muted-foreground">
+                    <TableCell className="px-4 py-3 font-medium text-muted-foreground">
                       {a.distance || 'Nearby'}
-                    </td>
+                    </TableCell>
 
-                    {/* Description */}
-                    <td className="line-clamp-2 max-w-sm px-4 py-3 text-muted-foreground">
+                    <TableCell className="line-clamp-2 max-w-sm px-4 py-3 text-muted-foreground">
                       {a.description || '—'}
-                    </td>
+                    </TableCell>
 
-                    {/* Actions */}
-                    <td className="px-4 py-3 text-right">
+                    <TableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="ghost"
@@ -243,7 +236,7 @@ export default function AttractionsAdminPage() {
                             setSelectedAttraction(a);
                             setIsDialogOpen(true);
                           }}
-                          className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                          className="h-8 gap-1 px-2.5 text-caption font-semibold"
                         >
                           <Edit className="size-3.5" />
                           Edit
@@ -253,18 +246,18 @@ export default function AttractionsAdminPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => void handleDelete(a)}
-                          className="h-8 gap-1 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="h-8 gap-1 px-2.5 text-caption text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="size-3.5" />
                           Delete
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Card>
 
@@ -275,7 +268,6 @@ export default function AttractionsAdminPage() {
           setIsDialogOpen(false);
           setSelectedAttraction(null);
         }}
-        onSave={loadAttractions}
       />
     </div>
   );

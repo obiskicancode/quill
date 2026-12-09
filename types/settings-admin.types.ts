@@ -1,4 +1,15 @@
+import type { z } from 'zod';
+
 import type { HotelSettings } from '@/db/types';
+import type {
+  CancellationSettingsFormSchema,
+  ContactSettingsFormSchema,
+  GeneralSettingsFormSchema,
+  PaymentsSettingsFormSchema,
+  PricingSettingsFormSchema,
+  StayRulesFormSchema,
+  TrackingSettingsFormSchema,
+} from '@/schemas/settings-admin.schema';
 
 export type {
   BankAccount,
@@ -188,3 +199,54 @@ export interface NotificationChannelProvider {
 export type AdminHotelSettings = Omit<HotelSettings, 'updatedAt'> & {
   updatedAt: string;
 };
+
+export type GeneralSettingsFormInput = z.input<
+  typeof GeneralSettingsFormSchema
+>;
+export type GeneralSettingsFormOutput = z.output<
+  typeof GeneralSettingsFormSchema
+>;
+export type ContactSettingsFormInput = z.input<
+  typeof ContactSettingsFormSchema
+>;
+export type ContactSettingsFormOutput = z.output<
+  typeof ContactSettingsFormSchema
+>;
+export type StayRulesFormInput = z.input<typeof StayRulesFormSchema>;
+export type StayRulesFormOutput = z.output<typeof StayRulesFormSchema>;
+export type PricingSettingsFormInput = z.input<
+  typeof PricingSettingsFormSchema
+>;
+export type PricingSettingsFormOutput = z.output<
+  typeof PricingSettingsFormSchema
+>;
+export type PaymentsSettingsFormInput = z.input<
+  typeof PaymentsSettingsFormSchema
+>;
+export type PaymentsSettingsFormOutput = z.output<
+  typeof PaymentsSettingsFormSchema
+>;
+export type CancellationSettingsFormInput = z.input<
+  typeof CancellationSettingsFormSchema
+>;
+export type CancellationSettingsFormOutput = z.output<
+  typeof CancellationSettingsFormSchema
+>;
+export type TrackingSettingsFormInput = z.input<
+  typeof TrackingSettingsFormSchema
+>;
+export type TrackingSettingsFormOutput = z.output<
+  typeof TrackingSettingsFormSchema
+>;
+
+export interface NotificationTemplateTestResult {
+  recipient: string;
+}
+export interface NotificationTemplateResetResult {
+  defaultSubject?: string;
+  defaultBody: string;
+}
+
+export interface AdminSettingsData extends AdminSettingsOverviewResponse {
+  paymentProvider: import('@/types/checkout.types').PaymentProvider;
+}

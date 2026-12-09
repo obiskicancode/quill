@@ -78,7 +78,6 @@ export async function POST(request: Request) {
   const resolvedSubject = `[TEST] ${subject ? resolvePlaceholders(subject, reg.sampleVariables) : reg.name}`;
   const resolvedBody = resolvePlaceholders(templateBody, reg.sampleVariables);
 
-  // Record test email log
   const log = await createNotificationLog({
     templateKey: 'test_email',
     channel: 'email',
