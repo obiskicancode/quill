@@ -100,7 +100,6 @@ export async function createAdminFaq(
   return createFaq({ ...data, sortOrder: (maxOrder?.max ?? 0) + 1 });
 }
 
-/** Lists all nearby attractions in admin order. */
 export async function listAdminNearbyAttractions(): Promise<
   NearbyAttraction[]
 > {
@@ -113,7 +112,6 @@ export async function listAdminNearbyAttractions(): Promise<
     );
 }
 
-/** Lists all team members in admin order. */
 export async function listAdminTeamMembers(): Promise<TeamMember[]> {
   return db
     .select()
@@ -190,7 +188,6 @@ export async function countActiveFeaturedTestimonials(
   return row?.count ?? 0;
 }
 
-/** Loads a gallery image by id. */
 export async function getGalleryImageById(
   id: string,
 ): Promise<GalleryImage | null> {
@@ -396,7 +393,6 @@ export async function getAdminContentHubSummary(): Promise<ContentHubSummary> {
   };
 }
 
-/** Loads a site page by slug. */
 export async function getSitePageBySlug(
   slug: string,
 ): Promise<SitePage | null> {
@@ -408,7 +404,6 @@ export async function getSitePageBySlug(
   return row ?? null;
 }
 
-/** Loads a site page by id. */
 export async function getSitePageById(id: string): Promise<SitePage | null> {
   const [row] = await db
     .select()
@@ -418,7 +413,6 @@ export async function getSitePageById(id: string): Promise<SitePage | null> {
   return row ?? null;
 }
 
-/** Creates a site page and returns the inserted row. */
 export async function createSitePage(data: NewSitePage): Promise<SitePage> {
   const [row] = await db.insert(sitePages).values(data).returning();
   return row;
@@ -448,7 +442,6 @@ export async function listSitePageRevisions(
     .orderBy(desc(sitePageRevisions.createdAt));
 }
 
-/** Stores a page revision snapshot. */
 export async function addSitePageRevision(
   data: NewSitePageRevision,
 ): Promise<SitePageRevision> {
@@ -464,7 +457,6 @@ export async function listFacilities(activeOnly = true): Promise<Facility[]> {
   return db.select().from(facilities);
 }
 
-/** Creates a facility and returns the inserted row. */
 export async function createFacility(data: NewFacility): Promise<Facility> {
   const [row] = await db.insert(facilities).values(data).returning();
   return row;
@@ -525,7 +517,6 @@ export async function listGalleryImages(
   return db.select().from(galleryImages);
 }
 
-/** Creates a gallery image and returns the inserted row. */
 export async function createGalleryImage(
   data: NewGalleryImage,
 ): Promise<GalleryImage> {
@@ -742,7 +733,6 @@ export async function listTestimonials(
   return db.select().from(testimonials);
 }
 
-/** Creates a testimonial and returns the inserted row. */
 export async function createTestimonial(
   data: NewTestimonial,
 ): Promise<Testimonial> {
@@ -763,7 +753,6 @@ export async function updateTestimonial(
   return row ?? null;
 }
 
-/** Deletes a testimonial and returns the removed row. */
 export async function deleteTestimonial(
   id: string,
 ): Promise<Testimonial | null> {
@@ -782,7 +771,6 @@ export async function listFaqs(activeOnly = true): Promise<Faq[]> {
   return db.select().from(faqs);
 }
 
-/** Creates an FAQ and returns the inserted row. */
 export async function createFaq(data: NewFaq): Promise<Faq> {
   const [row] = await db.insert(faqs).values(data).returning();
   return row;
@@ -811,7 +799,6 @@ export async function listTeamMembers(
   return db.select().from(teamMembers);
 }
 
-/** Creates a team member and returns the inserted row. */
 export async function createTeamMember(
   data: NewTeamMember,
 ): Promise<TeamMember> {
@@ -832,7 +819,6 @@ export async function updateTeamMember(
   return row ?? null;
 }
 
-/** Deletes a team member and returns the removed row. */
 export async function deleteTeamMember(id: string): Promise<TeamMember | null> {
   const [row] = await db
     .delete(teamMembers)

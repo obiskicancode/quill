@@ -36,7 +36,6 @@ export async function GET(request: NextRequest) {
   const guard = await guardAdminApi(request, { permission: 'payments.view' });
   if (!guard.ok) return guard.response;
 
-  // Rate limiting: 5 exports per minute per user
   const rl = await rateLimit(
     `export-reservations:${guard.context.user.id}`,
     5,
@@ -83,7 +82,7 @@ export async function GET(request: NextRequest) {
     const { rows, total } = await getReservationsAdminList(
       parsed.data,
       clock.today,
-      true, // manager/owner can view guest contact
+      true,
     );
 
     await logExportAudit(guard.context.user.id, rows.length, parsed.data);

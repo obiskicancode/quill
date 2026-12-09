@@ -28,7 +28,6 @@ export async function saveQuote(q: Quote): Promise<void> {
   });
 }
 
-/** Inserts a quote and returns the created row. */
 export async function createQuote(data: NewQuote): Promise<Quote> {
   const [row] = await db.insert(quotes).values(data).returning();
   return row;
@@ -54,7 +53,6 @@ export async function consumeQuote(id: string): Promise<void> {
   await db.delete(quotes).where(eq(quotes.id, id));
 }
 
-/** Deletes all expired quotes. */
 export async function cleanupExpiredQuotes(): Promise<void> {
   await db.delete(quotes).where(lt(quotes.expiresAt, new Date()));
 }

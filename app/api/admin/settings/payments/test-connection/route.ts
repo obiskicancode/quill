@@ -12,7 +12,6 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  // Can be called by owner or manager viewing payment settings
   const csrfError = checkCsrf(request);
   if (csrfError) return csrfError;
 
@@ -68,7 +67,6 @@ export async function POST(request: Request) {
         signal: AbortSignal.timeout(10_000),
       });
 
-      // Require a successful authenticated response.
       if (res.status === 401) {
         return apiFail(
           400,

@@ -41,7 +41,7 @@ export function ActionRow({
   hideManage = false,
 }: {
   v: GuestReservation;
-  /** Hide "Manage booking" when already on the manage page. */ hideManage?: boolean;
+  hideManage?: boolean;
 }) {
   const { checkIn, checkOut } = v.stay;
   const ready = Boolean(checkIn && checkOut);

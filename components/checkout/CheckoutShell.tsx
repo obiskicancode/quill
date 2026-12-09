@@ -12,9 +12,7 @@ import { SiteLogo } from '../SiteLogo';
 /** Simplified chrome so nothing pulls the guest away from paying. The global Header and Footer are hidden on /checkout. */
 interface CheckoutShellProps {
   children: ReactNode;
-  /** Text next to the lock icon. Checkout says "Secure checkout"; the confirmation page says "Your booking". */
   label?: string;
-  /** Adds a "Back to home" link (icon only on small screens). */
   backToHome?: boolean;
 }
 

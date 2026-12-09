@@ -3,7 +3,6 @@ import { describe, it } from 'node:test';
 
 import { clickableRowProps } from '../components/admin/clickableRow';
 
-/** A keyboard event, reduced to the fields the handler reads. */
 function key(key: string, target: unknown, currentTarget: unknown) {
   let prevented = false;
   return {

@@ -62,8 +62,6 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
 
     const res = resolveEnquiryTemplate(template, {
       guest_name: 'John',
-      // check_in missing
-      // check_out missing
       room_type: 'Standard Deluxe',
     });
 

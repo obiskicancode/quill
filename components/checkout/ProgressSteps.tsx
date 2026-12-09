@@ -9,7 +9,6 @@ export interface StepInfo {
   id: string;
   label: string;
   state: 'complete' | 'current' | 'upcoming';
-  /** A step with nothing the guest has to do; it is only ticked if they use it. */
   optional?: boolean;
 }
 

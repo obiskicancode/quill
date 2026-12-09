@@ -104,10 +104,8 @@ export async function DELETE(
     return apiFail(400, depCheck.blockingReasons.join(' '));
   }
 
-  // Delete database record first
   await deleteGalleryImage(id);
 
-  // Clean up files on disk if local
   try {
     if (image.imageUrl) await deletePublicAsset(image.imageUrl);
     if (image.thumbnailUrl) await deletePublicAsset(image.thumbnailUrl);

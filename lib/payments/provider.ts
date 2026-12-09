@@ -6,7 +6,6 @@
 import { ERROR_CODES } from '@/constants/error-codes';
 import type { PaymentProvider } from '@/types/checkout.types';
 
-/** Input for opening a hosted checkout for a reservation. */
 export interface PaymentInitialization {
   email: string;
   currency: string;
@@ -27,7 +26,6 @@ export interface PaymentWebhookInput {
   headers: Headers;
 }
 
-/** Normalized outcome of a webhook event. */
 export type PaymentWebhookStatus = 'paid' | 'failed' | 'ignored' | 'refund';
 
 /** Provider-independent webhook event used by the shared pipeline. */
@@ -43,7 +41,6 @@ export interface PaymentWebhookEvent {
   headers: Record<string, string>;
 }
 
-/** Result of verifying and parsing a provider webhook. */
 export type WebhookVerification =
   | { ok: true; event: PaymentWebhookEvent }
   | {
@@ -69,7 +66,6 @@ export interface ProviderRefund {
   status: 'pending' | 'processing' | 'processed' | 'failed' | 'needs_attention';
 }
 
-/** Normalized provider response when re-checking a transaction. */
 export interface PaymentVerificationResult {
   status: 'paid' | 'failed' | 'pending';
   currency: string;
@@ -91,17 +87,14 @@ export interface PaymentProviderAdapter {
   ): Promise<PaymentVerificationResult | null>;
 }
 
-/** Creates a provider adapter; register one factory per provider id. */
 export type PaymentProviderFactory = () => PaymentProviderAdapter;
 
-/** Online providers the app knows how to construct. */
 export const PAYMENT_PROVIDER_IDS: readonly PaymentProvider[] = [
   'paystack',
   'flutterwave',
   'stripe',
 ];
 
-/** Narrows an arbitrary string to a supported online provider id. */
 export function isPaymentProviderId(value: string): value is PaymentProvider {
   return (PAYMENT_PROVIDER_IDS as readonly string[]).includes(value);
 }

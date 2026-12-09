@@ -47,7 +47,6 @@ interface VerifyFormProps {
   onVerified: (v: GuestReservation) => void;
   /** 'manage' opens a 30-minute management session. */
   scope?: 'view' | 'manage';
-  /** A short notice above the form, for example "Your session ended". */
   notice?: string;
   /** Inside a dialog: no page container and a smaller heading. */
   embedded?: boolean;

@@ -3,12 +3,10 @@ FROM node:22-alpine AS base
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Runtime compatibility libraries
 RUN apk add --no-cache \
     libc6-compat \
     libstdc++
 
-# Install dependencies
 FROM base AS deps
 
 WORKDIR /app
@@ -20,7 +18,6 @@ RUN apk add --no-cache \
     g++ \
     linux-headers
 
-# Enable pnpm via Corepack
 RUN corepack enable pnpm
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -28,7 +25,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 
-# Build the application
 FROM base AS builder
 
 WORKDIR /app
@@ -78,7 +74,6 @@ COPY --chown=nextjs:nodejs scripts/background-worker.ts scripts/check-operations
 USER nextjs
 CMD ["node", "--import", "tsx", "scripts/background-worker.ts"]
 
-# Production runtime
 FROM base AS runner
 
 WORKDIR /app

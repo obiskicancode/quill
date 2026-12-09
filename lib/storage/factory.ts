@@ -32,7 +32,6 @@ export function getActiveStorageProviderId(): string {
   return config.STORAGE.PROVIDER.trim().toLowerCase();
 }
 
-/** Creates the requested provider adapter, throwing when it is not registered. */
 export function createStorageProvider(
   destination: StorageDestination,
   id: string = getActiveStorageProviderId(),
@@ -50,7 +49,6 @@ export function createStorageProvider(
   return factory(destination);
 }
 
-/** True when the provider and this upload destination are configured. */
 export function isStorageProviderAvailable(
   destination: StorageDestination,
   id?: string,

@@ -169,5 +169,4 @@ export function mapRoomHotelSettings(
   };
 }
 
-/** Re-exported amenity key type for consumers of the room mapper. */
 export type { AmenityKey };

@@ -30,7 +30,6 @@ interface ChangePaymentProps {
   reference: string;
   change: PendingChangeView;
   csrf: string;
-  /** Reloads the booking so the new status shows. */
   onRefresh: () => Promise<void>;
   onSessionExpired: () => void;
 }

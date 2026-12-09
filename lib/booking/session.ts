@@ -26,7 +26,6 @@ export type AccessLevel = 'checkout' | 'verified';
 
 const sign = (data: string) => hmacSign(data, assertBookingSecret());
 
-/** Creates a signed access-cookie value for one booking and access level. */
 export function createAccessValue(
   reference: string,
   level: AccessLevel,
@@ -36,7 +35,6 @@ export function createAccessValue(
   return `${payload}.${sign(`${reference}.${payload}`)}`;
 }
 
-/** Verifies an access-cookie value and returns its level, or `null`. */
 export function readAccessValue(
   reference: string,
   value: string | undefined,
@@ -70,7 +68,6 @@ export async function getAccess(
   );
 }
 
-/** Creates a signed manage-session value for one booking. */
 export function createManageValue(
   reference: string,
   ttl = BOOKING_MANAGE_TTL_SECONDS,
@@ -79,14 +76,12 @@ export function createManageValue(
   return `${exp}.${sign(`${reference}.mg.${exp}`)}`;
 }
 
-/** Verified manage-session data: its expiry and the CSRF token derived from it. */
 export interface ManageSession {
   expiresAt: number;
   /** Derived from the cookie and secret, so a cross-site page cannot forge a request. */
   csrf: string;
 }
 
-/** Verifies a manage-session value and returns its expiry and CSRF token. */
 export function readManageValue(
   reference: string,
   value: string | undefined,
@@ -102,7 +97,6 @@ export function readManageValue(
   };
 }
 
-/** Reads the current manage session for a booking from the request cookies. */
 export async function getManageSession(
   reference: string,
 ): Promise<ManageSession | null> {
@@ -131,7 +125,6 @@ export function setBookingAccessCookie(
   );
 }
 
-/** Clears the booking access cookie. */
 export function clearBookingAccessCookie(
   response: NextResponse,
   reference: string,
@@ -159,7 +152,6 @@ export function setBookingManageCookie(
   return actualValue;
 }
 
-/** Clears the booking manage cookie. */
 export function clearBookingManageCookie(
   response: NextResponse,
   reference: string,

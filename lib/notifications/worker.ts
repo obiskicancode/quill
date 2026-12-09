@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
+import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { notificationLogs } from '@/db/schema';
@@ -10,6 +11,7 @@ import {
   notificationServiceConfigured,
   NotificationServiceError,
   submitNotification,
+  type NotificationInput,
 } from './client';
 import { buildNotificationInput } from './payload';
 import { NotificationConfigurationError } from './registry';
@@ -37,11 +39,17 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
         ERROR_MESSAGES.NOTIFICATION_SERVICE_CONFIGURATION_IS_MISSING_OR_CONTAINS_PLACEHOLDERS,
     };
   const accepted = Boolean(log.serviceNotificationId);
+  const from = config.NOTIFICATIONS.FROM;
   try {
     if (!accepted && !log.submissionPayload) {
-      let payload;
+      if (!from)
+        return {
+          state: 'blocked',
+          error: ERROR_MESSAGES.NOTIFICATION_FROM_IS_MISSING,
+        };
+      let payload: NotificationInput;
       try {
-        payload = await buildNotificationInput(log);
+        payload = { ...(await buildNotificationInput(log)), from };
       } catch (error) {
         if (!(error instanceof NotificationConfigurationError)) throw error;
         return {
@@ -87,6 +95,32 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
       apply: (tx) => applyNotificationResult(tx, record),
     };
   } catch (error) {
+    const payload = log.submissionPayload;
+    // Replay the old payload first: the gateway checks its fingerprint before requiring a sender.
+    if (
+      !accepted &&
+      payload &&
+      payload.from === undefined &&
+      error instanceof NotificationServiceError &&
+      error.senderRequired
+    ) {
+      if (!from)
+        return {
+          state: 'blocked',
+          error: ERROR_MESSAGES.NOTIFICATION_FROM_IS_MISSING,
+        };
+      await db
+        .update(notificationLogs)
+        .set({ submissionPayload: { ...payload, from } })
+        .where(
+          and(
+            eq(notificationLogs.id, id),
+            isNull(notificationLogs.serviceNotificationId),
+            sql`${notificationLogs.submissionPayload}->>'from' is null`,
+          ),
+        );
+      return { state: 'pending' };
+    }
     // Never create a new request to work around an ambiguous outcome or a 409.
     const permanent =
       error instanceof NotificationServiceError &&

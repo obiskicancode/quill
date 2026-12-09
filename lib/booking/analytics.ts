@@ -4,7 +4,6 @@
  */
 import { getWebStorage } from '@/hooks/use-web-storage';
 
-/** Minimal shape of the global analytics data layer. */
 interface DataLayerWindow {
   dataLayer?: Record<string, unknown>[];
 }

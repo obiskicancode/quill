@@ -49,9 +49,6 @@ export function createCsrfToken(ttl: number = CSRF_TTL_SECONDS): string {
   return `${payload}.${sig}`;
 }
 
-/**
- * Validates the HMAC signature and expiration timestamp of an admin CSRF token.
- */
 export function verifyCsrfToken(token: string): boolean {
   if (!token) return false;
   const parts = token.split('.');
@@ -82,9 +79,6 @@ export function createManageCsrfToken(reference: string, exp: number): string {
   );
 }
 
-/**
- * Verifies an HMAC-derived guest manage booking CSRF token.
- */
 export function verifyManageCsrfToken(
   reference: string,
   exp: number,

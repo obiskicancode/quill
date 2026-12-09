@@ -8,14 +8,10 @@ import sharp from 'sharp';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { publicAssetStorage, uploadPublicAsset } from '@/lib/storage/assets';
 
-/** Maximum accepted upload size in bytes. */
 export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-/** Minimum accepted image width in pixels. */
 export const MIN_IMAGE_WIDTH = 800;
-/** Minimum accepted image height in pixels. */
 export const MIN_IMAGE_HEIGHT = 600;
 
-/** The normalized WebP outputs produced from one uploaded image. */
 export interface ProcessedRoomImage {
   fullBuffer: Buffer;
   thumbBuffer: Buffer;
@@ -38,12 +34,10 @@ export function validateImageMagicBytes(buffer: Buffer): {
     return { valid: false, error: ERROR_MESSAGES.IMAGE_TOO_SMALL };
   }
 
-  // JPEG: FF D8 FF
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { valid: true, mimeType: 'image/jpeg' };
   }
 
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buffer[0] === 0x89 &&
     buffer[1] === 0x50 &&
@@ -54,7 +48,6 @@ export function validateImageMagicBytes(buffer: Buffer): {
     return { valid: true, mimeType: 'image/png' };
   }
 
-  // WebP: RIFF (bytes 0-3) and WEBP (bytes 8-11)
   const isRiff =
     buffer[0] === 0x52 &&
     buffer[1] === 0x49 &&
@@ -109,7 +102,6 @@ export async function processRoomImage(
     );
   }
 
-  // Full WebP (Max 1920x1080 inside, strip EXIF metadata)
   const fullSharp = sharp(buffer)
     .rotate() // Auto-orient based on EXIF before stripping
     .resize({
@@ -130,7 +122,6 @@ export async function processRoomImage(
     .webp({ quality: 75 })
     .toBuffer();
 
-  // Blur data URL (16x10 low-res WebP base64)
   const blurBuffer = await sharp(buffer)
     .rotate()
     .resize(16, 10, { fit: 'cover' })

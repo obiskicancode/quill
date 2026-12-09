@@ -35,7 +35,6 @@ export async function getAmenityByKey(key: string): Promise<Amenity | null> {
   return row ?? null;
 }
 
-/** Look up an amenity by id, or `null` if none exists. */
 export async function getAmenityById(id: string): Promise<Amenity | null> {
   const [row] = await db
     .select()
@@ -45,7 +44,6 @@ export async function getAmenityById(id: string): Promise<Amenity | null> {
   return row ?? null;
 }
 
-/** Insert a new amenity and return the created row. */
 export async function createAmenity(data: NewAmenity): Promise<Amenity> {
   const [row] = await db.insert(amenities).values(data).returning();
   return row;
@@ -64,7 +62,6 @@ export async function updateAmenity(
   return row ?? null;
 }
 
-/** List the amenity associations for a single room type. */
 export async function listAmenitiesForRoomType(
   roomTypeId: string,
 ): Promise<RoomTypeAmenity[]> {
@@ -74,7 +71,6 @@ export async function listAmenitiesForRoomType(
     .where(eq(roomTypeAmenities.roomTypeId, roomTypeId));
 }
 
-/** Associate an amenity with a room type and return the new link row. */
 export async function addAmenityToRoomType(
   data: NewRoomTypeAmenity,
 ): Promise<RoomTypeAmenity> {
@@ -82,10 +78,6 @@ export async function addAmenityToRoomType(
   return row;
 }
 
-/**
- * Remove the room type ↔ amenity association, returning the deleted row or
- * `null` if no matching association existed.
- */
 export async function removeAmenityFromRoomType(
   roomTypeId: string,
   amenityId: string,

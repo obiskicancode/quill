@@ -67,7 +67,7 @@ export async function POST(
         message:
           ERROR_MESSAGES.THIS_REQUEST_KEY_WAS_ALREADY_USED_FOR_DIFFERENT_DETAILS,
       });
-    if (previous?.reservationId === r.id) return done(); // replay: nothing is repeated
+    if (previous?.reservationId === r.id) return done();
 
     const outcome = await cancelBooking(
       r,

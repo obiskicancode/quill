@@ -55,9 +55,6 @@ export function calculatePricingWorkedExample(
   };
 }
 
-/**
- * Preset configuration for standard cancellation policy types.
- */
 export const CANCELLATION_PRESETS: Record<
   'flexible' | 'moderate' | 'strict' | 'non_refundable',
   {

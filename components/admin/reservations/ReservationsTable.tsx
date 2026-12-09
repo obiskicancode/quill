@@ -67,7 +67,6 @@ interface ReservationsTableProps {
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
-  /** Selection only makes sense when the role has a bulk action to run. */
   canSelect: boolean;
 }
 

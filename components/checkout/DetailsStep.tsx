@@ -36,7 +36,6 @@ interface DetailsStepProps {
   onWebsite?: (v: string) => void;
   /** 'edit' (manage page): email is read-only, and the stay block and honeypot are hidden. */
   mode?: 'checkout' | 'edit';
-  /** Booking reference, used in the "Change email? Contact us" message. */
   reference?: string;
 }
 

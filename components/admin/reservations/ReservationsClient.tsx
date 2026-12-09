@@ -113,7 +113,6 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
       }
     });
 
-    // Reset to page 1 whenever filters change (unless page itself is updated)
     if (!('page' in updates)) {
       params.delete('page');
     }

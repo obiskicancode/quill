@@ -176,7 +176,6 @@ export async function retireIdempotency(
   await executor.delete(idempotencyKeys).where(eq(idempotencyKeys.key, key));
 }
 
-/** Deletes every expired record. */
 export async function cleanupExpired(): Promise<void> {
   await db
     .delete(idempotencyKeys)

@@ -40,7 +40,6 @@ export default function FacilitiesAdminPage() {
 
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Aria-live announcement for reordering
   const [reorderAnnouncement, setReorderAnnouncement] = useState('');
 
   const {

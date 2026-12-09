@@ -51,7 +51,6 @@ import { FilterPanel, FilterSheet } from './FilterPanel';
 import { SkeletonCard } from './SkeletonCard';
 import { SortMenu } from './SortMenu';
 
-/** Owns the URL state (dates, guests, sort, filters) and renders the selector, toolbar, filters and room list. */
 export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
   const pathname = usePathname();
   const router = useRouter();

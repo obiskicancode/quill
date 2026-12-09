@@ -62,7 +62,6 @@ export async function findAvailableRoom(
   return (result.rows?.[0] as { id: string } | undefined) ?? null;
 }
 
-/** Loads a physical room by id. */
 export async function getRoomById(roomId: string) {
   const [row] = await db
     .select()
@@ -83,7 +82,6 @@ export async function listRoomTypes(activeOnly = true) {
   return query.orderBy(roomTypes.sortOrder);
 }
 
-/** Loads a room type by id. */
 export async function getRoomTypeById(id: string) {
   const [row] = await db
     .select()

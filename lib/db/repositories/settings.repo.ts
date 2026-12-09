@@ -36,7 +36,6 @@ export async function getHotelSettings(): Promise<HotelSettings | null> {
   return row ?? null;
 }
 
-/** Reads the data-backed counts used by the admin go-live checklist. */
 export async function getAdminSettingsChecklistStats(since: Date) {
   const [activeRooms, activeBanks, activeRecipients, testEmails, policies] =
     await Promise.all([
@@ -206,7 +205,6 @@ export async function getBankAccountById(
   return row ?? null;
 }
 
-/** Creates a bank account and returns the inserted row. */
 export async function createBankAccount(
   data: NewBankAccount,
 ): Promise<BankAccount> {
@@ -227,7 +225,6 @@ export async function updateBankAccount(
   return row ?? null;
 }
 
-/** Deletes a bank account and returns the removed row, or null. */
 export async function deleteBankAccount(
   id: string,
 ): Promise<BankAccount | null> {
@@ -272,7 +269,6 @@ export async function getSocialLinkById(
   return row ?? null;
 }
 
-/** Creates a social link and returns the inserted row. */
 export async function createSocialLink(
   data: NewSocialLink,
 ): Promise<SocialLink> {
@@ -293,7 +289,6 @@ export async function updateSocialLink(
   return row ?? null;
 }
 
-/** Deletes a social link and returns the removed row, or null. */
 export async function deleteSocialLink(id: string): Promise<SocialLink | null> {
   const [row] = await db
     .delete(socialLinks)

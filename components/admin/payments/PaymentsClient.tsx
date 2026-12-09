@@ -100,7 +100,6 @@ function rangeToDates(preset: RangePreset): { from: string; to: string } {
   }
 }
 
-/** Filter keys that make up the payments register URL state. */
 const FILTER_KEYS = [
   'status',
   'type',
@@ -118,7 +117,6 @@ const FILTER_KEYS = [
   'pageSize',
 ] as const;
 
-/** A hand-shared amount bound is only honoured when it is a real number. */
 function parseAmount(raw: string | null): number | undefined {
   if (raw === null || raw.trim() === '') return undefined;
   const value = Number(raw);
@@ -176,7 +174,6 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         params.set(key, value);
       }
     }
-    // Any filter change resets pagination, unless the page is being set.
     if (!('page' in updates)) params.delete('page');
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname);
@@ -256,7 +253,6 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
       : ERROR_MESSAGES.FAILED_TO_LOAD_PAYMENTS
     : null;
 
-  // Quiet 60s background refresh
   useEffect(() => {
     const timer = setInterval(() => {
       if (

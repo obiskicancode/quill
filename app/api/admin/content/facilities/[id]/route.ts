@@ -144,7 +144,6 @@ export async function DELETE(
   const depCheck = await checkFacilityDeleteDependencies(id);
   if (!depCheck.canDelete) {
     if (detachImages) {
-      // Detach photos first
       await detachGalleryImagesFromFacility(id);
     } else {
       return apiFail(

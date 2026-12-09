@@ -103,7 +103,6 @@ function buildJsonLd(
       value: true,
     })),
   };
-  // Offers only when the price is public and the dates are known and valid.
   if (offerHref && totalMinor !== null) {
     hotelRoom.offers = {
       '@type': 'Offer',
@@ -158,7 +157,6 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
     },
   };
 
-  // JSON-LD offer: only for a public price with valid dates.
   let offerHref: string | null = null;
   let totalMinor: number | null = null;
   if (room.showPrice && initial.checkIn && initial.checkOut) {

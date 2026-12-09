@@ -8,7 +8,6 @@ import { logger } from '@/lib/logger';
 import { fieldErrorsFrom, quoteRequestSchema } from '@/schemas/checkout.schema';
 import type { ApiError } from '@/types/checkout.types';
 
-/** Server-calculated breakdown, availability, hold requirements and policy summary. */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = quoteRequestSchema.safeParse(body);

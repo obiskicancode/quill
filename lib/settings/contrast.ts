@@ -1,7 +1,3 @@
-/**
- * WCAG 2.1 Color Contrast Utilities.
- */
-
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const sanitized = hex.replace('#', '').trim();
   if (sanitized.length === 3) {

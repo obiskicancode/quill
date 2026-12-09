@@ -9,7 +9,6 @@ import type {
   PaymentSummaryResponse,
 } from '@/types/payments.types';
 
-/** Minimal payment shape needed to calculate reconciliation metrics. */
 export interface RawPaymentRecord {
   id: string;
   count?: number;
@@ -155,9 +154,6 @@ export function validateManualRefundPayout(params: {
   return { ok: true };
 }
 
-/**
- * Checks idempotency for manual refund payout execution.
- */
 export function checkPayoutIdempotency(params: {
   idempotencyKey: string;
   recordedIdempotencyKeys: Map<
@@ -176,9 +172,6 @@ export function checkPayoutIdempotency(params: {
   return { isDuplicate: false };
 }
 
-/**
- * Reconciles a payment with an optional staff note.
- */
 export function reconcilePayment(params: {
   payment: RawPaymentRecord;
   staffUserId: string;

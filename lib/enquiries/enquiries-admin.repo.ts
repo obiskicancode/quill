@@ -264,9 +264,6 @@ export async function listAdminEnquiries(
   };
 }
 
-/**
- * Returns live count of new enquiries for the admin shell sidebar badge.
- */
 export async function getNewEnquiriesBadgeCount(): Promise<number> {
   const [res] = await db
     .select({ count: sql<number>`count(*)::int` })
@@ -291,7 +288,6 @@ export async function getAdminEnquiryAvailabilityData(id: string) {
   return row ?? null;
 }
 
-/** Lists active staff eligible for enquiry assignment. */
 export async function listActiveEnquiryStaff() {
   return db
     .select({
@@ -614,7 +610,6 @@ export async function updateEnquiryStatusAndAssignee(
       throw new Error(ERROR_MESSAGES.ENQUIRY_NOT_FOUND);
     }
 
-    // Optimistic locking verification
     if (current.updatedAt.toISOString() !== input.version) {
       return { success: false, stale: true };
     }
@@ -671,9 +666,6 @@ export async function updateEnquiryStatusAndAssignee(
   });
 }
 
-/**
- * Adds an internal staff note to the enquiry.
- */
 export async function addEnquiryNoteRepo(
   enquiryId: string,
   body: string,
@@ -869,7 +861,6 @@ export async function bulkUpdateEnquiriesRepo(
   if (action === 'assign') {
     updates.assignedTo = assignedTo ?? null;
   } else if (action === 'close') {
-    // Only close non-converted enquiries
     const closed = await db
       .update(enquiries)
       .set({ status: 'closed', updatedAt: new Date() })

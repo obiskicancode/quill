@@ -117,6 +117,7 @@ test(
       NOTIFICATION_APPLICATION_ID: '11111111-1111-4111-8111-111111111111',
       NOTIFICATION_WEBHOOK_SECRET:
         'test-webhook-signing-secret-longer-than-32-characters',
+      NOTIFICATION_FROM: 'Quill Apartments <notifications@example.test>',
       OWNER_EMAIL: 'owner@example.test',
       OWNER_PASSWORD: 'Synthetic-Owner-Password42!',
     };

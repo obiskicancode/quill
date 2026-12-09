@@ -100,7 +100,6 @@ function signatureMatches(rawBody: string, signature: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Creates the Paystack adapter, configured only when a secret key exists. */
 export function createPaystackProvider(): PaymentProviderAdapter {
   return {
     id: 'paystack',

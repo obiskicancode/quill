@@ -75,9 +75,7 @@ export function RoomTypeEditorClient({
     if (!data?.id) return;
     try {
       await roomTypeQuery.refetch();
-    } catch {
-      // Ignored
-    }
+    } catch {}
   }
 
   async function handleSaveDetails(input: RoomTypeInput): Promise<boolean> {

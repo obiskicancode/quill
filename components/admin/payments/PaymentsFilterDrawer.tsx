@@ -55,7 +55,6 @@ const RECONCILED_OPTIONS = [
   { value: 'no', label: 'Unreconciled' },
 ];
 
-/** Chips say "Refunded", not "refunded". */
 function optionLabel(
   options: { value: string; label: string }[],
   value: string | undefined,
@@ -63,7 +62,6 @@ function optionLabel(
   return options.find((opt) => opt.value === value)?.label ?? value;
 }
 
-/** A labelled full-width select for the mobile filter sheet. */
 function FilterField({
   id,
   label,
@@ -113,7 +111,6 @@ export function PaymentsFilterDrawer({
   filters: PaymentsQueryParams;
   onChange: (patch: Partial<PaymentsQueryParams>) => void;
   onReset: () => void;
-  /** How many transactions the current view matched; shown in the sheet. */
   resultCount?: number;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);

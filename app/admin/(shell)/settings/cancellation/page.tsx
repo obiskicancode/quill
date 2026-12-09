@@ -125,7 +125,6 @@ function CancellationSettingsEditor({
     if (field === 'freeHours') setFreeHours(val);
     if (field === 'refundPercent') setRefundPercent(val);
 
-    // Editing values switches policy type to custom
     setPolicyType('custom');
   }
 

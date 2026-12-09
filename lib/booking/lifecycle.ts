@@ -1,5 +1,3 @@
-/** Per-record expiry and payment verification for durable background tasks. */
-
 import { and, eq, sql } from 'drizzle-orm';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';

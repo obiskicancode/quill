@@ -63,7 +63,6 @@ export async function POST(request: Request) {
     isActive,
   } = parsed.data;
 
-  // Enforce uniqueness per channel and destination
   const duplicate = await hasNotificationRecipientDestination(
     channel,
     destination,

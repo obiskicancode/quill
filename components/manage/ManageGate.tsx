@@ -15,7 +15,6 @@ interface ManageGateProps {
   initial: GuestReservation | null;
   /** Only pre-fills the reference field. It never unlocks the booking by itself. */
   reference: string;
-  /** A short notice, for example after a redirect. */
   notice?: string;
 }
 

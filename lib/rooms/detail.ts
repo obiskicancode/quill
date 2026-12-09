@@ -1,7 +1,3 @@
-/**
- * Room detail and pricing lookups for the public room pages.
- */
-
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type {
   HotelPricingSettings,
@@ -31,7 +27,6 @@ export async function getPricingSettings(): Promise<HotelPricingSettings> {
   return mapRoomHotelSettings(row, rules.map(mapRateRule));
 }
 
-/** Loads a published room's detail by slug, or null when it is missing. */
 export async function getRoomDetail(slug: string): Promise<RoomDetail | null> {
   const row = await findActiveRoomTypeBySlug(slug);
   return row ? mapRoomDetail(row, await getRoomRelations(row.id)) : null;

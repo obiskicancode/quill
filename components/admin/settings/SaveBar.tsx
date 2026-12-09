@@ -26,7 +26,6 @@ export function SaveBar({
   readOnly = false,
   readOnlyMessage = 'You have read-only access to this section.',
 }: SaveBarProps) {
-  // Unsaved changes browser prompt on page unload
   useEffect(() => {
     function handleBeforeUnload(e: BeforeUnloadEvent) {
       if (isDirty) {

@@ -57,7 +57,6 @@ export async function PATCH(
     );
   }
 
-  // Role change requires step-up authentication
   const stepUp = requireStepUp(context);
   if (!stepUp.ok) {
     return stepUp.response;

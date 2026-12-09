@@ -16,7 +16,6 @@ import {
   CSRF_TTL_SECONDS,
 } from './constants';
 
-/** Sets the short-lived admin access-token cookie. */
 export function setAdminAccessCookie(
   response: NextResponse,
   token: string,
@@ -41,7 +40,6 @@ export function setRefreshCookie(
   );
 }
 
-/** Sets the short-lived MFA challenge cookie. */
 export function setChallengeCookie(
   response: NextResponse,
   token: string,
@@ -62,7 +60,6 @@ export function clearChallengeCookie(response: NextResponse): void {
   );
 }
 
-/** Clears the access, refresh and challenge cookies. */
 export function clearAuthCookies(response: NextResponse): void {
   for (const name of [ADMIN_ACCESS_COOKIE_NAME, ADMIN_REFRESH_COOKIE_NAME]) {
     response.cookies.set(name, '', buildCookieOptions({ maxAge: 0 }));
@@ -89,7 +86,6 @@ export function setCsrfCookie(
   );
 }
 
-/** Parses a named cookie from a `Request` or a raw cookie header. */
 export function getCookieValue(
   request: Request | string,
   name: string,

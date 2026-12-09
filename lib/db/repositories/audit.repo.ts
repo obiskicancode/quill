@@ -15,7 +15,6 @@ import type {
 } from '@/db/types';
 import type { AdminRole } from '@/types/auth.types';
 
-/** Inserts one audit row. */
 export async function createAuditLog(
   data: NewAuditLog,
   executor: Pick<typeof db, 'insert'> = db,
@@ -24,7 +23,6 @@ export async function createAuditLog(
   return row;
 }
 
-/** Records an audit event with optional actor, reason, diff and request metadata. */
 export async function recordAuditLog(
   data: {
     actorId?: string | null;

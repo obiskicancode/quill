@@ -3,16 +3,11 @@ import type { ReactNode } from 'react';
 interface BookingDocProps {
   /** Spoken when the booking changes underneath the guest, never as a page reload. */
   announcement: string;
-  /** Above the status: the signed-in window for a manage session. */
   session?: ReactNode;
   status: ReactNode;
-  /** Things that are only true for a moment — a failed refresh, an unpaid date change. */
   notices?: ReactNode;
-  /** Everything the guest can do from here. */
   actions: ReactNode;
-  /** The stay and its money, side by side. */
   facts: ReactNode;
-  /** What happens next, or what has already happened. */
   story: ReactNode;
   /** Reading material: directions, policies, extras. Kept below a rule so it stays secondary. */
   reference?: ReactNode;

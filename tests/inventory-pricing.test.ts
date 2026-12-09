@@ -12,15 +12,11 @@ import {
 
 console.log('=== RUNNING INVENTORY & PRICING TESTS ===\n');
 
-// ---------------------------------------------------------------------
-// NAIRA & BASIS POINTS HELPER TESTS
-// ---------------------------------------------------------------------
-
 console.log('Test 2.1: nairaToMinor string with commas and decimals');
 assert.strictEqual(nairaToMinor('85,000.50'), 8500050);
 assert.strictEqual(nairaToMinor('85,000'), 8500000);
 assert.strictEqual(nairaToMinor('0'), 0);
-assert.strictEqual(nairaToMinor('-100'), 0); // rejects negative
+assert.strictEqual(nairaToMinor('-100'), 0);
 assert.strictEqual(nairaToMinor(75000), 7500000);
 
 console.log('Test 2.2: minorToNaira formatting');
@@ -37,16 +33,11 @@ assert.strictEqual(bpsToPercentage(2000), 20);
 assert.strictEqual(bpsToPercentage(1250), 12.5);
 assert.strictEqual(bpsToPercentage(-1500), -15);
 
-// ---------------------------------------------------------------------
-// RATE-RULE RESOLUTION TEST CASES
-// ---------------------------------------------------------------------
-
 const ROOM_TYPE_A = '11111111-1111-1111-1111-111111111111';
 const ROOM_TYPE_B = '22222222-2222-2222-2222-222222222222';
 const BASE_PRICE = 50_000_00; // ₦50,000
 const WEEKEND_PRICE = 60_000_00; // ₦60,000
 
-// Test 3.1: Weekend on Friday (no active rate rules)
 console.log('Test 3.1: Weekend on Friday resolves weekendPriceMinor');
 const fridayRes = resolveNightlyRate({
   roomTypeId: ROOM_TYPE_A,
@@ -63,7 +54,7 @@ assert.strictEqual(fridayRes.winningRule, null);
 console.log('Test 3.2: Peak season rule (+20%) overlapping weekend Friday');
 const peakRule: RateRuleLike = {
   id: 'rule-peak-1',
-  roomTypeId: null, // Property-wide
+  roomTypeId: null,
   name: 'December Peak Uplift',
   startDate: '2026-12-01',
   endDate: '2026-12-31',
@@ -114,7 +105,7 @@ const specificRule: RateRuleLike = {
   daysOfWeek: null,
   adjustmentType: 'fixed_price',
   adjustmentValue: 95_000_00,
-  priority: 5, // Equal priority!
+  priority: 5,
   isActive: true,
 };
 const tieRes = resolveNightlyRate({
@@ -127,7 +118,6 @@ const tieRes = resolveNightlyRate({
 assert.strictEqual(tieRes.winningRule?.id, 'rule-specific');
 assert.strictEqual(tieRes.resolvedRateMinor, 95_000_00);
 
-// Test 3.4: Minimum-nights condition not met
 console.log(
   'Test 3.4: Minimum-nights condition not met (requires 3 nights, stay is 2)',
 );
@@ -150,7 +140,7 @@ const shortStayRes = resolveNightlyRate({
   date: '2026-11-10', // Tuesday
   basePriceMinor: BASE_PRICE, // ₦50,000
   weekendPriceMinor: null,
-  stayNights: 2, // Only 2 nights!
+  stayNights: 2,
   activeRules: [minNightsRule],
 });
 assert.strictEqual(shortStayRes.winningRule, null);

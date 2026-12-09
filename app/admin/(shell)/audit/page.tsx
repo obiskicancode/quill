@@ -7,7 +7,6 @@ export const metadata = {
 };
 
 export default async function AdminAuditPage() {
-  // Manager and Owner access (reception redirected to /admin/forbidden)
   const context = await requireAdminPage('audit.view');
 
   return (

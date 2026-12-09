@@ -59,7 +59,6 @@ export async function findStaffByEmail(
   return row ?? null;
 }
 
-/** Finds a staff user by id. */
 export async function findStaffById(id: string): Promise<StaffUser | null> {
   const [row] = await db
     .select()
@@ -69,9 +68,7 @@ export async function findStaffById(id: string): Promise<StaffUser | null> {
   return row ?? null;
 }
 
-/** Failed attempts allowed before an account is locked. */
 export const MAX_FAILED_LOGINS = 5;
-/** How long an account stays locked after too many failed attempts. */
 export const LOGIN_LOCKOUT_MS = 15 * 60_000;
 
 /**
@@ -167,7 +164,6 @@ export async function listStaffUsers(activeOnly = false): Promise<StaffUser[]> {
   return db.select().from(staffUsers);
 }
 
-/** Creates a staff user and returns the inserted row. */
 export async function createStaff(data: NewStaffUser): Promise<StaffUser> {
   const [row] = await db.insert(staffUsers).values(data).returning();
   return row;
@@ -186,7 +182,6 @@ export async function update(
   return row ?? null;
 }
 
-/** Creates a staff session row. */
 export async function createSession(
   data: NewStaffSession,
 ): Promise<StaffSession> {
@@ -273,7 +268,6 @@ export async function revokeOtherSessionsForUser(
   return rows.length;
 }
 
-/** Records a successful step-up verification on a session. */
 export async function markSessionStepUp(
   id: string,
   at = new Date(),
@@ -286,7 +280,6 @@ export async function markSessionStepUp(
   return row ?? null;
 }
 
-/** Revokes one session and returns the updated row. */
 export async function revokeSession(
   sessionId: string,
 ): Promise<StaffSession | null> {
@@ -298,7 +291,6 @@ export async function revokeSession(
   return row ?? null;
 }
 
-/** Revokes every session for a user. */
 export async function revokeAllSessionsForUser(
   staffUserId: string,
 ): Promise<void> {
@@ -308,7 +300,6 @@ export async function revokeAllSessionsForUser(
     .where(eq(staffSessions.staffUserId, staffUserId));
 }
 
-/** Deletes sessions whose expiry has passed. */
 export async function cleanupExpiredSessions(): Promise<void> {
   const now = new Date();
   await db
@@ -334,7 +325,6 @@ export async function findRecoveryCodesForUser(
     .where(eq(staffRecoveryCodes.staffUserId, staffUserId));
 }
 
-/** Lists a user's unused recovery codes. */
 export async function findUnusedRecoveryCodesForUser(
   staffUserId: string,
 ): Promise<StaffRecoveryCode[]> {
@@ -378,7 +368,6 @@ export async function markRecoveryCodeUsed(
   return row ?? null;
 }
 
-/** Stores a hashed password-reset token. */
 export async function createPasswordResetToken(
   data: NewPasswordResetToken,
 ): Promise<PasswordResetToken> {
@@ -419,7 +408,6 @@ export async function markPasswordResetTokenUsed(
   return row ?? null;
 }
 
-/** Invalidates every outstanding password-reset token for a user. */
 export async function invalidatePasswordResetTokensForUser(
   staffUserId: string,
 ): Promise<void> {
@@ -443,7 +431,6 @@ export async function getActiveOwnerCount(): Promise<number> {
   return Number(res[0]?.count || 1);
 }
 
-/** Returns the email addresses of all active owners. */
 export async function getAllActiveOwnerEmails(): Promise<string[]> {
   const rows = await db
     .select({ email: staffUsers.email })
@@ -875,7 +862,6 @@ export async function deactivateStaff(params: {
   return { ok: true };
 }
 
-/** Reactivates a staff member and records the change. */
 export async function reactivateStaff(params: {
   id: string;
   actor: StaffUser;

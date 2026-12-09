@@ -67,7 +67,6 @@ export async function POST(request: NextRequest) {
 
   const data = parsed.data;
 
-  // Max 6 featured on home check
   if (data.isFeatured) {
     const featuredCount = await countActiveFeaturedTestimonials();
     if (featuredCount >= MAX_FEATURED_TESTIMONIALS) {

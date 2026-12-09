@@ -119,7 +119,6 @@ export function ManageView({
       setRefreshing(false);
     }
   }, [refetch, applyView]);
-  // Session countdown: when the 30 minutes are up, ask the guest to verify again.
   useEffect(() => {
     if (!m) return;
     const id = window.setInterval(() => {
@@ -131,14 +130,12 @@ export function ManageView({
   useEffect(() => {
     if (expired && !flowOpen) onExpired();
   }, [expired, flowOpen, onExpired]);
-  // Poll while a payment is being confirmed (the booking's, or the extra payment for new dates).
   const waiting =
     kind === 'confirming' || pending?.status === 'awaiting_payment';
   const previous = useRef(v);
   useEffect(() => {
     previous.current = v;
   }, [v]);
-  // Restart the 90 second window when polling stops.
   const [prevWaiting, setPrevWaiting] = useState(waiting);
   if (prevWaiting !== waiting) {
     setPrevWaiting(waiting);

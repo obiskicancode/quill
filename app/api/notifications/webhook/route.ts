@@ -12,7 +12,6 @@ export async function POST(request: Request) {
   const secret = config.NOTIFICATIONS.WEBHOOK_SECRET;
   if (!secret || secret.startsWith('replace-') || secret.length < 32)
     return new Response(null, { status: 503 });
-  // Bound the raw body before parsing or signing it.
   const reader = request.body?.getReader();
   if (!reader) return new Response(null, { status: 400 });
   const chunks: Uint8Array[] = [];

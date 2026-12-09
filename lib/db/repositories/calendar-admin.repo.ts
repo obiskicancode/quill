@@ -612,7 +612,6 @@ export async function bulkCreateRoomBlocks(
     };
   }
 
-  // Atomic bulk creation inside a transaction
   return await db.transaction(async (tx) => {
     let createdCount = 0;
 
@@ -691,7 +690,6 @@ export async function updateRoomBlockAdmin(
     return { ok: false };
   }
 
-  // Optimistic version check
   if (existing.updatedAt.toISOString() !== data.version) {
     return { ok: false, stale: true };
   }
@@ -884,7 +882,6 @@ export async function listBlocksPaginated(params: {
   };
 }
 
-// Helper functions for comparison
 function lt(a: unknown, b: unknown) {
   return sql`${a} < ${b}`;
 }

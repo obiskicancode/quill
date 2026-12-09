@@ -132,7 +132,6 @@ export function formatCountdown(ms: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Human labels for the extra pricing units stored on inventory rows. */
 export const unitLabels = {
   per_stay: 'per stay',
   per_night: 'per night',
@@ -140,7 +139,6 @@ export const unitLabels = {
   per_guest_per_night: 'per guest per night',
 } as const;
 
-/** Returns `n` with the singular noun for one and the plural otherwise. */
 export function pluralCount(
   n: number,
   one: string,

@@ -17,7 +17,6 @@ export const topicLabels: Record<EnquiryTopic, string> = {
   booking_enquiry: 'Booking enquiry',
 };
 
-/** Topics that also ask for stay details. */
 export const STAY_TOPICS: EnquiryTopic[] = [
   'group_booking',
   'event_conference',
@@ -143,14 +142,12 @@ function refine(
     });
 }
 
-/** What the browser validates before sending. */
 export const enquiryFormSchema = enquiryFields.superRefine(refine);
 
 /** What the server accepts: the form plus an idempotency key and the honeypot. */
 export const enquirySchema = enquiryFields
   .extend({
     idempotencyKey: z.string().min(16).max(64),
-    /** Honeypot: people never see or fill this. */
     website: z.string().max(200).optional(),
   })
   .superRefine(refine);

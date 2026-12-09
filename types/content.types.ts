@@ -77,7 +77,6 @@ export interface AnalyticsSettings {
   marketingEnabled: boolean;
 }
 
-/** Consent storage settings, read by the cookie banner. */
 export interface ConsentSettings {
   /** The banner only appears when something optional is actually configured. */
   enabled: boolean;
@@ -95,7 +94,6 @@ export interface ValueCard {
   text: string;
 }
 
-/** site_pages: one row per page. */
 export interface SitePage {
   slug: 'about' | 'amenities' | 'gallery' | 'contact';
   title: string;
@@ -218,9 +216,7 @@ export interface GalleryImageRecord {
   height: number;
   sortOrder: number;
   isPublished: boolean;
-  /** Dominant colour, shown while the photo loads. */
   color: string | null;
-  /** Optional tiny blurred preview (a base64 data URL). */
   blurDataURL: string | null;
 }
 

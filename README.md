@@ -87,6 +87,8 @@ submissions; the service deduplicates accepted requests.
 Email delivery requires the notification service configuration. Follow the
 [notification setup guide](docs/NOTIFICATIONS.md) to provision Quill, create each
 template, configure callbacks, and replace the environment placeholders.
+Set `NOTIFICATION_FROM` in the worker environment to a single mailbox authorized
+by your SMTP provider, such as `Quill Apartments <notifications@example.com>`.
 
 `LIFECYCLE_INTERVAL_MS` (default 60000) controls the bounded expiry repair sweep;
 it never sends emails or calls payment providers. The relay repairs expired

@@ -15,7 +15,6 @@ import type { GuestReservationStatus } from '@/types/checkout.types';
 
 import type { StoredReservation } from './store';
 
-/** Upper bound on recovered holds offered back to one browser. */
 export const MAX_PENDING_RESERVATIONS = 5;
 
 /** The guest still has something to do before the hold runs out. */
@@ -32,7 +31,6 @@ const DEAD_STATUSES: readonly GuestReservationStatus[] = [
   'no_show',
 ];
 
-/** The fields recovery reads, so callers can pass a projection or a full row. */
 export type RecoveryReservation = Pick<
   StoredReservation,
   | 'reference'
@@ -44,7 +42,6 @@ export type RecoveryReservation = Pick<
   | 'stay'
 >;
 
-/** The room and stay details a recovery request is looking for. */
 export interface StayIdentity {
   roomSlug: string;
   checkIn: string;
@@ -61,7 +58,6 @@ export function stayOverlaps(
   return a.checkIn < b.checkOut && b.checkIn < a.checkOut;
 }
 
-/** Whether a stored reservation matches the room, guests and overlapping stay. */
 export function matchesRequestedStay(
   r: Pick<RecoveryReservation, 'roomSlug' | 'stay'>,
   requested: StayIdentity,
@@ -117,7 +113,6 @@ export function pendingReferencesFromAccessCookies(
   return candidates.slice(0, MAX_PENDING_RESERVATIONS).map((c) => c.reference);
 }
 
-/** Whether an idempotent retry may replay the stored response or must start over. */
 export type ReplayDecision = 'replay' | 'stale';
 
 /**

@@ -44,7 +44,6 @@ import { validateStay } from '../rooms/pricing';
 import { allowedActions, freeDeadline, previewCancellation } from './rules';
 import { getManageSettings } from './settings';
 
-/** Result of a cancellation attempt. */
 export type CancelOutcome =
   | { status: 'cancelled' }
   | { status: 'not_allowed'; reason: string }
@@ -122,7 +121,6 @@ export async function cancelBooking(
   return { status: 'cancelled' };
 }
 
-/** Result of a guest details edit. */
 export type DetailsOutcome =
   { status: 'saved' } | { status: 'not_allowed'; reason: string };
 
@@ -292,7 +290,6 @@ export async function quoteChange(
   };
 }
 
-/** Result of committing a stored date-change quote. */
 export type CommitOutcome =
   | { status: 'completed' }
   | { status: 'payment_required' }

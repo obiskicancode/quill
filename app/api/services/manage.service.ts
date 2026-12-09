@@ -26,7 +26,6 @@ class ManageService extends BaseService {
     return { headers: { [CSRF_HEADER_NAME]: csrf } };
   }
 
-  /** Reloads the booking with its manage data (allowed actions, timeline, CSRF token). */
   get(ref: string) {
     return this.httpGet<GuestReservation>(`/${enc(ref)}`, {
       params: { manage: '1' },

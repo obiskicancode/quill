@@ -9,9 +9,7 @@ import { fadeUp, viewportOnce } from './variants';
 
 interface RevealProps {
   children: ReactNode;
-  /** Class for the wrapper element (e.g. spacing utilities). */
   className?: string;
-  /** Which HTML element to render. Defaults to div. */
   as?: 'div' | 'section' | 'li' | 'article' | 'figure';
   /** Override the default fade-up (e.g. pass scaleIn or blurIn). */
   variants?: typeof fadeUp;

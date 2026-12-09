@@ -30,7 +30,6 @@ interface PaymentStepProps {
   terms: boolean;
   onTerms: (v: boolean) => void;
   termsError?: string;
-  /** Present once the reservation exists and the guest chose bank transfer. */
   bank: { details: BankDetails; amountMinor: number; reference: string } | null;
   proof: {
     file: File | null;

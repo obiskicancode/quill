@@ -6,10 +6,15 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 export interface NotificationInput {
   request_id: string;
   notification_type: 'email';
+  from: string;
   recipient: { email: string };
   template_code: string;
   variables: Record<string, string>;
 }
+// Payloads persisted before sender selection moved to Quill can omit `from`.
+export type StoredNotificationInput = Omit<NotificationInput, 'from'> & {
+  from?: string;
+};
 export const notificationRecordSchema = z.object({
   notification_id: z.uuid(),
   application_id: z.uuid(),
@@ -30,6 +35,7 @@ export class NotificationServiceError extends Error {
   constructor(
     public readonly status: number,
     public readonly retryAfterMs = 0,
+    public readonly senderRequired = false,
   ) {
     super(ERROR_MESSAGES.NOTIFICATION_SERVICE_STATUS(status));
   }
@@ -60,7 +66,7 @@ export function notificationServiceConfigured(): boolean {
 }
 export async function notificationRequest(
   path: string,
-  input?: NotificationInput,
+  input?: StoredNotificationInput,
 ): Promise<unknown> {
   if (!notificationServiceConfigured())
     throw new Error(
@@ -86,16 +92,24 @@ export async function notificationRequest(
     const delay = Number.isFinite(seconds)
       ? seconds * 1000
       : Date.parse(retry ?? '') - Date.now();
-    await response.body?.cancel();
+    let senderRequired = false;
+    if (response.status === 400 && input && input.from === undefined) {
+      const body = await response.json().catch(() => null);
+      senderRequired =
+        body?.message === 'from is required for email notifications';
+    } else {
+      await response.body?.cancel();
+    }
     throw new NotificationServiceError(
       response.status,
       Number.isFinite(delay) ? Math.max(0, Math.min(86_400_000, delay)) : 0,
+      senderRequired,
     );
   }
   return response.json();
 }
 export async function submitNotification(
-  input: NotificationInput,
+  input: StoredNotificationInput,
 ): Promise<NotificationRecord> {
   const result = z
     .object({ data: notificationRecordSchema })

@@ -32,7 +32,6 @@ export async function GET(request: NextRequest) {
     updatedAt: new Date(f.updatedAt).toISOString(),
   }));
 
-  // Unique category list for datalist suggestions
   const categories = Array.from(
     new Set(rows.map((r) => r.category).filter(Boolean)),
   );

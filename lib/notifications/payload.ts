@@ -15,10 +15,9 @@ import {
   requireNotificationDefinition,
 } from './registry';
 
-/** Resolve booking truth once, then persist the complete immutable service request. */
 export async function buildNotificationInput(
   log: NotificationLog,
-): Promise<NotificationInput> {
+): Promise<Omit<NotificationInput, 'from'>> {
   let key = requireNotificationDefinition(log.templateKey).key;
   let variables = log.variables;
   if (!variables) {

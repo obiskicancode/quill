@@ -17,7 +17,6 @@ export async function listRoomBlocks(roomId?: string): Promise<RoomBlock[]> {
   return db.select().from(roomBlocks);
 }
 
-/** Loads a block by id. */
 export async function getRoomBlockById(id: string): Promise<RoomBlock | null> {
   const [row] = await db
     .select()
@@ -44,7 +43,6 @@ export async function findOverlappingRoomBlocks(
     );
 }
 
-/** Creates a room block and returns the inserted row. */
 export async function createRoomBlock(data: NewRoomBlock): Promise<RoomBlock> {
   const [row] = await db.insert(roomBlocks).values(data).returning();
   return row;
@@ -63,7 +61,6 @@ export async function updateRoomBlock(
   return row ?? null;
 }
 
-/** Deletes a block and returns the removed row, or null. */
 export async function deleteRoomBlock(id: string): Promise<RoomBlock | null> {
   const [row] = await db
     .delete(roomBlocks)

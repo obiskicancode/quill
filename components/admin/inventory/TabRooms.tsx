@@ -135,7 +135,6 @@ export function TabRooms({
   async function handleStatusSelect(newStatus: RoomStatus) {
     setValue('status', newStatus, { shouldValidate: true });
 
-    // If editing existing unit and switching to maintenance or inactive
     if (
       editingUnit &&
       (newStatus === 'maintenance' || newStatus === 'inactive') &&

@@ -49,10 +49,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Soft limit check: MAX_ROOM_TYPES = 8
   const existingList = await listAdminRoomTypes();
   if (existingList.length >= MAX_ROOM_TYPES) {
-    // Only owner can override
     if (guard.context.role !== 'owner') {
       return apiFail(
         403,

@@ -123,6 +123,8 @@ export const ERROR_MESSAGES = {
   NOTIFICATION_COULD_NOT_BE_QUEUED_FOR_RETRY:
     'Notification could not be queued for retry.',
   NOTIFICATION_FAILED: 'Notification failed',
+  NOTIFICATION_FROM_IS_MISSING:
+    'Set NOTIFICATION_FROM to an authorized email sender',
   NOTIFICATION_LOG_ENTRY_NOT_FOUND: 'Notification log entry not found',
   NOTIFICATION_RECIPIENT_ALREADY_EXISTS: (
     templateKey: string,

@@ -9,7 +9,6 @@ import type { AdminRole } from '@/types/auth.types';
 
 import { createAuditLog } from '../db/repositories/audit.repo';
 
-/** Fields recorded for one audited staff action. */
 interface AuditInput {
   actorId?: string | null;
   actorRole?: AdminRole | null;

@@ -54,10 +54,6 @@ interface BookingCardProps {
 
 type Scope = 'rail' | 'sheet';
 
-/**
- * Room-detail booking card: date/guest selection, live quote, policy summary
- * and the handoff to checkout.
- */
 export function BookingCard({ room, bestPriceDirect }: BookingCardProps) {
   const site = useSite();
   const { params, updateQuery } = useUrlQuery({ refreshServer: true });

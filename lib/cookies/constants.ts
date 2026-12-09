@@ -39,10 +39,8 @@ export const COOKIE_TTLS = {
   BOOKING_MANAGE: 30 * 60, // 30 minutes
 } as const;
 
-/** Standard header name for sending CSRF tokens */
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 
-/** Cookie attributes accepted by the response helpers. */
 export interface CookieOptions {
   httpOnly?: boolean;
   secure?: boolean;

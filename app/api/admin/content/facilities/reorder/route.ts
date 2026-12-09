@@ -30,7 +30,6 @@ export async function POST(request: NextRequest) {
 
   const { ids } = parsed.data;
 
-  // Update sortOrder sequentially
   await reorderAdminContent('facility', ids);
 
   const clientIp =

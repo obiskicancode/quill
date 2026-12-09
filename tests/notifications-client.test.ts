@@ -18,6 +18,7 @@ const applicationId = randomUUID();
 const input: NotificationInput = {
   request_id: randomUUID(),
   notification_type: 'email',
+  from: 'Quill Apartments <notifications@example.test>',
   recipient: { email: 'staff@example.test' },
   template_code: 'recipient_test_alert',
   variables: { staff_name: 'Test' },
@@ -75,6 +76,21 @@ test('service client authenticates native submissions, validates acceptance and 
     globalThis.fetch = async () =>
       Response.json({ data: record }, { status: 200 });
     await assert.rejects(submitNotification(input), NotificationServiceError);
+    globalThis.fetch = async () =>
+      Response.json(
+        { message: 'from is required for email notifications' },
+        { status: 400 },
+      );
+    await assert.rejects(
+      submitNotification({ ...input, from: undefined }),
+      (error) =>
+        error instanceof NotificationServiceError && error.senderRequired,
+    );
+    await assert.rejects(
+      submitNotification(input),
+      (error) =>
+        error instanceof NotificationServiceError && !error.senderRequired,
+    );
     config.NOTIFICATIONS.API_URL =
       'https://notifications.example.invalid/api/v1';
     assert.equal(notificationServiceConfigured(), false);

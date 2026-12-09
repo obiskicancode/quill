@@ -329,7 +329,6 @@ export async function updateAdminRoomTypeDetails(params: {
     }
   }
 
-  // If activating room type, check photos have alt text
   if (!existing.isActive && input.isActive) {
     const photos = await db
       .select()
@@ -476,7 +475,6 @@ export async function addRoomTypeImage(params: {
     isCover,
   } = params;
 
-  // Enforce max 8 images
   const [imgCount] = await db
     .select({ count: count() })
     .from(galleryImages)
@@ -540,7 +538,6 @@ export async function addRoomTypeImage(params: {
   };
 }
 
-/** Updates a room image's alt text, caption and publish state. */
 export async function updateImageDetails(
   imageId: string,
   input: ImageUpdate,
@@ -618,7 +615,6 @@ export async function deleteRoomTypeImage(imageId: string): Promise<void> {
   }
 }
 
-/** Applies a new display order to a room type's gallery images. */
 export async function reorderRoomTypeImages(
   roomTypeId: string,
   items: Array<{ id: string; sortOrder: number }>,
@@ -714,7 +710,6 @@ export async function checkRoomStatusImpact(
   };
 }
 
-/** Creates a physical room under a room type. */
 export async function createAdminRoom(params: {
   roomTypeId: string;
   input: RoomUnitInput;
@@ -769,7 +764,6 @@ export async function createAdminRoom(params: {
   };
 }
 
-/** Updates a physical room's number, status or active flag. */
 export async function updateAdminRoom(params: {
   id: string;
   input: RoomUnitInput;
@@ -876,7 +870,6 @@ export async function deleteAdminRoom(params: {
   });
 }
 
-/** Lists rate rules for the admin table. */
 export async function listAdminRateRules(
   roomTypeId?: string,
 ): Promise<AdminRateRule[]> {
@@ -1018,7 +1011,6 @@ export async function updateAdminRateRule(params: {
   });
 }
 
-/** Deletes a rate rule. */
 export async function deleteAdminRateRule(params: {
   id: string;
   actorId?: string;
@@ -1151,7 +1143,6 @@ export async function getPricingCalendar(params: {
   return result;
 }
 
-/** Lists all extras for the admin table. */
 export async function listAdminExtras(): Promise<AdminExtra[]> {
   const rows = await db
     .select({
@@ -1189,7 +1180,6 @@ export async function listAdminExtras(): Promise<AdminExtra[]> {
   }));
 }
 
-/** Creates an extra and returns the admin row. */
 export async function createAdminExtra(params: {
   input: ExtraInput;
   actorId?: string;
@@ -1245,7 +1235,6 @@ export async function createAdminExtra(params: {
   };
 }
 
-/** Updates an extra's details, price or availability. */
 export async function updateAdminExtra(params: {
   id: string;
   input: ExtraInput;
@@ -1331,7 +1320,6 @@ export async function deleteAdminExtra(params: {
   });
 }
 
-/** Applies a new display order to extras. */
 export async function reorderExtras(
   items: Array<{ id: string; sortOrder: number }>,
 ): Promise<void> {
@@ -1370,7 +1358,6 @@ export async function listAdminAmenitiesWithUsage(): Promise<AdminAmenity[]> {
   }));
 }
 
-/** Creates an amenity and returns the admin row. */
 export async function createAdminAmenity(params: {
   input: AmenityInput;
   actorId?: string;
@@ -1423,7 +1410,6 @@ export async function createAdminAmenity(params: {
   };
 }
 
-/** Updates an amenity's label, key or active state. */
 export async function updateAdminAmenity(params: {
   id: string;
   input: AmenityInput;
@@ -1511,7 +1497,6 @@ export async function deleteAdminAmenity(params: {
   });
 }
 
-/** Applies a new display order to amenities. */
 export async function reorderAmenities(
   items: Array<{ id: string; sortOrder: number }>,
 ): Promise<void> {

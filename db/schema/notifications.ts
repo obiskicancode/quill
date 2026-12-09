@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { NotificationInput } from '@/lib/notifications/client';
+import type { StoredNotificationInput } from '@/lib/notifications/client';
 
 import { reservations } from './bookings';
 import { notificationChannelEnum, notificationStatusEnum } from './enums';
@@ -47,7 +47,8 @@ export const notificationLogs = pgTable(
     body: text('body'),
     status: notificationStatusEnum('status').notNull().default('queued'),
     variables: jsonb('variables').$type<Record<string, string>>(),
-    submissionPayload: jsonb('submission_payload').$type<NotificationInput>(),
+    submissionPayload:
+      jsonb('submission_payload').$type<StoredNotificationInput>(),
     serviceNotificationId: uuid('service_notification_id').unique(),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     serviceUpdatedAt: timestamp('service_updated_at', { withTimezone: true }),

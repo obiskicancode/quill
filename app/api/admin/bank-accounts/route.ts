@@ -17,7 +17,6 @@ import { BankAccountInputSchema } from '@/schemas/settings-admin.schema';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  // Owner and manager can view bank accounts
   const guard = await guardAdminApi(request, {
     permission: 'settings.hotel.manage',
   });
@@ -30,7 +29,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  // Owner only can modify bank accounts
   const csrfError = checkCsrf(request);
   if (csrfError) return csrfError;
 

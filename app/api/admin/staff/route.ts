@@ -55,7 +55,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Inviting an owner requires step-up authentication
   if (parsed.data.role === 'owner') {
     const stepUp = requireStepUp(context);
     if (!stepUp.ok) {

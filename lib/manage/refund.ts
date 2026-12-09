@@ -17,7 +17,6 @@ export interface RefundInput {
   totalMinor: number;
   /** The first night's share of the total, tax and charges included. Used by the "first night is kept" rule. */
   firstNightMinor: number;
-  /** Hotel-local date and minutes since midnight. */
   clock: Clock;
   timelines: { original: string; manual: string };
 }

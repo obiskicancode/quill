@@ -7,10 +7,10 @@
   --radius: 0.75rem; /* controls: buttons, fields */
   --radius-card-size: 1.25rem; /* cards, panels */
 
-  --background: #f7f6f3; /* paper */
-  --foreground: #1c2126; /* ink */
+  --background: #f7f6f3;
+  --foreground: #1c2126;
 
-  --card: #ffffff; /* surface */
+  --card: #ffffff;
   --card-foreground: #1c2126;
   --popover: #ffffff;
   --popover-foreground: #1c2126;
@@ -19,7 +19,7 @@
   --primary-foreground: #1c2126;
 
   --secondary: #efede8;
-  --secondary-foreground: #2d353c; /* ink-soft */
+  --secondary-foreground: #2d353c;
 
   --muted: #efede8;
   --muted-foreground: #575f67;
@@ -34,7 +34,7 @@
      red is only legible on paper. */
   --destructive-on-dark: #eaa09b;
 
-  --border: #dddad3; /* line */
+  --border: #dddad3;
   --input: #dddad3;
   --ring: #1c2126; /* focus ring on light surfaces */
 

@@ -32,14 +32,12 @@ const copy: Record<
   },
 };
 
-/** The order the guest reads them in, whatever order the server sent. */
 const ORDER: PaymentMethod[] = ['online', 'bank_transfer'];
 
 interface PaymentMethodPickerProps {
   methods: PaymentMethod[];
   value: PaymentMethod;
   onMethod: (m: PaymentMethod) => void;
-  /** The hosted-checkout provider, named so the guest knows who takes their card. */
   providerName: string;
   /** Prefixes the input ids and the group label; must be unique on the page. */
   idPrefix: string;

@@ -20,7 +20,6 @@ import { Lightbox } from './Lightbox';
 const HERO_SIZES = '(min-width: 1024px) 60vw, 100vw';
 const SMALL_SIZES = '(min-width: 1024px) 15vw, 50vw';
 
-// Desktop layouts: one large tile plus up to four small ones, adapted to how many photos exist.
 const LAYOUTS: Record<number, { grid: string; spans: string[] }> = {
   1: { grid: 'grid-cols-1 aspect-[16/9]', spans: [''] },
   2: { grid: 'grid-cols-2 aspect-[2/1]', spans: ['', ''] },

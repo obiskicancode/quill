@@ -9,7 +9,6 @@ import { EASE_OUT } from './variants';
 interface TextRevealProps {
   text: string;
   className?: string;
-  /** Which heading element to render. */
   as?: 'h1' | 'h2' | 'h3' | 'p' | 'span';
   /** Gap between each word's entrance, in seconds. */
   staggerChildren?: number;
@@ -17,7 +16,6 @@ interface TextRevealProps {
   delayChildren?: number;
   /** Fires on scroll into view (default) instead of immediately on mount. */
   onScroll?: boolean;
-  /** Accessible id to pair with aria-labelledby. */
   id?: string;
 }
 

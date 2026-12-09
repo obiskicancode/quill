@@ -32,7 +32,6 @@ export async function GET(
   const { reference } = await ctx.params;
   const level = await getAccess(reference);
   if (!level) return deny();
-  // A manage session adds the allowed actions, activity timeline and CSRF token.
   const manage = await manageOpts(reference);
   try {
     const reservation = await loadReservation(reference);
@@ -58,7 +57,6 @@ export async function GET(
 const fail = (status: number, error: ApiError) =>
   apiFail(status, error.message, error, { noCache: true });
 
-/** Edits a live checkout hold: guest details, extras and the extra bed. */
 export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ reference: string }> },

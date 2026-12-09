@@ -54,7 +54,6 @@ export async function GET(
     bodyMarkdown = richBlocksToMarkdown(parsedBlocks);
   }
 
-  // Load hotel settings for policy context if relevant
   let policyContext: PolicyContextSettings | undefined;
   if (
     ['cancellation-policy', 'house-rules', 'terms', 'privacy'].includes(slug)

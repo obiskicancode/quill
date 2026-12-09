@@ -251,7 +251,6 @@ export interface RoomBookingSummary {
   name: string;
   maxAdults: number;
   maxChildren: number;
-  /** Guests above this need the extra bed. */
   baseGuests: number;
   showPrice: boolean;
   basePriceNgn: number;

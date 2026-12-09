@@ -17,7 +17,6 @@ interface StaggerItemProps {
   delay?: number;
 }
 
-/** A child of a `<StaggerGroup>`. Animates when the parent enters view. */
 export function StaggerItem({
   children,
   className,

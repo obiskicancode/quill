@@ -12,14 +12,12 @@ import { createNotificationLog } from '@/lib/db/repositories/notifications.repo'
 import { formatMinorExact } from '@/lib/format';
 import { logger } from '@/lib/logger';
 
-/** Inputs for an admin password-reset email. */
 interface PasswordResetEmail {
   staff: StaffUser;
   token: string;
   expiresAt: Date;
 }
 
-/** Queues a password-reset email for an admin account. */
 export async function sendAdminPasswordResetEmail({
   staff,
   token,
@@ -51,7 +49,6 @@ export async function sendAdminPasswordResetEmail({
   }
 }
 
-/** Inputs for a staff invitation email. */
 export interface StaffInvitationEmail {
   staff: Pick<StaffUser, 'id' | 'email' | 'firstName' | 'role'>;
   token: string;
@@ -107,7 +104,6 @@ export interface SecurityAlertEmail {
   ipAddress?: string | null;
 }
 
-/** Queues a security alert to every owner for a sensitive staff action. */
 export async function sendSecurityAlertEmail(
   {
     toOwnerEmails,
@@ -149,7 +145,6 @@ export async function sendSecurityAlertEmail(
   }
 }
 
-/** Inputs for the guest-facing refund confirmation email. */
 export interface RefundIssuedEmail {
   reservationReference: string;
   guestEmail: string;
@@ -160,7 +155,6 @@ export interface RefundIssuedEmail {
   note?: string;
 }
 
-/** Queues a refund confirmation email to the guest. */
 export async function sendRefundIssuedEmail({
   reservationReference,
   guestEmail,

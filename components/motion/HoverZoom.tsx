@@ -2,11 +2,8 @@ import type { ReactNode } from 'react';
 
 interface HoverZoomProps {
   children: ReactNode;
-  /** Size, ratio and rounding for the media box (e.g. "aspect-[4/3] rounded-card"). */
   className?: string;
-  /** Caption revealed over a bottom gradient when the tile is hovered or focused. */
   caption?: ReactNode;
-  /** Small affordance (for example an expand icon) revealed in the top-right on hover. */
   affordance?: ReactNode;
 }
 

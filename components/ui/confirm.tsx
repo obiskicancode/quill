@@ -136,7 +136,6 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Resolves false on dismissal and true only after confirmation succeeds. */
 export function useConfirm(): Ask {
   const ask = useContext(ConfirmContext);
   if (!ask) {

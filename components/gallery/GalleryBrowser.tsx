@@ -35,7 +35,6 @@ interface GalleryBrowserProps {
   roomTypes: { id: string; name: string }[];
 }
 
-/** Filter chip with a shared pill that slides between the active options. */
 function Chip({
   active,
   onClick,

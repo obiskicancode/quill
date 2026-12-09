@@ -104,7 +104,6 @@ export function buildIcs(e: CalendarEvent, now: Date = new Date()): string {
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 
-/** Builds a Google Calendar "add event" URL for the stay. */
 export function googleCalendarUrl(e: CalendarEvent): string {
   const p = new URLSearchParams({
     action: 'TEMPLATE',

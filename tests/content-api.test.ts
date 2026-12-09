@@ -15,7 +15,7 @@ describe('Content Admin Zod Validation Schemas', () => {
     const invalid = {
       name: 'Rooftop Pool',
       imageUrl: '/uploads/gallery/pool.webp',
-      imageAlt: '', // Missing alt text
+      imageAlt: '',
       isActive: true,
     };
     const res = FacilitySchema.safeParse(invalid);
@@ -43,7 +43,7 @@ describe('Content Admin Zod Validation Schemas', () => {
   it('3. GalleryUpdateSchema rejects publishing a photo without alt text', () => {
     const invalid = {
       category: 'rooms',
-      altText: '   ', // whitespace only
+      altText: '   ',
       isActive: true,
     };
     const res = GalleryUpdateSchema.safeParse(invalid);

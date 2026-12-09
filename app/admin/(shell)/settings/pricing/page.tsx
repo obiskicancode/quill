@@ -61,7 +61,6 @@ function PricingSettingsEditor({
     initialSettings.settings.updatedAt,
   );
 
-  // Form states in user-friendly units
   const taxPercent =
     useWatch({ control: form.control, name: 'taxPercent' }) ?? 7.5;
   function setTaxPercent(value: PricingSettingsFormInput['taxPercent']) {

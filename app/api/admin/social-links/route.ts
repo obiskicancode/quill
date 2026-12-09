@@ -56,7 +56,6 @@ export async function POST(request: Request) {
     );
   }
 
-  // Enforce one link per platform
   const existingLinks = await listSocialLinks(false);
   if (
     existingLinks.some(

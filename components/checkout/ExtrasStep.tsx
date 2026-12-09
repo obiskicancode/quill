@@ -12,7 +12,6 @@ interface ExtrasStepProps {
   catalog: ExtraItem[];
   quantities: Record<string, number>;
   onQuantity: (id: string, quantity: number) => void;
-  /** Per-line totals from the server breakdown. */
   lineTotals: Record<string, number>;
   extraBed: {
     needed: boolean;
@@ -25,7 +24,6 @@ interface ExtrasStepProps {
   disabled: boolean;
 }
 
-/** Step 2. Shown only when the hotel has active extras, or the extra bed applies. Totals come from the server. */
 export function ExtrasStep({
   catalog,
   quantities,

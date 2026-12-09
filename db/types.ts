@@ -81,13 +81,11 @@ export type NewStaffRecoveryCode = InferInsertModel<
   typeof schema.staffRecoveryCodes
 >;
 
-// Rooms additional
 export type RoomTypeAmenity = InferSelectModel<typeof schema.roomTypeAmenities>;
 export type NewRoomTypeAmenity = InferInsertModel<
   typeof schema.roomTypeAmenities
 >;
 
-// Bookings additional
 export type ReservationStatusHistory = InferSelectModel<
   typeof schema.reservationStatusHistory
 >;
@@ -113,7 +111,6 @@ export type NewReservationChange = InferInsertModel<
 export type PaymentProof = InferSelectModel<typeof schema.paymentProofs>;
 export type NewPaymentProof = InferInsertModel<typeof schema.paymentProofs>;
 
-// Content additional
 export type EnquiryReply = InferSelectModel<typeof schema.enquiryReplies>;
 export type NewEnquiryReply = InferInsertModel<typeof schema.enquiryReplies>;
 export type EnquiryNote = InferSelectModel<typeof schema.enquiryNotes>;
@@ -133,7 +130,6 @@ export type NewNearbyAttraction = InferInsertModel<
   typeof schema.nearbyAttractions
 >;
 
-// Notifications additional
 export type NotificationRecipient = InferSelectModel<
   typeof schema.notificationRecipients
 >;

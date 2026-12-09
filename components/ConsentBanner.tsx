@@ -11,7 +11,6 @@ import { EASE_OUT } from './motion/variants';
 import { Button } from './ui/button';
 
 interface ConsentBannerProps {
-  /** True only when the hotel has an analytics or marketing provider configured. */
   enabled: boolean;
   privacyHref: string;
 }

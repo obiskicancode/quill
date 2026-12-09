@@ -54,7 +54,6 @@ function verifyVersion(updatedAt: Date, expectedVersion: string) {
     throw new Error(ERROR_MESSAGES.RESERVATION_VERSION_CONFLICT);
   }
 }
-/** Lists rooms that are free for a proposed stay, optionally for one type. */
 export async function listAvailableRoomsForStay(
   roomTypeId: string,
   checkIn: string,
@@ -1100,7 +1099,6 @@ export async function markReservationNoShow(
     return updated;
   });
 }
-/** Re-queues the guest confirmation email and records the resend. */
 export async function resendReservationConfirmation(
   id: string,
   templateKey: string,

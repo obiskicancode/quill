@@ -21,7 +21,6 @@ const alertVariants = cva(
           'border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning/90 *:[svg]:text-current',
         brand:
           'border-primary/40 bg-primary/10 text-brand-ink *:data-[slot=alert-description]:text-brand-ink/90 *:[svg]:text-current',
-        // Keep neutral descriptions legible on the paper surface.
         neutral:
           'border-line bg-paper text-ink *:data-[slot=alert-description]:text-ink/85',
       },
@@ -29,7 +28,6 @@ const alertVariants = cva(
       size: {
         sm: 'rounded-control px-3 py-2 text-caption',
         default: 'rounded-control px-3 py-3 text-small',
-        /** Inset notices use the control radius; page banners use the card radius. */
         panel: 'rounded-control px-4 py-4 text-small',
         banner: 'rounded-card px-5 py-5 text-body',
       },

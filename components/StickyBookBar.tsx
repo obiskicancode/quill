@@ -8,7 +8,6 @@ import { useSite } from '@/providers/site.provider';
 
 import { ButtonLink } from './ui/button';
 
-/** Mobile sticky booking bar, hidden while checkout chrome is active. */
 export function StickyBookBar() {
   const site = useSite();
   const [visible, setVisible] = useState(false);

@@ -18,7 +18,6 @@ import type {
   StoredCancellation,
 } from '@/types/manage.types';
 
-/** The full reservation shape used by guest views and manage mutations. */
 export interface StoredReservation {
   version?: string;
   id: string;
@@ -117,7 +116,6 @@ export function historyType(status: Reservation['status']): HistoryType {
       return 'created';
   }
 }
-/** Appends a plain-language history entry to the in-memory reservation. */
 export function logEvent(
   r: StoredReservation,
   type: HistoryType,

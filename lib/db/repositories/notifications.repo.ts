@@ -33,7 +33,6 @@ export async function listNotificationRecipients(
   return db.select().from(notificationRecipients);
 }
 
-/** Inserts a recipient and returns the created row. */
 export async function createNotificationRecipient(
   data: NewNotificationRecipient,
 ): Promise<NotificationRecipient> {
@@ -60,7 +59,6 @@ export async function updateNotificationRecipient(
   return row ?? null;
 }
 
-/** Inserts a delivery-log entry and returns the created row. */
 export async function createNotificationLog(
   data: NewNotificationLog,
   executor: Pick<typeof db, 'insert'> = db,
@@ -107,7 +105,6 @@ export async function updateNotificationLog(
   return row ?? null;
 }
 
-/** Returns a recipient by id. */
 export async function getNotificationRecipientById(
   id: string,
 ): Promise<NotificationRecipient | null> {
@@ -119,7 +116,6 @@ export async function getNotificationRecipientById(
   return row ?? null;
 }
 
-/** Deletes a notification recipient by id. */
 export async function deleteNotificationRecipient(id: string): Promise<void> {
   await db
     .delete(notificationRecipients)
@@ -230,7 +226,6 @@ export async function listAdminNotificationLogs(
   return { total: Number(count?.count ?? 0), rows };
 }
 
-/** Returns one log row by id. */
 export async function getNotificationLogById(
   id: string,
 ): Promise<NotificationLog | null> {

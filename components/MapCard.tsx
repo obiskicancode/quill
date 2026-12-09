@@ -21,16 +21,13 @@ export interface MapCardData {
   /** The iframe address. When null the map is replaced by the static fallback. */
   embedSrc: string | null;
   directionsHref: string | null;
-  /** A plain link to the address, used when the map cannot load. */
   addressHref: string | null;
   directionsText?: string | null;
   airportNote?: string | null;
-  /** Shown when the map has not loaded or has no address. */
   staticImage?: { src: string; alt: string } | null;
 }
 
 interface MapCardProps {
-  /** Defaults to the home page's site settings. */
   data?: MapCardData;
   heading?: string;
   /** Load the map when it scrolls into view. Without it, the guest taps "Show map". */

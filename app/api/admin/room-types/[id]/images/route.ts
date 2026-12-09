@@ -47,7 +47,6 @@ export async function POST(
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Process image: EXIF strip, dimensions check, WebP full, thumb, blurDataUrl
     const processed = await processRoomImage(buffer);
 
     const filenameBase = `${roomTypeId}-${crypto.randomBytes(6).toString('hex')}`;

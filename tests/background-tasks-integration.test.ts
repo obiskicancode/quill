@@ -42,6 +42,7 @@ test(
     const previousDb = config.DB.URL;
     const previousNotifications = { ...config.NOTIFICATIONS };
     const applicationId = randomUUID();
+    const from = 'Quill Apartments <notifications@example.test>';
     const previousKey = config.PAYMENT.PAYSTACK.SECRET_KEY;
     config.DB.URL = url.toString();
     config.PAYMENT.PAYSTACK.SECRET_KEY = 'synthetic-test-key';
@@ -88,6 +89,14 @@ test(
         posts++;
         seen.add(body.request_id);
         const previous = requests.get(body.request_id);
+        if (!previous && body.from === undefined) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          return res.end(
+            JSON.stringify({
+              message: 'from is required for email notifications',
+            }),
+          );
+        }
         if (previous)
           assert.deepEqual(
             body,
@@ -127,6 +136,7 @@ test(
       API_KEY: 'test-delivery-key',
       APPLICATION_ID: applicationId,
       WEBHOOK_SECRET: 'test-webhook-signing-secret-longer-than-32-characters',
+      FROM: from,
     });
     try {
       await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });
@@ -340,6 +350,45 @@ test(
       const { prepareNotification } =
         await import('../lib/notifications/worker');
       await t.test(
+        'legacy payloads add the sender only after an explicit rejection',
+        async () => {
+          for (const alreadyAccepted of [true, false]) {
+            const id = await notification();
+            const legacy = {
+              request_id: id,
+              notification_type: 'email',
+              recipient: { email: 'synthetic@example.test' },
+              template_code: 'recipient_test_alert',
+              variables: { staff_name: 'Test Staff' },
+            };
+            await pool.query(
+              'UPDATE notification_logs SET submission_payload=$2 WHERE id=$1',
+              [id, legacy],
+            );
+            if (alreadyAccepted) requests.set(id, legacy);
+
+            await tasks.executeTask(taskJob(await queryTask(id)), () =>
+              prepareNotification(id),
+            );
+            if (!alreadyAccepted) {
+              assert.equal((await queryTask(id)).state, 'pending');
+              await pool.query(
+                'UPDATE background_tasks SET available_at=now() WHERE record_id=$1',
+                [id],
+              );
+              await tasks.executeTask(taskJob(await queryTask(id)), () =>
+                prepareNotification(id),
+              );
+            }
+            assert.equal((await queryTask(id)).state, 'succeeded');
+            assert.deepEqual(
+              requests.get(id),
+              alreadyAccepted ? legacy : { ...legacy, from },
+            );
+          }
+        },
+      );
+      await t.test(
         'unknown codes and placeholder configuration block without calling a transport',
         async () => {
           const before = posts;
@@ -378,6 +427,7 @@ test(
               prepareNotification(id),
             );
             assert.equal(posts, before + 1);
+            assert.equal(requests.get(id)?.from, from);
             assert.equal(
               (
                 await pool.query(

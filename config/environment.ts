@@ -99,6 +99,7 @@ export const config = {
     API_KEY: process.env.NOTIFICATION_API_KEY,
     APPLICATION_ID: process.env.NOTIFICATION_APPLICATION_ID,
     WEBHOOK_SECRET: process.env.NOTIFICATION_WEBHOOK_SECRET,
+    FROM: process.env.NOTIFICATION_FROM?.trim(),
   },
   REDIS: {
     URL: process.env.REDIS_URL,

@@ -5,7 +5,6 @@
  */
 import type { SiteConfig } from '@/types/site.types';
 
-/** Telephone link for the hotel's published contact number. */
 export const telHref = (site: SiteConfig) => `tel:${site.contact.phoneTel}`;
 
 /** WhatsApp link, optionally with a pre-filled message. */
@@ -29,7 +28,6 @@ export const mapEmbedSrc = (site: SiteConfig): string | null =>
     ? `https://www.google.com/maps?q=${encodeURIComponent(site.address.mapQuery)}&output=embed`
     : null);
 
-/** Google Maps search link for the hotel address. */
 export const addressHref = (site: SiteConfig): string | null =>
   site.address.addressUrl ??
   (site.address.mapQuery

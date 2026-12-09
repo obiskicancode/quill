@@ -52,7 +52,6 @@ export function createPaymentProvider(
   return factory();
 }
 
-/** Returns an adapter, or null when creation fails. */
 export function tryGetPaymentProvider(
   id?: PaymentProvider,
 ): PaymentProviderAdapter | null {

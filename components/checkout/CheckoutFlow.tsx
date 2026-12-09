@@ -103,7 +103,6 @@ interface CheckoutFlowProps {
   resumeReference: string | null;
   /** The guest's own still-live hold for this stay, if the server found one. */
   pendingRecovery: CheckoutPendingRecovery | null;
-  /** Details already stored on the hold, so the guest can review and edit them. */
   initialGuest: GuestInfo | null;
   hotelTimes: { checkIn: string; checkOut: string };
 }
@@ -371,7 +370,6 @@ export function CheckoutFlow({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only extras changes should re-quote
   }, [extraBed, quantities]);
-  // polling after the guest returns from the provider
   useEffect(() => {
     if (phase.name !== 'confirming' || !reservation || timedOut) return;
     const timer = window.setTimeout(() => setTimedOut(true), POLL_TIMEOUT_MS);
@@ -791,7 +789,6 @@ export function CheckoutFlow({
   // total the guest is about to pay is the total the server priced.
   const formLocked = expired || busy;
   let main: React.ReactNode;
-  /** Whether the screen below already brings its own page heading. */
   let screenOwnsHeading = false;
   if (phase.name === 'confirming') {
     screenOwnsHeading = true;

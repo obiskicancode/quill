@@ -112,9 +112,6 @@ const DEFAULT_POLICIES = [
   { label: 'House rules', href: '/policies/house-rules' },
 ];
 
-/**
- * Builds public site config from current hotel columns and site-specific content.
- */
 export function mapPublicSite(
   row: DbHotelSettings,
   social: DbSocialLink[],
@@ -210,7 +207,6 @@ export function mapSocialLink(row: DbSocialLink): SocialLink {
   };
 }
 
-/** Maps current page columns, rich-text body and structured editor fields. */
 export function mapSitePage(row: DbSitePage): SitePage {
   const content = (row.content ?? {}) as PageContent;
   const structured = content.structured ?? {};
@@ -319,7 +315,6 @@ export function mapTestimonial(row: DbTestimonial): Testimonial {
   };
 }
 
-/** Maps an FAQ row. */
 export function mapFaq(row: DbFaq): Faq {
   return {
     id: row.id,
@@ -367,7 +362,6 @@ export function mapExtra(row: DbExtra): ExtraItem {
   };
 }
 
-/** Maps a bank account row to its public transfer details. */
 export function mapBankAccount(row: DbBankAccount) {
   return {
     bankName: row.bankName,
@@ -376,12 +370,10 @@ export function mapBankAccount(row: DbBankAccount) {
   };
 }
 
-/** Returns the current structured policy settings configured for the hotel. */
 export function mapPolicySettings(row: DbHotelSettings): PolicySettings {
   if (!row.policySettings)
     throw new Error(ERROR_MESSAGES.HOTEL_POLICY_SETTINGS_ARE_NOT_CONFIGURED);
   return row.policySettings as PolicySettings;
 }
 
-/** Type of the Drizzle schema namespace. */
 export type DbSchema = typeof schema;

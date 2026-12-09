@@ -5,11 +5,9 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface ReorderButtonsProps {
-  /** What the buttons move, spoken in each accessible name. */
   label: string;
   index: number;
   count: number;
-  /** Disables both arrows while a reorder call is in flight. */
   busy?: boolean;
   showPosition?: boolean;
   /** A grid reads as earlier/later; a list column reads as up/down. */

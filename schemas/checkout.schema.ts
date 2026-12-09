@@ -134,7 +134,6 @@ export const reservationRequestSchema = quoteRequestSchema.extend({
   termsAccepted: z.literal(true, {
     message: ERROR_MESSAGES.TERMS_ACCEPTANCE_REQUIRED,
   }),
-  /** Honeypot: real guests never see or fill this. */
   website: z.string().max(200).optional(),
 });
 export type ReservationRequestInput = z.input<typeof reservationRequestSchema>;
@@ -145,9 +144,7 @@ export const holdUpdateSchema = z.object({
   guest: guestSchema,
   extraBed: z.boolean(),
   extras: z.array(extraSelectionSchema).max(20),
-  /** The total the guest agreed to after editing. */
   expectedTotalMinor: z.number().int().positive(),
-  /** Honeypot: real guests never see or fill this. */
   website: z.string().max(200).optional(),
 });
 export type HoldUpdateInput = z.input<typeof holdUpdateSchema>;

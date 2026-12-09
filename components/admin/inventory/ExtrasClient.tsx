@@ -252,17 +252,16 @@ export function ExtrasClient({ initialExtras }: ExtrasClientProps) {
     }
   }
 
-  // Calculate live preview for dialog: 3 nights, 2 guests, quantity 1
   const previewUnitPriceMinor = nairaToMinor(priceNaira || '');
   let livePreviewTotalMinor = 0;
   if (pricingUnit === 'per_stay') {
     livePreviewTotalMinor = previewUnitPriceMinor * 1;
   } else if (pricingUnit === 'per_night') {
-    livePreviewTotalMinor = previewUnitPriceMinor * 3; // 3 nights
+    livePreviewTotalMinor = previewUnitPriceMinor * 3;
   } else if (pricingUnit === 'per_guest') {
-    livePreviewTotalMinor = previewUnitPriceMinor * 2; // 2 guests
+    livePreviewTotalMinor = previewUnitPriceMinor * 2;
   } else if (pricingUnit === 'per_guest_per_night') {
-    livePreviewTotalMinor = previewUnitPriceMinor * 2 * 3; // 2 guests * 3 nights
+    livePreviewTotalMinor = previewUnitPriceMinor * 2 * 3;
   }
 
   return (

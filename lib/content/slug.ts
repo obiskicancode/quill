@@ -4,8 +4,8 @@
 export function slugify(text: string): string {
   return text
     .toString()
-    .normalize('NFD') // decompose accented letters
-    .replace(/[\u0300-\u036f]/g, '') // remove accent diacritics
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9\s-]/g, '')

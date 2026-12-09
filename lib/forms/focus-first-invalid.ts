@@ -5,7 +5,6 @@
  */
 import type { FieldErrors } from 'react-hook-form';
 
-/** Fields in the order they appear on screen. */
 const FIELD_ORDER = [
   'fullName',
   'name',

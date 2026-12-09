@@ -16,7 +16,6 @@ export async function POST(
   if (!guard.ok) return guard.response;
   const context = guard.context;
 
-  // Deactivation is a sensitive operation requiring step-up auth
   const stepUp = requireStepUp(context);
   if (!stepUp.ok) {
     return stepUp.response;

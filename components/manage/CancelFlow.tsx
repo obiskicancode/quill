@@ -204,7 +204,6 @@ export function CancelFlow({
         f.body.preview
       ) {
         key.current = newKey();
-        /* The preview query is refreshed after the server rejects the stale amount. */
         void previewQuery.refetch();
         setStep('review');
         setNotice(ERROR_MESSAGES.REFUND_AMOUNT_CHANGED_REVIEW);

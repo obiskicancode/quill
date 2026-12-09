@@ -10,9 +10,6 @@ import {
 } from '../schemas/enquiries-admin.schema';
 import type { EnquiryStatus } from '../types/enquiries-admin.types';
 
-/**
- * Pure helper function replicating the domain rule for enquiry status transitions.
- */
 function validateStatusTransition(
   currentStatus: EnquiryStatus,
   targetStatus: EnquiryStatus,
@@ -138,7 +135,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
   it('4. Correctly computes Overdue marker for enquiries older than 24 hours', () => {
     const now = new Date('2026-11-01T12:00:00Z');
 
-    // 25 hours ago -> Overdue
     const created25hAgo = new Date('2026-10-31T11:00:00Z');
     assert.strictEqual(
       checkIsOverdue('new', false, created25hAgo, now),
@@ -146,7 +142,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
       'Should be overdue after 25h',
     );
 
-    // 23 hours ago -> Not overdue
     const created23hAgo = new Date('2026-10-31T13:00:00Z');
     assert.strictEqual(
       checkIsOverdue('new', false, created23hAgo, now),
@@ -154,7 +149,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
       'Should not be overdue within 23h',
     );
 
-    // 48 hours ago but already replied -> Not overdue
     const created48hAgo = new Date('2026-10-30T12:00:00Z');
     assert.strictEqual(
       checkIsOverdue('replied', false, created48hAgo, now),
@@ -162,14 +156,12 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
       'Replied enquiry must not be overdue',
     );
 
-    // 48 hours ago but closed -> Not overdue
     assert.strictEqual(
       checkIsOverdue('closed', false, created48hAgo, now),
       false,
       'Closed enquiry must not be overdue',
     );
 
-    // 48 hours ago but marked spam -> Not overdue
     assert.strictEqual(
       checkIsOverdue('new', true, created48hAgo, now),
       false,
@@ -186,7 +178,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
       createdAt: baseDate,
     };
 
-    // Candidate 1: Same email, 2 days later -> Duplicate
     const candidate1 = {
       id: 'enq-2',
       email: 'guest@example.com',
@@ -195,7 +186,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
     };
     assert.strictEqual(checkIsDuplicate(original, candidate1), true);
 
-    // Candidate 2: Same phone, different email, 4 days earlier -> Duplicate
     const candidate2 = {
       id: 'enq-3',
       email: 'different@example.com',
@@ -204,7 +194,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
     };
     assert.strictEqual(checkIsDuplicate(original, candidate2), true);
 
-    // Candidate 3: Same email, but 9 days earlier (> 7 days) -> Not a duplicate
     const candidate3 = {
       id: 'enq-4',
       email: 'guest@example.com',
@@ -213,7 +202,6 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
     };
     assert.strictEqual(checkIsDuplicate(original, candidate3), false);
 
-    // Candidate 4: Different email and different phone -> Not a duplicate
     const candidate4 = {
       id: 'enq-5',
       email: 'another@example.com',
@@ -222,19 +210,16 @@ describe('Enquiry Status Transitions & Validation Guards', () => {
     };
     assert.strictEqual(checkIsDuplicate(original, candidate4), false);
 
-    // Candidate 5: Compares against self -> Must be false
     assert.strictEqual(checkIsDuplicate(original, original), false);
   });
 
   it('6. Validates EnquiryUpdateSchema requires version timestamp for optimistic locking', () => {
-    // Valid input
     const valid = EnquiryUpdateSchema.safeParse({
       status: 'closed',
       version: '2026-10-30T12:00:00.000Z',
     });
     assert.strictEqual(valid.success, true);
 
-    // Missing version -> Fails
     const missingVersion = EnquiryUpdateSchema.safeParse({
       status: 'closed',
     });

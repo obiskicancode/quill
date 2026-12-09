@@ -88,9 +88,6 @@ export function resolveEnquiryTemplate(
   };
 }
 
-/**
- * Default starter templates for enquiry replies
- */
 export const DEFAULT_ENQUIRY_TEMPLATES = [
   {
     key: 'enquiry_reply_standard',

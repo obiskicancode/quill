@@ -91,7 +91,6 @@ export type PaymentLabel =
   | 'Refund pending'
   | 'Cancelled';
 
-/** Set once a guest has cancelled. */
 export interface GuestCancellation {
   at: string;
   refundMinor: number;

@@ -90,7 +90,6 @@ export function CancellationSummary({
   );
 }
 
-/** Structured house rules, merged from the settings. Empty rows are left out. */
 export function HouseRulesList({
   policy,
 }: {

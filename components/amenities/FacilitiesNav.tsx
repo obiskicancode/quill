@@ -10,7 +10,6 @@ interface Item {
   name: string;
 }
 
-/** Sticky horizontal chip nav with an active chip that follows the reader as they scroll the facilities list. */
 export function FacilitiesNav({ items }: { items: Item[] }) {
   const active = useScrollSpy(items.map((i) => `facility-${i.slug}`));
 

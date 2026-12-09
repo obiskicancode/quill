@@ -260,7 +260,6 @@ export async function getPaymentsBreakdown(
   return { byMethod, byProvider, dailyStrip };
 }
 
-/** Lists filtered payments for the admin table with pagination. */
 export async function listPayments(params: PaymentsQueryParams): Promise<{
   items: PaymentListItem[];
   total: number;
@@ -715,7 +714,6 @@ export async function unreconcilePayment(params: {
   return { ok: true };
 }
 
-/** Lists refunds that are settled manually rather than through the provider. */
 export async function listManualRefunds(): Promise<ManualRefundItem[]> {
   const rows = await db
     .select({
@@ -890,7 +888,6 @@ export async function markManualRefundPaidOut(params: {
   return { ok: true };
 }
 
-/** Lists provider webhook events with their processing state. */
 export async function listWebhookEvents(
   params: WebhookEventsQueryParams,
 ): Promise<{ items: WebhookEventItem[]; total: number }> {

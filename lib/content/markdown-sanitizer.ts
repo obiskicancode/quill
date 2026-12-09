@@ -125,7 +125,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
       continue;
     }
 
-    // Unordered list: - item or * item
     if (/^[-*]\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
@@ -138,7 +137,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
       continue;
     }
 
-    // Ordered list: 1. item
     if (/^\d+\.\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
@@ -190,7 +188,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
       continue;
     }
 
-    // Blockquote: > text
     if (line.startsWith('>')) {
       const quoteText = line.replace(/^>\s*/, '').trim();
       blocks.push({
@@ -201,7 +198,6 @@ export function parseMarkdownToRichBlocks(markdown: string): RichBlock[] {
       continue;
     }
 
-    // Regular paragraph (accumulate lines until blank line or block break)
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -278,9 +274,6 @@ function cleanInlineMarkdown(str: string): string {
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
 }
 
-/**
- * Full parser and validator pipeline.
- */
 export function processAndValidateMarkdown(
   markdown: string,
 ): MarkdownValidationResult {
@@ -295,9 +288,6 @@ export function processAndValidateMarkdown(
   };
 }
 
-/**
- * Reverse converts RichBlock[] array to editable markdown string.
- */
 export function richBlocksToMarkdown(blocks: RichBlock[]): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
 

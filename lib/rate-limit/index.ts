@@ -54,7 +54,6 @@ function getRedis(): Redis | null {
   return null;
 }
 
-/** Counts one hit for `key` and reports whether it is within the window limit. */
 export async function rateLimit(
   key: string,
   limit = 5,

@@ -44,7 +44,6 @@ export async function POST(
     );
   }
 
-  // Rate limit: 1 test alert every 30 seconds to the same recipient destination
   const thirtySecondsAgo = new Date(Date.now() - 30 * 1000);
   const recent = await hasRecentNotificationLog({
     recipient: destination,

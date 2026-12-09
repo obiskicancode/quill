@@ -85,7 +85,6 @@ async function inTransaction<T>(
   if (executor !== db) return work(executor);
   return db.transaction((tx) => work(tx));
 }
-/** Generates an opaque id for a new reservation, history entry or quote. */
 function dbStatusOf(status: GuestReservationStatus): Reservation['status'] {
   if (
     [
@@ -132,7 +131,6 @@ export async function saveStoredReservation(
 ): Promise<void> {
   await inTransaction(executor, (tx) => writeStoredReservation(r, tx));
 }
-/** Attaches a newly created payment row to a reservation date-change request. */
 export async function attachChangePayment(
   changeId: string,
   paymentId: string,
@@ -458,7 +456,6 @@ function sameGuest(a: GuestInfo, b: GuestInfo): boolean {
     a.specialRequests === b.specialRequests
   );
 }
-/** Result of trying to edit a live checkout hold. */
 export type HoldUpdateOutcome =
   'not_found' | 'not_allowed' | 'hold_expired' | 'ok';
 /**
@@ -577,7 +574,6 @@ export async function updateReservationHold(input: {
     return { outcome: 'ok' as const, updated: true, reservation: r };
   });
 }
-/** The compact reservation payload returned when a hold is created. */
 export function toReservationResponse(r: StoredReservation) {
   return {
     reference: r.reference,
@@ -595,7 +591,6 @@ export function toReservationResponse(r: StoredReservation) {
     },
   };
 }
-/** The status payload used by checkout polling and the manage page. */
 export function toStatus(r: StoredReservation) {
   return {
     reference: r.reference,
@@ -652,7 +647,6 @@ export function applyStayChange(
   r.changeCount += 1;
   logEvent(r, 'dates_changed');
 }
-/** Generates a unique, human-readable payment reference. */
 export async function nextPaymentReference(prefix = 'PAY'): Promise<string> {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 6).toUpperCase()}`;
 }
@@ -697,14 +691,12 @@ export async function getStoredQuote(id: string, executor: QueryExecutor = db) {
   if (!row || row.expiresAt < new Date()) return null;
   return row;
 }
-/** Deletes a committed or abandoned date-change quote. */
 export async function deleteStoredQuote(
   id: string,
   executor: QueryExecutor = db,
 ) {
   await executor.delete(quotes).where(eq(quotes.id, id));
 }
-/** Finds an active room type and a free room for the requested stay. */
 export async function findRoomForStay(
   roomSlug: string,
   checkIn: string,
@@ -715,7 +707,6 @@ export async function findRoomForStay(
   const room = await findAvailableRoom(roomType.id, checkIn, checkOut);
   return room ? { roomType, room } : null;
 }
-/** Loads the raw reservation row for a reference. */
 export async function getReservationRow(reference: string) {
   const [row] = await db
     .select()
@@ -724,7 +715,6 @@ export async function getReservationRow(reference: string) {
     .limit(1);
   return row ?? null;
 }
-/** Lists a reservation's payments in creation order. */
 export async function listReservationPayments(reservationId: string) {
   return db
     .select()
@@ -736,7 +726,6 @@ export async function listReservationPayments(reservationId: string) {
 export async function deleteEmptyReservation(reference: string) {
   await db.delete(reservations).where(eq(reservations.reference, reference));
 }
-/** Inserts a payment row and returns its generated id. */
 export async function insertPayment(
   input: {
     reservationId: string;
@@ -1424,7 +1413,6 @@ export async function insertReservation(
   if (!createdId) return null;
   return loadStoredReservation(input.reference, executor);
 }
-/** The outcome of an atomic, idempotent reservation creation attempt. */
 export type CreateReservationOutcome =
   | {
       replay: ReservationResponse;
@@ -1472,7 +1460,6 @@ export async function createReservationWithIdempotency(
     return { created: response };
   });
 }
-/** The outcome of recording an uploaded bank-transfer receipt. */
 export type TransferProofOutcome =
   | {
       ok: true;
@@ -1593,7 +1580,6 @@ export async function recordTransferProof(input: {
     return { ok: true, status: toStatus(fresh) };
   });
 }
-/** The step that runs inside a payment initialization transaction. */
 export type PaymentInitStep =
   | {
       response: PaymentInitResponse;
@@ -1604,7 +1590,6 @@ export type PaymentInitStep =
         error: ApiError;
       };
     };
-/** The outcome of a committed payment initialization attempt. */
 export type PaymentInitOutcome =
   | {
       kind: 'ok';

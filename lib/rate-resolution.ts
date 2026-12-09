@@ -41,7 +41,6 @@ export function percentageToBps(percent: number): number {
   return Math.round(percent * 100);
 }
 
-/** Converts basis points back to a percentage. */
 export function bpsToPercentage(bps: number): number {
   if (isNaN(bps)) return 0;
   return bps / 100;
@@ -61,7 +60,7 @@ export function isWeekendNight(dateStr: string): boolean {
  */
 export function resolveNightlyRate(params: {
   roomTypeId: string;
-  date: string; // YYYY-MM-DD
+  date: string;
   basePriceMinor: number;
   weekendPriceMinor: number | null;
   stayNights?: number;
@@ -86,7 +85,6 @@ export function resolveNightlyRate(params: {
   const eligibleRules = activeRules.filter((rule) => {
     if (!rule.isActive) return false;
 
-    // Room type match: either specific room type or null (property-wide)
     if (rule.roomTypeId !== null && rule.roomTypeId !== roomTypeId) {
       return false;
     }

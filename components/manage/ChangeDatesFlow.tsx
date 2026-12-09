@@ -111,7 +111,6 @@ export function ChangeDatesFlow({
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<ChangeQuoteResponse | null>(null);
   const [key, setKey] = useState(() => newKey());
-  // Reset the flow each time the dialog opens.
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
@@ -160,7 +159,6 @@ export function ChangeDatesFlow({
       setQuoting(false);
     }
   }
-  // Quote when a new full range is picked; the range-changing handlers below call it.
   function isCurrentRange(r: DateRange) {
     return r.checkIn === current.checkIn && r.checkOut === current.checkOut;
   }

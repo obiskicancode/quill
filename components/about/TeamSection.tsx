@@ -3,7 +3,6 @@ import { getTeam } from '@/lib/content/data';
 
 import { Photo } from '../ui/Photo';
 
-/** Photo, name, role and a short bio. Omitted when no team members are published. */
 export async function TeamSection() {
   const team = await getTeam();
   if (team.length === 0) return null;

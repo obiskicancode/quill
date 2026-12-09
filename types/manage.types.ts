@@ -25,7 +25,6 @@ export interface RefundResult {
   kind: RefundKind;
   refundMinor: number;
   retainedMinor: number;
-  /** The policy reason, in plain language. */
   rule: string;
   refundMethod: RefundMethod;
   /** Expected wait, from hotel settings. Null when nothing is refunded. */
@@ -38,11 +37,9 @@ export interface CancellationPreview extends RefundResult {
   evaluatedAt: string;
 }
 
-/** Hotel rules for managing a booking, read from hotel settings. */
 export interface ManageSettings {
   /** Dates can be changed online until this many hours before check-in. */
   minNoticeHours: number;
-  /** How many times a guest may change dates online. */
   maxChanges: number;
   refundTimeline: string;
   manualRefundTimeline: string;

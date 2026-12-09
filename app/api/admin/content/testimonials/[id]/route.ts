@@ -62,7 +62,6 @@ export async function PATCH(
 
   const data = parsed.data;
 
-  // Max 6 featured check
   if (data.isFeatured) {
     const featuredCount = await countActiveFeaturedTestimonials(id);
 
@@ -126,7 +125,6 @@ export async function DELETE(
 
   await deleteTestimonial(id);
 
-  // Clean up photo on disk if local
   try {
     if (
       existing.imageUrl &&

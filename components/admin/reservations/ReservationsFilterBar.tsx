@@ -91,7 +91,6 @@ interface ReservationsFilterBarProps {
     newFilters: Record<string, string | string[] | undefined>,
   ) => void;
   rows?: ReservationListItem[];
-  /** How many bookings the current view matched; shown in the mobile sheet. */
   resultCount?: number;
 }
 
@@ -111,13 +110,11 @@ export function ReservationsFilterBar({
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Handle direct navigation on Enter for reference-shaped input
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       const q = searchValue.trim();
       if (!q) return;
 
-      // If matches reference pattern DEL-XXXX or is exact match in current rows
       const match = rows.find(
         (r) => r.reference.toLowerCase() === q.toLowerCase(),
       );

@@ -92,7 +92,6 @@ function paymentLabel(r: StoredReservation): PaymentLabel {
   }
 }
 
-/** Options that add manage-session data to the guest view. */
 export interface ViewOptions {
   manage?: { csrf: string; expiresAt: number };
 }
@@ -208,7 +207,6 @@ export async function buildGuestReservation(
   };
 }
 
-/** Loads a stored reservation by reference, or `null` when it does not exist. */
 export async function loadReservation(
   reference: string,
 ): Promise<StoredReservation | null> {
@@ -233,7 +231,6 @@ export async function loadPendingReservations(): Promise<StoredReservation[]> {
   return found.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** The status payload used by the checkout poller and manage page. */
 export const statusOf = (r: StoredReservation): StatusResponse => toStatus(r);
 
 /**

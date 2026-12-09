@@ -47,7 +47,6 @@ import type {
   ReservationStatusHistoryItem,
 } from '@/types/reservation.types';
 
-/** Returns the room-type, room and status options for the reservations filters. */
 export async function getFilterOptions() {
   const [types, allRooms] = await Promise.all([
     db
@@ -177,14 +176,12 @@ function buildWhereConditions(
   }
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
-/** Lists reservations for the admin table with filters and pagination. */
 export async function getReservationsAdminList(
   params: ReservationsListQueryParams,
   today: ISODate,
   canViewGuestContact = true,
 ) {
   const where = buildWhereConditions(params, today);
-  // Sort order allow-list
   const sortMap = {
     check_in: reservations.checkIn,
     created_at: reservations.createdAt,
@@ -334,7 +331,6 @@ export function computeAllowedActions(
   } else {
     cancelAllowed = true;
   }
-  // 5. Record Payment: manager and owner only.
   let recordPaymentAllowed = false;
   let recordPaymentReason: string | undefined;
   if (!isManagerOrOwner) {
@@ -356,7 +352,6 @@ export function computeAllowedActions(
   } else {
     refundAllowed = true;
   }
-  // 7. Verify Bank Transfer: manager and owner only.
   let verifyTransferAllowed = false;
   let verifyTransferReason: string | undefined;
   if (!isManagerOrOwner) {
@@ -368,7 +363,6 @@ export function computeAllowedActions(
   } else {
     verifyTransferAllowed = true;
   }
-  // 8. Approve: manager and owner only.
   let approveAllowed = false;
   let approveReason: string | undefined;
   if (!isManagerOrOwner) {
@@ -378,7 +372,6 @@ export function computeAllowedActions(
   } else {
     approveAllowed = true;
   }
-  // 9. Decline: manager and owner only.
   let declineAllowed = false;
   let declineReason: string | undefined;
   if (!isManagerOrOwner) {
@@ -398,7 +391,6 @@ export function computeAllowedActions(
   } else {
     noShowAllowed = true;
   }
-  // 11. Resend Confirmation: reception, manager, owner.
   let resendAllowed = false;
   let resendReason: string | undefined;
   if (isPending && res.confirmationMode === 'manual_approval') {
@@ -408,7 +400,6 @@ export function computeAllowedActions(
   } else {
     resendAllowed = true;
   }
-  // 12. Check In:
   let checkInAllowed = false;
   let checkInReason: string | undefined;
   if (isCheckedIn) {
@@ -422,7 +413,6 @@ export function computeAllowedActions(
   } else {
     checkInAllowed = true;
   }
-  // 13. Check Out:
   let checkOutAllowed = false;
   let checkOutReason: string | undefined;
   if (!isCheckedIn) {
@@ -621,7 +611,6 @@ export async function getReservationAdminDetail(
       createdAt: h.createdAt.toISOString(),
     };
   });
-  // Process Payments (Stripped if !canViewPayments)
   let paymentsList: ReservationPaymentItem[] | null = null;
   if (permissions.canViewPayments) {
     paymentsList = paymentsRaw.map(({ payment: p, proof }) => ({

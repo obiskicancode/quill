@@ -69,7 +69,6 @@ describe('Settings Money, Percentage & Worked Examples Helpers', () => {
       0,
     );
 
-    // Test non-refundable stay simulation (all days return ₦0 refund)
     const nonRef = calculateCancellationWorkedExample({
       policyType: 'non_refundable',
       freeCancellationHours: 0,
@@ -96,11 +95,9 @@ describe('Settings Money, Percentage & Worked Examples Helpers', () => {
   });
 
   it('7. WCAG 2.1 color contrast checker flags ratios below 4.5:1', () => {
-    // Light yellow on white has low contrast
     const lightYellow = evaluateColorContrast('#FFFF88');
     assert.strictEqual(lightYellow.warnWhiteBackground, true);
 
-    // Dark green (#0D5C3A) on white passes AA (> 4.5:1)
     const darkGreen = evaluateColorContrast('#0D5C3A');
     assert.strictEqual(darkGreen.warnWhiteBackground, false);
     assert.ok(darkGreen.ratioAgainstWhite >= 4.5);

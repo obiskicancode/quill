@@ -5,7 +5,6 @@ export interface Crumb {
   href?: string;
 }
 
-/** The last crumb is the current page and is not a link. */
 export function Breadcrumb({
   items,
   tone = 'light',

@@ -9,7 +9,6 @@ import type { Clock, ISODate } from '@/types/dates.types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Formats a local `Date` as an ISO calendar date. */
 export function toISO(d: Date): ISODate {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -20,7 +19,6 @@ export function fromISO(iso: ISODate): Date {
   return new Date(y, m - 1, d);
 }
 
-/** The server's current local calendar date as ISO. */
 export const todayISO = (): ISODate => toISO(new Date());
 
 /** Adds or subtracts whole calendar days, crossing month and year boundaries. */
@@ -30,16 +28,13 @@ export function addDays(iso: ISODate, n: number): ISODate {
   return toISO(d);
 }
 
-/** First day of the month containing `iso`. */
 export const startOfMonth = (iso: ISODate): ISODate => `${iso.slice(0, 7)}-01`;
 
-/** Number of days in the month containing `iso`. */
 export function daysInMonth(iso: ISODate): number {
   const d = fromISO(startOfMonth(iso));
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
-/** First day of the month n months away. */
 export function addMonths(iso: ISODate, n: number): ISODate {
   const d = fromISO(startOfMonth(iso));
   d.setMonth(d.getMonth() + n);

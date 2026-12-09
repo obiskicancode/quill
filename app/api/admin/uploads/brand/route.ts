@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       noCache: true,
     });
   const file = formData.get('file');
-  const assetType = (formData.get('assetType') as string) || 'logo'; // 'logo' | 'favicon' | 'hero'
+  const assetType = (formData.get('assetType') as string) || 'logo';
 
   if (!['logo', 'favicon', 'hero'].includes(assetType))
     return apiFail(400, ERROR_MESSAGES.INVALID_BRAND_ASSET_TYPE, undefined, {
@@ -129,7 +129,6 @@ export async function POST(request: Request) {
     }
   }
 
-  // Strip EXIF metadata, randomize filename
   const randomHash = crypto.randomBytes(12).toString('hex');
   const filename = `${assetType}-${randomHash}.${assetType === 'favicon' ? 'png' : 'webp'}`;
 
