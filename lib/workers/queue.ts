@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 
+import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { logger } from '../logger';
@@ -21,16 +22,9 @@ export type QueueHandlers = Record<
   QueueKey,
   (job: Job<TaskJob>) => Promise<unknown>
 >;
-const defaults: Record<QueueKey, number> = {
-  notifications: 5,
-  refunds: 2,
-  payments: 3,
-  lifecycle: 1,
-};
-
 export function queueConcurrency(key: QueueKey): number {
   const variable = `WORKER_${key.toUpperCase()}_CONCURRENCY`;
-  const value = Number(process.env[variable] ?? defaults[key]);
+  const value = Number(config.WORKER.CONCURRENCY[key]);
   if (!Number.isSafeInteger(value) || value < 1 || value > 50)
     throw new Error(ERROR_MESSAGES.WORKER_CONCURRENCY_INVALID(variable));
   return value;
@@ -82,7 +76,7 @@ export async function runQueueWorkers(options: {
       ERROR_MESSAGES.WORKER_QUEUES_MUST_CONTAIN_UNIQUE_QUEUE_KEYS_NOTIFICATIONS_REFUNDS_PAYMENTS_LIFECYCLE,
     );
   const keys = selected as QueueKey[];
-  const relayEnabled = process.env.WORKER_RELAY_ENABLED !== 'false';
+  const relayEnabled = config.WORKER.RELAY_ENABLED;
   if (!keys.length && !relayEnabled)
     throw new Error(ERROR_MESSAGES.WORKER_HAS_NO_ENABLED_RESPONSIBILITIES);
   const producer = createTaskProducer(

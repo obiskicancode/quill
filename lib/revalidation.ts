@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 
+import { config } from '@/config';
 import { logger } from '@/lib/logger';
 
 /**
@@ -13,7 +14,7 @@ export async function revalidatePublicSettings(): Promise<void> {
       revalidateTag(tag);
     } catch (error) {
       logger.log(
-        process.env.NODE_ENV === 'production' ? 'warn' : 'debug',
+        config.isProd ? 'warn' : 'debug',
         'cache.tag_revalidation_failed',
         { error, tag },
       );
@@ -33,7 +34,7 @@ export async function revalidatePublicSettings(): Promise<void> {
       revalidatePath(path);
     } catch (error) {
       logger.log(
-        process.env.NODE_ENV === 'production' ? 'warn' : 'debug',
+        config.isProd ? 'warn' : 'debug',
         'cache.path_revalidation_failed',
         { error, path },
       );

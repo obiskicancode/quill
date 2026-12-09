@@ -6,6 +6,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
   request,
   context,
 ) => {
+  // Keep this compiler-recognized guard so Next excludes Node-only logging from Edge bundles.
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { logger } = await import('./lib/logger');
     logger.error('request.unhandled_error', {

@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 export function workerHealthPort(): number {
-  const port = Number(process.env.WORKER_HEALTH_PORT ?? 9091);
+  const port = Number(config.WORKER.HEALTH_PORT);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
     throw new Error(
       ERROR_MESSAGES.WORKER_HEALTH_PORT_MUST_BE_AN_INTEGER_BETWEEN_1_AND_65535,

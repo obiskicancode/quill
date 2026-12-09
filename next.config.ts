@@ -1,15 +1,17 @@
 import type { NextConfig } from 'next';
 
+import { config as appConfig } from './config/environment';
+
 const config: NextConfig = {
   output: 'standalone',
   // Allow isolated UI previews/builds alongside the developer's running server.
-  distDir: process.env.NEXT_DIST_DIR || '.next',
+  distDir: appConfig.NEXT.DIST_DIR,
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
-      process.env.STORAGE_ORACLE_BRAND_BASE_URL,
-      process.env.STORAGE_ORACLE_ROOMS_BASE_URL,
-      process.env.STORAGE_ORACLE_GALLERY_BASE_URL,
+      appConfig.STORAGE.ORACLE.PUBLIC_BASE_URLS.brand,
+      appConfig.STORAGE.ORACLE.PUBLIC_BASE_URLS.rooms,
+      appConfig.STORAGE.ORACLE.PUBLIC_BASE_URLS.gallery,
     ]
       .filter((value): value is string => Boolean(value))
       .map((value) => {

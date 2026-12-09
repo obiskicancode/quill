@@ -1,5 +1,7 @@
 import { createLogger, format, transports } from 'winston';
 
+import { config } from '@/config';
+
 const sensitiveKey =
   /^(?:.*password.*|.*token.*|.*secret.*|authorization|cookie|set-cookie|headers|body|payload|query|params|recipient|email|guestEmail|phone|databaseUrl|connectionString|resetUrl|inviteUrl)$/i;
 
@@ -56,7 +58,7 @@ const redact = format((info) => {
   return info;
 });
 
-const configuredLevel = process.env.LOG_LEVEL ?? 'info';
+const configuredLevel = config.LOG_LEVEL;
 
 export const logger = createLogger({
   level: [
@@ -72,7 +74,7 @@ export const logger = createLogger({
     : 'info',
   defaultMeta: {
     service: 'quill',
-    environment: process.env.NODE_ENV ?? 'development',
+    environment: config.NODE_ENV ?? 'development',
   },
   format: format.combine(
     format.errors({ stack: true }),
