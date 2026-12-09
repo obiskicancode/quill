@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { Client } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 test('database excludes concurrent reservation/block allocation and rejects room/type mismatch', async (t) => {
-  const url = process.env.REMEDIATION_TEST_DATABASE_URL;
+  const url = testConfig.REMEDIATION_TEST_DATABASE_URL;
   if (!url)
     return t.skip(
       'Set REMEDIATION_TEST_DATABASE_URL to a disposable migrated local DB',

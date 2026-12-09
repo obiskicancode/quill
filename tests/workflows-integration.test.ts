@@ -6,13 +6,15 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 import { startIsolatedApp, unusedPort } from './support/isolated-app';
 
 test(
   'isolated booking, payment, authorization and recovery workflows',
   { timeout: 360_000 },
   async (t) => {
-    const source = process.env.REMEDIATION_TEST_DATABASE_URL;
+    const source = testConfig.REMEDIATION_TEST_DATABASE_URL;
     if (!source)
       return t.skip(
         'Requires an explicitly supplied disposable local PostgreSQL database',
@@ -1256,7 +1258,7 @@ test(
         async () => {
           const { verifyRecovery } =
             await import('../scripts/lib/verify-recovery');
-          const container = process.env.RECOVERY_TEST_CONTAINER;
+          const container = testConfig.RECOVERY_TEST_CONTAINER;
           assert.ok(
             container,
             'RECOVERY_TEST_CONTAINER is required for the integration recovery gate',
@@ -1312,7 +1314,7 @@ test(
       if (app) {
         const { readFile } = await import('node:fs/promises');
         const log = await readFile(`${app.dir}/server.log`, 'utf8');
-        if (process.env.REMEDIATION_VERBOSE) t.diagnostic(log);
+        if (testConfig.REMEDIATION_VERBOSE) t.diagnostic(log);
       }
       await app?.stop();
       await closeDb();

@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import Redis from 'ioredis';
 
+import { testConfig } from '@/config/testing';
+
 import { createTaskProducer } from '../lib/workers/producer';
 import {
   queueConcurrency,
@@ -12,7 +14,7 @@ import {
 } from '../lib/workers/queue';
 import type { Task } from '../lib/workers/tasks';
 
-const url = process.env.REDIS_TEST_URL;
+const url = testConfig.REDIS_TEST_URL;
 async function waitFor(check: () => boolean | Promise<boolean>) {
   const deadline = Date.now() + 20_000;
   while (!(await check())) {

@@ -8,8 +8,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 test('populated migration rejects mismatches atomically and preserves original stays', async (t) => {
-  const source = process.env.REMEDIATION_TEST_DATABASE_URL;
+  const source = testConfig.REMEDIATION_TEST_DATABASE_URL;
   if (!source)
     return t.skip('Requires an explicitly supplied disposable local database');
   const url = new URL(source);

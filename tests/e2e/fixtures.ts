@@ -1,6 +1,7 @@
 import { test as base } from '@playwright/test';
 import { Client, Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
 import {
   adminUrlFrom,
   databaseNameFromUrl,
@@ -19,7 +20,7 @@ type WorkerFixtures = {
 export const test = base.extend<object, WorkerFixtures>({
   databaseUrl: [
     async ({}, provide, workerInfo) => {
-      const templateUrl = process.env.E2E_TEMPLATE_DATABASE_URL?.trim();
+      const templateUrl = testConfig.E2E_TEMPLATE_DATABASE_URL?.trim();
       if (!templateUrl) {
         throw new Error(
           'E2E_TEMPLATE_DATABASE_URL is required. Run `pnpm seed:e2e` first.',

@@ -8,12 +8,14 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 import { AfterDeadlineRuleSchema } from '../schemas/settings-admin.schema';
 
 test('cancellation migration upgrades old bootstrap data and rejects invalid policy writes', async (t) => {
   const source =
-    process.env.SEED_TEST_DATABASE_URL ??
-    process.env.REMEDIATION_TEST_DATABASE_URL;
+    testConfig.SEED_TEST_DATABASE_URL ??
+    testConfig.REMEDIATION_TEST_DATABASE_URL;
   if (!source) return t.skip('Requires a disposable local test database');
   const url = new URL(source);
   assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));

@@ -5,6 +5,8 @@ import { describe, it } from 'node:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 import {
   adminUrlFrom,
   createDatabase,
@@ -23,7 +25,7 @@ import type { SeedExecutor } from '../scripts/seed/lib/seed-records';
 const FIXED_NOW = new Date('2026-11-13T12:00:00.000Z');
 
 function testBaseUrl(): string | null {
-  const explicit = process.env.SEED_TEST_DATABASE_URL?.trim();
+  const explicit = testConfig.SEED_TEST_DATABASE_URL?.trim();
   if (explicit) return explicit;
 
   const fallback = process.env.DATABASE_URL?.trim();

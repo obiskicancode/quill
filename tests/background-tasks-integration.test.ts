@@ -7,6 +7,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
+import { testConfig } from '@/config/testing';
+
 async function waitFor(check: () => Promise<boolean>) {
   const deadline = Date.now() + 20_000;
   while (!(await check())) {
@@ -21,8 +23,8 @@ test(
     timeout: 120_000,
   },
   async (t) => {
-    const source = process.env.TASK_TEST_DATABASE_URL;
-    const redisUrl = process.env.REDIS_TEST_URL;
+    const source = testConfig.TASK_TEST_DATABASE_URL;
+    const redisUrl = testConfig.REDIS_TEST_URL;
     if (!source || !redisUrl)
       return t.skip(
         'Requires disposable TASK_TEST_DATABASE_URL and REDIS_TEST_URL',

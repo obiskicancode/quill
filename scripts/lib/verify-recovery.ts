@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 
+import { subprocessEnvironment } from '@/config/testing';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 /** Destructive work is limited to a newly generated test database on loopback. */
@@ -41,7 +42,7 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
         ],
         {
           env: {
-            ...process.env,
+            ...subprocessEnvironment(),
             PGUSER: decodeURIComponent(url.username),
             PGPASSWORD: decodeURIComponent(url.password),
           },
