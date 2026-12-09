@@ -70,19 +70,23 @@ process one record per job:
 Concurrency is enforced globally across replicas and locally per process.
 `WORKER_*_CONCURRENCY` overrides the defaults; use identical settings across
 replicas. Each queue also limits starts per second to its configured concurrency.
-`WORKER_QUEUES` selects consumers, and `WORKER_RELAY_ENABLED=false` disables the
-relay for a service hosting only consumers. At least one service must run the
-relay; an empty `WORKER_QUEUES` with relay enabled creates a relay-only process.
+Every worker runs all four queue consumers. `WORKER_RELAY_ENABLED=false`
+disables the relay for a service hosting only consumers. At least one service
+must run the relay. `WORKER_QUEUES` is no longer used.
 
 PostgreSQL owns business attempts, retry deadlines, execution leases and outcomes.
 BullMQ jobs carry only task IDs, generations and a payload version. Redis loss
-replays unfinished tasks without resetting attempts. Notifications have five
-attempts; transient retries use backoff and a minimum five-minute cooldown.
+replays unfinished tasks without resetting attempts. Notification submissions retry transient failures with backoff; the notification
+service owns SMTP retries and reports terminal outcomes through signed callbacks
+and status polling.
 Payment verification starts after two minutes and pending results are rescheduled
 fairly. Refunds always retain their original merchant identity; an uncertain
 previous submission is reconciled before any further action. External delivery
-is at least once, so the notification receiver must deduplicate notification IDs.
-Email delivery requires `NOTIFICATION_WEBHOOK_URL`.
+is at least once. Quill reuses immutable service request IDs after uncertain
+submissions; the service deduplicates accepted requests.
+Email delivery requires the notification service configuration. Follow the
+[notification setup guide](docs/NOTIFICATIONS.md) to provision Quill, create each
+template, configure callbacks, and replace the environment placeholders.
 
 `LIFECYCLE_INTERVAL_MS` (default 60000) controls the bounded expiry repair sweep;
 it never sends emails or calls payment providers. The relay repairs expired
@@ -186,9 +190,9 @@ pnpm seed:bootstrap
 pnpm seed:demo
 ```
 
-Bootstrap needs `OWNER_EMAIL`, `OWNER_PASSWORD` and
-`NOTIFICATION_RECIPIENT_EMAIL`. It preserves existing owner credentials and edited
-settings and template wording. Seeds use the current schema and do not convert
+Bootstrap needs `OWNER_EMAIL` and `OWNER_PASSWORD` when creating the first owner.
+It preserves existing owner credentials and edited settings. Notification recipients
+are configured separately under Admin → Settings → Notifications. Email templates are configured in the notification service. Seeds use the current schema and do not convert
 older data formats. Runtime reads use current content fields, notification keys
 and cancellation rules. Recreate disposable datasets instead of converting old
 formats at runtime. Legal pages remain drafts; configure real hotel contact
@@ -224,8 +228,7 @@ inventory.
 server. `E2E_TEMPLATE_DATABASE_URL` must contain `e2e` in the database name and must
 not point to `DATABASE_URL`; the default appends `_e2e_template`. The template is
 recreated deliberately, so use a disposable database. Templates use synthetic
-credentials, with optional `E2E_OWNER_EMAIL`, `E2E_OWNER_PASSWORD` and
-`E2E_NOTIFICATION_RECIPIENT_EMAIL` overrides; real `OWNER_*` values are not copied. `pnpm test:e2e` creates
+credentials, with optional `E2E_OWNER_EMAIL` and `E2E_OWNER_PASSWORD` overrides; real `OWNER_*` values are not copied. `pnpm test:e2e` creates
 worker clones and runs each app against its matching clone.
 
 Run seed regression checks with `SEED_TEST_DATABASE_URL` pointing at a disposable

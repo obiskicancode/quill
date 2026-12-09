@@ -26,9 +26,10 @@ Never manually replay an uncertain refund using a new reference: query the stabl
 reference and reconcile first. Review historical cancelled paid reservations and
 refunds created by the old worker before enabling updated refund processing.
 
-Notification receiver must accept rendered subject/body, use the supplied immutable
-notification id to deduplicate deliveries, and return non-2xx on rejection. It must
-not log reset links, private proof data or authorization payloads.
+Automated emails use Distributed-Notification-System exclusively. Follow
+[the setup and migration guide](NOTIFICATIONS.md) for template provisioning,
+credentials, signed callbacks, reconciliation, and cutover. Never log reset links,
+private proof data or authorization payloads.
 
 Before each release, take a database backup using the database host's supported
 snapshot/PITR process and record the recovery point. Restore into an isolated
@@ -140,7 +141,7 @@ unexpired token, then commits the domain outcome and task outcome atomically.
 The relay also closes unfinished tasks whose domain records were settled by a
 late authenticated webhook, including previously blocked work.
 Stale workers cannot commit results. External requests remain at least once:
-notification receivers must deduplicate immutable IDs; refunds keep one merchant
+notification submissions reuse immutable request IDs and payloads; refunds keep one merchant
 identity and reconcile uncertain outcomes. No global PostgreSQL advisory lock is
 needed by the workers. Delivery and reconciliation execute through durable tasks;
 there is no parallel batch delivery entry point.
@@ -150,10 +151,10 @@ gets a new generation and durable retry deadline. Unexpected errors use
 exponential backoff with jitter, capped at one hour. Ten consecutive execution
 failures or lease expirations block the task; ordinary pending provider responses
 reset this failure count and do not consume the failure budget. Lifetime execution
-attempts remain visible. Notifications have their separate five-send-attempt cap,
-a minimum five-minute retry cooldown and bounded `Retry-After` handling. Rejected
-permanent HTTP responses mark the notification failed. Missing webhook/provider
-configuration blocks work without consuming a send attempt.
+attempts remain visible. Notification submission retries use backoff and bounded `Retry-After` handling.
+Accepted jobs are reconciled by polling and signed callbacks; the notification
+service owns SMTP retries. Invalid requests fail; missing configuration, credentials,
+templates, or provider setup block the submission for operator repair.
 
 Pending payment checks run every five minutes, hourly after one day; after seven
 days unresolved payments require operator reconciliation. Expired/cancelled
@@ -189,8 +190,9 @@ docker compose exec worker node --import tsx scripts/resume-background-task.ts \
 
 This CLI records attribution; it is not an authentication boundary. Restrict
 container/database access. It preserves counters and resumes only blocked tasks.
-Dead notification tasks use the existing authenticated admin retry path, subject
-to the existing send cap. Exhausting that cap requires review, not a counter reset.
+Rejected submissions and confirmed service delivery failures use the authenticated
+admin retry action. Uncertain submissions retain the same request ID and payload;
+a confirmed remote failure creates an audited resend with a new identity.
 
 ## Worker rollout and rollback
 
