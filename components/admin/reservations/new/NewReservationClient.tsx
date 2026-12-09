@@ -39,6 +39,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -95,13 +96,13 @@ const newReservationFormSchema = createReservationSchema
     paymentReference: z.string().default(''),
     paymentNote: z.string().default(''),
     termsAccepted: z.boolean().refine((val) => val === true, {
-      message: ERROR_MESSAGES.ACCEPT_TERMS_FOR_GUEST,
+      message: ERROR_MESSAGES.STAFF_TERMS_REQUIRED,
     }),
   })
   .superRefine((data, ctx) => {
     if (!data.noEmail && !data.guest.email?.trim()) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['guest', 'email'],
         message: ERROR_MESSAGES.EMAIL_REQUIRED,
       });
@@ -111,7 +112,7 @@ const newReservationFormSchema = createReservationSchema
       const amount = Number.parseFloat(data.paidAmountNaira);
       if (!Number.isFinite(amount) || amount <= 0) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['paidAmountNaira'],
           message: ERROR_MESSAGES.VALID_PAYMENT_AMOUNT,
         });
@@ -459,7 +460,7 @@ export function NewReservationClient({
       setError(
         err instanceof Error
           ? err.message
-          : ERROR_MESSAGES.FAILED_TO_CREATE_RESERVATION_UI,
+          : ERROR_MESSAGES.FAILED_TO_CREATE_RESERVATION,
       );
     }
   };
@@ -1528,7 +1529,9 @@ export function NewReservationClient({
               ) : quote?.status === 'unavailable' ||
                 quote?.status === 'invalid' ? (
                 <Alert variant="destructive" size="sm">
-                  Room category is unavailable for the selected dates.
+                  {
+                    ERROR_MESSAGES.ROOM_CATEGORY_IS_UNAVAILABLE_FOR_THE_SELECTED_DATES
+                  }
                 </Alert>
               ) : null}
 

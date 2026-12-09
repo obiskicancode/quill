@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkFacilityDeleteDependencies } from '@/lib/content/delete-dependencies';
 import { resolveUniqueFacilitySlug } from '@/lib/content/facility-slug';
@@ -29,7 +30,7 @@ export async function GET(
   const facility = await getFacilityById(id);
 
   if (!facility) {
-    return apiFail(404, 'Facility not found');
+    return apiFail(404, ERROR_MESSAGES.FACILITY_NOT_FOUND);
   }
 
   return apiOk(facility, {
@@ -52,13 +53,17 @@ export async function PATCH(
 
   const parsed = FacilitySchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const existing = await getFacilityById(id);
 
   if (!existing) {
-    return apiFail(404, 'Facility not found');
+    return apiFail(404, ERROR_MESSAGES.FACILITY_NOT_FOUND);
   }
 
   const data = parsed.data;
@@ -73,7 +78,8 @@ export async function PATCH(
   if (!slugLock.allowed) {
     return apiFail(
       400,
-      slugLock.reason || 'Slug cannot be modified without confirmation.',
+      slugLock.reason ||
+        ERROR_MESSAGES.SLUG_CANNOT_BE_MODIFIED_WITHOUT_CONFIRMATION,
     );
   }
 
@@ -96,7 +102,7 @@ export async function PATCH(
     imageAlt: data.imageAlt ?? null,
     isActive: data.isActive,
   });
-  if (!updated) return apiFail(404, 'Facility not found');
+  if (!updated) return apiFail(404, ERROR_MESSAGES.FACILITY_NOT_FOUND);
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
@@ -132,7 +138,7 @@ export async function DELETE(
   const facility = await getFacilityById(id);
 
   if (!facility) {
-    return apiFail(404, 'Facility not found');
+    return apiFail(404, ERROR_MESSAGES.FACILITY_NOT_FOUND);
   }
 
   const depCheck = await checkFacilityDeleteDependencies(id);
@@ -144,7 +150,7 @@ export async function DELETE(
       return apiFail(
         400,
         depCheck.blockingMessage ||
-          'Cannot delete facility because gallery images are linked',
+          ERROR_MESSAGES.CANNOT_DELETE_FACILITY_BECAUSE_GALLERY_IMAGES_ARE_LINKED,
         {
           linkedImageCount: depCheck.linkedImageCount,
           linkedImages: depCheck.linkedImages,

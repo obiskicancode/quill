@@ -44,9 +44,7 @@ export function WebhooksTab({
     } catch (err: unknown) {
       toast.add({
         title:
-          err instanceof Error
-            ? err.message
-            : ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED,
+          err instanceof Error ? err.message : ERROR_MESSAGES.WEBHOOK_FAILED,
         type: 'error',
         priority: 'high',
       });

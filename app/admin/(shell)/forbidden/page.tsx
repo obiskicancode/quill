@@ -4,17 +4,18 @@ import type { Metadata } from 'next';
 
 import { AdminCard } from '@/components/admin/AdminCard';
 import { PageHeader } from '@/components/admin/PageHeader';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { requireAdminPage } from '@/lib/auth/guards';
 
-export const metadata: Metadata = { title: 'Access denied' };
+export const metadata: Metadata = { title: ERROR_MESSAGES.ACCESS_DENIED };
 
 export default async function AdminForbiddenPage() {
   await requireAdminPage();
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Access denied"
-        description="Your role does not include this permission."
+        title={ERROR_MESSAGES.ACCESS_DENIED}
+        description={ERROR_MESSAGES.YOUR_ROLE_DOES_NOT_INCLUDE_THIS_PERMISSION}
       />
       <AdminCard>
         <div className="mx-auto max-w-lg py-8 text-center">

@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   amenities,
   enquiries,
@@ -486,13 +487,13 @@ export async function runDemo(options: DemoOptions): Promise<{
   const [settings] = await executor.select().from(hotelSettings).limit(1);
   if (!settings) {
     throw new Error(
-      'Hotel settings are missing. Run `pnpm seed:bootstrap` first.',
+      ERROR_MESSAGES.HOTEL_SETTINGS_ARE_MISSING_RUN_PNPM_SEED_BOOTSTRAP_FIRST,
     );
   }
 
   if (!AfterDeadlineRuleSchema.safeParse(settings.afterDeadlineRule).success) {
     throw new Error(
-      'Hotel cancellation settings use an invalid or outdated format. Run `pnpm db:migrate` before `pnpm seed:demo`.',
+      ERROR_MESSAGES.HOTEL_CANCELLATION_SETTINGS_USE_AN_INVALID_OR_OUTDATED_FORMAT_RUN_PNPM_DB_MIGRATE_BEFORE_PNPM_SEED_DEMO,
     );
   }
 
@@ -569,9 +570,7 @@ export async function runDemo(options: DemoOptions): Promise<{
     for (const amenityKey of def.amenities) {
       const amenityId = amenityByKey.get(amenityKey);
       if (!amenityId) {
-        throw new Error(
-          `Amenity "${amenityKey}" is missing. Run \`pnpm seed:bootstrap\` first.`,
-        );
+        throw new Error(ERROR_MESSAGES.SEED_AMENITY_MISSING(amenityKey));
       }
       const [existing] = await executor
         .select({ roomTypeId: roomTypeAmenities.roomTypeId })
@@ -876,7 +875,10 @@ export async function runDemo(options: DemoOptions): Promise<{
     staffIds.set(def.key, staffId);
     const password = requiredEnv(def.env);
     const passwordError = validatePassword(password);
-    if (passwordError) throw new Error(`${def.env}: ${passwordError}`);
+    if (passwordError)
+      throw new Error(
+        ERROR_MESSAGES.SEED_PASSWORD_INVALID(def.env, passwordError),
+      );
     const passwordHash = await hashPassword(password);
     const [inserted] = await executor
       .insert(staffUsers)
@@ -1895,7 +1897,10 @@ export async function runDemo(options: DemoOptions): Promise<{
       .from(payments)
       .where(eq(payments.id, id(`payment:${scenarioKey}:charge`)))
       .limit(1);
-    if (!charge) throw new Error('Demo webhook is missing its source payment.');
+    if (!charge)
+      throw new Error(
+        ERROR_MESSAGES.DEMO_WEBHOOK_IS_MISSING_ITS_SOURCE_PAYMENT,
+      );
     const [inserted] = await executor
       .insert(paymentWebhookEvents)
       .values({
@@ -1917,7 +1922,8 @@ export async function runDemo(options: DemoOptions): Promise<{
         headers: { 'x-demo': 'true' },
         processed: def.processed,
         processedAt: def.processed ? addDaysToDateLocal(now, -1) : null,
-        error: def.key === 'failed' ? 'DEMO processing error' : null,
+        error:
+          def.key === 'failed' ? ERROR_MESSAGES.DEMO_PROCESSING_ERROR : null,
         createdAt: addDaysToDateLocal(now, -1),
       })
       .onConflictDoNothing({ target: paymentWebhookEvents.id })
@@ -1968,7 +1974,10 @@ export async function runDemo(options: DemoOptions): Promise<{
         attempts: def.attempts,
         lastAttemptAt: def.attempts > 0 ? addDaysToDateLocal(now, -1) : null,
         sentAt: def.status === 'sent' ? addDaysToDateLocal(now, -1) : null,
-        error: def.status === 'failed' ? 'DEMO notification failure' : null,
+        error:
+          def.status === 'failed'
+            ? ERROR_MESSAGES.DEMO_NOTIFICATION_FAILURE
+            : null,
         providerResponse: { seed: DEMO_SEED },
         dedupeKey: `demo-notification-${def.key}`,
         createdAt: addDaysToDateLocal(now, -1),

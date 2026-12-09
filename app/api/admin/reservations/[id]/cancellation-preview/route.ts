@@ -36,10 +36,10 @@ export async function GET(
     guard.context.role,
   );
 
-  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
   const stored = await loadStoredReservation(res.reference);
-  if (!stored) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!stored) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
   const refundResult = previewCancellation(
     stored,
     zonedClock(new Date(), stored.snapshot.times.timeZone),

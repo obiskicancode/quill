@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { countries, dialFor } from '@/constants/countries';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 /** Shared by the browser (inline validation) and the server (the real check). */
@@ -53,7 +54,7 @@ const phoneCheck = (
 ) => {
   if (g.phone && normalizePhone(g.phone, g.country) === null) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['phone'],
       message: ERROR_MESSAGES.INVALID_PHONE,
     });

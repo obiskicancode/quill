@@ -22,6 +22,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useIsMobile, useIsTablet } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +49,9 @@ const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 function useSidebar() {
   const context = React.useContext(SidebarContext);
   if (!context) {
-    throw new Error('useSidebar must be used within a SidebarProvider.');
+    throw new Error(
+      ERROR_MESSAGES.USESIDEBAR_MUST_BE_USED_WITHIN_A_SIDEBARPROVIDER,
+    );
   }
 
   return context;

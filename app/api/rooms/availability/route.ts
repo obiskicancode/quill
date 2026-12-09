@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
     !(await rateLimit(`availability:${clientIp(req) ?? 'local'}`, 60, 60_000))
       .allowed
   )
-    return apiFail(429, 'Too many requests.');
+    return apiFail(429, ERROR_MESSAGES.TOO_MANY_REQUESTS);
   const sp = req.nextUrl.searchParams;
   const checkIn = sp.get('checkIn');
   const checkOut = sp.get('checkOut');
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (!isValidDate(checkIn) || !isValidDate(checkOut) || checkOut <= checkIn)
-    return apiFail(422, 'Invalid calendar range.');
+    return apiFail(422, ERROR_MESSAGES.INVALID_CALENDAR_RANGE);
 
   const settings = await getPricingSettings();
   const clock = zonedClock(new Date(), settings.timeZone);
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     checkIn < clock.today ||
     checkIn > addDays(clock.today, settings.bookingWindowDays)
   )
-    return apiFail(422, 'Invalid or unsupported stay dates.');
+    return apiFail(422, ERROR_MESSAGES.INVALID_OR_UNSUPPORTED_STAY_DATES);
   const adults = Number(sp.get('adults') ?? 2);
   const children = Number(sp.get('children') ?? 0);
   if (

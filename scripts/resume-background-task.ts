@@ -1,5 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { closeDb, db } from '../db';
 import { auditLogs, backgroundTasks, staffUsers } from '../db/schema';
 import { logger } from '../lib/logger';
@@ -10,7 +12,7 @@ async function main() {
   const reason = reasonParts.join(' ').trim();
   if (!/^[0-9a-f-]{36}$/i.test(id ?? '') || !actorEmail || reason.length < 10)
     throw new Error(
-      'Usage: pnpm worker:resume <task-id> <owner-email> <reason of at least 10 characters>',
+      ERROR_MESSAGES.USAGE_PNPM_WORKER_RESUME_TASK_ID_OWNER_EMAIL_REASON_OF_AT_LEAST_10_CHARACTERS,
     );
   await db.transaction(async (tx) => {
     const [actor] = await tx
@@ -25,7 +27,7 @@ async function main() {
       );
     if (!actor)
       throw new Error(
-        'An active owner identity is required for the audit record',
+        ERROR_MESSAGES.AN_ACTIVE_OWNER_IDENTITY_IS_REQUIRED_FOR_THE_AUDIT_RECORD,
       );
     const [task] = await tx
       .update(backgroundTasks)
@@ -42,7 +44,7 @@ async function main() {
         and(eq(backgroundTasks.id, id), eq(backgroundTasks.state, 'blocked')),
       )
       .returning();
-    if (!task) throw new Error('Task is not blocked');
+    if (!task) throw new Error(ERROR_MESSAGES.TASK_IS_NOT_BLOCKED);
     await tx.insert(auditLogs).values({
       actorId: actor.id,
       actorRole: actor.role,

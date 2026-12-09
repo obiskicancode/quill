@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useEnquiryAvailability } from '@/hooks/services/admin/use-enquiries';
 
 interface AvailabilityCardProps {
@@ -80,7 +81,9 @@ export function AvailabilityCard({
         <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-caption text-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <div>
-            <p className="font-semibold">Unable to complete live rate check</p>
+            <p className="font-semibold">
+              {ERROR_MESSAGES.UNABLE_TO_COMPLETE_LIVE_RATE_CHECK}
+            </p>
             <p className="mt-0.5 text-caption text-muted-foreground">{error}</p>
           </div>
         </div>

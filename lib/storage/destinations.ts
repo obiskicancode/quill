@@ -1,4 +1,5 @@
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { createStorageProvider } from './factory';
 import type { StorageDestination } from './provider';
@@ -32,7 +33,9 @@ export function createUploadStorage(purpose: UploadPurpose) {
         other !== purpose && bucket?.trim() === destination.bucket,
     )
   ) {
-    throw new Error('Each upload purpose must use a separate Oracle bucket.');
+    throw new Error(
+      ERROR_MESSAGES.EACH_UPLOAD_PURPOSE_MUST_USE_A_SEPARATE_ORACLE_BUCKET,
+    );
   }
   return createStorageProvider(destination);
 }

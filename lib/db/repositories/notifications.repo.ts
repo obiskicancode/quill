@@ -1,74 +1,24 @@
 /**
- * Persistence helpers for notification templates, per-template recipients, and
+ * Persistence helpers for per-template recipients and
  * the delivery log.
  */
-import { and, desc, eq, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
+  auditLogs,
   notificationLogs,
   notificationRecipients,
-  notificationTemplates,
   reservations,
-  staffUsers,
 } from '@/db/schema';
 import type {
+  AuditLog,
   NewNotificationLog,
   NewNotificationRecipient,
-  NewNotificationTemplate,
   NotificationLog,
   NotificationRecipient,
-  NotificationTemplate,
 } from '@/db/types';
-
-/** Lists templates, optionally limited to active ones. */
-export async function listNotificationTemplates(
-  activeOnly = false,
-): Promise<NotificationTemplate[]> {
-  if (activeOnly) {
-    return db
-      .select()
-      .from(notificationTemplates)
-      .where(eq(notificationTemplates.isActive, true));
-  }
-  return db.select().from(notificationTemplates);
-}
-
-/** Finds a template by its unique key, or `null` when absent. */
-export async function getNotificationTemplateByKey(
-  key: string,
-): Promise<NotificationTemplate | null> {
-  const [row] = await db
-    .select()
-    .from(notificationTemplates)
-    .where(eq(notificationTemplates.key, key))
-    .limit(1);
-  return row ?? null;
-}
-
-/** Inserts a template and returns the created row. */
-export async function createNotificationTemplate(
-  data: NewNotificationTemplate,
-): Promise<NotificationTemplate> {
-  const [row] = await db.insert(notificationTemplates).values(data).returning();
-  return row;
-}
-
-/**
- * Partially updates a template, stamping `updatedAt`; returns `null` when no row
- * matched.
- */
-export async function updateNotificationTemplate(
-  id: string,
-  data: Partial<NewNotificationTemplate>,
-): Promise<NotificationTemplate | null> {
-  const [row] = await db
-    .update(notificationTemplates)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(notificationTemplates.id, id))
-    .returning();
-  return row ?? null;
-}
 
 /** Lists recipients, optionally filtered by template key. */
 export async function listNotificationRecipients(
@@ -239,81 +189,8 @@ export async function hasRecentNotificationLog(params: {
   return Boolean(row);
 }
 
-/** Loads customized notification templates with the editor's display name. */
-export async function listNotificationTemplatesWithEditors() {
-  return db
-    .select({
-      template: notificationTemplates,
-      staff: { firstName: staffUsers.firstName, lastName: staffUsers.lastName },
-    })
-    .from(notificationTemplates)
-    .leftJoin(staffUsers, eq(notificationTemplates.updatedBy, staffUsers.id));
-}
-
-/** Loads a template by its registered key and delivery channel. */
-export async function getNotificationTemplateByKeyAndChannel(
-  key: string,
-  channel: 'email' | 'whatsapp' | 'sms',
-): Promise<NotificationTemplate | null> {
-  const [row] = await db
-    .select()
-    .from(notificationTemplates)
-    .where(
-      and(
-        eq(notificationTemplates.key, key),
-        eq(notificationTemplates.channel, channel),
-      ),
-    )
-    .limit(1);
-  return row ?? null;
-}
-
-/** Creates or updates a notification template override. */
-export async function saveNotificationTemplateOverride(params: {
-  key: string;
-  name: string;
-  channel: 'email' | 'whatsapp' | 'sms';
-  subject: string | null;
-  body: string;
-  isActive: boolean;
-  updatedBy: string;
-}): Promise<NotificationTemplate> {
-  const existing = await getNotificationTemplateByKeyAndChannel(
-    params.key,
-    params.channel,
-  );
-  if (existing) {
-    const [row] = await db
-      .update(notificationTemplates)
-      .set({ ...params, updatedAt: new Date() })
-      .where(eq(notificationTemplates.id, existing.id))
-      .returning();
-    return row;
-  }
-  const [row] = await db
-    .insert(notificationTemplates)
-    .values(params)
-    .returning();
-  return row;
-}
-
-/** Removes a custom template override. */
-export async function deleteNotificationTemplateOverride(
-  key: string,
-  channel: 'email' | 'whatsapp' | 'sms',
-): Promise<void> {
-  await db
-    .delete(notificationTemplates)
-    .where(
-      and(
-        eq(notificationTemplates.key, key),
-        eq(notificationTemplates.channel, channel),
-      ),
-    );
-}
-
 export type NotificationLogFilters = {
-  status?: 'queued' | 'sent' | 'failed';
+  status?: NotificationLog['status'];
   templateKey?: string;
   channel?: 'email' | 'whatsapp' | 'sms';
   startDate?: Date;
@@ -365,27 +242,76 @@ export async function getNotificationLogById(
   return row ?? null;
 }
 
-/** Atomically requeues a retryable failed email notification. */
+/** Retry an unaccepted request unchanged; confirmed service failures get a new identity. */
 export async function queueNotificationLogRetry(
   id: string,
-  maxAttempts: number,
+  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
 ) {
-  const [row] = await db
-    .update(notificationLogs)
-    .set({ status: 'queued', lastAttemptAt: null, error: null })
-    .where(
-      and(
-        eq(notificationLogs.id, id),
-        eq(notificationLogs.status, 'failed'),
-        eq(notificationLogs.channel, 'email'),
-        lte(notificationLogs.attempts, maxAttempts - 1),
-      ),
-    )
-    .returning();
-  return row ?? null;
+  return db.transaction(async (tx) => {
+    const [log] = await tx
+      .select()
+      .from(notificationLogs)
+      .where(eq(notificationLogs.id, id))
+      .for('update');
+    if (!log || log.status !== 'failed' || log.channel !== 'email') return null;
+    const priorResend = (
+      log.providerResponse as { resendNotificationId?: string } | null
+    )?.resendNotificationId;
+    if (priorResend) {
+      const [existing] = await tx
+        .select()
+        .from(notificationLogs)
+        .where(eq(notificationLogs.id, priorResend));
+      return existing ?? null;
+    }
+    if (log.serviceNotificationId) {
+      // Only a recorded terminal failure permits a new service request.
+      const resendId = randomUUID();
+      const [created] = await tx
+        .insert(notificationLogs)
+        .values({
+          id: resendId,
+          templateKey: log.templateKey,
+          submissionPayload: log.submissionPayload
+            ? { ...log.submissionPayload, request_id: resendId }
+            : null,
+          channel: 'email',
+          recipient: log.recipient,
+          reservationId: log.reservationId,
+          subject: log.subject,
+          variables: log.submissionPayload?.variables ?? log.variables,
+          status: 'queued',
+          providerResponse: { resendOf: log.id },
+        })
+        .returning();
+      await tx
+        .update(notificationLogs)
+        .set({
+          providerResponse: {
+            ...((log.providerResponse as Record<string, unknown>) ?? {}),
+            resendNotificationId: created.id,
+          },
+        })
+        .where(eq(notificationLogs.id, id));
+      await tx.insert(auditLogs).values({
+        ...actor,
+        entity: 'notification',
+        entityId: log.id,
+        action: 'notification_resend',
+        changes: { newNotificationId: created.id },
+      });
+      return created;
+    }
+    const [updated] = await tx
+      .update(notificationLogs)
+      .set({ status: 'queued', attempts: 0, lastAttemptAt: null, error: null })
+      .where(eq(notificationLogs.id, id))
+      .returning();
+    return updated;
+  });
 }
 
-/** Requeues up to 50 failed email notifications matching filters. */
+/** Bounded explicit retries. Each row is locked and rechecked before a resend. */
 export async function queueFailedNotificationLogs(
   filters: {
     templateKey?: string;
@@ -393,11 +319,11 @@ export async function queueFailedNotificationLogs(
     startDate?: Date;
     endDate?: Date;
   },
-  maxAttempts: number,
+  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
 ) {
   const conditions = [
     eq(notificationLogs.status, 'failed'),
-    lt(notificationLogs.attempts, maxAttempts),
+    eq(notificationLogs.channel, 'email'),
   ];
   if (filters.templateKey)
     conditions.push(eq(notificationLogs.templateKey, filters.templateKey));
@@ -412,19 +338,8 @@ export async function queueFailedNotificationLogs(
     .from(notificationLogs)
     .where(and(...conditions))
     .limit(50);
-  if (!eligible.length) return { eligibleCount: 0, retriedCount: 0 };
-  const ids = eligible.map(({ id }) => id);
-  const retried = await db
-    .update(notificationLogs)
-    .set({ status: 'queued', lastAttemptAt: null, error: null })
-    .where(
-      and(
-        inArray(notificationLogs.id, ids),
-        eq(notificationLogs.status, 'failed'),
-        eq(notificationLogs.channel, 'email'),
-        lt(notificationLogs.attempts, maxAttempts),
-      ),
-    )
-    .returning({ id: notificationLogs.id });
-  return { eligibleCount: eligible.length, retriedCount: retried.length };
+  let retriedCount = 0;
+  for (const { id } of eligible)
+    if (await queueNotificationLogRetry(id, actor)) retriedCount++;
+  return { eligibleCount: eligible.length, retriedCount };
 }

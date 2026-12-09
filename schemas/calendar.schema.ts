@@ -29,7 +29,7 @@ export const createBlockSchema = z
     reason: z.enum(BLOCK_REASONS),
     notes: z.string().max(1000, ERROR_MESSAGES.NOTES_TOO_LONG).optional(),
     backdateReason: z.string().max(500).optional(),
-    idempotencyKey: z.string().min(1, ERROR_MESSAGES.IDEMPOTENCY_KEY_MISSING),
+    idempotencyKey: z.string().min(1, ERROR_MESSAGES.IDEMPOTENCY_KEY_REQUIRED),
   })
   .refine((data) => data.endDate > data.startDate, {
     message: ERROR_MESSAGES.END_DATE_AFTER_START,
@@ -46,7 +46,7 @@ export const updateBlockSchema = z
     reason: z.enum(BLOCK_REASONS),
     notes: z.string().max(1000, ERROR_MESSAGES.NOTES_TOO_LONG).optional(),
     backdateReason: z.string().max(500).optional(),
-    version: z.string().min(1, ERROR_MESSAGES.VERSION_TOKEN_MISSING),
+    version: z.string().min(1, ERROR_MESSAGES.VERSION_REQUIRED),
   })
   .refine((data) => data.endDate > data.startDate, {
     message: ERROR_MESSAGES.END_DATE_AFTER_START,

@@ -23,7 +23,7 @@ export async function GET(
 
   const { id } = await params;
   if (!id) {
-    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_IDENTIFIER);
+    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID);
   }
 
   const settings = await getHotelSettings();
@@ -50,7 +50,9 @@ export async function GET(
 
     return apiOk<ReservationDetail>(detail, { noCache: true });
   } catch (error) {
-    logger.error('Failed to load reservation detail:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATION_DETAIL_2, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATION_DETAIL);
   }
 }

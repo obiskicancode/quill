@@ -56,7 +56,7 @@ export async function PATCH(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_ROOM_TYPE_DETAILS,
+      ERROR_MESSAGES.INVALID_ROOM_TYPE_DATA,
       parsed.error.flatten(),
     );
   }

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useSaveFacility,
   useUploadGallery,
@@ -182,7 +183,7 @@ export function FacilityDialog({
       const uploaded = data.data?.uploaded?.[0];
       if (!uploaded)
         throw new Error(
-          data.data?.errors?.[0]?.error || 'Image upload failed.',
+          data.data?.errors?.[0]?.error || ERROR_MESSAGES.IMAGE_UPLOAD_FAILED,
         );
       if (uploaded) {
         setImageUrl(uploaded.imageUrl);
@@ -190,7 +191,9 @@ export function FacilityDialog({
           setImageAlt(name ? `${name} at Quill Apartments` : 'Facility image');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(
+        err instanceof Error ? err.message : ERROR_MESSAGES.UPLOAD_FAILED,
+      );
     }
   }
 
@@ -209,7 +212,11 @@ export function FacilityDialog({
 
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error saving facility.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : ERROR_MESSAGES.ERROR_SAVING_FACILITY,
+      );
     }
   }
 

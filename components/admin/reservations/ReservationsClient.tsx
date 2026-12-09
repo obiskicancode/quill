@@ -84,7 +84,7 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
   const error = reservationsError
     ? reservationsError instanceof Error
       ? reservationsError.message
-      : ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS_UI
+      : ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS
     : null;
   const isStale = isError && Boolean(data);
 
@@ -195,7 +195,7 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
               `${row.reference}: ${
                 cause instanceof Error
                   ? cause.message
-                  : ERROR_MESSAGES.FAILED_TO_MARK_NO_SHOW_UI
+                  : ERROR_MESSAGES.FAILED_TO_MARK_NO_SHOW
               }`,
             );
           }
@@ -209,9 +209,11 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
           );
           updateSelection((prev) => prev.filter((id) => failedIds.has(id)));
           throw new Error(
-            `${doneIds.size} of ${noShowTargets.length} marked. Still waiting: ${failures.join(
-              ' · ',
-            )}`,
+            ERROR_MESSAGES.BULK_NO_SHOW_PARTIAL_FAILURE(
+              doneIds.size,
+              noShowTargets.length,
+              failures.join(' · '),
+            ),
           );
         }
       },

@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { MarkdownValidationResult } from '@/types/content-admin.types';
 import type { RichBlock, RichLink } from '@/types/content.types';
 
@@ -6,40 +7,42 @@ export type { MarkdownValidationResult } from '@/types/content-admin.types';
 const DISALLOWED_PATTERNS: Array<{ pattern: RegExp; message: string }> = [
   {
     pattern: /<script[\s\S]*?>[\s\S]*?<\/script>/gi,
-    message: 'Script tags (<script>) are not permitted.',
+    message: ERROR_MESSAGES.SCRIPT_TAGS_SCRIPT_ARE_NOT_PERMITTED,
   },
   {
     pattern: /<script[\s\S]*?>/gi,
-    message: 'Script tags (<script>) are not permitted.',
+    message: ERROR_MESSAGES.SCRIPT_TAGS_SCRIPT_ARE_NOT_PERMITTED,
   },
   {
     pattern: /<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi,
-    message: 'Embedded iframes (<iframe>) are not permitted.',
+    message: ERROR_MESSAGES.EMBEDDED_IFRAMES_IFRAME_ARE_NOT_PERMITTED,
   },
   {
     pattern: /<iframe[\s\S]*?>/gi,
-    message: 'Embedded iframes (<iframe>) are not permitted.',
+    message: ERROR_MESSAGES.EMBEDDED_IFRAMES_IFRAME_ARE_NOT_PERMITTED,
   },
   {
     pattern: /on\w+\s*=/gi,
     message:
-      'Inline JavaScript event handlers (e.g. onerror=, onclick=) are not permitted.',
+      ERROR_MESSAGES.INLINE_JAVASCRIPT_EVENT_HANDLERS_E_G_ONERROR_ONCLICK_ARE_NOT_PERMITTED,
   },
   {
     pattern: /javascript\s*:/gi,
-    message: 'JavaScript pseudo-protocol URLs (javascript:) are not permitted.',
+    message:
+      ERROR_MESSAGES.JAVASCRIPT_PSEUDO_PROTOCOL_URLS_JAVASCRIPT_ARE_NOT_PERMITTED,
   },
   {
     pattern: /data\s*:\s*image\//gi,
-    message: 'Embedded data: URL images are not permitted in content text.',
+    message:
+      ERROR_MESSAGES.EMBEDDED_DATA_URL_IMAGES_ARE_NOT_PERMITTED_IN_CONTENT_TEXT,
   },
   {
     pattern: /data\s*:/gi,
-    message: 'Data pseudo-protocol URLs (data:) are not permitted.',
+    message: ERROR_MESSAGES.DATA_PSEUDO_PROTOCOL_URLS_DATA_ARE_NOT_PERMITTED,
   },
   {
     pattern: /style\s*=\s*["'][^"']*["']/gi,
-    message: 'Raw inline styles (style=...) are not permitted.',
+    message: ERROR_MESSAGES.RAW_INLINE_STYLES_STYLE_ARE_NOT_PERMITTED,
   },
 ];
 

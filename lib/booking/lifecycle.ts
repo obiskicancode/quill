@@ -1,6 +1,8 @@
 /** Per-record expiry and payment verification for durable background tasks. */
+
 import { and, eq, sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
   payments,
@@ -116,16 +118,19 @@ export async function preparePaymentVerification(
   if (!payment || payment.type === 'refund' || payment.status !== 'pending')
     return { state: 'succeeded' };
   if (!isPaymentProviderId(payment.provider))
-    return { state: 'blocked', error: 'Payment provider is not online' };
+    return {
+      state: 'blocked',
+      error: ERROR_MESSAGES.PAYMENT_PROVIDER_IS_NOT_ONLINE,
+    };
   const providerId = payment.provider;
   const provider = tryGetPaymentProvider(providerId);
   if (!provider?.isConfigured() || !provider.verifyTransaction)
     return {
       state: 'blocked',
-      error: 'Payment verification provider is not configured',
+      error: ERROR_MESSAGES.PAYMENT_VERIFICATION_PROVIDER_IS_NOT_CONFIGURED,
     };
   const result = await provider.verifyTransaction(payment.reference);
-  if (!result) throw new Error('Payment verification unavailable');
+  if (!result) throw new Error(ERROR_MESSAGES.PAYMENT_VERIFICATION_UNAVAILABLE);
   const observed = async (
     tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   ) => {
@@ -146,7 +151,7 @@ export async function preparePaymentVerification(
           : 5 * 60_000,
       error:
         payment.createdAt.getTime() < Date.now() - 7 * 86_400_000
-          ? 'Payment unresolved for seven days; reconcile with provider'
+          ? ERROR_MESSAGES.PAYMENT_UNRESOLVED_FOR_SEVEN_DAYS_RECONCILE_WITH_PROVIDER
           : undefined,
       apply: observed,
     };
@@ -165,7 +170,7 @@ export async function preparePaymentVerification(
           tx,
         );
         if (!outcome.ok)
-          throw new Error('Verified payment could not be applied');
+          throw new Error(ERROR_MESSAGES.VERIFIED_PAYMENT_COULD_NOT_BE_APPLIED);
       } else
         await failOnlinePayment(
           {

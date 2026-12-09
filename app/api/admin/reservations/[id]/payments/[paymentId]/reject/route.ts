@@ -20,7 +20,7 @@ export async function POST(
 
   const { id, paymentId } = await params;
   if (!id || !paymentId) {
-    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_PAYMENT_ID);
+    return apiFail(400, ERROR_MESSAGES.MISSING_PAYMENT_ID);
   }
 
   const body = await request.json().catch(() => null);

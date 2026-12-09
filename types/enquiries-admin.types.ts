@@ -61,7 +61,8 @@ export interface EnquiryTimelineItem {
   authorName: string | null;
   authorRole: string | null;
   channel?: 'email' | 'whatsapp' | null;
-  deliveryStatus?: 'sent' | 'queued' | 'failed' | null;
+  deliveryStatus?:
+    'sent' | 'queued' | 'submitted' | 'processing' | 'failed' | null;
   body: string;
   isStaffOnly: boolean;
 }

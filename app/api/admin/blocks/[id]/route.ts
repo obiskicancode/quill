@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
@@ -32,7 +33,7 @@ export async function PATCH(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_BLOCK_UPDATE_PARAMETERS,
+      ERROR_MESSAGES.INVALID_BLOCK_PARAMETERS,
       parsed.error.flatten(),
     );
   }
@@ -102,9 +103,9 @@ export async function PATCH(
     });
 
     const errObj = error as { code?: string; message?: string };
-    if (errObj.code === '23P01') {
+    if (errObj.code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_UPDATE_CONFLICT, {
-        sqlState: '23P01',
+        sqlState: ERROR_CODES.DB_EXCLUSION_VIOLATION,
       });
     }
     const message =

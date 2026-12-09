@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   deleteNotificationRecipient,
@@ -28,16 +29,23 @@ export async function PATCH(
   const existing = await getNotificationRecipientById(id);
 
   if (!existing) {
-    return apiFail(404, 'Notification recipient not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.NOTIFICATION_RECIPIENT_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
 
   const parsedBody =
@@ -51,7 +59,7 @@ export async function PATCH(
   if (!parsed.success) {
     return apiFail(
       400,
-      parsed.error.issues[0]?.message || 'Validation error',
+      parsed.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
       {
         errors: parsed.error.format(),
       },
@@ -83,7 +91,7 @@ export async function PATCH(
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
       return apiFail(
         400,
-        'Cannot deactivate or change this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
+        ERROR_MESSAGES.CANNOT_DEACTIVATE_OR_CHANGE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO,
         undefined,
         { noCache: true },
       );
@@ -119,9 +127,14 @@ export async function PATCH(
     isActive: nextIsActive,
   });
   if (!updated)
-    return apiFail(404, 'Notification recipient not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.NOTIFICATION_RECIPIENT_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
 
   return apiOk(toRecipientDTO(updated), { noCache: true });
 }
@@ -142,9 +155,14 @@ export async function DELETE(
   const existing = await getNotificationRecipientById(id);
 
   if (!existing) {
-    return apiFail(404, 'Notification recipient not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.NOTIFICATION_RECIPIENT_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 
   const existingDto = toRecipientDTO(existing);
@@ -158,7 +176,7 @@ export async function DELETE(
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
       return apiFail(
         400,
-        'Cannot remove this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
+        ERROR_MESSAGES.CANNOT_REMOVE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO_RECEIVE_NEW,
         undefined,
         { noCache: true },
       );

@@ -40,9 +40,26 @@ test(
         ? JSON.parse(Buffer.concat(chunks).toString())
         : {};
       res.setHeader('Content-Type', 'application/json');
-      if (req.url === '/delivery') {
-        res.statusCode = deliveryFails ? 503 : 200;
-        return res.end('{}');
+      if (req.url === '/notifications/send') {
+        res.statusCode = deliveryFails ? 503 : 202;
+        return res.end(
+          JSON.stringify({
+            data: {
+              notification_id: body.request_id,
+              application_id: '11111111-1111-4111-8111-111111111111',
+              request_id: body.request_id,
+              notification_type: 'email',
+              template_code: body.template_code,
+              template_version: 1,
+              status: 'sent',
+              attempts: 1,
+              accepted: 1,
+              error: null,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+          }),
+        );
       }
       if (req.url?.startsWith('/refund?reference=') && req.method === 'GET') {
         const data = providerRefunds.get(
@@ -93,10 +110,13 @@ test(
       PAYMENT_PAYSTACK_SECRET_KEY: secret,
       PAYMENT_PAYSTACK_BASE_URL: providerUrl,
       PAYMENT_PROVIDER: 'paystack',
-      NOTIFICATION_WEBHOOK_URL: `${providerUrl}/delivery`,
+      NOTIFICATION_API_URL: providerUrl,
+      NOTIFICATION_API_KEY: 'synthetic-delivery-key',
+      NOTIFICATION_APPLICATION_ID: '11111111-1111-4111-8111-111111111111',
+      NOTIFICATION_WEBHOOK_SECRET:
+        'test-webhook-signing-secret-longer-than-32-characters',
       OWNER_EMAIL: 'owner@example.test',
       OWNER_PASSWORD: 'Synthetic-Owner-Password42!',
-      NOTIFICATION_RECIPIENT_EMAIL: 'operations@example.test',
     };
     Object.assign(process.env, env);
     const pool = new Pool({ connectionString: databaseUrl });

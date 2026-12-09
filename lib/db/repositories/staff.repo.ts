@@ -6,6 +6,7 @@
 
 import { and, desc, eq, gt, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
@@ -721,7 +722,7 @@ export async function inviteStaff(params: {
     return { ok: true, staffId: newStaff.id };
   } catch (error: unknown) {
     const errObj = error as { code?: string; message?: string };
-    if (errObj?.code === '23505') {
+    if (errObj?.code === ERROR_CODES.DB_UNIQUE_VIOLATION) {
       return {
         ok: false,
         error: ERROR_MESSAGES.EMAIL_ALREADY_IN_USE,

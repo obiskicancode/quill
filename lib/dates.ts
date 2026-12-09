@@ -3,6 +3,8 @@
  * helpers is an ISO `YYYY-MM-DD` string in the hotel's local calendar, not an
  * instant; display formatting lives in `lib/format`.
  */
+
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { Clock, ISODate } from '@/types/dates.types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -164,7 +166,7 @@ export function zonedInstant(
   timeZone: string,
 ): number {
   if (!isValidDate(date) || !/^([01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(time))
-    throw new Error('Invalid hotel date/time');
+    throw new Error(ERROR_MESSAGES.INVALID_HOTEL_DATE_TIME);
   const wanted = Date.parse(`${date}T${time.slice(0, 5)}:00Z`);
   const offsets = new Set<number>();
   for (let hours = -36; hours <= 36; hours += 6) {
@@ -177,7 +179,8 @@ export function zonedInstant(
   const after = candidates
     .filter((t) => wallTimeMs(t, timeZone) > wanted)
     .sort((a, b) => wallTimeMs(a, timeZone) - wallTimeMs(b, timeZone) || a - b);
-  if (!after.length) throw new Error('Hotel time cannot be resolved');
+  if (!after.length)
+    throw new Error(ERROR_MESSAGES.HOTEL_TIME_CANNOT_BE_RESOLVED);
   return after[0];
 }
 

@@ -18,7 +18,7 @@ export default function CheckoutError({
       <div className="container-page py-8 md:py-12">
         <Reveal>
           <Alert role="alert" variant="destructive" size="banner">
-            <AlertTitle>{ERROR_MESSAGES.COULD_NOT_LOAD_BOOKING}</AlertTitle>
+            <AlertTitle>{ERROR_MESSAGES.BOOKING_LOAD_FAILED}</AlertTitle>
             <AlertDescription>
               <p>
                 Nothing has been reserved or charged. Please try again in a

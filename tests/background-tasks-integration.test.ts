@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -38,7 +38,8 @@ test(
     const pool = new Pool({ connectionString: url.toString() });
     const { config } = await import('../config');
     const previousDb = config.DB.URL;
-    const previousWebhook = config.NOTIFICATIONS.WEBHOOK_URL;
+    const previousNotifications = { ...config.NOTIFICATIONS };
+    const applicationId = randomUUID();
     const previousKey = config.PAYMENT.PAYSTACK.SECRET_KEY;
     config.DB.URL = url.toString();
     config.PAYMENT.PAYSTACK.SECRET_KEY = 'synthetic-test-key';
@@ -64,27 +65,67 @@ test(
     const notification = async (status = 'queued') => {
       const id = randomUUID();
       await pool.query(
-        "INSERT INTO notification_logs(id,channel,recipient,subject,body,status) VALUES($1,'email','synthetic@example.test','Test','Test',$2)",
+        'INSERT INTO notification_logs(id,channel,recipient,template_key,variables,status) VALUES($1,\'email\',\'synthetic@example.test\',\'recipient_test_alert\',\'{"recipient":"synthetic@example.test","staff_name":"Test Staff","timestamp":"2026-12-09T00:00:00Z"}\',$2)',
         [id, status],
       );
       return id;
     };
-    let responseStatus = 200;
+    let responseStatus = 202;
     let posts = 0;
     const seen = new Set<string>();
+    let remoteStatus: 'queued' | 'sent' | 'failed' = 'sent';
+    const requests = new Map<string, Record<string, unknown>>();
     const server = createServer(async (req, res) => {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const body = JSON.parse(Buffer.concat(chunks).toString());
-      posts++;
-      seen.add(body.id);
-      res.writeHead(responseStatus);
-      res.end('{}');
+      const isGet = req.method === 'GET';
+      const body = isGet
+        ? requests.get(req.url!.split('/').at(-1)!)!
+        : JSON.parse(Buffer.concat(chunks).toString());
+      if (!isGet) {
+        posts++;
+        seen.add(body.request_id);
+        const previous = requests.get(body.request_id);
+        if (previous)
+          assert.deepEqual(
+            body,
+            previous,
+            'An automatic retry must reuse the exact payload',
+          );
+        requests.set(body.request_id, body);
+      }
+      assert.equal(req.headers['x-api-key'], 'test-delivery-key');
+      res.writeHead(isGet ? 200 : responseStatus, {
+        'Content-Type': 'application/json',
+      });
+      res.end(
+        JSON.stringify({
+          data: {
+            notification_id: body.request_id,
+            application_id: applicationId,
+            request_id: body.request_id,
+            notification_type: 'email',
+            template_code: body.template_code,
+            template_version: 1,
+            status: remoteStatus,
+            attempts: remoteStatus === 'queued' ? 0 : 1,
+            accepted: remoteStatus === 'sent' ? 1 : 0,
+            error: remoteStatus === 'failed' ? 'Synthetic SMTP failure' : null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+        }),
+      );
     });
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', resolve),
     );
-    config.NOTIFICATIONS.WEBHOOK_URL = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    Object.assign(config.NOTIFICATIONS, {
+      API_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+      API_KEY: 'test-delivery-key',
+      APPLICATION_ID: applicationId,
+      WEBHOOK_SECRET: 'test-webhook-signing-secret-longer-than-32-characters',
+    });
     try {
       await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });
       await t.test(
@@ -297,6 +338,212 @@ test(
       const { prepareNotification } =
         await import('../lib/notifications/worker');
       await t.test(
+        'unknown codes and placeholder configuration block without calling a transport',
+        async () => {
+          const before = posts;
+          const id = await notification();
+          await pool.query(
+            "UPDATE notification_logs SET template_key='unknown' WHERE id=$1",
+            [id],
+          );
+          await tasks.executeTask(taskJob(await queryTask(id)), () =>
+            prepareNotification(id),
+          );
+          assert.equal((await queryTask(id)).state, 'blocked');
+          const second = await notification();
+          const originalUrl = config.NOTIFICATIONS.API_URL;
+          config.NOTIFICATIONS.API_URL =
+            'https://notifications.example.invalid/api/v1';
+          try {
+            await tasks.executeTask(taskJob(await queryTask(second)), () =>
+              prepareNotification(second),
+            );
+            assert.equal((await queryTask(second)).state, 'blocked');
+          } finally {
+            config.NOTIFICATIONS.API_URL = originalUrl;
+          }
+          assert.equal(posts, before);
+        },
+      );
+      await t.test(
+        'accepted messages reconcile by GET without another submission',
+        async () => {
+          remoteStatus = 'queued';
+          try {
+            const id = await notification();
+            const before = posts;
+            await tasks.executeTask(taskJob(await queryTask(id)), () =>
+              prepareNotification(id),
+            );
+            assert.equal(posts, before + 1);
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT status FROM notification_logs WHERE id=$1',
+                  [id],
+                )
+              ).rows[0].status,
+              'submitted',
+            );
+            assert.equal((await queryTask(id)).state, 'pending');
+            remoteStatus = 'sent';
+            await pool.query(
+              'UPDATE background_tasks SET available_at=now() WHERE record_id=$1',
+              [id],
+            );
+            await tasks.executeTask(taskJob(await queryTask(id)), () =>
+              prepareNotification(id),
+            );
+            assert.equal(posts, before + 1);
+            assert.equal((await queryTask(id)).state, 'succeeded');
+          } finally {
+            remoteStatus = 'sent';
+          }
+        },
+      );
+      await t.test(
+        'signed callback before submission settlement is durable and never regresses',
+        async () => {
+          remoteStatus = 'queued';
+          try {
+            const id = await notification();
+            const claim = await tasks.claimTask(taskJob(await queryTask(id)));
+            assert.ok(claim);
+            const outcome = await prepareNotification(id);
+            const { POST } =
+              await import('../app/api/notifications/webhook/route');
+            const now = new Date().toISOString();
+            const event = {
+              id: randomUUID(),
+              type: 'notification.sent',
+              created_at: now,
+              data: {
+                notification_id: id,
+                application_id: applicationId,
+                request_id: id,
+                notification_type: 'email',
+                template_code: 'recipient_test_alert',
+                template_version: 1,
+                status: 'sent',
+                attempts: 1,
+                accepted: 1,
+                created_at: now,
+                updated_at: now,
+                error: null,
+              },
+            };
+            const raw = JSON.stringify(event);
+            const timestamp = String(Math.floor(Date.now() / 1000));
+            const headers = {
+              'X-Notification-Event-ID': event.id,
+              'X-Notification-Timestamp': timestamp,
+              'X-Notification-Signature':
+                'v1=' +
+                createHmac('sha256', config.NOTIFICATIONS.WEBHOOK_SECRET!)
+                  .update(`${timestamp}.${raw}`)
+                  .digest('hex'),
+            };
+            assert.equal(
+              (
+                await POST(
+                  new Request('http://quill.test/api/notifications/webhook', {
+                    method: 'POST',
+                    body: raw,
+                    headers,
+                  }),
+                )
+              ).status,
+              204,
+            );
+            assert.equal(
+              (
+                await POST(
+                  new Request('http://quill.test/api/notifications/webhook', {
+                    method: 'POST',
+                    body: raw,
+                    headers,
+                  }),
+                )
+              ).status,
+              204,
+            );
+            assert.equal(
+              (
+                await POST(
+                  new Request('http://quill.test/api/notifications/webhook', {
+                    method: 'POST',
+                    body: raw + ' ',
+                    headers,
+                  }),
+                )
+              ).status,
+              401,
+            );
+            await tasks.finishTask(claim, outcome);
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT status FROM notification_logs WHERE id=$1',
+                  [id],
+                )
+              ).rows[0].status,
+              'sent',
+            );
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT count(*)::int count FROM notification_events WHERE notification_id=$1',
+                  [id],
+                )
+              ).rows[0].count,
+              1,
+            );
+            await tasks.recoverTaskLeases();
+            assert.equal((await queryTask(id)).state, 'succeeded');
+          } finally {
+            remoteStatus = 'sent';
+          }
+        },
+      );
+      await t.test(
+        'explicit resend after terminal service failure has a new identity and deduplicates double clicks',
+        async () => {
+          remoteStatus = 'failed';
+          try {
+            const id = await notification();
+            await tasks.executeTask(taskJob(await queryTask(id)), () =>
+              prepareNotification(id),
+            );
+            const { queueNotificationLogRetry } =
+              await import('../lib/db/repositories/notifications.repo');
+            const [first, duplicate] = await Promise.all([
+              queueNotificationLogRetry(id),
+              queueNotificationLogRetry(id),
+            ]);
+            assert.ok(first);
+            assert.ok(duplicate);
+            assert.notEqual(first.id, id);
+            assert.equal(first.id, duplicate.id);
+            remoteStatus = 'sent';
+            await tasks.executeTask(taskJob(await queryTask(first.id)), () =>
+              prepareNotification(first.id),
+            );
+            assert.equal((await queryTask(first.id)).state, 'succeeded');
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT status FROM notification_logs WHERE id=$1',
+                  [id],
+                )
+              ).rows[0].status,
+              'failed',
+            );
+          } finally {
+            remoteStatus = 'sent';
+          }
+        },
+      );
+      await t.test(
         'admin retry increments generation and delivers despite old jobs',
         async () => {
           responseStatus = 400;
@@ -308,10 +555,10 @@ test(
           assert.equal((await queryTask(id)).state, 'dead');
           const { queueNotificationLogRetry } =
             await import('../lib/db/repositories/notifications.repo');
-          assert.ok(await queueNotificationLogRetry(id, 5));
+          assert.ok(await queueNotificationLogRetry(id));
           const retried = await queryTask(id);
           assert.ok(retried.generation > row.generation);
-          responseStatus = 200;
+          responseStatus = 202;
           await tasks.executeTask(taskJob(retried), (task) =>
             prepareNotification(task.recordId),
           );
@@ -323,7 +570,7 @@ test(
                 [id],
               )
             ).rows[0].attempts,
-            2,
+            1,
           );
         },
       );
@@ -337,6 +584,10 @@ test(
           const before = posts;
           await prepareNotification(id); // Receiver accepted; simulate crash before apply/finish.
           assert.equal(posts, before + 1);
+          await pool.query(
+            "UPDATE notification_logs SET variables=jsonb_set(variables,'{staff_name}', '\"Changed after submission\"') WHERE id=$1",
+            [id],
+          );
           await pool.query(
             "UPDATE background_tasks SET lease_expires_at=now()-interval '1 second' WHERE record_id=$1",
             [id],
@@ -553,7 +804,7 @@ test(
       await closeDb();
       await pool.end();
       config.DB.URL = previousDb;
-      config.NOTIFICATIONS.WEBHOOK_URL = previousWebhook;
+      Object.assign(config.NOTIFICATIONS, previousNotifications);
       config.PAYMENT.PAYSTACK.SECRET_KEY = previousKey;
       await admin.query(`DROP DATABASE "${name}"`);
       await admin.end();

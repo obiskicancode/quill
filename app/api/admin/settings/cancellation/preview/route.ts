@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -28,7 +29,9 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON input', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_INPUT, undefined, {
+      noCache: true,
+    });
   }
 
   const policyType = body.policyType || 'moderate';

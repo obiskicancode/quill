@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_QUOTE_PREVIEW_PARAMETERS,
+      ERROR_MESSAGES.INVALID_QUOTE_PARAMETERS,
       parsed.error.flatten(),
     );
   }

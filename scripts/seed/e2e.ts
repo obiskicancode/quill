@@ -1,6 +1,8 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { flushLogger, logger } from '../../lib/logger';
 import { requiredEnv } from './lib/args';
 import { runBootstrap } from './lib/bootstrap';
@@ -36,7 +38,7 @@ async function main(): Promise<void> {
   const templateName = databaseNameFromUrl(templateUrl);
   if (templateName === databaseNameFromUrl(baseUrl)) {
     throw new Error(
-      'E2E_TEMPLATE_DATABASE_URL must point to a separate template database, not DATABASE_URL.',
+      ERROR_MESSAGES.E2E_TEMPLATE_DATABASE_URL_MUST_POINT_TO_A_SEPARATE_TEMPLATE_DATABASE_NOT_DATABASE_URL,
     );
   }
   const adminUrl = adminUrlFrom(templateUrl);

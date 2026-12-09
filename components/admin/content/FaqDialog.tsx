@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useSaveFaq } from '@/hooks/services/admin/use-content';
 import { parseMarkdownToRichBlocks } from '@/lib/content/markdown-sanitizer';
 import { FaqSchema } from '@/schemas/content-admin.schema';
@@ -88,7 +89,9 @@ export function FaqDialog({
 
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error saving FAQ.');
+      setError(
+        err instanceof Error ? err.message : ERROR_MESSAGES.ERROR_SAVING_FAQ,
+      );
     }
   }
 

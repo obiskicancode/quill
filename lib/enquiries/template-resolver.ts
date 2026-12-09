@@ -93,21 +93,138 @@ export function resolveEnquiryTemplate(
  */
 export const DEFAULT_ENQUIRY_TEMPLATES = [
   {
-    key: 'enquiry_reply_availability_confirmed',
-    name: 'Availability Confirmed & Quote',
+    key: 'enquiry_reply_standard',
+    name: 'Standard Enquiry Response',
     channel: 'email',
-    subject:
-      'Room Availability at {{hotel_name}} for {{check_in}} to {{check_out}}',
+    subject: 'Response to your enquiry at {{hotel_name}}',
     body: `Dear {{guest_name}},
 
-Thank you for contacting {{hotel_name}}.
+Thank you for contacting {{hotel_name}} and for your interest in our services.
 
-We are pleased to confirm that our {{room_type}} is available for your requested stay from {{check_in}} to {{check_out}} for {{guests}} guest(s).
+We appreciate the opportunity to assist you with your enquiry. Please find our response to your request below.
 
-To confirm your reservation or discuss any special arrangements, please let us know and we will be delighted to prepare your stay.
+[Personalised response to the guest's enquiry]
+
+Should you require any additional information, clarification or assistance with your arrangements, please do not hesitate to contact us. Our team will be delighted to assist you.
+
+Thank you once again for considering {{hotel_name}}. We look forward to the opportunity of welcoming you.
 
 Warm regards,
-{{staff_name}}
+Reservations and Guest Services Team
+{{hotel_name}}`,
+  },
+  {
+    key: 'enquiry_reply_quote',
+    name: 'Accommodation Quotation',
+    channel: 'email',
+    subject: 'Accommodation quotation from {{hotel_name}}',
+    body: `Dear {{guest_name}},
+
+Thank you for considering {{hotel_name}} for your upcoming stay.
+
+Following your enquiry, we are pleased to provide the following accommodation quotation based on your requested travel dates and requirements.
+
+ACCOMMODATION QUOTATION
+
+Check-in Date: {{check_in}}
+Check-out Date: {{check_out}}
+Length of Stay: [Number of Nights]
+Accommodation: {{room_type}}
+Number of Guests: {{guests}}
+Nightly Rate: [Room Rate]
+Total Accommodation Cost: [Total Amount]
+
+PAYMENT AND RESERVATION CONDITIONS
+
+[Applicable deposit, payment and cancellation conditions]
+
+Please note that this quotation is subject to availability and applicable rates at the time of booking. Accommodation is not guaranteed until the applicable reservation confirmation requirements have been fulfilled.
+
+Should you wish to proceed with this quotation, kindly let us know so that our reservations team can assist you with the next steps.
+
+We look forward to the opportunity of welcoming you to {{hotel_name}}.
+
+Warm regards,
+Reservations Team
+{{hotel_name}}`,
+  },
+  {
+    key: 'enquiry_reply_availability',
+    name: 'Accommodation Availability',
+    channel: 'email',
+    subject: 'Accommodation availability at {{hotel_name}}',
+    body: `Dear {{guest_name}},
+
+Thank you for your accommodation enquiry and for considering {{hotel_name}} for your upcoming visit.
+
+We have reviewed your requested travel dates and are pleased to provide the following availability information.
+
+ACCOMMODATION AVAILABILITY
+
+Requested Check-in: {{check_in}}
+Requested Check-out: {{check_out}}
+
+[Available room categories, rates and relevant accommodation details]
+
+Please note that accommodation availability and rates are subject to change until a reservation has been confirmed.
+
+If you would like to proceed with a reservation or require assistance selecting the most suitable accommodation option, our reservations team will be happy to assist you.
+
+We appreciate your interest in our hotel and look forward to hearing from you.
+
+Warm regards,
+Reservations Team
+{{hotel_name}}`,
+  },
+  {
+    key: 'enquiry_reply_custom',
+    name: 'Custom Enquiry Response',
+    channel: 'email',
+    subject: 'Response from {{hotel_name}}',
+    body: `Dear {{guest_name}},
+
+Thank you for reaching out to {{hotel_name}}.
+
+[Personalised message]
+
+We appreciate the opportunity to assist you and remain available should you require any further information or support.
+
+Kind regards,
+Guest Services Team
+{{hotel_name}}`,
+  },
+  {
+    key: 'enquiry_reply_availability_confirmed',
+    name: 'Availability Confirmed',
+    channel: 'email',
+    subject: 'Room availability at {{hotel_name}}',
+    body: `Dear {{guest_name}},
+
+Thank you for your interest in staying at {{hotel_name}}.
+
+We are delighted to inform you that accommodation is currently available for your requested travel dates.
+
+AVAILABLE ACCOMMODATION
+
+Room Category: {{room_type}}
+Check-in Date: {{check_in}}
+Check-out Date: {{check_out}}
+Number of Guests: {{guests}}
+Applicable Rate: [Room Rate]
+Total Reservation Amount: [Total Amount]
+
+RESERVATION PROCESS
+
+To proceed with your reservation, kindly confirm your interest so that our team can guide you through the applicable booking and payment requirements.
+
+Please note that this communication confirms current availability only and does not constitute a confirmed reservation. Accommodation remains subject to availability until the applicable booking requirements have been completed.
+
+Should you have any special requests or require additional information, please feel free to contact us.
+
+We look forward to welcoming you to {{hotel_name}}.
+
+Warm regards,
+Reservations Team
 {{hotel_name}}`,
   },
   {
@@ -117,14 +234,26 @@ Warm regards,
     subject: 'Update on your booking enquiry at {{hotel_name}}',
     body: `Dear {{guest_name}},
 
-Thank you for your interest in {{hotel_name}}.
+Thank you for considering {{hotel_name}} for your upcoming stay.
 
-Our {{room_type}} is fully booked for your selected dates ({{check_in}} to {{check_out}}). However, we would love to welcome you on adjacent dates or suggest our alternative luxury rooms.
+Following a review of your requested travel dates, we regret to inform you that we are currently unable to accommodate your preferred reservation dates.
 
-Would you be open to shifting your arrival by 1-2 days?
+However, we would be delighted to assist you with alternative arrangements.
+
+ALTERNATIVE ACCOMMODATION OPTIONS
+
+[Alternative dates, available room categories and applicable rates]
+
+If any of these options are suitable for your travel plans, kindly let us know so that we can assist you with the reservation process.
+
+Please note that alternative accommodation options remain subject to availability and applicable rates at the time of confirmation.
+
+We sincerely apologise for any inconvenience and appreciate your flexibility and understanding.
+
+We hope to have the pleasure of welcoming you to {{hotel_name}}.
 
 Warm regards,
-{{staff_name}}
+Reservations Team
 {{hotel_name}}`,
   },
   {
@@ -135,3 +264,23 @@ Warm regards,
     body: `Hello {{guest_name}}, thank you for contacting {{hotel_name}} regarding your stay ({{check_in}} to {{check_out}}). We have availability in our {{room_type}} for {{guests}} guest(s). Please reply here if you would like us to reserve this for you! - {{staff_name}}`,
   },
 ];
+
+/** Staff-only drafting fields; these are never notification-service variables. */
+export const ENQUIRY_EDITOR_FIELDS = [
+  '[Guest Name]',
+  '[Hotel Name]',
+  '[Check-in Date]',
+  '[Check-out Date]',
+  '[Room Type]',
+  '[Guest Count]',
+  ...DEFAULT_ENQUIRY_TEMPLATES.flatMap(
+    (template) => template.body.match(/\[[^\]\r\n]+\]/g) ?? [],
+  ),
+];
+
+export function hasUnresolvedEnquiryFields(text: string): boolean {
+  return (
+    /\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/.test(text) ||
+    ENQUIRY_EDITOR_FIELDS.some((field) => text.includes(field))
+  );
+}

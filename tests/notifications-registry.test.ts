@@ -1,84 +1,43 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
 
 import {
-  getTemplateRegistryEntry,
   listTemplateRegistry,
-  resolvePlaceholders,
-  validateTemplateVariables,
+  requireNotificationDefinition,
 } from '../lib/notifications/registry';
 
-describe('Notification Template Registry & Placeholder Validator', () => {
-  it('1. Contains all mandatory and registered template keys', () => {
-    const list = listTemplateRegistry();
-    assert.ok(list.length >= 16);
-
-    const confirmation = getTemplateRegistryEntry('booking_confirmation');
-    assert.ok(confirmation);
-    assert.strictEqual(confirmation.isMandatory, true);
-    assert.strictEqual(confirmation.channel, 'email');
-
-    const paymentReceipt = getTemplateRegistryEntry('payment_receipt');
-    assert.ok(paymentReceipt);
-    assert.strictEqual(paymentReceipt.isMandatory, true);
-  });
-
-  it('2. Rejects unknown placeholders', () => {
-    const key = 'booking_confirmation';
-    const body =
-      'Dear {{guest_name}}, your booking {{reference}} with secret {{internal_secret_token}} is confirmed. {{check_in}} to {{check_out}}';
-    const res = validateTemplateVariables(key, body, 'Subject');
-
-    assert.strictEqual(res.valid, false);
-    assert.ok(res.errors.some((e) => e.includes('internal_secret_token')));
-  });
-
-  it('3. Rejects missing required placeholders', () => {
-    const key = 'booking_confirmation';
-    // Missing required: check_in, check_out
-    const body =
-      'Dear {{guest_name}}, your booking reference is {{reference}}.';
-    const res = validateTemplateVariables(key, body, 'Subject');
-
-    assert.strictEqual(res.valid, false);
-    assert.ok(res.errors.some((e) => e.includes('check_in')));
-    assert.ok(res.errors.some((e) => e.includes('check_out')));
-  });
-
-  it('4. Rejects subject containing newlines or carriage returns (CRLF injection check)', () => {
-    const key = 'booking_confirmation';
-    const body =
-      'Dear {{guest_name}}, reference {{reference}}, checkin {{check_in}}, checkout {{check_out}}';
-    const invalidSubject =
-      'Your Booking Confirmation\r\nBcc: hacker@example.com';
-
-    const res = validateTemplateVariables(key, body, invalidSubject);
-    assert.strictEqual(res.valid, false);
-    assert.ok(res.errors.some((e) => e.includes('newline or carriage return')));
-  });
-
-  it('5. Handles names and notes with special characters and quotes safely', () => {
-    const template = 'Dear {{guest_name}}, room: {{room_name}}!';
-    const variables = {
-      guest_name: "Dr. Chidi & Nneka O'Connor <VIP>",
-      room_name: 'Presidential "Grand" Suite',
-    };
-
-    const resolved = resolvePlaceholders(template, variables);
-    assert.strictEqual(
-      resolved,
-      'Dear Dr. Chidi & Nneka O\'Connor <VIP>, room: Presidential "Grand" Suite!',
+test('each notification has its own service template code and matching provisioning example', () => {
+  const definitions = listTemplateRegistry();
+  const templates = JSON.parse(
+    readFileSync('docs/notifications/templates.json', 'utf8'),
+  ) as { name: string; subject: string; body: string }[];
+  assert.equal(
+    new Set(definitions.map((d) => d.templateCode)).size,
+    definitions.length,
+  );
+  for (const definition of definitions) {
+    const template = templates.find((t) => t.name === definition.templateCode);
+    assert.ok(template, definition.key);
+    const placeholders = Array.from(
+      (template.subject + template.body).matchAll(/\{\{(\w+)\}\}/g),
+      (match) => match[1],
     );
-  });
-
-  it('6. Rejects body over the 10,000 character limit', () => {
-    const key = 'booking_confirmation';
-    const hugeBody =
-      'Dear {{guest_name}}, ref {{reference}}, checkin {{check_in}}, checkout {{check_out}} ' +
-      'A'.repeat(10050);
-
-    const res = validateTemplateVariables(key, hugeBody, 'Subject');
-    assert.strictEqual(res.valid, false);
-    assert.ok(res.errors.some((e) => e.includes('10,000 characters')));
-  });
+    for (const variable of placeholders)
+      assert.ok(
+        definition.allowedPlaceholders.includes(variable),
+        `${definition.key}.${variable}`,
+      );
+    for (const variable of definition.allowedPlaceholders)
+      assert.equal(
+        typeof definition.sampleVariables[variable],
+        'string',
+        `${definition.key}.${variable}`,
+      );
+    assert.equal('defaultBody' in definition, false);
+  }
+  assert.throws(
+    () => requireNotificationDefinition('unknown'),
+    /not registered/,
+  );
 });

@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 export function workerHealthPort(): number {
   const port = Number(process.env.WORKER_HEALTH_PORT ?? 9091);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
     throw new Error(
-      'WORKER_HEALTH_PORT must be an integer between 1 and 65535',
+      ERROR_MESSAGES.WORKER_HEALTH_PORT_MUST_BE_AN_INTEGER_BETWEEN_1_AND_65535,
     );
   return port;
 }
@@ -16,7 +18,8 @@ export async function assertWorkerReady(): Promise<void> {
     signal: AbortSignal.timeout(2000),
   });
   await response.body?.cancel();
-  if (!response.ok) throw new Error('Background worker is not ready');
+  if (!response.ok)
+    throw new Error(ERROR_MESSAGES.BACKGROUND_WORKER_IS_NOT_READY);
 }
 
 /** Loopback only. Coalesce probes without caching old successful results. */

@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { checkoutService } from '@/app/api/services/checkout.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
 import { TERMINAL_STATUSES } from '@/lib/booking/status';
 import type {
@@ -79,7 +80,8 @@ export function useCheckoutStatus(reference: string | null, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.guest.checkout.status(reference ?? ''),
     queryFn: async (): Promise<StatusResponse> => {
-      if (!reference) throw new Error('A booking reference is required.');
+      if (!reference)
+        throw new Error(ERROR_MESSAGES.A_BOOKING_REFERENCE_IS_REQUIRED);
       const response = await checkoutService.status(reference);
       return response.data;
     },

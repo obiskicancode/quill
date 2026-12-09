@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAdminSettings,
   useSaveAdminSettings,
@@ -111,9 +112,11 @@ function GeneralSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
-          error instanceof Error ? error.message : 'Failed to upload image.',
+          error instanceof Error
+            ? error.message
+            : ERROR_MESSAGES.FAILED_TO_UPLOAD_IMAGE,
         type: 'error',
       });
     } finally {
@@ -141,11 +144,11 @@ function GeneralSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof Error
             ? error.message
-            : 'Could not connect to server.',
+            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
         type: 'error',
       });
     }

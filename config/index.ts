@@ -71,7 +71,10 @@ export const config = {
     },
   },
   NOTIFICATIONS: {
-    WEBHOOK_URL: process.env.NOTIFICATION_WEBHOOK_URL,
+    API_URL: process.env.NOTIFICATION_API_URL,
+    API_KEY: process.env.NOTIFICATION_API_KEY,
+    APPLICATION_ID: process.env.NOTIFICATION_APPLICATION_ID,
+    WEBHOOK_SECRET: process.env.NOTIFICATION_WEBHOOK_SECRET,
   },
   REDIS: {
     URL: process.env.REDIS_URL,

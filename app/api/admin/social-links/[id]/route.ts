@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   deleteSocialLink,
@@ -27,21 +28,25 @@ export async function PATCH(
 
   const existing = await getSocialLinkById(id);
   if (!existing) {
-    return apiFail(404, 'Social link not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.SOCIAL_LINK_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
 
   const parsed = SocialLinkUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return apiFail(
       400,
-      parsed.error.issues[0]?.message || 'Validation error',
+      parsed.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
       {
         errors: parsed.error.format(),
       },
@@ -75,7 +80,9 @@ export async function DELETE(
 
   const existing = await getSocialLinkById(id);
   if (!existing) {
-    return apiFail(404, 'Social link not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.SOCIAL_LINK_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   }
 
   const deleted = await deleteSocialLink(id);

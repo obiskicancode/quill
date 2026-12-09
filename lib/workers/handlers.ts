@@ -1,3 +1,5 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import {
   expireStaleChanges,
   expireStaleHolds,
@@ -36,7 +38,7 @@ export const taskHandlers: QueueHandlers = {
         expiredChanges: () => expireStaleChanges(),
       });
     if (!['hold-expiry', 'change-expiry'].includes(job.name))
-      throw new Error('Invalid lifecycle job kind');
+      throw new Error(ERROR_MESSAGES.INVALID_LIFECYCLE_JOB_KIND);
     return executeTask(
       job.data,
       (task) =>

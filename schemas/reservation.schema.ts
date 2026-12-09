@@ -110,14 +110,14 @@ export const editDetailsSchema = z.object({
   arrivalTime: z.string().optional(),
   specialRequests: z.string().optional(),
   internalNotes: z.string().optional(),
-  version: z.string().min(1, ERROR_MESSAGES.VERSION_REQUIRED_CONCURRENCY),
+  version: z.string().min(1, ERROR_MESSAGES.VERSION_REQUIRED),
   idempotencyKey: z.string().min(8),
 });
 
 export type EditDetailsInput = z.infer<typeof editDetailsSchema>;
 
 export const reassignRoomSchema = z.object({
-  roomId: z.string().uuid(ERROR_MESSAGES.VALID_ROOM_ID_REQUIRED),
+  roomId: z.string().uuid(ERROR_MESSAGES.INVALID_ROOM_ID),
   note: z.string().optional(),
   version: z.string().min(1, ERROR_MESSAGES.VERSION_REQUIRED),
   idempotencyKey: z.string().min(8),
@@ -191,7 +191,7 @@ export const cancelSchema = z.object({
 export type CancelInput = z.infer<typeof cancelSchema>;
 
 export const refundSchema = z.object({
-  paymentId: z.string().uuid(ERROR_MESSAGES.VALID_PAYMENT_ID_REQUIRED),
+  paymentId: z.string().uuid(ERROR_MESSAGES.MISSING_PAYMENT_ID),
   amountMinor: z.number().int().positive(ERROR_MESSAGES.REFUND_AMOUNT_POSITIVE),
   reason: z.string().min(3, ERROR_MESSAGES.REFUND_REASON_REQUIRED),
   method: z.enum(['provider', 'manual_bank', 'manual_cash']),

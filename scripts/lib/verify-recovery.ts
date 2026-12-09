@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 /** Destructive work is limited to a newly generated test database on loopback. */
 export async function verifyRecovery(databaseUrl: string, container: string) {
   const url = new URL(databaseUrl);
@@ -10,10 +12,10 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
     !/^\/quill_test(?:_[a-f0-9]+)?$/.test(url.pathname)
   )
     throw new Error(
-      'Recovery verification requires an explicitly named local quill_test database',
+      ERROR_MESSAGES.RECOVERY_VERIFICATION_REQUIRES_AN_EXPLICITLY_NAMED_LOCAL_QUILL_TEST_DATABASE,
     );
   if (!/^[a-zA-Z0-9_-]+$/.test(container))
-    throw new Error('Invalid test container name');
+    throw new Error(ERROR_MESSAGES.INVALID_TEST_CONTAINER_NAME);
   const source = url.pathname.slice(1);
   const restored = `quill_test_${randomUUID().replaceAll('-', '')}`;
   const client = new Client({ connectionString: databaseUrl });
@@ -54,7 +56,11 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
       child.on('exit', (code) =>
         code === 0
           ? resolve(Buffer.concat(chunks))
-          : reject(new Error(`${binary} failed: ${Buffer.concat(errors)}`)),
+          : reject(
+              new Error(
+                ERROR_MESSAGES.COMMAND_FAILED(binary, Buffer.concat(errors)),
+              ),
+            ),
       );
       child.stdin.on('error', () => {});
       child.stdin.end(input);
@@ -101,18 +107,18 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
     await target.connect();
     const after = await counts(target);
     if (JSON.stringify(before) !== JSON.stringify(after))
-      throw new Error('Restored table counts differ');
+      throw new Error(ERROR_MESSAGES.RESTORED_TABLE_COUNTS_DIFFER);
     const invariants = await target.query(
       'SELECT count(*)::int n FROM room_allocations a LEFT JOIN rooms r ON r.id=a.room_id WHERE r.id IS NULL',
     );
     if (invariants.rows[0].n !== 0)
-      throw new Error('Restored allocation has orphaned rooms');
+      throw new Error(ERROR_MESSAGES.RESTORED_ALLOCATION_HAS_ORPHANED_ROOMS);
     // Validate actual exclusion presence without depending on a constraint naming convention.
     const exclusions = await target.query(
       "SELECT count(*)::int n FROM pg_constraint WHERE contype='x' AND conrelid='room_allocations'::regclass",
     );
     if (exclusions.rows[0].n !== 1)
-      throw new Error('Restored allocation exclusion is missing');
+      throw new Error(ERROR_MESSAGES.RESTORED_ALLOCATION_EXCLUSION_IS_MISSING);
     return {
       tablesVerified: tables.length,
       rowsVerified: Object.values(before).reduce<number>(

@@ -23,11 +23,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!parsed.success) {
-    return apiFail(
-      422,
-      ERROR_MESSAGES.INVALID_DATE_PARAMETER,
-      parsed.error.flatten(),
-    );
+    return apiFail(422, ERROR_MESSAGES.INVALID_DATE, parsed.error.flatten());
   }
 
   const settings = await getHotelSettings();

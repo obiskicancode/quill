@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm';
 
+import { ERROR_CODES } from '@/constants/error-codes';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { reservations } from '@/db/schema';
 import {
@@ -34,8 +36,8 @@ export async function guestReservationCommand(
     logger.error('booking.command_failed', { reference, error });
     return apiFail(
       409,
-      'The booking changed or is no longer available. Refresh and try again.',
-      { code: 'VERSION_CONFLICT' },
+      ERROR_MESSAGES.THE_BOOKING_CHANGED_OR_IS_NO_LONGER_AVAILABLE_REFRESH_AND_TRY_AGAIN,
+      { code: ERROR_CODES.VERSION_CONFLICT },
       { noCache: true },
     );
   }

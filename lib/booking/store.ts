@@ -43,6 +43,8 @@ import type {
   ApiError,
   CheckoutBreakdown,
   CheckoutQuoteOk,
+  CheckoutQuoteResponse,
+  CheckoutSettings,
   ExtraSelection,
   GuestReservationStatus,
   PaymentInitResponse,
@@ -152,7 +154,7 @@ async function writeStoredReservation(
       .where(eq(reservations.id, r.id))
       .for('update');
     if (!current || current.version.toISOString() !== r.version)
-      throw new Error('VERSION_CONFLICT: Reservation changed.');
+      throw new Error(ERROR_MESSAGES.VERSION_CONFLICT_RESERVATION_CHANGED);
   }
   const breakdown = r.snapshot.breakdown;
   const snapshot = {
@@ -383,7 +385,8 @@ async function writeReservationExtras(
   await executor.insert(reservationExtras).values(
     lines.map((line) => {
       const extra = bySlug.get(line.id);
-      if (!extra) throw new Error('Reservation extra is not in the catalog');
+      if (!extra)
+        throw new Error(ERROR_MESSAGES.RESERVATION_EXTRA_IS_NOT_IN_THE_CATALOG);
       return {
         reservationId,
         extraId: extra.id,
@@ -1015,7 +1018,7 @@ export async function completeOnlinePayment(
         'payment_received',
         r.status === 'cancelled'
           ? 'Payment received after cancellation.'
-          : 'Payment received after the hold expired.',
+          : ERROR_MESSAGES.PAYMENT_RECEIVED_AFTER_THE_HOLD_EXPIRED,
       );
       await recordLatePaymentRefund(
         tx,
@@ -1040,7 +1043,7 @@ export async function completeOnlinePayment(
         tx,
         r,
         payment,
-        'Payment received after the change hold expired',
+        ERROR_MESSAGES.PAYMENT_RECEIVED_AFTER_THE_CHANGE_HOLD_EXPIRED,
       );
       await saveStoredReservation(r, tx);
       logger.warn('payment.change_expired', {
@@ -1083,7 +1086,7 @@ export async function completeOnlinePayment(
           tx,
           r,
           payment,
-          'New dates unavailable at payment completion',
+          ERROR_MESSAGES.NEW_DATES_UNAVAILABLE_AT_PAYMENT_COMPLETION,
         );
         await tx
           .update(reservationChanges)
@@ -1293,12 +1296,12 @@ export async function insertReservation(
     stay: StoredReservation['stay'];
     extras: ExtraSelection[];
     quote: Extract<
-      import('@/types/checkout.types').CheckoutQuoteResponse,
+      CheckoutQuoteResponse,
       {
         status: 'ok';
       }
     >;
-    settings: import('@/types/checkout.types').CheckoutSettings;
+    settings: CheckoutSettings;
     guest: GuestInfo;
     snapshot: ReservationSnapshot;
     /**

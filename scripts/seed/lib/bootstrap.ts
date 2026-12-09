@@ -1,21 +1,12 @@
-import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db';
-import {
-  amenities,
-  hotelSettings,
-  notificationRecipients,
-  notificationTemplates,
-  sitePages,
-} from '@/db/schema';
+import { amenities, hotelSettings, sitePages } from '@/db/schema';
 import type { NewSitePage } from '@/db/types';
 import { richBlocksToMarkdown } from '@/lib/content/markdown-sanitizer';
 import { runOwnerSeed } from '@/scripts/seed/lib/create-owner';
 import fixtures from '@/scripts/seed/lib/fixtures.json';
 
-import { requiredEnv } from './args';
-import { DEFAULT_NOTIFICATION_TEMPLATES } from './notification-templates';
 import type { SeedExecutor } from './seed-records';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -256,34 +247,6 @@ function contentPage(slug: string, now: Date): NewSitePage {
   };
 }
 
-async function seedNotificationRecipients(
-  executor: SeedExecutor,
-): Promise<void> {
-  const email = z
-    .email()
-    .parse(requiredEnv('NOTIFICATION_RECIPIENT_EMAIL').toLowerCase());
-  for (const template of DEFAULT_NOTIFICATION_TEMPLATES) {
-    const [existing] = await executor
-      .select({ id: notificationRecipients.id })
-      .from(notificationRecipients)
-      .where(
-        and(
-          eq(notificationRecipients.templateKey, template.key),
-          eq(notificationRecipients.recipientType, 'email'),
-          eq(notificationRecipients.email, email),
-        ),
-      )
-      .limit(1);
-    if (existing) continue;
-    await executor.insert(notificationRecipients).values({
-      templateKey: template.key,
-      recipientType: 'email',
-      email,
-      isActive: true,
-    });
-  }
-}
-
 export interface BootstrapOptions {
   executor?: SeedExecutor;
   now?: Date;
@@ -319,15 +282,6 @@ export async function runBootstrap(
       })
       .onConflictDoNothing({ target: amenities.key });
   }
-
-  for (const template of DEFAULT_NOTIFICATION_TEMPLATES) {
-    await executor
-      .insert(notificationTemplates)
-      .values(template)
-      .onConflictDoNothing({ target: notificationTemplates.key });
-  }
-
-  await seedNotificationRecipients(executor);
 
   for (const slug of PAGE_SLUGS) {
     await executor

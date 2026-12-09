@@ -69,7 +69,8 @@ export async function POST(
     if (earlier && earlier.requestHash !== requestHash)
       return manageError(409, {
         code: ERROR_CODES.NOT_ALLOWED,
-        message: 'This request key was already used for different details.',
+        message:
+          ERROR_MESSAGES.THIS_REQUEST_KEY_WAS_ALREADY_USED_FOR_DIFFERENT_DETAILS,
       });
     if (earlier?.response)
       return respond(

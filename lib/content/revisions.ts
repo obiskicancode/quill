@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { db as database } from '@/db';
 import {
   parseMarkdownToRichBlocks,
@@ -149,7 +150,7 @@ export async function restorePageRevision(params: {
 
     if (!revision || revision.pageId !== pageId) {
       throw new Error(
-        'Target revision not found or does not belong to this page.',
+        ERROR_MESSAGES.TARGET_REVISION_NOT_FOUND_OR_DOES_NOT_BELONG_TO_THIS_PAGE,
       );
     }
 

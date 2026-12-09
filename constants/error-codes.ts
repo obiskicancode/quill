@@ -44,6 +44,12 @@ export const ERROR_CODES = {
   CANNOT_DEACTIVATE_LAST_OWNER: 'CANNOT_DEACTIVATE_LAST_OWNER',
   CANNOT_RESET_MFA_LAST_OWNER: 'CANNOT_RESET_MFA_LAST_OWNER',
   EMAIL_ALREADY_IN_USE: 'EMAIL_ALREADY_IN_USE',
+
+  // Shared API, validation, worker and configuration errors.
+  VALIDATION_CUSTOM: 'custom',
+  DB_EXCLUSION_VIOLATION: '23P01',
+  DB_UNIQUE_VIOLATION: '23505',
+  FILE_NOT_FOUND: 'ENOENT',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

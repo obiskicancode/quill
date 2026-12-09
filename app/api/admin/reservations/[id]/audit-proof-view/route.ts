@@ -18,20 +18,22 @@ export async function POST(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID_PERIOD);
+  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID);
 
   try {
     const body = z
       .object({ paymentId: z.uuid().optional() })
       .safeParse(await request.json().catch(() => ({})));
     if (!z.uuid().safeParse(id).success || !body.success)
-      return apiFail(400, 'Invalid reservation or payment ID.');
+      return apiFail(400, ERROR_MESSAGES.INVALID_RESERVATION_OR_PAYMENT_ID);
     const proof = await findReservationProof(id, body.data.paymentId);
-    if (!proof) return apiFail(404, 'Receipt not found.');
+    if (!proof) return apiFail(404, ERROR_MESSAGES.RECEIPT_NOT_FOUND);
     await logProofViewAudit(id, guard.context.user.id, proof.paymentId);
     return apiOk({ logged: true });
   } catch (error) {
-    logger.error('Failed to log proof view audit:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOG_PROOF_VIEW_AUDIT, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOG_AUDIT);
   }
 }

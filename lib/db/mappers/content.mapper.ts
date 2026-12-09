@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type * as schema from '@/db/schema';
 import type {
   NearbyAttraction as DbAttraction,
@@ -378,7 +379,7 @@ export function mapBankAccount(row: DbBankAccount) {
 /** Returns the current structured policy settings configured for the hotel. */
 export function mapPolicySettings(row: DbHotelSettings): PolicySettings {
   if (!row.policySettings)
-    throw new Error('Hotel policy settings are not configured');
+    throw new Error(ERROR_MESSAGES.HOTEL_POLICY_SETTINGS_ARE_NOT_CONFIGURED);
   return row.policySettings as PolicySettings;
 }
 

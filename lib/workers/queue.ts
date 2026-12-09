@@ -3,6 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Worker, type Job } from 'bullmq';
 import Redis from 'ioredis';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { logger } from '../logger';
 import { redisUrl } from '../redis';
 import { startWorkerHealthServer } from './health';
@@ -30,7 +32,7 @@ export function queueConcurrency(key: QueueKey): number {
   const variable = `WORKER_${key.toUpperCase()}_CONCURRENCY`;
   const value = Number(process.env[variable] ?? defaults[key]);
   if (!Number.isSafeInteger(value) || value < 1 || value > 50)
-    throw new Error(`${variable} must be an integer between 1 and 50`);
+    throw new Error(ERROR_MESSAGES.WORKER_CONCURRENCY_INVALID(variable));
   return value;
 }
 
@@ -67,9 +69,8 @@ export async function runQueueWorkers(options: {
   prefix?: string;
 }): Promise<void> {
   if (options.signal.aborted) return;
-  const selected = (
-    process.env.WORKER_QUEUES ?? Object.keys(QUEUE_NAMES).join(',')
-  )
+  const selected = Object.keys(QUEUE_NAMES)
+    .join(',')
     .split(',')
     .map((value) => value.trim())
     .filter(Boolean);
@@ -78,12 +79,12 @@ export async function runQueueWorkers(options: {
     new Set(selected).size !== selected.length
   )
     throw new Error(
-      'WORKER_QUEUES must contain unique queue keys: notifications,refunds,payments,lifecycle',
+      ERROR_MESSAGES.WORKER_QUEUES_MUST_CONTAIN_UNIQUE_QUEUE_KEYS_NOTIFICATIONS_REFUNDS_PAYMENTS_LIFECYCLE,
     );
   const keys = selected as QueueKey[];
   const relayEnabled = process.env.WORKER_RELAY_ENABLED !== 'false';
   if (!keys.length && !relayEnabled)
-    throw new Error('Worker has no enabled responsibilities');
+    throw new Error(ERROR_MESSAGES.WORKER_HAS_NO_ENABLED_RESPONSIBILITIES);
   const producer = createTaskProducer(
     options.url ?? redisUrl(),
     options.prefix,
@@ -125,7 +126,7 @@ export async function runQueueWorkers(options: {
             (lastRelayAt === undefined ||
               performance.now() - lastRelayAt > 45_000))
         )
-          throw new Error('Worker is not ready');
+          throw new Error(ERROR_MESSAGES.WORKER_IS_NOT_READY);
         await Promise.all([
           producer.connection.ping(),
           options.checkDatabase(),
@@ -171,7 +172,7 @@ export async function runQueueWorkers(options: {
     };
     const startupDeadline = new Promise<never>((_, reject) => {
       startupTimeout = setTimeout(
-        () => reject(new Error('Queue startup timed out')),
+        () => reject(new Error(ERROR_MESSAGES.QUEUE_STARTUP_TIMED_OUT)),
         15_000,
       );
     });

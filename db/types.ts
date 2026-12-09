@@ -65,12 +65,6 @@ export type NewTestimonial = InferInsertModel<typeof schema.testimonials>;
 export type Faq = InferSelectModel<typeof schema.faqs>;
 export type NewFaq = InferInsertModel<typeof schema.faqs>;
 
-export type NotificationTemplate = InferSelectModel<
-  typeof schema.notificationTemplates
->;
-export type NewNotificationTemplate = InferInsertModel<
-  typeof schema.notificationTemplates
->;
 export type NotificationLog = InferSelectModel<typeof schema.notificationLogs>;
 export type NewNotificationLog = InferInsertModel<
   typeof schema.notificationLogs

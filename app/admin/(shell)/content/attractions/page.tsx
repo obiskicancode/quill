@@ -20,6 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAttractions,
   useDeleteAttraction,
@@ -64,8 +65,8 @@ export default function AttractionsAdminPage() {
       ]);
     } catch {
       toast.add({
-        title: 'Reorder error',
-        description: 'Failed to persist order.',
+        title: ERROR_MESSAGES.REORDER_ERROR,
+        description: ERROR_MESSAGES.FAILED_TO_PERSIST_ORDER,
         type: 'error',
       });
       loadAttractions();
@@ -93,9 +94,11 @@ export default function AttractionsAdminPage() {
       });
     } catch (err) {
       toast.add({
-        title: 'Delete error',
+        title: ERROR_MESSAGES.DELETE_ERROR,
         description:
-          err instanceof Error ? err.message : 'Error deleting attraction.',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_DELETING_ATTRACTION,
         type: 'error',
       });
     }

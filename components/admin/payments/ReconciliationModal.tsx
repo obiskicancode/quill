@@ -29,7 +29,7 @@ const unreconcileFormSchema = z.object({
   noteOrReason: z
     .string()
     .trim()
-    .min(5, ERROR_MESSAGES.UNRECONCILE_REASON_MIN_5_PERIOD)
+    .min(5, ERROR_MESSAGES.UNRECONCILE_REASON_REQUIRED)
     .max(500),
 });
 

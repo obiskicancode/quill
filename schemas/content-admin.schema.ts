@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { validateMarkdownSecurity } from '@/lib/content/markdown-sanitizer';
 import { ImageUrlSchema } from '@/schemas/image.schema';
 
@@ -24,7 +25,10 @@ export const AboutValueCardSchema = z.object({
 });
 
 export const AboutSupportingImageSchema = z.object({
-  url: ImageUrlSchema.refine((value) => !!value, 'Image is required'),
+  url: ImageUrlSchema.refine(
+    (value) => !!value,
+    ERROR_MESSAGES.IMAGE_IS_REQUIRED,
+  ),
   alt: z.string().min(1).max(255),
 });
 
@@ -39,46 +43,46 @@ export const AboutStructuredContentSchema = z.object({
 });
 
 export const SitePageUpdateSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(200),
+  title: z.string().min(1, ERROR_MESSAGES.TITLE_IS_REQUIRED).max(200),
   metaTitle: z
     .string()
-    .max(160, 'Meta title must be under 160 characters')
+    .max(160, ERROR_MESSAGES.META_TITLE_MUST_BE_UNDER_160_CHARACTERS)
     .nullable()
     .optional(),
   metaDescription: z
     .string()
-    .max(320, 'Meta description must be under 320 characters')
+    .max(320, ERROR_MESSAGES.META_DESCRIPTION_MUST_BE_UNDER_320_CHARACTERS)
     .nullable()
     .optional(),
   ogImageUrl: ImageUrlSchema.nullable().optional(),
   status: z.enum(['draft', 'published']),
   bodyMarkdown: z
     .string()
-    .max(50000, 'Page body cannot exceed 50,000 characters'),
+    .max(50000, ERROR_MESSAGES.PAGE_BODY_CANNOT_EXCEED_50_000_CHARACTERS),
   structuredContent: z.record(z.string(), z.unknown()).optional().default({}),
   expectedVersion: z.iso.datetime(),
 });
 
 export const FacilitySchema = z
   .object({
-    name: z.string().min(1, 'Facility name is required').max(150),
+    name: z.string().min(1, ERROR_MESSAGES.FACILITY_NAME_IS_REQUIRED).max(150),
     slug: z
       .string()
       .min(1)
       .max(150)
       .regex(
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        'Slug must be lowercase alphanumeric with hyphens',
+        ERROR_MESSAGES.SLUG_MUST_BE_LOWERCASE_ALPHANUMERIC_WITH_HYPHENS,
       )
       .optional(),
     description: z
       .string()
-      .max(1000, 'Description cannot exceed 1,000 characters')
+      .max(1000, ERROR_MESSAGES.DESCRIPTION_CANNOT_EXCEED_1_000_CHARACTERS)
       .nullable()
       .optional(),
     openingHours: z
       .string()
-      .max(255, 'Opening hours cannot exceed 255 characters')
+      .max(255, ERROR_MESSAGES.OPENING_HOURS_CANNOT_EXCEED_255_CHARACTERS)
       .nullable()
       .optional(),
     pricing: z.enum(['free', 'paid', 'custom']).nullable().optional(),
@@ -114,7 +118,7 @@ export const FacilitySchema = z
     },
     {
       message:
-        'Alt text is required before publishing a facility with an image',
+        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_FACILITY_WITH_AN_IMAGE,
       path: ['imageAlt'],
     },
   );
@@ -148,13 +152,16 @@ export const GalleryUpdateSchema = z
       return true;
     },
     {
-      message: 'Alt text is required before publishing a gallery photo',
+      message:
+        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_GALLERY_PHOTO,
       path: ['altText'],
     },
   );
 
 export const GalleryBulkSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1, 'Select at least one photo'),
+  ids: z
+    .array(z.string().uuid())
+    .min(1, ERROR_MESSAGES.SELECT_AT_LEAST_ONE_PHOTO),
   action: z.enum([
     'categorize',
     'set_room_type',
@@ -170,13 +177,16 @@ export const GalleryBulkSchema = z.object({
 
 export const TestimonialSchema = z
   .object({
-    guestName: z.string().min(1, 'Guest name is required').max(150),
+    guestName: z
+      .string()
+      .min(1, ERROR_MESSAGES.GUEST_NAME_IS_REQUIRED)
+      .max(150),
     roomTypeId: z.string().uuid().nullable().optional(),
     location: z.string().max(100).nullable().optional(),
     quote: z
       .string()
-      .min(1, 'Quote is required')
-      .max(600, 'Quote cannot exceed 600 characters'),
+      .min(1, ERROR_MESSAGES.QUOTE_IS_REQUIRED)
+      .max(600, ERROR_MESSAGES.QUOTE_CANNOT_EXCEED_600_CHARACTERS),
     rating: z.number().int().min(1).max(5).nullable().optional(),
     stayType: z.string().max(50).nullable().optional(),
     isFeatured: z.boolean().default(false),
@@ -193,21 +203,22 @@ export const TestimonialSchema = z
       return true;
     },
     {
-      message: 'Alt text is required when a guest photo is provided',
+      message:
+        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_WHEN_A_GUEST_PHOTO_IS_PROVIDED,
       path: ['imageAlt'],
     },
   );
 
 export const FaqSchema = z.object({
-  question: z.string().min(1, 'Question is required').max(255),
+  question: z.string().min(1, ERROR_MESSAGES.QUESTION_IS_REQUIRED).max(255),
   answer: z
     .string()
     .trim()
-    .min(1, 'Answer is required')
+    .min(1, ERROR_MESSAGES.ANSWER_IS_REQUIRED)
     .max(5000)
     .refine(
       (value) => validateMarkdownSecurity(value).valid,
-      'Answer contains unsupported or unsafe markup.',
+      ERROR_MESSAGES.ANSWER_CONTAINS_UNSUPPORTED_OR_UNSAFE_MARKUP,
     ),
   category: z.string().max(50).nullable().optional(),
   isActive: z.boolean().default(true),
@@ -216,11 +227,11 @@ export const FaqSchema = z.object({
 
 export const TeamMemberSchema = z
   .object({
-    name: z.string().min(1, 'Name is required').max(150),
+    name: z.string().min(1, ERROR_MESSAGES.NAME_IS_REQUIRED).max(150),
     role: z.string().max(100).nullable().optional(),
     bio: z
       .string()
-      .max(500, 'Bio cannot exceed 500 characters')
+      .max(500, ERROR_MESSAGES.BIO_CANNOT_EXCEED_500_CHARACTERS)
       .nullable()
       .optional(),
     imageUrl: ImageUrlSchema.nullable().optional(),
@@ -238,13 +249,13 @@ export const TeamMemberSchema = z
       return true;
     },
     {
-      message: 'Alt text is required when a photo is provided',
+      message: ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_WHEN_A_PHOTO_IS_PROVIDED,
       path: ['imageAlt'],
     },
   );
 
 export const NearbyAttractionSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(150),
+  name: z.string().min(1, ERROR_MESSAGES.NAME_IS_REQUIRED).max(150),
   distance: z.string().max(50).nullable().optional(),
   description: z.string().max(1000).nullable().optional(),
   imageUrl: ImageUrlSchema.nullable().optional(),
@@ -256,11 +267,11 @@ export const NearbyAttractionSchema = z.object({
 export const ReorderSchema = z.object({
   ids: z
     .array(z.string().uuid())
-    .min(1, 'At least one item is required to reorder')
+    .min(1, ERROR_MESSAGES.AT_LEAST_ONE_ITEM_IS_REQUIRED_TO_REORDER)
     .max(1000)
     .refine(
       (ids) => new Set(ids).size === ids.length,
-      'Duplicate IDs are not allowed',
+      ERROR_MESSAGES.DUPLICATE_IDS_ARE_NOT_ALLOWED,
     ),
 });
 

@@ -1,4 +1,5 @@
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -31,15 +32,20 @@ export async function POST(request: Request) {
   try {
     activeProvider = getActivePaymentProviderId();
   } catch {
-    return apiFail(400, 'Unsupported payment provider.', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      400,
+      ERROR_MESSAGES.UNSUPPORTED_PAYMENT_PROVIDER_2,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
   const provider = body?.provider || activeProvider;
   if (provider !== activeProvider || !isPaymentProviderAvailable())
     return apiFail(
       400,
-      'The configured payment adapter is unavailable or missing credentials.',
+      ERROR_MESSAGES.THE_CONFIGURED_PAYMENT_ADAPTER_IS_UNAVAILABLE_OR_MISSING_CREDENTIALS,
       undefined,
       { noCache: true },
     );
@@ -49,7 +55,7 @@ export async function POST(request: Request) {
     if (!secretKey) {
       return apiFail(
         400,
-        'Paystack is not configured. Environment variable PAYMENT_PAYSTACK_SECRET_KEY is missing.',
+        ERROR_MESSAGES.PAYSTACK_IS_NOT_CONFIGURED_ENVIRONMENT_VARIABLE_PAYMENT_PAYSTACK_SECRET_KEY_IS_MISSING,
         { provider: 'paystack', connected: false },
         { noCache: true },
       );
@@ -66,7 +72,7 @@ export async function POST(request: Request) {
       if (res.status === 401) {
         return apiFail(
           400,
-          'Paystack rejected credentials (unauthorized). Check PAYMENT_PAYSTACK_SECRET_KEY.',
+          ERROR_MESSAGES.PAYSTACK_REJECTED_CREDENTIALS_UNAUTHORIZED_CHECK_PAYMENT_PAYSTACK_SECRET_KEY,
           {
             provider: 'paystack',
             connected: false,
@@ -78,7 +84,7 @@ export async function POST(request: Request) {
       if (!res.ok || !(await res.json().catch(() => null))?.status)
         return apiFail(
           502,
-          'The provider did not return the expected verification response.',
+          ERROR_MESSAGES.THE_PROVIDER_DID_NOT_RETURN_THE_EXPECTED_VERIFICATION_RESPONSE,
           undefined,
           { noCache: true },
         );
@@ -102,7 +108,7 @@ export async function POST(request: Request) {
 
       return apiFail(
         500,
-        'Failed to connect to Paystack verification endpoint.',
+        ERROR_MESSAGES.FAILED_TO_CONNECT_TO_PAYSTACK_VERIFICATION_ENDPOINT,
         {
           provider: 'paystack',
           connected: false,
@@ -114,7 +120,7 @@ export async function POST(request: Request) {
 
   return apiFail(
     400,
-    'Connection testing is unavailable for this payment adapter.',
+    ERROR_MESSAGES.CONNECTION_TESTING_IS_UNAVAILABLE_FOR_THIS_PAYMENT_ADAPTER,
     undefined,
     {
       noCache: true,

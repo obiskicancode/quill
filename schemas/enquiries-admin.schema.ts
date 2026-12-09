@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { hasUnresolvedEnquiryFields } from '@/lib/enquiries/template-resolver';
+
 export const EnquiryListQuerySchema = z.object({
   tab: z
     .enum(['new', 'replied', 'converted', 'closed', 'all', 'spam'])
@@ -64,9 +67,19 @@ export const EnquiryReplySchema = z.object({
   subject: z
     .string()
     .max(200)
-    .refine((value) => !/[\r\n]/.test(value), 'Subject cannot contain newlines')
+    .refine(
+      (value) => !/[\r\n]/.test(value),
+      ERROR_MESSAGES.SUBJECT_CANNOT_CONTAIN_NEWLINES,
+    )
     .optional(),
-  body: z.string().trim().min(1, 'Reply message cannot be empty').max(5000),
+  body: z
+    .string()
+    .trim()
+    .min(1, ERROR_MESSAGES.REPLY_MESSAGE_CANNOT_BE_EMPTY)
+    .max(5000)
+    .refine((body) => !hasUnresolvedEnquiryFields(body), {
+      message: ERROR_MESSAGES.PLEASE_REPLACE_ALL_TEMPLATE_FIELDS_BEFORE_SENDING,
+    }),
   templateKey: z.string().optional(),
   closeAfterSending: z.boolean().default(false),
   idempotencyKey: z.string().min(1).max(128),
@@ -77,8 +90,8 @@ export type EnquiryReplyInput = z.infer<typeof EnquiryReplySchema>;
 export const EnquiryNoteSchema = z.object({
   body: z
     .string()
-    .min(1, 'Internal note cannot be empty')
-    .max(2000, 'Note is too long (max 2000 characters)'),
+    .min(1, ERROR_MESSAGES.INTERNAL_NOTE_CANNOT_BE_EMPTY)
+    .max(2000, ERROR_MESSAGES.NOTE_IS_TOO_LONG_MAX_2000_CHARACTERS),
 });
 
 export type EnquiryNoteInput = z.infer<typeof EnquiryNoteSchema>;
@@ -86,9 +99,13 @@ export type EnquiryNoteInput = z.infer<typeof EnquiryNoteSchema>;
 export const EnquiryBulkActionSchema = z.object({
   action: z.enum(['assign', 'close', 'spam', 'not_spam']),
   ids: z
-    .array(z.string().uuid('Invalid enquiry ID'))
-    .min(1, 'Please select at least one enquiry'),
-  assignedTo: z.string().uuid('Invalid staff user ID').nullable().optional(),
+    .array(z.string().uuid(ERROR_MESSAGES.INVALID_ENQUIRY_ID))
+    .min(1, ERROR_MESSAGES.PLEASE_SELECT_AT_LEAST_ONE_ENQUIRY),
+  assignedTo: z
+    .string()
+    .uuid(ERROR_MESSAGES.INVALID_STAFF_USER_ID)
+    .nullable()
+    .optional(),
 });
 
 export type EnquiryBulkActionInput = z.infer<typeof EnquiryBulkActionSchema>;
@@ -96,7 +113,7 @@ export type EnquiryBulkActionInput = z.infer<typeof EnquiryBulkActionSchema>;
 export const EnquiryAnonymiseSchema = z.object({
   reason: z
     .string()
-    .min(3, 'A reason is required for guest data anonymisation')
+    .min(3, ERROR_MESSAGES.A_REASON_IS_REQUIRED_FOR_GUEST_DATA_ANONYMISATION)
     .max(255),
   version: z.iso.datetime(),
 });
@@ -107,25 +124,20 @@ export const EnquiryNoteFormSchema = z.object({
   body: z
     .string()
     .trim()
-    .min(1, 'Internal note cannot be empty')
-    .max(2000, 'Note is too long (max 2000 characters)'),
+    .min(1, ERROR_MESSAGES.INTERNAL_NOTE_CANNOT_BE_EMPTY)
+    .max(2000, ERROR_MESSAGES.NOTE_IS_TOO_LONG_MAX_2000_CHARACTERS),
 });
 
 export const EnquiryReplyFormSchema = EnquiryReplySchema.omit({
   idempotencyKey: true,
-})
-  .extend({
-    selectedTemplateKey: z.string().default('none'),
-  })
-  .refine((values) => !/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/.test(values.body), {
-    path: ['body'],
-    message: 'Please resolve all template placeholders before sending.',
-  });
+}).extend({
+  selectedTemplateKey: z.string().default('none'),
+});
 
 export const EnquiryAnonymiseFormSchema = EnquiryAnonymiseSchema.omit({
   version: true,
 }).extend({
   reason: EnquiryAnonymiseSchema.shape.reason
     .trim()
-    .min(3, 'A reason is required for guest data anonymisation'),
+    .min(3, ERROR_MESSAGES.A_REASON_IS_REQUIRED_FOR_GUEST_DATA_ANONYMISATION),
 });

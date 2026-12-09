@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -28,13 +29,15 @@ export async function PATCH(
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
   const parsed = BankAccountUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return apiFail(
       400,
-      parsed.error.issues[0]?.message || 'Validation error',
+      parsed.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
       { errors: parsed.error.format() },
       { noCache: true },
     );
@@ -48,11 +51,13 @@ export async function PATCH(
     userAgent: userAgent(request),
   });
   if (result.kind === 'missing')
-    return apiFail(404, 'Bank account not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.BANK_ACCOUNT_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   if (result.kind === 'last-active')
     return apiFail(
       400,
-      'Cannot deactivate this account. At least one active bank account is required while bank transfer is an accepted payment method.',
+      ERROR_MESSAGES.CANNOT_DEACTIVATE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN,
       undefined,
       { noCache: true },
     );
@@ -81,11 +86,13 @@ export async function DELETE(
     userAgent: userAgent(request),
   });
   if (result.kind === 'missing')
-    return apiFail(404, 'Bank account not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.BANK_ACCOUNT_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   if (result.kind === 'last-active')
     return apiFail(
       400,
-      'Cannot delete this account. At least one active bank account is required while bank transfer is an accepted payment method.',
+      ERROR_MESSAGES.CANNOT_DELETE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED,
       undefined,
       { noCache: true },
     );

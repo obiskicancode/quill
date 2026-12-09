@@ -174,7 +174,7 @@ function copyFor(
     default:
       return v.status === 'expired'
         ? {
-            title: 'Your hold on this room expired',
+            title: ERROR_MESSAGES.YOUR_HOLD_ON_THIS_ROOM_EXPIRED,
             text: 'The payment was not completed in time, so we released the room. Nothing was reserved.',
             icon: icon(AlertTriangle),
             tone: 'closed',

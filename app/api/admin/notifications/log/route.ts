@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const status = url.searchParams.get('status') as
-    'queued' | 'sent' | 'failed' | null;
+    'queued' | 'submitted' | 'processing' | 'sent' | 'failed' | null;
   const templateKey = url.searchParams.get('templateKey');
   const channel = url.searchParams.get('channel') as
     'email' | 'whatsapp' | 'sms' | null;
@@ -54,6 +54,8 @@ export async function GET(request: Request) {
     subject: log.subject,
     status: log.status,
     attempts: log.attempts,
+    providerAttempts: log.providerAttempts,
+    serviceNotificationId: log.serviceNotificationId,
     lastAttemptAt: log.lastAttemptAt
       ? new Date(log.lastAttemptAt).toISOString()
       : null,

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import {
@@ -43,14 +44,16 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
 
   const parsed = BankAccountInputSchema.safeParse(body);
   if (!parsed.success) {
     return apiFail(
       400,
-      parsed.error.issues[0]?.message || 'Validation error',
+      parsed.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
       {
         errors: parsed.error.format(),
       },

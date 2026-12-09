@@ -785,7 +785,7 @@ export async function updateAdminRoom(params: {
     .where(eq(rooms.id, id))
     .limit(1);
 
-  if (!existing) throw new Error(ERROR_MESSAGES.ROOM_NOT_FOUND_BARE);
+  if (!existing) throw new Error(ERROR_MESSAGES.ROOM_NOT_FOUND);
 
   if (existing.roomNumber !== input.roomNumber) {
     const [conflict] = await db

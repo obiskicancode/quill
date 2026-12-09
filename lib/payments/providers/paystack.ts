@@ -37,7 +37,7 @@ function refundResult(
       'needs_attention',
     ].includes(state)
   )
-    throw new Error('Unrecognized refund status');
+    throw new Error(ERROR_MESSAGES.UNRECOGNIZED_REFUND_STATUS);
   const amountMinor = Number(data.amount ?? data.refund_amount);
   const result = {
     id: String(data.id ?? ''),
@@ -55,7 +55,7 @@ function refundResult(
     amountMinor <= 0 ||
     !result.currency
   )
-    throw new Error('Incomplete refund verification');
+    throw new Error(ERROR_MESSAGES.INCOMPLETE_REFUND_VERIFICATION);
   return result;
 }
 async function fetchRefund(reference: string): Promise<ProviderRefund | null> {
@@ -80,9 +80,9 @@ async function fetchRefund(reference: string): Promise<ProviderRefund | null> {
   )
     return null;
   if (!response.ok || !body.status || !body.data)
-    throw new Error('Refund verification unavailable');
+    throw new Error(ERROR_MESSAGES.REFUND_VERIFICATION_UNAVAILABLE);
   if (!Array.isArray(body.data))
-    throw new Error('Invalid refund lookup response');
+    throw new Error(ERROR_MESSAGES.INVALID_REFUND_LOOKUP_RESPONSE);
   const match = body.data.find(
     (item) =>
       String(item.reference ?? item.refund_reference ?? '').toLowerCase() ===
@@ -261,7 +261,7 @@ export function createPaystackProvider(): PaymentProviderAdapter {
     verifyRefund: fetchRefund,
     async refund(input: PaymentRefundInput): Promise<ProviderRefund> {
       if (!config.PAYMENT.PAYSTACK.SECRET_KEY)
-        throw new Error('Refund provider is not configured');
+        throw new Error(ERROR_MESSAGES.REFUND_PROVIDER_IS_NOT_CONFIGURED);
       // Stable reference is Paystack's idempotency key for this refund obligation.
       const existing = await fetchRefund(input.refundReference);
       if (existing) return existing;
@@ -286,7 +286,7 @@ export function createPaystackProvider(): PaymentProviderAdapter {
       if (!response.ok || !body.status || !body.data) {
         const replay = await fetchRefund(input.refundReference);
         if (replay) return replay;
-        throw new Error('Refund initiation rejected');
+        throw new Error(ERROR_MESSAGES.REFUND_INITIATION_REJECTED);
       }
       return refundResult(body.data, input.refundReference);
     },

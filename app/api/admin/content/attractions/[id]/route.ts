@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import {
@@ -26,7 +27,7 @@ export async function GET(
   const { id } = await params;
   const a = await getNearbyAttractionById(id);
 
-  if (!a) return apiFail(404, 'Nearby attraction not found.');
+  if (!a) return apiFail(404, ERROR_MESSAGES.NEARBY_ATTRACTION_NOT_FOUND);
 
   return apiOk(a, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -46,12 +47,17 @@ export async function PATCH(
 
   const parsed = NearbyAttractionSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const existing = await getNearbyAttractionById(id);
 
-  if (!existing) return apiFail(404, 'Nearby attraction not found.');
+  if (!existing)
+    return apiFail(404, ERROR_MESSAGES.NEARBY_ATTRACTION_NOT_FOUND);
 
   const data = parsed.data;
 
@@ -64,7 +70,7 @@ export async function PATCH(
     sortOrder: data.sortOrder ?? existing.sortOrder,
     isActive: data.isActive ?? existing.isActive,
   });
-  if (!updated) return apiFail(404, 'Nearby attraction not found.');
+  if (!updated) return apiFail(404, ERROR_MESSAGES.NEARBY_ATTRACTION_NOT_FOUND);
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
@@ -96,7 +102,8 @@ export async function DELETE(
   const { id } = await params;
   const existing = await getNearbyAttractionById(id);
 
-  if (!existing) return apiFail(404, 'Nearby attraction not found.');
+  if (!existing)
+    return apiFail(404, ERROR_MESSAGES.NEARBY_ATTRACTION_NOT_FOUND);
 
   await deleteNearbyAttraction(id);
 

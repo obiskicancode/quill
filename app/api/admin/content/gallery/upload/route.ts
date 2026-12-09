@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import {
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const entries = formData.getAll('files');
     if (entries.some((entry) => !(entry instanceof File)))
-      return apiFail(400, 'Every upload must be a file.');
+      return apiFail(400, ERROR_MESSAGES.EVERY_UPLOAD_MUST_BE_A_FILE);
     const files = entries.filter(
       (entry): entry is File => entry instanceof File,
     );
@@ -50,17 +51,21 @@ export async function POST(request: NextRequest) {
         facilityId: formData.get('facilityId') || null,
       });
     if (!metadata.success)
-      return apiFail(422, 'Invalid gallery metadata', metadata.error.flatten());
+      return apiFail(
+        422,
+        ERROR_MESSAGES.INVALID_GALLERY_METADATA,
+        metadata.error.flatten(),
+      );
     const { category, roomTypeId, facilityId } = metadata.data;
 
     if (!files || files.length === 0) {
-      return apiFail(400, 'No files were uploaded.');
+      return apiFail(400, ERROR_MESSAGES.NO_FILES_WERE_UPLOADED);
     }
 
     if (files.length > MAX_GALLERY_BATCH_SIZE) {
       return apiFail(
         400,
-        `You can upload at most ${MAX_GALLERY_BATCH_SIZE} files at once.`,
+        ERROR_MESSAGES.GALLERY_UPLOAD_FILE_LIMIT(MAX_GALLERY_BATCH_SIZE),
       );
     }
 
@@ -73,7 +78,9 @@ export async function POST(request: NextRequest) {
       const writtenPaths: string[] = [];
       try {
         if (!file.size || file.size > 10 * 1024 * 1024)
-          throw new Error('Images must be between 1 byte and 10 MB.');
+          throw new Error(
+            ERROR_MESSAGES.IMAGES_MUST_BE_BETWEEN_1_BYTE_AND_10_MB,
+          );
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
 
@@ -82,7 +89,7 @@ export async function POST(request: NextRequest) {
           errors.push({
             filename: file.name,
             fileIndex,
-            error: magic.error || 'Invalid image format.',
+            error: magic.error || ERROR_MESSAGES.INVALID_IMAGE_FORMAT,
           });
           continue;
         }
@@ -128,7 +135,9 @@ export async function POST(request: NextRequest) {
           filename: file.name,
           fileIndex,
           error:
-            fileErr instanceof Error ? fileErr.message : 'Processing failed',
+            fileErr instanceof Error
+              ? fileErr.message
+              : ERROR_MESSAGES.PROCESSING_FAILED,
         });
       }
     }
@@ -165,7 +174,9 @@ export async function POST(request: NextRequest) {
 
     return apiFail(
       500,
-      err instanceof Error ? err.message : 'Failed to process gallery upload.',
+      err instanceof Error
+        ? err.message
+        : ERROR_MESSAGES.FAILED_TO_PROCESS_GALLERY_UPLOAD,
     );
   }
 }

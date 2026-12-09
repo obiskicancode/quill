@@ -1,12 +1,17 @@
 import Redis from 'ioredis';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { config } from '../config';
 
 export function redisUrl(): string {
   const url = config.REDIS.URL?.trim();
-  if (!url) throw new Error('REDIS_URL is required for the lifecycle queue.');
+  if (!url)
+    throw new Error(
+      ERROR_MESSAGES.REDIS_URL_IS_REQUIRED_FOR_THE_LIFECYCLE_QUEUE,
+    );
   if (!/^rediss?:\/\//.test(url))
-    throw new Error('REDIS_URL must use redis:// or rediss://.');
+    throw new Error(ERROR_MESSAGES.REDIS_URL_MUST_USE_REDIS_OR_REDISS);
   return url;
 }
 

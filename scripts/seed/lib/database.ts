@@ -3,9 +3,14 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 export function databaseNameFromUrl(databaseUrl: string): string {
   const name = new URL(databaseUrl).pathname.replace(/^\//, '');
-  if (!name) throw new Error('DATABASE_URL does not include a database name');
+  if (!name)
+    throw new Error(
+      ERROR_MESSAGES.DATABASE_URL_DOES_NOT_INCLUDE_A_DATABASE_NAME,
+    );
   return decodeURIComponent(name);
 }
 

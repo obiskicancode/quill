@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminService } from '@/app/api/services/admin.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
 import type { CreateReservationInput } from '@/schemas/reservation.schema';
 import type { CheckoutQuoteResponse } from '@/types/checkout.types';
@@ -120,7 +121,7 @@ export function useAvailableRooms(input: AvailableRoomsInput | null) {
     queryKey: queryKeys.admin.reservations.availableRooms(key),
     queryFn: async () => {
       if (!input) {
-        throw new Error('A room type and stay dates are required.');
+        throw new Error(ERROR_MESSAGES.A_ROOM_TYPE_AND_STAY_DATES_ARE_REQUIRED);
       }
       const response = await adminService.getAvailableRooms({
         roomTypeId: input.roomTypeId,
@@ -144,7 +145,7 @@ export function useReservationQuote(input: ReservationQuoteInput | null) {
     queryKey: queryKeys.admin.reservations.quote(key),
     queryFn: async (): Promise<CheckoutQuoteResponse> => {
       if (!input) {
-        throw new Error('A room type and stay dates are required.');
+        throw new Error(ERROR_MESSAGES.A_ROOM_TYPE_AND_STAY_DATES_ARE_REQUIRED);
       }
       const response = await adminService.quoteReservation({
         roomTypeId: input.roomTypeId,

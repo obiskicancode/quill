@@ -761,7 +761,7 @@ export async function checkInReservation(
       .for('update');
 
     if (!res) {
-      throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+      throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
     }
 
     const settings = await getHotelRow();
@@ -769,7 +769,9 @@ export async function checkInReservation(
       res.checkIn >
       zonedClock(new Date(), settings?.timezone ?? 'Africa/Lagos').today
     )
-      throw new Error('Check-in is only allowed on or after arrival.');
+      throw new Error(
+        ERROR_MESSAGES.CHECK_IN_IS_ONLY_ALLOWED_ON_OR_AFTER_ARRIVAL,
+      );
     if (res.status !== 'confirmed') {
       throw new Error(ERROR_MESSAGES.CANNOT_CHECK_IN_STATUS(res.status));
     }
@@ -844,7 +846,7 @@ export async function checkOutReservation(
     .limit(1);
 
   if (!res) {
-    throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+    throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
   }
 
   if (res.status !== 'checked_in') {
@@ -860,7 +862,7 @@ export async function checkOutReservation(
       .where(eq(reservations.id, reservationId))
       .for('update');
     if (current?.status !== 'checked_in')
-      throw new Error('Reservation is not checked in.');
+      throw new Error(ERROR_MESSAGES.RESERVATION_IS_NOT_CHECKED_IN);
     await tx
       .update(reservations)
       .set({

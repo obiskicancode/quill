@@ -1,9 +1,21 @@
-import type { NotificationTemplateRegistryItem } from '@/types/settings-admin.types';
+/** Notification codes and variable contracts. Email content is owned by the service. */
 
-export const TEMPLATE_REGISTRY: Record<
-  string,
-  NotificationTemplateRegistryItem
-> = {
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
+export class NotificationConfigurationError extends Error {}
+
+export interface NotificationDefinition {
+  key: string;
+  templateCode: string;
+  name: string;
+  group: string;
+  channel: 'email';
+  isMandatory: boolean;
+  allowedPlaceholders: readonly string[];
+  requiredPlaceholders: readonly string[];
+  sampleVariables: Record<string, string>;
+}
+export const TEMPLATE_REGISTRY: Record<string, NotificationDefinition> = {
   booking_confirmation: {
     key: 'booking_confirmation',
     name: 'Booking Confirmation',
@@ -27,9 +39,6 @@ export const TEMPLATE_REGISTRY: Record<
       'manage_url',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'check_in', 'check_out'],
-    defaultSubject:
-      'Your Booking Confirmation - {{hotel_name}} (Ref: {{reference}})',
-    defaultBody: `Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}. Your booking has been confirmed.\n\nBooking Reference: {{reference}}\nRoom: {{room_name}}\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\nNights: {{nights}}\nGuests: {{guests}}\n\nTotal: {{total_amount}}\nPaid: {{paid_amount}}\nBalance Due: {{balance_amount}}\n\nYou can view and manage your reservation at:\n{{manage_url}}\n\nWe look forward to welcoming you!\n{{hotel_name}}\n{{hotel_address}}\nTel: {{hotel_phone}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -38,16 +47,16 @@ export const TEMPLATE_REGISTRY: Record<
       check_out: '2026-11-18 (12:00)',
       nights: '3',
       guests: '2 adults',
-      total_amount: '₦150,000.00',
-      paid_amount: '₦150,000.00',
-      balance_amount: '₦0.00',
+      total_amount: '\u20a6150,000.00',
+      paid_amount: '\u20a6150,000.00',
+      balance_amount: '\u20a60.00',
       hotel_name: 'Quill Apartments',
       hotel_address: 'Plot 14 Victoria Island, Lagos, Nigeria',
       hotel_phone: '+234 1 234 5678',
       manage_url: 'https://quillapartments.com/manage/QUILL-789012',
     },
+    templateCode: 'booking_confirmation',
   },
-
   payment_receipt: {
     key: 'payment_receipt',
     name: 'Payment Receipt',
@@ -71,21 +80,19 @@ export const TEMPLATE_REGISTRY: Record<
       'amount',
       'payment_reference',
     ],
-    defaultSubject: 'Payment Receipt: {{amount}} for {{reference}}',
-    defaultBody: `Dear {{guest_name}},\n\nWe have received your payment of {{amount}} for booking {{reference}}.\n\nPayment Reference: {{payment_reference}}\nPayment Method: {{payment_method}}\nDate: {{payment_date}}\n\nView booking receipt and status:\n{{manage_url}}\n\nWarm regards,\n{{hotel_name}}\n{{hotel_phone}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
       payment_reference: 'PAY-98765432',
-      amount: '₦150,000.00',
+      amount: '\u20a6150,000.00',
       payment_method: 'Online Card (Paystack)',
       payment_date: '30 Oct 2026, 14:20',
       hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
       manage_url: 'https://quillapartments.com/manage/QUILL-789012',
     },
+    templateCode: 'payment_receipt',
   },
-
   payment_link: {
     key: 'payment_link',
     name: 'Payment Link',
@@ -107,20 +114,17 @@ export const TEMPLATE_REGISTRY: Record<
       'amount_due',
       'payment_url',
     ],
-    defaultSubject:
-      'Payment Request for Booking {{reference}} - {{hotel_name}}',
-    defaultBody: `Dear {{guest_name}},\n\nPlease complete your payment of {{amount_due}} for booking {{reference}}.\n\nSecure Payment Link:\n{{payment_url}}\n\nPlease note this payment link is valid until {{due_date}}.\n\nIf you have already paid or have questions, contact us at {{hotel_phone}}.\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
-      amount_due: '₦75,000.00',
+      amount_due: '\u20a675,000.00',
       payment_url: 'https://quillapartments.com/pay/QUILL-789012?token=xyz123',
       due_date: '31 Oct 2026, 18:00',
       hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'payment_link',
   },
-
   bank_transfer_instructions: {
     key: 'bank_transfer_instructions',
     name: 'Bank Transfer Instructions',
@@ -146,13 +150,10 @@ export const TEMPLATE_REGISTRY: Record<
       'account_number',
       'upload_proof_url',
     ],
-    defaultSubject:
-      'Bank Transfer Instructions for {{reference}} - {{hotel_name}}',
-    defaultBody: `Dear {{guest_name}},\n\nTo confirm your booking {{reference}}, please transfer {{amount_due}} to the following bank account:\n\nBank: {{bank_name}}\nAccount Name: {{account_name}}\nAccount Number: {{account_number}}\nReference to quote: {{reference}}\n\nYour room hold is reserved until {{hold_expires_at}}. After making payment, please upload your proof of transfer here:\n{{upload_proof_url}}\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
-      amount_due: '₦150,000.00',
+      amount_due: '\u20a6150,000.00',
       bank_name: 'Zenith Bank PLC',
       account_name: 'Quill Apartments Ltd',
       account_number: '1012345678',
@@ -161,8 +162,8 @@ export const TEMPLATE_REGISTRY: Record<
       hold_expires_at: '30 Oct 2026, 16:30',
       hotel_name: 'Quill Apartments',
     },
+    templateCode: 'bank_transfer_instructions',
   },
-
   transfer_rejected: {
     key: 'transfer_rejected',
     name: 'Transfer Proof Rejected',
@@ -178,9 +179,6 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_phone',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'reason', 'reupload_url'],
-    defaultSubject:
-      'Action Required: Bank Transfer Verification for {{reference}}',
-    defaultBody: `Dear {{guest_name}},\n\nWe could not verify your transfer proof for booking {{reference}}.\n\nReason: {{reason}}\n\nPlease re-upload a clear receipt or contact our accounts desk:\n{{reupload_url}}\n\nHotline: {{hotel_phone}}\n\nThank you,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -190,8 +188,8 @@ export const TEMPLATE_REGISTRY: Record<
       hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'transfer_rejected',
   },
-
   booking_approved: {
     key: 'booking_approved',
     name: 'Booking Approved',
@@ -208,8 +206,6 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_name',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'manage_url'],
-    defaultSubject: 'Your Booking {{reference}} has been Approved!',
-    defaultBody: `Dear {{guest_name}},\n\nGreat news! Your booking request {{reference}} for {{room_name}} has been reviewed and approved.\n\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\n\nManage your reservation:\n{{manage_url}}\n\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -219,8 +215,8 @@ export const TEMPLATE_REGISTRY: Record<
       manage_url: 'https://quillapartments.com/manage/QUILL-789012',
       hotel_name: 'Quill Apartments',
     },
+    templateCode: 'booking_approved',
   },
-
   booking_declined: {
     key: 'booking_declined',
     name: 'Booking Declined',
@@ -235,8 +231,6 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_phone',
     ],
     requiredPlaceholders: ['guest_name', 'reference'],
-    defaultSubject: 'Update regarding booking request {{reference}}',
-    defaultBody: `Dear {{guest_name}},\n\nWe regret to inform you that your booking request {{reference}} could not be accommodated.\n\nNote: {{reason}}\n\nAny amounts held will be released immediately. If you have any questions, please reach us at {{hotel_phone}}.\n\nSincerely,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -244,8 +238,8 @@ export const TEMPLATE_REGISTRY: Record<
       hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'booking_declined',
   },
-
   booking_changed: {
     key: 'booking_changed',
     name: 'Booking Modification Notice',
@@ -267,8 +261,6 @@ export const TEMPLATE_REGISTRY: Record<
       'changes_summary',
       'manage_url',
     ],
-    defaultSubject: 'Changes to your booking {{reference}} - {{hotel_name}}',
-    defaultBody: `Dear {{guest_name}},\n\nYour booking {{reference}} has been updated.\n\nSummary of changes:\n{{changes_summary}}\n\nNew Check-in: {{new_check_in}}\nNew Check-out: {{new_check_out}}\n\nView your updated itinerary:\n{{manage_url}}\n\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -278,8 +270,8 @@ export const TEMPLATE_REGISTRY: Record<
       manage_url: 'https://quillapartments.com/manage/QUILL-789012',
       hotel_name: 'Quill Apartments',
     },
+    templateCode: 'booking_changed',
   },
-
   cancellation_notice: {
     key: 'cancellation_notice',
     name: 'Cancellation Notice',
@@ -296,19 +288,18 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_phone',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'refund_amount'],
-    defaultSubject: 'Booking Cancellation Confirmed - {{reference}}',
-    defaultBody: `Dear {{guest_name}},\n\nYour booking {{reference}} has been cancelled as requested on {{cancellation_date}}.\n\nRefund Details:\nRefund Amount: {{refund_amount}}\nTimeline: {{refund_timeline}}\n\nIf you have any questions, please contact {{hotel_name}} at {{hotel_phone}}.\n\nBest regards,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
       cancellation_date: '30 Oct 2026',
-      refund_amount: '₦150,000.00 (Full refund under free cancellation policy)',
+      refund_amount:
+        '\u20a6150,000.00 (Full refund under free cancellation policy)',
       refund_timeline: '5-10 business days',
       hotel_name: 'Quill Apartments',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'cancellation_notice',
   },
-
   refund_issued: {
     key: 'refund_issued',
     name: 'Refund Issued',
@@ -322,20 +313,20 @@ export const TEMPLATE_REGISTRY: Record<
       'refund_method',
       'refund_reference',
       'hotel_name',
+      'note',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'refund_amount'],
-    defaultSubject: 'Refund Processed for Booking {{reference}}',
-    defaultBody: `Dear {{guest_name}},\n\nA refund of {{refund_amount}} has been processed for booking {{reference}}.\n\nMethod: {{refund_method}}\nTransaction Reference: {{refund_reference}}\n\nDepending on your banking provider, funds should reflect in your account within a few business days.\n\nSincerely,\n{{hotel_name}}`,
     sampleVariables: {
+      note: '',
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
-      refund_amount: '₦150,000.00',
+      refund_amount: '\u20a6150,000.00',
       refund_method: 'Original card (Paystack)',
       refund_reference: 'REF-76543210',
       hotel_name: 'Quill Apartments',
     },
+    templateCode: 'refund_issued',
   },
-
   arrival_reminder: {
     key: 'arrival_reminder',
     name: 'Pre-Arrival Reminder',
@@ -353,9 +344,6 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_phone',
     ],
     requiredPlaceholders: ['guest_name', 'reference', 'check_in_date'],
-    defaultSubject:
-      'We are looking forward to your arrival tomorrow! (Ref: {{reference}})',
-    defaultBody: `Dear {{guest_name}},\n\nYour stay at {{hotel_name}} begins tomorrow!\n\nCheck-in Date: {{check_in_date}} (from {{check_in_time}})\nAddress: {{hotel_address}}\nDirections: {{directions_url}}\n\nNeed assistance or early arrival? Call us at {{hotel_phone}}.\n\nSafe travels,\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       reference: 'QUILL-789012',
@@ -366,8 +354,8 @@ export const TEMPLATE_REGISTRY: Record<
       directions_url: 'https://maps.google.com/?q=Quill+Apartments',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'arrival_reminder',
   },
-
   thank_you: {
     key: 'thank_you',
     name: 'Post-Departure Thank You',
@@ -376,15 +364,13 @@ export const TEMPLATE_REGISTRY: Record<
     isMandatory: false,
     allowedPlaceholders: ['guest_name', 'hotel_name', 'review_url'],
     requiredPlaceholders: ['guest_name', 'hotel_name'],
-    defaultSubject: 'Thank you for staying at {{hotel_name}}',
-    defaultBody: `Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}! We hope you enjoyed your stay.\n\nCould you take a moment to share your experience?\n{{review_url}}\n\nWe look forward to hosting you again soon.\n\nWarm regards,\nThe Management Team\n{{hotel_name}}`,
     sampleVariables: {
       guest_name: 'Amara Okafor',
       hotel_name: 'Quill Apartments',
       review_url: 'https://g.page/r/quill-apartments/review',
     },
+    templateCode: 'thank_you',
   },
-
   staff_new_booking: {
     key: 'staff_new_booking',
     name: 'Staff Alert: New Booking',
@@ -402,20 +388,18 @@ export const TEMPLATE_REGISTRY: Record<
       'admin_url',
     ],
     requiredPlaceholders: ['reference', 'guest_name', 'admin_url'],
-    defaultSubject: '[Alert] New Booking: {{reference}} - {{guest_name}}',
-    defaultBody: `New reservation received:\n\nReference: {{reference}}\nGuest: {{guest_name}}\nRoom: {{room_name}}\nCheck-in: {{check_in}}\nCheck-out: {{check_out}}\nTotal: {{total_amount}}\nPayment Status: {{payment_status}}\n\nOpen reservation in Admin:\n{{admin_url}}`,
     sampleVariables: {
       reference: 'QUILL-789012',
       guest_name: 'Amara Okafor',
       room_name: 'Executive Deluxe Suite',
       check_in: '15 Nov 2026',
       check_out: '18 Nov 2026',
-      total_amount: '₦150,000.00',
+      total_amount: '\u20a6150,000.00',
       payment_status: 'Paid in Full',
       admin_url: 'https://quillapartments.com/admin/reservations/QUILL-789012',
     },
+    templateCode: 'staff_new_booking',
   },
-
   staff_new_enquiry: {
     key: 'staff_new_enquiry',
     name: 'Staff Alert: New Enquiry',
@@ -431,9 +415,6 @@ export const TEMPLATE_REGISTRY: Record<
       'admin_url',
     ],
     requiredPlaceholders: ['enquiry_id', 'sender_name', 'admin_url'],
-    defaultSubject:
-      '[Enquiry Alert] New {{topic}} enquiry from {{sender_name}}',
-    defaultBody: `A new enquiry has been submitted on the website:\n\nEnquiry: {{enquiry_id}}\nSender: {{sender_name}} ({{sender_email}})\nTopic: {{topic}}\n\nMessage:\n{{message}}\n\nReply via Admin:\n{{admin_url}}`,
     sampleVariables: {
       enquiry_id: 'enq_12345',
       sender_name: 'Dr. Tunde Fashola',
@@ -442,8 +423,8 @@ export const TEMPLATE_REGISTRY: Record<
       message: 'Looking to book 8 suites for an executive retreat next month.',
       admin_url: 'https://quillapartments.com/admin/enquiries?id=enq_12345',
     },
+    templateCode: 'staff_new_enquiry',
   },
-
   enquiry_auto_reply: {
     key: 'enquiry_auto_reply',
     name: 'Enquiry Auto-Acknowledgement',
@@ -457,168 +438,237 @@ export const TEMPLATE_REGISTRY: Record<
       'hotel_phone',
     ],
     requiredPlaceholders: ['sender_name', 'hotel_name'],
-    defaultSubject: 'We have received your enquiry - {{hotel_name}}',
-    defaultBody: `Hello {{sender_name}},\n\nThank you for reaching out to {{hotel_name}}. We have received your message and our reservations team will respond within {{response_hours}} hours.\n\nIf your request is urgent, please call our 24/7 reception desk at {{hotel_phone}}.\n\nBest regards,\n{{hotel_name}}`,
     sampleVariables: {
       sender_name: 'Dr. Tunde Fashola',
       hotel_name: 'Quill Apartments',
       response_hours: '24',
       hotel_phone: '+234 1 234 5678',
     },
+    templateCode: 'enquiry_auto_reply',
   },
-
   enquiry_reply_standard: {
     key: 'enquiry_reply_standard',
     name: 'Enquiry Reply: Standard Response',
     group: 'enquiry_reply',
     channel: 'email',
     isMandatory: false,
-    allowedPlaceholders: [
-      'sender_name',
-      'reply_body',
-      'staff_name',
-      'hotel_name',
-      'hotel_phone',
-    ],
-    requiredPlaceholders: ['sender_name', 'reply_body'],
-    defaultSubject: 'Re: Your enquiry with {{hotel_name}}',
-    defaultBody: `Dear {{sender_name}},\n\nThank you for your enquiry.\n\n{{reply_body}}\n\nPlease let us know if you need any further information.\n\nWarm regards,\n{{staff_name}}\n{{hotel_name}}\nTel: {{hotel_phone}}`,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['reply_body'],
     sampleVariables: {
-      sender_name: 'Dr. Tunde Fashola',
+      subject: 'Your enquiry',
       reply_body:
-        'We would be delighted to host your retreat. I have reserved 8 executive suites on hold for your review.',
-      staff_name: 'Bukky Adeleke (Front Desk Manager)',
-      hotel_name: 'Quill Apartments',
-      hotel_phone: '+234 1 234 5678',
+        'Thank you for your enquiry. Our team will help you plan your stay.',
     },
+    templateCode: 'enquiry_reply_standard',
   },
-
   enquiry_reply_quote: {
     key: 'enquiry_reply_quote',
     name: 'Enquiry Reply: Custom Stay Quote',
     group: 'enquiry_reply',
     channel: 'email',
     isMandatory: false,
-    allowedPlaceholders: [
-      'sender_name',
-      'quote_details',
-      'total_price',
-      'booking_link',
-      'hotel_name',
-    ],
-    requiredPlaceholders: ['sender_name', 'total_price', 'booking_link'],
-    defaultSubject: 'Custom Quote for Your Stay - {{hotel_name}}',
-    defaultBody: `Dear {{sender_name}},\n\nFollowing your enquiry, here is your customized stay quote:\n\n{{quote_details}}\n\nTotal Estimated Rate: {{total_price}}\n\nTo lock in this offer and complete your reservation:\n{{booking_link}}\n\nBest regards,\n{{hotel_name}}`,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['reply_body'],
     sampleVariables: {
-      sender_name: 'Dr. Tunde Fashola',
-      quote_details:
-        '8 Executive Suites x 3 Nights (15-18 Nov 2026)\nComplimentary Breakfast & Executive Lounge Access Included',
-      total_price: '₦1,200,000.00 (Tax and service charges included)',
-      booking_link: 'https://quillapartments.com/checkout?quote=Q-88231',
-      hotel_name: 'Quill Apartments',
+      subject: 'Your enquiry',
+      reply_body:
+        'Thank you for your enquiry. Our team will help you plan your stay.',
     },
+    templateCode: 'enquiry_reply_quote',
   },
-
   enquiry_reply_availability: {
     key: 'enquiry_reply_availability',
     name: 'Enquiry Reply: Availability Update',
     group: 'enquiry_reply',
     channel: 'email',
     isMandatory: false,
-    allowedPlaceholders: [
-      'sender_name',
-      'room_type',
-      'availability_dates',
-      'alternative_options',
-      'hotel_name',
-    ],
-    requiredPlaceholders: ['sender_name', 'room_type'],
-    defaultSubject: 'Room Availability Update - {{hotel_name}}',
-    defaultBody: `Dear {{sender_name}},\n\nThank you for checking with {{hotel_name}}.\n\nRegarding {{room_type}}, our availability for {{availability_dates}} is as follows:\n{{alternative_options}}\n\nPlease let us know if you would like to proceed with any of these options.\n\nWarm regards,\n{{hotel_name}}`,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['reply_body'],
     sampleVariables: {
-      sender_name: 'Dr. Tunde Fashola',
-      room_type: 'Penthouse Presidential Suite',
-      availability_dates: '15-18 Nov 2026',
-      alternative_options:
-        'The Penthouse is fully booked, but our Two-Bedroom Executive Suites are available at ₦85,000/night.',
-      hotel_name: 'Quill Apartments',
+      subject: 'Your enquiry',
+      reply_body:
+        'Thank you for your enquiry. Our team will help you plan your stay.',
+    },
+    templateCode: 'enquiry_reply_availability',
+  },
+  admin_password_reset: {
+    key: 'admin_password_reset',
+    templateCode: 'admin_password_reset',
+    name: 'Admin Password Reset',
+    group: 'staff_alert',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: ['first_name', 'reset_url', 'expires_at'],
+    requiredPlaceholders: ['first_name', 'reset_url', 'expires_at'],
+    sampleVariables: {
+      first_name: 'Example first name',
+      reset_url: 'https://quill.example.invalid/example',
+      expires_at: 'Example expires at',
+    },
+  },
+  staff_invitation: {
+    key: 'staff_invitation',
+    templateCode: 'staff_invitation',
+    name: 'Staff Invitation',
+    group: 'staff_alert',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: [
+      'first_name',
+      'role',
+      'invited_by',
+      'invite_url',
+      'expires_at',
+    ],
+    requiredPlaceholders: [
+      'first_name',
+      'role',
+      'invited_by',
+      'invite_url',
+      'expires_at',
+    ],
+    sampleVariables: {
+      first_name: 'Example first name',
+      role: 'Example role',
+      invited_by: 'Example invited by',
+      invite_url: 'https://quill.example.invalid/example',
+      expires_at: 'Example expires at',
+    },
+  },
+  security_alert: {
+    key: 'security_alert',
+    templateCode: 'security_alert',
+    name: 'Security Alert',
+    group: 'staff_alert',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: [
+      'action',
+      'target_staff_name',
+      'actor_name',
+      'ip_address',
+      'timestamp',
+    ],
+    requiredPlaceholders: [
+      'action',
+      'target_staff_name',
+      'actor_name',
+      'ip_address',
+      'timestamp',
+    ],
+    sampleVariables: {
+      action: 'Example action',
+      target_staff_name: 'Example target staff name',
+      actor_name: 'Example actor name',
+      ip_address: 'Example ip address',
+      timestamp: 'Example timestamp',
+    },
+  },
+  recipient_test_alert: {
+    key: 'recipient_test_alert',
+    templateCode: 'recipient_test_alert',
+    name: 'Recipient Test Alert',
+    group: 'staff_alert',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: ['recipient', 'staff_name', 'timestamp'],
+    requiredPlaceholders: ['recipient', 'staff_name', 'timestamp'],
+    sampleVariables: {
+      recipient: 'Example recipient',
+      staff_name: 'Example staff name',
+      timestamp: 'Example timestamp',
+    },
+  },
+  booking_status_update: {
+    key: 'booking_status_update',
+    templateCode: 'booking_status_update',
+    name: 'Booking Status Update',
+    group: 'staff_alert',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: [
+      'guest_name',
+      'reference',
+      'booking_status',
+      'check_in',
+      'check_out',
+      'manage_url',
+    ],
+    requiredPlaceholders: [
+      'guest_name',
+      'reference',
+      'booking_status',
+      'check_in',
+      'check_out',
+      'manage_url',
+    ],
+    sampleVariables: {
+      guest_name: 'Example guest name',
+      reference: 'Example reference',
+      booking_status: 'Example booking status',
+      check_in: 'Example check in',
+      check_out: 'Example check out',
+      manage_url: 'https://quill.example.invalid/example',
+    },
+  },
+  enquiry_reply_custom: {
+    key: 'enquiry_reply_custom',
+    templateCode: 'enquiry_reply_custom',
+    name: 'Enquiry Reply Custom',
+    group: 'enquiry_reply',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['subject', 'reply_body'],
+    sampleVariables: {
+      subject: 'Example subject',
+      reply_body: 'Example reply body',
+    },
+  },
+  enquiry_reply_availability_confirmed: {
+    key: 'enquiry_reply_availability_confirmed',
+    templateCode: 'enquiry_reply_availability_confirmed',
+    name: 'Enquiry Reply Availability Confirmed',
+    group: 'enquiry_reply',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['subject', 'reply_body'],
+    sampleVariables: {
+      subject: 'Example subject',
+      reply_body: 'Example reply body',
+    },
+  },
+  enquiry_reply_alternative_dates: {
+    key: 'enquiry_reply_alternative_dates',
+    templateCode: 'enquiry_reply_alternative_dates',
+    name: 'Enquiry Reply Alternative Dates',
+    group: 'enquiry_reply',
+    channel: 'email',
+    isMandatory: true,
+    allowedPlaceholders: ['subject', 'reply_body'],
+    requiredPlaceholders: ['subject', 'reply_body'],
+    sampleVariables: {
+      subject: 'Example subject',
+      reply_body: 'Example reply body',
     },
   },
 };
-
 export function getTemplateRegistryEntry(
   key: string,
-): NotificationTemplateRegistryItem | null {
+): NotificationDefinition | null {
   return Object.hasOwn(TEMPLATE_REGISTRY, key) ? TEMPLATE_REGISTRY[key] : null;
 }
-
-export function listTemplateRegistry(): NotificationTemplateRegistryItem[] {
+export function listTemplateRegistry(): NotificationDefinition[] {
   return Object.values(TEMPLATE_REGISTRY);
 }
-
-/**
- * Extracts all {{placeholder}} tokens from a string.
- */
-export function extractPlaceholders(text: string): string[] {
-  const matches = text.match(/\{\{([a-zA-Z0-9_]+)\}\}/g);
-  if (!matches) return [];
-  return Array.from(new Set(matches.map((m) => m.slice(2, -2).trim())));
-}
-
-/**
- * Validates body and subject placeholders against registry definition.
- */
-export function validateTemplateVariables(
-  key: string,
-  body: string,
-  subject?: string | null,
-): { valid: boolean; errors: string[] } {
-  const entry = getTemplateRegistryEntry(key);
-  if (!entry) {
-    return { valid: false, errors: [`Unknown template key: "${key}"`] };
-  }
-
-  const errors: string[] = [];
-  const textToCheck = `${subject ?? ''} ${body}`;
-  const found = extractPlaceholders(textToCheck);
-
-  for (const ph of found) {
-    if (!entry.allowedPlaceholders.includes(ph)) {
-      errors.push(
-        `Unknown placeholder "{{${ph}}}". Allowed placeholders: ${entry.allowedPlaceholders.map((p) => `{{${p}}}`).join(', ')}`,
-      );
-    }
-  }
-
-  for (const req of entry.requiredPlaceholders) {
-    if (!found.includes(req)) {
-      errors.push(`Missing required placeholder "{{${req}}}"`);
-    }
-  }
-
-  if (subject && /[\r\n]/.test(subject)) {
-    errors.push('Subject cannot contain newline or carriage return characters');
-  }
-
-  if (body.length > 10000) {
-    errors.push(
-      `Body exceeds maximum allowed length of 10,000 characters (current: ${body.length})`,
+export function requireNotificationDefinition(
+  key: string | null,
+): NotificationDefinition {
+  const definition = key && getTemplateRegistryEntry(key);
+  if (!definition)
+    throw new NotificationConfigurationError(
+      ERROR_MESSAGES.NOTIFICATION_TEMPLATE_CODE_IS_NOT_REGISTERED,
     );
-  }
-
-  return { valid: errors.length === 0, errors };
-}
-
-/**
- * Resolves placeholders in text safely with provided variable dictionary.
- */
-export function resolvePlaceholders(
-  text: string,
-  variables: Record<string, string>,
-): string {
-  return text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, placeholder) => {
-    return variables[placeholder] !== undefined
-      ? String(variables[placeholder])
-      : `{{${placeholder}}}`;
-  });
+  return definition;
 }

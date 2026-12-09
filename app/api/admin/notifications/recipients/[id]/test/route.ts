@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   createNotificationLog,
@@ -26,7 +27,9 @@ export async function POST(
   const recipient = await getNotificationRecipientById(id);
 
   if (!recipient) {
-    return apiFail(404, 'Recipient not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.RECIPIENT_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   }
 
   const destination = recipient.email || recipient.phone || '';
@@ -35,7 +38,7 @@ export async function POST(
   if (channel !== 'email') {
     return apiFail(
       400,
-      'WhatsApp and SMS direct sending is not connected. Test alerts can only be sent to email channels.',
+      ERROR_MESSAGES.WHATSAPP_AND_SMS_DIRECT_SENDING_IS_NOT_CONNECTED_TEST_ALERTS_CAN_ONLY_BE_SENT_TO_EMAIL_CHANNELS,
       { channel, connected: false },
       { noCache: true },
     );
@@ -51,7 +54,7 @@ export async function POST(
   if (recent) {
     return apiFail(
       429,
-      'Please wait 30 seconds before sending another test alert to this recipient.',
+      ERROR_MESSAGES.PLEASE_WAIT_30_SECONDS_BEFORE_SENDING_ANOTHER_TEST_ALERT_TO_THIS_RECIPIENT,
       undefined,
       {
         noCache: true,
@@ -64,7 +67,11 @@ export async function POST(
     channel: 'email',
     recipient: destination,
     subject: '[TEST ALERT] Staff notification setup',
-    body: `Hello,\n\nThis is a test notification confirming that this email address (${destination}) is configured to receive hotel alerts.\n\nTriggered by staff member: ${context.user.firstName} ${context.user.lastName}\nTimestamp: ${new Date().toISOString()}`,
+    variables: {
+      recipient: destination,
+      staff_name: `${context.user.firstName} ${context.user.lastName}`,
+      timestamp: new Date().toISOString(),
+    },
     status: 'queued',
   });
 

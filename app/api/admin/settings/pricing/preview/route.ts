@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { checkCsrf } from '@/lib/http/csrf';
@@ -26,12 +27,14 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON input', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_INPUT, undefined, {
+      noCache: true,
+    });
   }
 
   const current = await getHotelSettings();
   if (!current) {
-    return apiFail(404, 'Hotel settings not found', undefined, {
+    return apiFail(404, ERROR_MESSAGES.HOTEL_SETTINGS_NOT_FOUND, undefined, {
       noCache: true,
     });
   }

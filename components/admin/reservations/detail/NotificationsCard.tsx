@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Mail } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Mail } from 'lucide-react';
 
 import { AdminCard } from '@/components/admin/AdminCard';
 import { AdminEmpty } from '@/components/admin/AdminStates';
@@ -14,7 +14,7 @@ export function NotificationsCard({
   return (
     <AdminCard
       title="Automated notifications"
-      description="Email and WhatsApp delivery status."
+      description="Email submission and provider acceptance status."
     >
       {notifications.length === 0 ? (
         <AdminEmpty title="No notifications logged">
@@ -44,13 +44,21 @@ export function NotificationsCard({
                   </div>
 
                   <Badge
-                    variant={isFailed ? 'destructive' : 'success'}
+                    variant={
+                      isFailed
+                        ? 'destructive'
+                        : n.status === 'sent'
+                          ? 'success'
+                          : 'secondary'
+                    }
                     className="capitalize"
                   >
                     {isFailed ? (
                       <AlertCircle aria-hidden="true" />
-                    ) : (
+                    ) : n.status === 'sent' ? (
                       <CheckCircle2 aria-hidden="true" />
+                    ) : (
+                      <Clock aria-hidden="true" />
                     )}
                     <span>{n.status}</span>
                   </Badge>

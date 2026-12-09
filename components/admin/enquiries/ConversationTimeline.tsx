@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useAddEnquiryNote } from '@/hooks/services/admin/use-enquiries';
 import { EnquiryNoteFormSchema } from '@/schemas/enquiries-admin.schema';
 import type { EnquiryNoteInput } from '@/schemas/enquiries-admin.schema';
@@ -88,8 +89,9 @@ export function ConversationTimeline({
       });
     } catch (err: unknown) {
       toast.add({
-        title: 'Failed to add note',
-        description: err instanceof Error ? err.message : 'Error adding note',
+        title: ERROR_MESSAGES.FAILED_TO_ADD_NOTE,
+        description:
+          err instanceof Error ? err.message : ERROR_MESSAGES.ERROR_ADDING_NOTE,
         type: 'error',
       });
     }

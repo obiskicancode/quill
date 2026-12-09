@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, tooManyRequests } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
       origin,
     )
   )
-    return apiFail(403, 'Invalid origin.');
+    return apiFail(403, ERROR_MESSAGES.INVALID_ORIGIN);
   if (
     !(
       await rateLimit(
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 
   // Enforce the bound while streaming, including requests without Content-Length.
   const reader = request.body?.getReader();
-  if (!reader) return apiFail(400, 'Invalid error report.');
+  if (!reader) return apiFail(400, ERROR_MESSAGES.INVALID_ERROR_REPORT);
   const chunks: Uint8Array[] = [];
   let length = 0;
   try {
@@ -47,14 +48,15 @@ export async function POST(request: Request) {
       length += value.byteLength;
       if (length > 4096) {
         await reader.cancel();
-        return apiFail(413, 'Error report is too large.');
+        return apiFail(413, ERROR_MESSAGES.ERROR_REPORT_IS_TOO_LARGE);
       }
       chunks.push(value);
     }
     const report = reportSchema.safeParse(
       JSON.parse(Buffer.concat(chunks).toString('utf8')),
     );
-    if (!report.success) return apiFail(400, 'Invalid error report.');
+    if (!report.success)
+      return apiFail(400, ERROR_MESSAGES.INVALID_ERROR_REPORT);
     // Client reports are untrusted observations, not confirmed server failures.
     logger.warn('client.error_reported', {
       source: 'browser',
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
     });
     return apiOk({ received: true }, { noCache: true });
   } catch {
-    return apiFail(400, 'Invalid error report.');
+    return apiFail(400, ERROR_MESSAGES.INVALID_ERROR_REPORT);
   } finally {
     reader.releaseLock();
   }

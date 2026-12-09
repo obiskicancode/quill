@@ -3,10 +3,15 @@ import { describe, it } from 'node:test';
 
 import {
   DEFAULT_ENQUIRY_TEMPLATES,
+  ENQUIRY_EDITOR_FIELDS,
   resolveEnquiryTemplate,
   sanitizeEmailHeader,
   SUPPORTED_PLACEHOLDERS,
 } from '../lib/enquiries/template-resolver';
+import {
+  EnquiryReplyFormSchema,
+  EnquiryReplySchema,
+} from '../schemas/enquiries-admin.schema';
 
 describe('Enquiry Template Resolver & Email Sanitizer', () => {
   it('1. Successfully resolves all supported placeholders in template', () => {
@@ -150,5 +155,91 @@ describe('Enquiry Template Resolver & Email Sanitizer', () => {
     assert.ok(SUPPORTED_PLACEHOLDERS.includes('{{room_type}}'));
     assert.ok(SUPPORTED_PLACEHOLDERS.includes('{{guests}}'));
     assert.ok(SUPPORTED_PLACEHOLDERS.includes('{{staff_name}}'));
+  });
+});
+
+describe('Enquiry editor defaults and send validation', () => {
+  it('offers all six email starters and preserves the WhatsApp shortcut', () => {
+    assert.deepEqual(
+      DEFAULT_ENQUIRY_TEMPLATES.filter(
+        (template) => template.channel === 'email',
+      )
+        .map((template) => template.key)
+        .sort(),
+      [
+        'enquiry_reply_standard',
+        'enquiry_reply_quote',
+        'enquiry_reply_availability',
+        'enquiry_reply_custom',
+        'enquiry_reply_availability_confirmed',
+        'enquiry_reply_alternative_dates',
+      ].sort(),
+    );
+    assert.ok(
+      DEFAULT_ENQUIRY_TEMPLATES.some(
+        (template) => template.channel === 'whatsapp',
+      ),
+    );
+  });
+
+  it('blocks unfinished starter replies in both the editor and API until staff complete them', () => {
+    for (const template of DEFAULT_ENQUIRY_TEMPLATES.filter(
+      (template) => template.channel === 'email',
+    )) {
+      const result = resolveEnquiryTemplate(template.body, {
+        guest_name: 'Jane Doe',
+        hotel_name: 'Quill Apartments',
+        check_in: '[Check-in Date]',
+        check_out: '[Check-out Date]',
+        room_type: '[Room Type]',
+        guests: '[Guest Count]',
+      });
+      assert.ok(result.success);
+      const payload = {
+        channel: 'email',
+        subject: 'Your enquiry',
+        body: result.resolved,
+        idempotencyKey: 'reply-test',
+      };
+      assert.equal(
+        EnquiryReplySchema.safeParse(payload).success,
+        false,
+        template.key,
+      );
+      assert.equal(
+        EnquiryReplyFormSchema.safeParse(payload).success,
+        false,
+        template.key,
+      );
+      for (const field of ENQUIRY_EDITOR_FIELDS) {
+        payload.body = payload.body.replaceAll(field, 'Staff completed value');
+      }
+      assert.equal(
+        EnquiryReplySchema.safeParse(payload).success,
+        true,
+        template.key,
+      );
+      assert.equal(
+        EnquiryReplyFormSchema.safeParse(payload).success,
+        true,
+        template.key,
+      );
+    }
+  });
+
+  it('rejects unresolved backend fields but permits ordinary bracketed prose', () => {
+    const payload = { channel: 'email', idempotencyKey: 'reply-test' };
+    assert.equal(
+      EnquiryReplySchema.safeParse({ ...payload, body: 'Dear {{guest_name}}' })
+        .success,
+      false,
+    );
+    assert.equal(
+      EnquiryReplySchema.safeParse({
+        ...payload,
+        body: 'The fee [including breakfast] is NGN 50,000.',
+      }).success,
+      true,
+    );
   });
 });

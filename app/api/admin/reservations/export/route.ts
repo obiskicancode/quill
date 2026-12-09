@@ -157,7 +157,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    logger.error('Failed to export reservations CSV:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_EXPORT_RESERVATIONS_CSV, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GENERATE_CSV);
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import { applyAdminGalleryBulkAction } from '@/lib/db/repositories/content.repo';
@@ -21,13 +22,20 @@ export async function POST(request: NextRequest) {
   const json = await request.json().catch(() => null);
   const parsed = GalleryBulkSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Invalid bulk action payload', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.INVALID_BULK_ACTION_PAYLOAD,
+      parsed.error.flatten(),
+    );
   }
 
   const { ids, action, category, roomTypeId, facilityId } = parsed.data;
 
   if (action === 'categorize' && !category) {
-    return apiFail(400, 'Category is required for categorize action.');
+    return apiFail(
+      400,
+      ERROR_MESSAGES.CATEGORY_IS_REQUIRED_FOR_CATEGORIZE_ACTION,
+    );
   }
 
   const result = await applyAdminGalleryBulkAction({
@@ -42,7 +50,10 @@ export async function POST(request: NextRequest) {
     result.modifiedCount === 0 &&
     result.blocked.length === 0
   ) {
-    return apiFail(404, 'No matching images found for bulk action.');
+    return apiFail(
+      404,
+      ERROR_MESSAGES.NO_MATCHING_IMAGES_FOUND_FOR_BULK_ACTION,
+    );
   }
   const { modifiedCount, blocked } = result;
   const imagesToDelete = action === 'delete' ? result.targetImages : [];

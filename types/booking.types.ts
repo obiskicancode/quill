@@ -1,3 +1,4 @@
+import type { ERROR_CODES } from '@/constants/error-codes';
 import { AfterDeadlineRuleSchema } from '@/schemas/settings-admin.schema';
 import type {
   BankDetails,
@@ -175,7 +176,11 @@ export type HeaderKind =
 
 export interface BookingApiError {
   code:
-    'unauthorized' | 'not_verified' | 'rate_limited' | 'validation' | 'server';
+    | typeof ERROR_CODES.UNAUTHORIZED
+    | typeof ERROR_CODES.NOT_VERIFIED
+    | typeof ERROR_CODES.RATE_LIMITED
+    | typeof ERROR_CODES.VALIDATION
+    | typeof ERROR_CODES.SERVER;
   message: string;
   retryAfterSeconds?: number;
 }

@@ -669,7 +669,7 @@ export async function unreconcilePayment(params: {
   if (params.actorRole !== 'owner') {
     return {
       ok: false,
-      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE_BARE,
+      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE,
     };
   }
 

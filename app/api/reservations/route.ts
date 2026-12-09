@@ -183,7 +183,7 @@ export async function POST(req: Request) {
       );
     } catch (error) {
       const code = pgErrorCode(error);
-      if (code === '23P01') {
+      if (code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
         logger.warn('reservation.inventory_conflict', {
           room: data.room,
           checkIn: data.checkIn,
@@ -197,7 +197,7 @@ export async function POST(req: Request) {
       }
       // A colliding reference aborts the whole attempt, claim included, so the retry
       // below starts from a clean slate with a fresh reference.
-      if (code === '23505' && attempt < 2) continue;
+      if (code === ERROR_CODES.DB_UNIQUE_VIOLATION && attempt < 2) continue;
       throw error;
     }
 

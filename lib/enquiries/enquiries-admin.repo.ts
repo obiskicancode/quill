@@ -13,6 +13,7 @@ import {
   sql,
 } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
   auditLogs,
@@ -48,6 +49,8 @@ import type {
   RelatedEnquiryItem,
   RelatedReservationItem,
 } from '@/types/enquiries-admin.types';
+
+import { recordAuditLog } from '../db/repositories/audit.repo';
 
 function enquiryWhere(params: EnquiryListQueryParams, currentUserId: string) {
   const {
@@ -608,7 +611,7 @@ export async function updateEnquiryStatusAndAssignee(
       .limit(1)
       .for('update');
     if (!current) {
-      throw new Error('Enquiry not found');
+      throw new Error(ERROR_MESSAGES.ENQUIRY_NOT_FOUND);
     }
 
     // Optimistic locking verification
@@ -624,7 +627,7 @@ export async function updateEnquiryStatusAndAssignee(
       // Validate status rule: a converted enquiry cannot be reopened
       if (current.status === 'converted' && input.status !== 'converted') {
         throw new Error(
-          'A converted enquiry cannot be reopened or changed to another status.',
+          ERROR_MESSAGES.A_CONVERTED_ENQUIRY_CANNOT_BE_REOPENED_OR_CHANGED_TO_ANOTHER_STATUS,
         );
       }
       updates.status = input.status;
@@ -632,7 +635,7 @@ export async function updateEnquiryStatusAndAssignee(
 
     if (input.status === 'converted' && !current.reservationId) {
       throw new Error(
-        'Create a reservation before marking an enquiry converted.',
+        ERROR_MESSAGES.CREATE_A_RESERVATION_BEFORE_MARKING_AN_ENQUIRY_CONVERTED,
       );
     }
     if (input.assignedTo) {
@@ -646,7 +649,7 @@ export async function updateEnquiryStatusAndAssignee(
           ),
         )
         .limit(1);
-      if (!staff) throw new Error('Choose an active staff member.');
+      if (!staff) throw new Error(ERROR_MESSAGES.CHOOSE_AN_ACTIVE_STAFF_MEMBER);
     }
 
     if (input.assignedTo !== undefined) {
@@ -748,9 +751,7 @@ export async function submitAdminEnquiryReply(params: {
   requestHash: string;
   enquiryId: string;
   staffUserId: string;
-  actorRole: Parameters<
-    typeof import('@/lib/db/repositories/audit.repo').recordAuditLog
-  >[0]['actorRole'];
+  actorRole: Parameters<typeof recordAuditLog>[0]['actorRole'];
   channel: 'email' | 'whatsapp';
   subject?: string;
   body: string;
@@ -808,6 +809,12 @@ export async function submitAdminEnquiryReply(params: {
         ),
         body: params.body,
         templateKey: params.templateKey || 'enquiry_reply_custom',
+        variables: {
+          subject: sanitizeEmailHeader(
+            params.subject || `Re: ${enquiry.subject || 'Your enquiry'}`,
+          ),
+          reply_body: params.body,
+        },
         dedupeKey: `enquiry-reply:${reply.id}`,
         status: 'queued',
       });
@@ -901,7 +908,7 @@ export async function anonymiseEnquiryRepo(
       .where(eq(enquiries.id, id))
       .limit(1)
       .for('update');
-    if (!current) throw new Error('Enquiry not found');
+    if (!current) throw new Error(ERROR_MESSAGES.ENQUIRY_NOT_FOUND);
 
     if (current.updatedAt.toISOString() !== input.version) {
       return { success: false, stale: true };

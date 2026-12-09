@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkGalleryImageDeleteDependencies } from '@/lib/content/delete-dependencies';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
@@ -31,13 +32,17 @@ export async function PATCH(
 
   const parsed = GalleryUpdateSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const existing = await getGalleryImageById(id);
 
   if (!existing) {
-    return apiFail(404, 'Gallery photo not found.');
+    return apiFail(404, ERROR_MESSAGES.GALLERY_PHOTO_NOT_FOUND);
   }
 
   const data = parsed.data;
@@ -52,7 +57,7 @@ export async function PATCH(
     isActive: data.isActive,
     sortOrder: data.sortOrder ?? existing.sortOrder,
   });
-  if (!updated) return apiFail(404, 'Gallery photo not found.');
+  if (!updated) return apiFail(404, ERROR_MESSAGES.GALLERY_PHOTO_NOT_FOUND);
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
@@ -90,7 +95,7 @@ export async function DELETE(
   const image = await getGalleryImageById(id);
 
   if (!image) {
-    return apiFail(404, 'Gallery photo not found.');
+    return apiFail(404, ERROR_MESSAGES.GALLERY_PHOTO_NOT_FOUND);
   }
 
   // Check delete dependency guards (OG image or room cover)

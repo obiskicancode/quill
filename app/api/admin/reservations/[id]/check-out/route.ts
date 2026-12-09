@@ -19,7 +19,7 @@ export async function POST(
 
   const { id } = await params;
   if (!id) {
-    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID_PERIOD);
+    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID);
   }
 
   try {

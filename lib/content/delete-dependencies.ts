@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type {
   FacilityDeleteDependencyResult,
   GalleryDeleteDependencyResult,
@@ -87,7 +88,7 @@ export async function checkGalleryImageDeleteDependencies(
   if (pagesWithOg.length > 0) {
     const pageTitles = pagesWithOg.map((p) => p.title).join(', ');
     blockingReasons.push(
-      `This photo is configured as the Open Graph share preview image for page(s): ${pageTitles}. Select a replacement image on those pages first.`,
+      ERROR_MESSAGES.PHOTO_USED_BY_PAGE_PREVIEWS(pageTitles),
     );
   }
 
@@ -103,9 +104,7 @@ export async function checkGalleryImageDeleteDependencies(
 
   if (roomsWithCover.length > 0) {
     const roomNames = roomsWithCover.map((r) => r.name).join(', ');
-    blockingReasons.push(
-      `This photo is currently set as the primary cover photo for active room type(s): ${roomNames}. Change their cover photo before deleting.`,
-    );
+    blockingReasons.push(ERROR_MESSAGES.PHOTO_USED_BY_ROOM_TYPES(roomNames));
   }
 
   const [{ eq: equals, or }, { db: database }] = await Promise.all([
@@ -143,7 +142,7 @@ export async function checkGalleryImageDeleteDependencies(
   ]);
   if (references.some((rows) => rows.length > 0))
     blockingReasons.push(
-      'This image is used by site content or branding. Choose a replacement before deleting it.',
+      ERROR_MESSAGES.THIS_IMAGE_IS_USED_BY_SITE_CONTENT_OR_BRANDING_CHOOSE_A_REPLACEMENT_BEFORE_DELETING_IT,
     );
 
   return {
@@ -163,7 +162,7 @@ export function checkPageUnpublishDependencies(
     return {
       canUnpublish: false,
       reason:
-        'The home page cannot be unpublished because it serves as the root of the hotel website.',
+        ERROR_MESSAGES.THE_HOME_PAGE_CANNOT_BE_UNPUBLISHED_BECAUSE_IT_SERVES_AS_THE_ROOT_OF_THE_HOTEL_WEBSITE,
     };
   }
 
@@ -178,7 +177,7 @@ export function checkPageUnpublishDependencies(
     return {
       canUnpublish: false,
       reason:
-        'Unpublishing this legal page is blocked because the public checkout flow, contact form, and footer require it for compliance.',
+        ERROR_MESSAGES.UNPUBLISHING_THIS_LEGAL_PAGE_IS_BLOCKED_BECAUSE_THE_PUBLIC_CHECKOUT_FLOW_CONTACT_FORM_AND_FOOTER_REQUIRE_IT,
     };
   }
 

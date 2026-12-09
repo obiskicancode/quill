@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAnonymiseEnquiry,
   useEnquiry,
@@ -99,9 +100,11 @@ export default function EnquiryDetailPage() {
       });
     } catch (err: unknown) {
       toast.add({
-        title: 'Update failed',
+        title: ERROR_MESSAGES.UPDATE_FAILED,
         description:
-          err instanceof Error ? err.message : 'Error updating status',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_UPDATING_STATUS,
         type: 'error',
       });
     }
@@ -128,9 +131,11 @@ export default function EnquiryDetailPage() {
       });
     } catch (err: unknown) {
       toast.add({
-        title: 'Assignment failed',
+        title: ERROR_MESSAGES.ASSIGNMENT_FAILED,
         description:
-          err instanceof Error ? err.message : 'Error assigning staff',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_ASSIGNING_STAFF,
         type: 'error',
       });
     }
@@ -157,9 +162,11 @@ export default function EnquiryDetailPage() {
       });
     } catch (err: unknown) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
-          err instanceof Error ? err.message : 'Error updating spam flag',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_UPDATING_SPAM_FLAG,
         type: 'error',
       });
     }
@@ -187,9 +194,11 @@ export default function EnquiryDetailPage() {
       setAnonymiseOpen(false);
     } catch (err: unknown) {
       toast.add({
-        title: 'Anonymisation failed',
+        title: ERROR_MESSAGES.ANONYMISATION_FAILED,
         description:
-          err instanceof Error ? err.message : 'Error anonymising data',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_ANONYMISING_DATA,
         type: 'error',
       });
     }
@@ -202,8 +211,9 @@ export default function EnquiryDetailPage() {
 
     if (enquiry.isSpam) {
       toast.add({
-        title: 'Conversion blocked',
-        description: 'Spam enquiries cannot be converted to bookings.',
+        title: ERROR_MESSAGES.CONVERSION_BLOCKED,
+        description:
+          ERROR_MESSAGES.SPAM_ENQUIRIES_CANNOT_BE_CONVERTED_TO_BOOKINGS,
         type: 'error',
       });
       return;
@@ -215,8 +225,9 @@ export default function EnquiryDetailPage() {
       (!enquiry.email && !enquiry.phone)
     ) {
       toast.add({
-        title: 'Cannot convert',
-        description: 'Enquiry lacks usable contact details for guest booking.',
+        title: ERROR_MESSAGES.CANNOT_CONVERT,
+        description:
+          ERROR_MESSAGES.ENQUIRY_LACKS_USABLE_CONTACT_DETAILS_FOR_GUEST_BOOKING,
         type: 'error',
       });
       return;
@@ -271,7 +282,7 @@ export default function EnquiryDetailPage() {
       <div className="space-y-4 p-12 text-center">
         <AlertCircle className="mx-auto size-10 text-destructive" />
         <h2 className="font-display text-h3 text-foreground">
-          {error || 'Enquiry Not Found'}
+          {error || ERROR_MESSAGES.ENQUIRY_NOT_FOUND_2}
         </h2>
         <p className="text-caption text-muted-foreground">
           The requested enquiry does not exist or may have been removed.

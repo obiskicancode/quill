@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useBulkEnquiries } from '@/hooks/services/admin/use-enquiries';
 import type { StaffOption } from '@/types/enquiries-admin.types';
 
@@ -78,11 +79,11 @@ export function EnquiryBulkBar({
       onClearSelection();
     } catch (err: unknown) {
       toast.add({
-        title: 'Bulk action failed',
+        title: ERROR_MESSAGES.BULK_ACTION_FAILED,
         description:
           err instanceof Error
             ? err.message
-            : 'An error occurred during bulk update.',
+            : ERROR_MESSAGES.AN_ERROR_OCCURRED_DURING_BULK_UPDATE,
         type: 'error',
       });
     }

@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useUploadGallery } from '@/hooks/services/admin/use-content';
 import { GalleryUploadFormSchema } from '@/schemas/content-admin.schema';
 import { MAX_GALLERY_BATCH_SIZE } from '@/types/content-admin.types';
@@ -144,8 +145,9 @@ export function GalleryUploadModal({
       if (!failed.length) onClose();
     } catch (err) {
       toast.add({
-        title: 'Upload error',
-        description: err instanceof Error ? err.message : 'Upload failed',
+        title: ERROR_MESSAGES.UPLOAD_ERROR,
+        description:
+          err instanceof Error ? err.message : ERROR_MESSAGES.UPLOAD_FAILED,
         type: 'error',
       });
     }

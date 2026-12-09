@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
 import type { AdminContext } from '@/lib/auth/session';
@@ -41,9 +42,12 @@ export async function assertBankAccountStepUp(
     }
   } catch (err) {
     if (executor !== db) throw err;
-    logger.error('Failed to notify owners of bank account modification:', {
-      error: err,
-    });
+    logger.error(
+      ERROR_MESSAGES.FAILED_TO_NOTIFY_OWNERS_OF_BANK_ACCOUNT_MODIFICATION,
+      {
+        error: err,
+      },
+    );
   }
 
   return { ok: true };

@@ -62,7 +62,6 @@ describe('Seed bootstrap, demo and reset integration', () => {
 
     const savedEnv = {
       DATABASE_URL: process.env.DATABASE_URL,
-      NOTIFICATION_RECIPIENT_EMAIL: process.env.NOTIFICATION_RECIPIENT_EMAIL,
       OWNER_EMAIL: process.env.OWNER_EMAIL,
       OWNER_PASSWORD: process.env.OWNER_PASSWORD,
       OWNER_FIRST_NAME: process.env.OWNER_FIRST_NAME,
@@ -72,7 +71,6 @@ describe('Seed bootstrap, demo and reset integration', () => {
       DEMO_RECEPTION_PASSWORD: process.env.DEMO_RECEPTION_PASSWORD,
     };
 
-    process.env.NOTIFICATION_RECIPIENT_EMAIL = 'seed-test@example.test';
     process.env.OWNER_EMAIL = 'seed.test.owner@example.test';
     process.env.OWNER_PASSWORD = 'SeedTest!Owner1';
     process.env.OWNER_FIRST_NAME = 'Seed';
@@ -100,6 +98,13 @@ describe('Seed bootstrap, demo and reset integration', () => {
       assert.equal(
         await count(pool, 'SELECT count(*)::int AS count FROM hotel_settings'),
         1,
+      );
+      assert.equal(
+        await count(
+          pool,
+          'SELECT count(*)::int AS count FROM notification_recipients',
+        ),
+        0,
       );
       assert.equal(
         await count(pool, 'SELECT count(*)::int AS count FROM site_pages'),
@@ -154,14 +159,6 @@ describe('Seed bootstrap, demo and reset integration', () => {
         )
       ).rows[0].password_hash;
       await pool.query("UPDATE hotel_settings SET display_name='Custom hotel'");
-      await pool.query(
-        "UPDATE notification_templates SET body=body || E'\\nCustom hotel footer' WHERE key='booking_confirmation'",
-      );
-      const customBody = (
-        await pool.query(
-          "SELECT body FROM notification_templates WHERE key='booking_confirmation'",
-        )
-      ).rows[0].body;
       await database.transaction((tx) =>
         runBootstrap({ executor: executor(tx), now: FIXED_NOW }),
       );
@@ -169,14 +166,6 @@ describe('Seed bootstrap, demo and reset integration', () => {
         (await pool.query('SELECT display_name FROM hotel_settings')).rows[0]
           .display_name,
         'Custom hotel',
-      );
-      assert.equal(
-        (
-          await pool.query(
-            "SELECT body FROM notification_templates WHERE key='booking_confirmation'",
-          )
-        ).rows[0].body,
-        customBody,
       );
       assert.equal(
         (
@@ -238,7 +227,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       const { buildGuestReservation } = await import('../lib/booking/view');
       const { AfterDeadlineRuleSchema, StayRulesSettingsSchema } =
         await import('../schemas/settings-admin.schema');
-      const { TEMPLATE_REGISTRY, validateTemplateVariables } =
+      const { TEMPLATE_REGISTRY } =
         await import('../lib/notifications/registry');
       const hotel = (await pool.query('SELECT * FROM hotel_settings')).rows[0];
       assert.ok(
@@ -254,20 +243,19 @@ describe('Seed bootstrap, demo and reset integration', () => {
           smokingPolicy: hotel.smoking_policy,
         }).success,
       );
-      for (const template of (
-        await pool.query('SELECT * FROM notification_templates')
-      ).rows) {
-        if (!TEMPLATE_REGISTRY[template.key]) continue;
-        assert.equal(
-          validateTemplateVariables(
-            template.key,
-            template.body,
-            template.subject,
-          ).valid,
-          true,
-          template.key,
-        );
-      }
+      assert.ok(
+        Object.values(TEMPLATE_REGISTRY).every(
+          (template) => template.templateCode,
+        ),
+      );
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT to_regclass('public.notification_templates') AS name",
+          )
+        ).rows[0].name,
+        null,
+      );
       const { AboutStructuredContentSchema } =
         await import('../schemas/content-admin.schema');
       const pages = (await pool.query('SELECT slug,content FROM site_pages'))
@@ -375,15 +363,15 @@ describe('Seed bootstrap, demo and reset integration', () => {
       assert.equal(allowed.status, 0, allowed.stderr);
       const { db } = await import('../db');
       const { notificationLogs } = await import('../db/schema');
-      const { renderNotification } =
-        await import('../lib/notifications/render');
+      const { buildNotificationInput } =
+        await import('../lib/notifications/payload');
       const [log] = await db.select().from(notificationLogs).limit(1);
       assert.ok(log);
-      const rendered = await renderNotification({ ...log, body: null });
-      assert.ok(!rendered.body.includes('{{'));
-      assert.ok(rendered.body.includes('DEMO-'));
+      const input = await buildNotificationInput(log);
+      assert.ok(input.variables.reference.includes('DEMO-'));
+      assert.ok(input.template_code);
       await assert.rejects(
-        renderNotification({ ...log, body: null, templateKey: 'paid' }),
+        buildNotificationInput({ ...log, templateKey: 'paid' }),
         /not registered/,
       );
 

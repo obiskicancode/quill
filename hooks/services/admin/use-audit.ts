@@ -41,7 +41,7 @@ export function useAuditDetail(
   return useQuery({
     queryKey: queryKeys.admin.audit.detail(id ?? ''),
     queryFn: async (): Promise<AuditDetailResponse> => {
-      if (!id) throw new Error('An audit entry is required.');
+      if (!id) throw new Error(ERROR_MESSAGES.AN_AUDIT_ENTRY_IS_REQUIRED);
       const response = await adminService.getAuditDetail(id);
       if (!response.data) {
         throw new Error(ERROR_MESSAGES.AUDIT_ENTRY_NOT_FOUND);

@@ -36,7 +36,7 @@ export const RoomTypeInputSchema = z.object({
   maxAdults: z.coerce
     .number()
     .int()
-    .min(1, ERROR_MESSAGES.AT_LEAST_ONE_ADULT_REQUIRED_SHORT)
+    .min(1, ERROR_MESSAGES.ADULT_REQUIRED)
     .default(2),
   maxChildren: z.coerce.number().int().min(0).default(0),
   extraBedAvailable: z.boolean().default(false),

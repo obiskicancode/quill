@@ -32,6 +32,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAdminGallery,
   useBulkGallery,
@@ -234,8 +235,11 @@ export default function GalleryAdminPage() {
       loadImages();
     } catch (err) {
       toast.add({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Bulk action failed',
+        title: ERROR_MESSAGES.ERROR,
+        description:
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.BULK_ACTION_FAILED,
         type: 'error',
       });
     }
@@ -258,8 +262,8 @@ export default function GalleryAdminPage() {
       await reorderGalleryMutation.mutateAsync([reordered.map((i) => i.id)]);
     } catch {
       toast.add({
-        title: 'Reorder error',
-        description: 'Failed to persist order.',
+        title: ERROR_MESSAGES.REORDER_ERROR,
+        description: ERROR_MESSAGES.FAILED_TO_PERSIST_ORDER,
         type: 'error',
       });
     }
@@ -285,8 +289,9 @@ export default function GalleryAdminPage() {
       });
     } catch (err) {
       toast.add({
-        title: 'Delete blocked',
-        description: err instanceof Error ? err.message : 'Delete failed.',
+        title: ERROR_MESSAGES.DELETE_BLOCKED,
+        description:
+          err instanceof Error ? err.message : ERROR_MESSAGES.DELETE_FAILED_2,
         type: 'error',
       });
     }
@@ -315,8 +320,9 @@ export default function GalleryAdminPage() {
       loadImages();
     } catch (err) {
       toast.add({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Save failed',
+        title: ERROR_MESSAGES.ERROR,
+        description:
+          err instanceof Error ? err.message : ERROR_MESSAGES.SAVE_FAILED_2,
         type: 'error',
       });
     }

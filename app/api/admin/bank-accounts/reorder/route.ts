@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { reorderBankAccounts } from '@/lib/db/repositories/settings.repo';
 import { checkCsrf } from '@/lib/http/csrf';
@@ -20,9 +21,14 @@ export async function POST(request: Request) {
     await request.json().catch(() => null),
   );
   if (!parsed.success)
-    return apiFail(400, 'Expected unique bank account IDs', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      400,
+      ERROR_MESSAGES.EXPECTED_UNIQUE_BANK_ACCOUNT_IDS,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   const stepUp = await assertBankAccountStepUp(
     guard.context,
     'Reorder',

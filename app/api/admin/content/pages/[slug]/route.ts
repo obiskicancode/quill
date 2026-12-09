@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { checkPageUnpublishDependencies } from '@/lib/content/delete-dependencies';
 import {
@@ -38,7 +39,7 @@ export async function GET(
   const page = await getSitePageBySlug(slug);
 
   if (!page) {
-    return apiFail(404, `Site page '${slug}' not found.`);
+    return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
   }
 
   const rawContent = (page.content as Record<string, unknown>) ?? {};
@@ -116,7 +117,11 @@ export async function PATCH(
 
   const parsed = SitePageUpdateSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const payload = parsed.data;
@@ -131,7 +136,8 @@ export async function PATCH(
     if (!unpublishCheck.canUnpublish) {
       return apiFail(
         400,
-        unpublishCheck.reason || 'Unpublishing this page is blocked.',
+        unpublishCheck.reason ||
+          ERROR_MESSAGES.UNPUBLISHING_THIS_PAGE_IS_BLOCKED,
       );
     }
   }
@@ -144,7 +150,11 @@ export async function PATCH(
         : null;
   const structured = structuredSchema?.safeParse(payload.structuredContent);
   if (structured && !structured.success)
-    return apiFail(422, 'Invalid page sections', structured.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.INVALID_PAGE_SECTIONS,
+      structured.error.flatten(),
+    );
 
   const result = await updateAdminSitePage({
     slug,
@@ -163,11 +173,11 @@ export async function PATCH(
       '127.0.0.1',
   });
   if (result.kind === 'missing')
-    return apiFail(404, `Site page '${slug}' not found.`);
+    return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
   if (result.kind === 'conflict') {
     return apiFail(
       409,
-      'This page was changed by someone else. Review their changes before saving.',
+      ERROR_MESSAGES.THIS_PAGE_WAS_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING,
     );
   }
 

@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-s3';
 
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import type { StorageDestination, StorageProviderAdapter } from '../provider';
 
@@ -45,7 +46,7 @@ export function createOracleStorageProvider(
       !settings.ACCESS_KEY_ID?.trim() ||
       !settings.SECRET_ACCESS_KEY?.trim()
     )
-      throw new Error('Oracle storage is not configured.');
+      throw new Error(ERROR_MESSAGES.ORACLE_STORAGE_IS_NOT_CONFIGURED);
     return (client ??= new S3Client({
       region: settings.REGION,
       endpoint: settings.ENDPOINT,
@@ -70,7 +71,9 @@ export function createOracleStorageProvider(
       ),
     async putObject(input) {
       if (!this.isConfigured())
-        throw new Error('Oracle storage is not configured for this upload.');
+        throw new Error(
+          ERROR_MESSAGES.ORACLE_STORAGE_IS_NOT_CONFIGURED_FOR_THIS_UPLOAD,
+        );
       await getClient().send(
         new PutObjectCommand({
           Bucket: bucket,
@@ -89,7 +92,7 @@ export function createOracleStorageProvider(
       const result = await getClient().send(
         new GetObjectCommand({ Bucket: bucket, Key: key }),
       );
-      if (!result.Body) throw new Error('Storage object is empty.');
+      if (!result.Body) throw new Error(ERROR_MESSAGES.STORAGE_OBJECT_IS_EMPTY);
       return {
         body: await result.Body.transformToByteArray(),
         contentType: result.ContentType,
@@ -102,7 +105,7 @@ export function createOracleStorageProvider(
     },
     publicUrl(key) {
       if (scope !== 'public' || !this.isConfigured())
-        throw new Error('Public storage is not configured.');
+        throw new Error(ERROR_MESSAGES.PUBLIC_STORAGE_IS_NOT_CONFIGURED);
       return `${publicBaseUrl!.replace(/\/+$/, '')}/${key.split('/').map(encodeURIComponent).join('/')}`;
     },
   };

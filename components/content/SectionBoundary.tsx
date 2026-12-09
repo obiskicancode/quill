@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { Component, useState, type ReactNode } from 'react';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { Reveal } from '../motion';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -23,7 +25,9 @@ class Boundary extends Component<BoundaryProps, { failed: boolean }> {
       <section className="container-page py-8">
         <Reveal>
           <Alert role="alert" variant="destructive" size="banner">
-            <AlertTitle>{`We couldn't load ${this.props.label}`}</AlertTitle>
+            <AlertTitle>
+              {ERROR_MESSAGES.SECTION_LOAD_FAILED(this.props.label)}
+            </AlertTitle>
             <AlertDescription>
               <p>
                 The rest of the page still works. Trying again only reloads this

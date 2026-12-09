@@ -5,6 +5,7 @@
 
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
   facilities,
@@ -655,7 +656,8 @@ export async function applyAdminGalleryBulkAction(params: {
         if (!image.altText?.trim())
           blocked.push({
             id: image.id,
-            reason: 'Missing alt text. Alt text is required before publishing.',
+            reason:
+              ERROR_MESSAGES.MISSING_ALT_TEXT_ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING,
           });
       }
       if (eligible.length)

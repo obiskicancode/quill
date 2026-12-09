@@ -1,6 +1,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import type { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { BankAccount, SocialLink } from '@/db/types';
 import type { AdminProfileInput } from '@/schemas/account.schema';
 import type {
@@ -408,7 +409,7 @@ class AdminService extends BaseService {
   getAdminSettings() {
     return this.httpGet<
       AdminSettingsOverviewResponse & {
-        paymentProvider: import('@/types/checkout.types').PaymentProvider;
+        paymentProvider: PaymentProvider;
       }
     >('/settings');
   }
@@ -429,7 +430,7 @@ class AdminService extends BaseService {
     const parsed = schemas[section].safeParse(input);
     if (!parsed.success)
       throw new ServiceError(
-        parsed.error.issues[0]?.message || 'Invalid settings',
+        parsed.error.issues[0]?.message || ERROR_MESSAGES.INVALID_SETTINGS,
         422,
       );
     const data = parsed.data;

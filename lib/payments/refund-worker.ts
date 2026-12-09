@@ -1,5 +1,6 @@
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { payments } from '@/db/schema';
 import { retryDelay, type TaskResult } from '@/lib/workers/tasks';
@@ -23,11 +24,17 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
     !candidate.refundOfPaymentId ||
     !isPaymentProviderId(candidate.provider)
   )
-    return { state: 'blocked', error: 'Invalid provider refund obligation' };
+    return {
+      state: 'blocked',
+      error: ERROR_MESSAGES.INVALID_PROVIDER_REFUND_OBLIGATION,
+    };
   const providerId = candidate.provider;
   const provider = tryGetPaymentProvider(providerId);
   if (!provider?.isConfigured())
-    return { state: 'blocked', error: 'Refund provider is not configured' };
+    return {
+      state: 'blocked',
+      error: ERROR_MESSAGES.REFUND_PROVIDER_IS_NOT_CONFIGURED,
+    };
   const due = candidate.refundClaimedAt
     ? candidate.refundClaimedAt.getTime() + CLAIM_TTL_MS
     : 0;
@@ -36,7 +43,8 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
     .select()
     .from(payments)
     .where(eq(payments.id, candidate.refundOfPaymentId));
-  if (!original) return { state: 'blocked', error: 'Original payment missing' };
+  if (!original)
+    return { state: 'blocked', error: ERROR_MESSAGES.ORIGINAL_PAYMENT_MISSING };
   const [claimed] = await db
     .update(payments)
     .set({
@@ -92,7 +100,7 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
           });
     if (!result)
       return failure(
-        'Previous refund outcome unknown; provider reconciliation required before resubmission',
+        ERROR_MESSAGES.PREVIOUS_REFUND_OUTCOME_UNKNOWN_PROVIDER_RECONCILIATION_REQUIRED_BEFORE_RESUBMISSION,
         true,
       );
     if (
@@ -100,7 +108,7 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
       result.currency !== candidate.currency ||
       result.amountMinor !== candidate.amountMinor
     )
-      return failure('Refund verification mismatch', true);
+      return failure(ERROR_MESSAGES.REFUND_VERIFICATION_MISMATCH, true);
     const state =
       result.status === 'processed'
         ? 'succeeded'
@@ -111,14 +119,18 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
       state,
       delayMs: CLAIM_TTL_MS,
       error:
-        state === 'blocked' ? `Provider refund ${result.status}` : undefined,
+        state === 'blocked'
+          ? ERROR_MESSAGES.PROVIDER_REFUND_STATUS(result.status)
+          : undefined,
       apply: async (tx) => {
         await settleProviderRefund(providerId, result, tx);
       },
     };
   } catch (error) {
     return failure(
-      error instanceof Error ? error.message : 'Refund outcome unknown',
+      error instanceof Error
+        ? error.message
+        : ERROR_MESSAGES.REFUND_OUTCOME_UNKNOWN,
       false,
     );
   }

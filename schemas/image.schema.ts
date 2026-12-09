@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 /** Images may be served locally or over HTTPS, never through executable URL schemes. */
 export const ImageUrlSchema = z
   .string()
@@ -17,4 +19,4 @@ export const ImageUrlSchema = z
     } catch {
       return false;
     }
-  }, 'Use a local image path or an HTTPS URL');
+  }, ERROR_MESSAGES.USE_A_LOCAL_IMAGE_PATH_OR_AN_HTTPS_URL);

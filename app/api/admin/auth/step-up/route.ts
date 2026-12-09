@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_REQUEST, undefined, {
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_BODY, undefined, {
       noCache: true,
     });
   }

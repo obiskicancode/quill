@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { stayService } from '@/app/api/services/stay.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
 import type { ISODate } from '@/types/dates.types';
 import type { QuoteResponse, StayInput } from '@/types/stay.types';
@@ -33,7 +34,9 @@ export function useQuote(slug: string, stay: StayInput | null) {
         }),
     queryFn: async (): Promise<QuoteResponse> => {
       if (!validStay(stay)) {
-        throw new Error('A valid stay is required to load a quote.');
+        throw new Error(
+          ERROR_MESSAGES.A_VALID_STAY_IS_REQUIRED_TO_LOAD_A_QUOTE,
+        );
       }
       const response = await stayService.quote(slug, {
         checkIn: stay.checkIn,

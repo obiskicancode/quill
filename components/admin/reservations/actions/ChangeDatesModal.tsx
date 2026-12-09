@@ -19,6 +19,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -45,9 +46,9 @@ const changeDatesFormSchema = changeDatesSchema
   .superRefine((value, ctx) => {
     if (value.checkOut <= value.checkIn) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkOut'],
-        message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN_UI,
+        message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN,
       });
     }
     if (
@@ -55,7 +56,7 @@ const changeDatesFormSchema = changeDatesSchema
       (!value.overrideReason || value.overrideReason.trim().length < 3)
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['overrideReason'],
         message: ERROR_MESSAGES.OVERRIDE_REASON_REQUIRED,
       });
@@ -138,7 +139,7 @@ export function ChangeDatesModal({
 
   const handleFetchQuote = () => {
     if (checkOut <= checkIn) {
-      setError(ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN_UI);
+      setError(ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN);
       return;
     }
 

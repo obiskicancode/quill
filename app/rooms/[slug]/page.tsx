@@ -58,7 +58,7 @@ export async function generateMetadata({
     getRoomDetail(slug),
     getPublicSite(),
   ]);
-  if (!room) return { title: ERROR_MESSAGES.ROOM_NOT_FOUND_BARE };
+  if (!room) return { title: ERROR_MESSAGES.ROOM_NOT_FOUND };
   const description =
     room.metaDescription ??
     (room.description.length > 155

@@ -31,6 +31,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
+import { ERROR_CODES } from '@/constants/error-codes';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { BankAccount } from '@/db/types';
 import {
   useDeleteBankAccount,
@@ -143,11 +145,11 @@ export function BankAccountsManager({
       if (action) await action();
     } catch (error) {
       toast.add({
-        title: 'Network error',
+        title: ERROR_MESSAGES.NETWORK_ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Could not verify step-up authentication.',
+            : ERROR_MESSAGES.COULD_NOT_VERIFY_STEP_UP_AUTHENTICATION,
         type: 'error',
       });
     }
@@ -172,17 +174,17 @@ export function BankAccountsManager({
     } catch (error) {
       if (
         error instanceof ServiceError &&
-        error.body?.code === 'STEP_UP_REQUIRED'
+        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
       ) {
         requireStepUp(() => submitEditor(values));
         return;
       }
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to save account.',
+            : ERROR_MESSAGES.FAILED_TO_SAVE_ACCOUNT,
         type: 'error',
       });
     }
@@ -210,17 +212,17 @@ export function BankAccountsManager({
     } catch (error) {
       if (
         error instanceof ServiceError &&
-        error.body?.code === 'STEP_UP_REQUIRED'
+        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
       ) {
         requireStepUp(() => handleDeleteAccount(id));
         return;
       }
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to delete account.',
+            : ERROR_MESSAGES.FAILED_TO_DELETE_ACCOUNT,
         type: 'error',
       });
     }
@@ -238,17 +240,17 @@ export function BankAccountsManager({
     } catch (error) {
       if (
         error instanceof ServiceError &&
-        error.body?.code === 'STEP_UP_REQUIRED'
+        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
       ) {
         requireStepUp(() => handleToggleActive(account, nextActive));
         return;
       }
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to toggle account status.',
+            : ERROR_MESSAGES.FAILED_TO_TOGGLE_ACCOUNT_STATUS,
         type: 'error',
       });
     }
@@ -269,11 +271,11 @@ export function BankAccountsManager({
       await onRefresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to reorder accounts.',
+            : ERROR_MESSAGES.FAILED_TO_REORDER_ACCOUNTS,
         type: 'error',
       });
     }

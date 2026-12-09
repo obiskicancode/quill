@@ -7,7 +7,5 @@ export function e2eSeedEnvironment(
     OWNER_PASSWORD: env.E2E_OWNER_PASSWORD?.trim() || 'E2eOwner!Passw0rd',
     OWNER_FIRST_NAME: 'E2E',
     OWNER_LAST_NAME: 'Owner',
-    NOTIFICATION_RECIPIENT_EMAIL:
-      env.E2E_NOTIFICATION_RECIPIENT_EMAIL?.trim() || 'e2e@example.test',
   };
 }

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_REORDER_DATA,
+      ERROR_MESSAGES.FAILED_TO_UPDATE_SORT_ORDER,
       parsed.error.flatten(),
     );
   }

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import {
@@ -57,7 +58,11 @@ export async function POST(request: NextRequest) {
   const json = await request.json().catch(() => null);
   const parsed = TestimonialSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const data = parsed.data;
@@ -68,7 +73,7 @@ export async function POST(request: NextRequest) {
     if (featuredCount >= MAX_FEATURED_TESTIMONIALS) {
       return apiFail(
         400,
-        `A maximum of ${MAX_FEATURED_TESTIMONIALS} testimonials can be featured on the home page. Remove one before featuring another.`,
+        ERROR_MESSAGES.FEATURED_TESTIMONIAL_LIMIT(MAX_FEATURED_TESTIMONIALS),
       );
     }
   }

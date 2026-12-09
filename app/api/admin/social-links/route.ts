@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   createSocialLink,
@@ -38,14 +39,16 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
 
   const parsed = SocialLinkInputSchema.safeParse(body);
   if (!parsed.success) {
     return apiFail(
       400,
-      parsed.error.issues[0]?.message || 'Validation error',
+      parsed.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
       {
         errors: parsed.error.format(),
       },
@@ -62,7 +65,7 @@ export async function POST(request: Request) {
   ) {
     return apiFail(
       400,
-      `A link for ${parsed.data.platform} already exists. Please edit the existing entry.`,
+      ERROR_MESSAGES.SOCIAL_LINK_ALREADY_EXISTS(parsed.data.platform),
       undefined,
       { noCache: true },
     );

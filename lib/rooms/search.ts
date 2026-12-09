@@ -24,7 +24,7 @@ export function validateSearch(s: SearchState, today: ISODate): string | null {
   if (!s.checkIn || !s.checkOut) return ERROR_MESSAGES.SEARCH_DATES_REQUIRED;
   if (s.checkIn < today) return ERROR_MESSAGES.CHECKIN_IN_PAST;
   if (s.checkOut <= s.checkIn) return ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN;
-  if (s.adults < 1) return ERROR_MESSAGES.SEARCH_ADULT_REQUIRED;
+  if (s.adults < 1) return ERROR_MESSAGES.ADULT_REQUIRED;
   return null;
 }
 

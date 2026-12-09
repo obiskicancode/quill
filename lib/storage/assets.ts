@@ -1,4 +1,5 @@
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import {
   createUploadStorage,
@@ -20,7 +21,7 @@ export async function uploadPublicAsset(
 ): Promise<string> {
   const storage = publicAssetStorage(purpose);
   if (!storage.isConfigured())
-    throw new Error(`Upload storage is not configured for ${purpose}.`);
+    throw new Error(ERROR_MESSAGES.UPLOAD_STORAGE_UNCONFIGURED(purpose));
   const url = storage.publicUrl(key);
   await storage.putObject({
     key,

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { restorePageRevision } from '@/lib/content/revisions';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
@@ -30,13 +31,17 @@ export async function POST(
 
   const parsed = RestoreSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Invalid revision ID', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.INVALID_REVISION_ID,
+      parsed.error.flatten(),
+    );
   }
 
   const page = await getSitePageBySlug(slug);
 
   if (!page) {
-    return apiFail(404, `Site page '${slug}' not found.`);
+    return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
   }
 
   try {
@@ -73,7 +78,9 @@ export async function POST(
   } catch (err) {
     return apiFail(
       400,
-      err instanceof Error ? err.message : 'Failed to restore revision.',
+      err instanceof Error
+        ? err.message
+        : ERROR_MESSAGES.FAILED_TO_RESTORE_REVISION,
     );
   }
 }

@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useAdminAccount } from '@/hooks/services/admin/use-account';
 import {
   useAdminSettings,
@@ -158,7 +159,9 @@ function PaymentsSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       setProviderStatusType('error');
-      setProviderStatusMessage('Network error attempting connection test.');
+      setProviderStatusMessage(
+        ERROR_MESSAGES.NETWORK_ERROR_ATTEMPTING_CONNECTION_TEST,
+      );
     } finally {
       setTestingProvider(false);
     }
@@ -184,11 +187,11 @@ function PaymentsSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof Error
             ? error.message
-            : 'Could not connect to server.',
+            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
         type: 'error',
       });
     }

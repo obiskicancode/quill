@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   amenities,
   hotelSettings,
@@ -24,7 +25,8 @@ export async function runE2EData(
   now: Date = new Date(),
 ): Promise<void> {
   const [settings] = await executor.select().from(hotelSettings).limit(1);
-  if (!settings) throw new Error('Run seed:bootstrap before E2E data.');
+  if (!settings)
+    throw new Error(ERROR_MESSAGES.RUN_SEED_BOOTSTRAP_BEFORE_E2E_DATA);
   const today = hotelClock(now, settings?.timezone ?? 'Africa/Lagos').today;
   const checkIn = addDays(today, 7);
   const checkOut = addDays(today, 9);

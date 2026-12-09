@@ -1,0 +1,158 @@
+[
+  {
+    "name": "booking_confirmation",
+    "type": "EMAIL",
+    "subject": "Your Booking Confirmation - {{hotel_name}} (Ref: {{reference}})",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}} for your upcoming stay. We are delighted to confirm your reservation and look forward to providing you with a comfortable and memorable hospitality experience.\n\nPlease find your confirmed reservation details below.\n\nRESERVATION DETAILS\n\nBooking Reference: {{reference}}\nAccommodation: {{room_name}}\nCheck-in Date: {{check_in}}\nCheck-out Date: {{check_out}}\nLength of Stay: {{nights}} night(s)\nNumber of Guests: {{guests}}\n\nPAYMENT SUMMARY\n\nTotal Reservation Amount: {{total_amount}}\nAmount Paid: {{paid_amount}}\nOutstanding Balance: {{balance_amount}}\n\nMANAGE YOUR RESERVATION\n\nYou may review your booking details, check your payment status and manage your reservation using the link below:\n{{manage_url}}\n\nWe recommend keeping your booking reference readily available for check-in and any reservation-related correspondence.\n\nShould you require assistance, have any special requests or wish to discuss arrangements for your arrival, please do not hesitate to contact our team.\n\nThank you once again for choosing us. We look forward to welcoming you.\n\nWarm regards,\nReservations Team\n{{hotel_name}}\n{{hotel_address}}\nTelephone: {{hotel_phone}}</div>"
+  },
+  {
+    "name": "payment_receipt",
+    "type": "EMAIL",
+    "subject": "Payment Receipt: {{amount}} for {{reference}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for your payment. We are pleased to confirm that your payment has been successfully received and recorded against your reservation at {{hotel_name}}.\n\nPAYMENT RECEIPT\n\nBooking Reference: {{reference}}\nPayment Reference: {{payment_reference}}\nAmount Received: {{amount}}\nPayment Method: {{payment_method}}\nPayment Date: {{payment_date}}\n\nVIEW YOUR RESERVATION\n\nYou can access your payment receipt, review your reservation details and check your current payment status using the link below:\n{{manage_url}}\n\nPlease retain this confirmation and your payment reference for your records.\n\nIf you notice any discrepancies or require further assistance regarding your payment, kindly contact our team at {{hotel_phone}}.\n\nThank you for choosing {{hotel_name}}. We appreciate your patronage and look forward to welcoming you.\n\nWarm regards,\nAccounts and Reservations Team\n{{hotel_name}}\nTelephone: {{hotel_phone}}</div>"
+  },
+  {
+    "name": "payment_link",
+    "type": "EMAIL",
+    "subject": "Payment Request for Booking {{reference}} - {{hotel_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}. We are writing regarding the outstanding payment associated with your reservation.\n\nTo complete the required payment, please review the details below and proceed through our secure payment link.\n\nPAYMENT DETAILS\n\nBooking Reference: {{reference}}\nAmount Due: {{amount_due}}\nPayment Link Expiry: {{due_date}}\n\nCOMPLETE YOUR PAYMENT\n\n{{payment_url}}\n\nFor your convenience, please complete the payment before the stated expiry date and time. If the link expires, you may need to request a new payment link from our reservations team.\n\nFor your security, please do not share your card details, banking credentials or one-time passwords by email or telephone.\n\nIf you have already completed this payment, kindly verify your payment status before making another transaction to avoid duplicate payments.\n\nShould you require assistance, please contact us at {{hotel_phone}}.\n\nThank you for your cooperation. We look forward to welcoming you.\n\nWarm regards,\nReservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "bank_transfer_instructions",
+    "type": "EMAIL",
+    "subject": "Bank Transfer Instructions for {{reference}} - {{hotel_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for choosing {{hotel_name}}. As requested, please find below the bank transfer instructions for your reservation.\n\nRESERVATION AND PAYMENT DETAILS\n\nBooking Reference: {{reference}}\nAmount Payable: {{amount_due}}\nReservation Hold Expires: {{hold_expires_at}}\n\nBANK ACCOUNT DETAILS\n\nBank Name: {{bank_name}}\nAccount Name: {{account_name}}\nAccount Number: {{account_number}}\nPayment Reference: {{reference}}\n\nCOMPLETING YOUR PAYMENT\n\n1. Transfer the exact amount indicated above to the designated bank account.\n2. Include your booking reference in the transaction narration or description, where supported by your bank.\n3. Retain a clear copy of your successful transfer receipt.\n4. Submit your proof of payment using the link below.\n\nUPLOAD PROOF OF PAYMENT\n\n{{upload_proof_url}}\n\nPlease complete your transfer and submit your proof of payment before the reservation hold expires. Your reservation remains subject to payment verification and applicable booking conditions.\n\nFor your security, please use only the official bank account details provided in this communication. Do not disclose your banking credentials, PIN or one-time password.\n\nThank you for your cooperation. We look forward to welcoming you to {{hotel_name}}.\n\nWarm regards,\nAccounts and Reservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "transfer_rejected",
+    "type": "EMAIL",
+    "subject": "Action Required: Bank Transfer Verification for {{reference}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for submitting your proof of payment for your reservation at {{hotel_name}}.\n\nFollowing a review by our accounts team, we were unable to verify the submitted bank transfer. Additional information or an updated payment receipt is required before we can complete the verification process.\n\nPAYMENT VERIFICATION DETAILS\n\nBooking Reference: {{reference}}\nReason for Unsuccessful Verification:\n{{reason}}\n\nACTION REQUIRED\n\nPlease review the reason provided above and submit a clear and complete copy of your successful transfer receipt using the link below:\n{{reupload_url}}\n\nWhere applicable, ensure that the receipt clearly displays the transaction amount, transaction reference, payment date and beneficiary details.\n\nIf the amount has already been debited from your account, please do not initiate another payment until the original transaction has been reviewed.\n\nWe apologise for any inconvenience this may cause and appreciate your patience while we resolve the matter.\n\nFor further assistance, please contact our team at {{hotel_phone}}.\n\nKind regards,\nAccounts Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "booking_approved",
+    "type": "EMAIL",
+    "subject": "Your Booking {{reference}} has been Approved!",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nWe are pleased to inform you that your reservation request at {{hotel_name}} has been reviewed and approved by our reservations team.\n\nThank you for considering us for your upcoming stay. Please find the details of your approved reservation request below.\n\nRESERVATION DETAILS\n\nBooking Reference: {{reference}}\nAccommodation: {{room_name}}\nCheck-in Date: {{check_in}}\nCheck-out Date: {{check_out}}\n\nNEXT STEPS\n\nPlease visit your reservation management page to review your booking status, confirm the reservation details and complete any outstanding payment or confirmation requirements.\n\n{{manage_url}}\n\nWe encourage you to complete any remaining requirements promptly to ensure a smooth reservation process.\n\nOur team looks forward to making your stay as comfortable and enjoyable as possible.\n\nThank you for choosing {{hotel_name}}.\n\nWarm regards,\nReservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "booking_declined",
+    "type": "EMAIL",
+    "subject": "Update regarding booking request {{reference}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nThank you for your interest in staying at {{hotel_name}} and for taking the time to submit a reservation request.\n\nFollowing a review of your request, we regret to inform you that we are unable to accommodate your reservation on this occasion.\n\nRESERVATION REQUEST DETAILS\n\nBooking Reference: {{reference}}\nStatus: Declined\n\nReason:\n{{reason}}\n\nIf a payment authorisation or deposit was associated with your request, its release or refund will be handled in accordance with the applicable booking and payment terms. Processing times may vary depending on the payment provider.\n\nWe sincerely apologise for any inconvenience this may cause. Our team would be happy to assist you in exploring alternative accommodation options or travel dates, where available.\n\nFor further assistance, please contact us at {{hotel_phone}}.\n\nWe appreciate your understanding and hope to have the opportunity to welcome you in the future.\n\nKind regards,\nReservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "booking_changed",
+    "type": "EMAIL",
+    "subject": "Changes to your booking {{reference}} - {{hotel_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nWe are writing to confirm that changes have been made to your reservation at {{hotel_name}}.\n\nPlease review the updated information below to ensure that your reservation reflects your intended travel arrangements.\n\nUPDATED RESERVATION DETAILS\n\nBooking Reference: {{reference}}\nCheck-in Date: {{new_check_in}}\nCheck-out Date: {{new_check_out}}\n\nSUMMARY OF CHANGES\n\n{{changes_summary}}\n\nREVIEW YOUR UPDATED RESERVATION\n\nYou may access your revised itinerary, updated payment information and current reservation details using the link below:\n{{manage_url}}\n\nPlease note that modifications may affect your reservation charges, outstanding balance or applicable booking conditions.\n\nWe recommend reviewing your updated reservation carefully. If any information appears incorrect or you require further amendments, please contact our reservations team.\n\nThank you for choosing {{hotel_name}}. We look forward to welcoming you.\n\nWarm regards,\nReservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "cancellation_notice",
+    "type": "EMAIL",
+    "subject": "Booking Cancellation Confirmed - {{reference}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nWe are writing to confirm that your reservation at {{hotel_name}} has been successfully cancelled.\n\nWe understand that travel plans may change, and we appreciate you having considered our hotel for your stay.\n\nCANCELLATION DETAILS\n\nBooking Reference: {{reference}}\nCancellation Date: {{cancellation_date}}\nReservation Status: Cancelled\n\nREFUND SUMMARY\n\nRefund Amount: {{refund_amount}}\nEstimated Refund Timeline: {{refund_timeline}}\n\nAny applicable refund will be handled in accordance with the cancellation terms associated with your reservation. Actual processing times may vary depending on your bank or payment provider.\n\nPlease retain this cancellation confirmation for your records and any future correspondence concerning the reservation.\n\nIf you have questions regarding your cancellation or refund, our team will be happy to assist you at {{hotel_phone}}.\n\nWe hope to have the pleasure of welcoming you to {{hotel_name}} on another occasion.\n\nKind regards,\nReservations Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "refund_issued",
+    "type": "EMAIL",
+    "subject": "Refund Processed for Booking {{reference}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nWe are writing to confirm that a refund associated with your reservation at {{hotel_name}} has been processed.\n\nPlease find the refund transaction details below for your reference.\n\nREFUND DETAILS\n\nBooking Reference: {{reference}}\nRefund Amount: {{refund_amount}}\nRefund Method: {{refund_method}}\nRefund Transaction Reference: {{refund_reference}}\n\nPlease note that although the refund has been processed on our end, the time required for the funds to become available in your account may vary depending on your bank or payment service provider.\n\nWe recommend retaining your refund transaction reference for your records and any enquiries concerning this transaction.\n\n{{note}}\n\nWe appreciate your patience and understanding throughout this process. Thank you for your interest in {{hotel_name}}, and we hope to have the opportunity to welcome you in the future.\n\nKind regards,\nAccounts Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "arrival_reminder",
+    "type": "EMAIL",
+    "subject": "We are looking forward to your arrival tomorrow! (Ref: {{reference}})",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nYour upcoming stay at {{hotel_name}} is almost here, and our team is delighted to welcome you tomorrow.\n\nTo help make your arrival as smooth and comfortable as possible, we have included some useful information below.\n\nARRIVAL INFORMATION\n\nCheck-in Date: {{check_in_date}}\nCheck-in Available From: {{check_in_time}}\nHotel Address: {{hotel_address}}\n\nGETTING TO THE HOTEL\n\nFor directions to our property, please use the following link:\n{{directions_url}}\n\nPREPARING FOR YOUR ARRIVAL\n\nWe recommend having your reservation confirmation and a valid form of identification readily available for check-in.\n\nIf you anticipate arriving before the scheduled check-in time, arriving late, or require assistance with special arrangements, please contact our team in advance. Early check-in and special requests are subject to availability and applicable hotel policies.\n\nOur team will be happy to assist you with any questions regarding your arrival or upcoming stay.\n\nTelephone: {{hotel_phone}}\n\nWe wish you a safe and pleasant journey and look forward to making your stay a memorable one.\n\nWarm regards,\nGuest Services Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "thank_you",
+    "type": "EMAIL",
+    "subject": "Thank you for staying at {{hotel_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nOn behalf of the entire team at {{hotel_name}}, we would like to extend our sincere appreciation for choosing to stay with us.\n\nIt was a pleasure having you as our guest, and we hope that your experience was comfortable, enjoyable and memorable.\n\nYOUR EXPERIENCE MATTERS TO US\n\nWe are committed to continuously improving the quality of our hospitality and services. Your feedback plays an important role in helping us understand what we do well and where we can improve.\n\nWe would be grateful if you could take a moment to share your experience using the link below:\n{{review_url}}\n\nWhether you are travelling for business, leisure or a special occasion, we hope that {{hotel_name}} will remain among your preferred accommodation choices.\n\nThank you once again for your patronage and for giving us the opportunity to serve you.\n\nWe look forward to welcoming you back in the future.\n\nWarmest regards,\nThe Management and Guest Services Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "staff_new_booking",
+    "type": "EMAIL",
+    "subject": "[Alert] New Booking: {{reference}} - {{guest_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear Reservations Team,\n\nA new reservation has been received through the hotel booking system and is available for review in the administration portal.\n\nRESERVATION SUMMARY\n\nBooking Reference: {{reference}}\nGuest Name: {{guest_name}}\nAccommodation: {{room_name}}\nCheck-in Date: {{check_in}}\nCheck-out Date: {{check_out}}\nTotal Reservation Value: {{total_amount}}\nPayment Status: {{payment_status}}\n\nREQUIRED ACTION\n\nPlease review the reservation and complete any applicable operational requirements, including:\n\n- Verifying reservation details and accommodation availability.\n- Reviewing payment status and outstanding payment requirements.\n- Checking guest requests and relevant booking conditions.\n- Coordinating with the appropriate departments where necessary.\n\nACCESS RESERVATION\n\n{{admin_url}}\n\nPlease ensure that all reservation-related actions are recorded in the administration portal to maintain accurate operational records.\n\nThis is an automated internal notification intended for authorised personnel only. Please handle guest and reservation information in accordance with applicable privacy and data protection policies.\n\nHotel Reservation Management System</div>"
+  },
+  {
+    "name": "staff_new_enquiry",
+    "type": "EMAIL",
+    "subject": "[Enquiry Alert] New {{topic}} enquiry from {{sender_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear Team,\n\nA new guest enquiry has been submitted through the hotel website and is awaiting review and response.\n\nENQUIRY DETAILS\n\nEnquiry Reference: {{enquiry_id}}\nSender Name: {{sender_name}}\nEmail Address: {{sender_email}}\nEnquiry Topic: {{topic}}\n\nGUEST MESSAGE\n\n{{message}}\n\nREQUIRED ACTION\n\nPlease review the enquiry and provide an accurate, professional and courteous response within the established response timeframe.\n\nWhere necessary, coordinate with the relevant department to obtain accurate information before responding to the guest.\n\nACCESS ENQUIRY\n\n{{admin_url}}\n\nPlease use the administration portal to manage correspondence and maintain a complete record of the enquiry and its resolution.\n\nThis is an automated internal notification. The information contained in this message is intended for authorised personnel only.\n\nHotel Enquiry Management System</div>"
+  },
+  {
+    "name": "enquiry_auto_reply",
+    "type": "EMAIL",
+    "subject": "We have received your enquiry - {{hotel_name}}",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{sender_name}},\n\nThank you for contacting {{hotel_name}}. We appreciate your interest in our hotel and the opportunity to assist you.\n\nThis message confirms that your enquiry has been successfully received and forwarded to the appropriate team for review.\n\nWHAT HAPPENS NEXT?\n\nA member of our team will review your enquiry and aim to provide a personalised response within {{response_hours}} hours.\n\nWe are committed to providing accurate information and assisting you with your accommodation requirements, reservations and other hospitality-related enquiries.\n\nIf your enquiry is urgent or requires immediate attention, please contact our team directly at {{hotel_phone}}.\n\nPlease note that this is an automated acknowledgement of your enquiry. A separate response will be provided by our team.\n\nThank you once again for considering {{hotel_name}}. We look forward to assisting you.\n\nWarm regards,\nGuest Services Team\n{{hotel_name}}</div>"
+  },
+  {
+    "name": "enquiry_reply_standard",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  },
+  {
+    "name": "enquiry_reply_quote",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  },
+  {
+    "name": "enquiry_reply_availability",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  },
+  {
+    "name": "admin_password_reset",
+    "type": "EMAIL",
+    "subject": "Admin Password Reset",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{first_name}},\n\nWe have received a request to reset the password associated with your hotel administration account.\n\nTo create a new password and regain access to your account, please use the secure password reset link below.\n\nRESET YOUR PASSWORD\n\n{{reset_url}}\n\nLink Expiry: {{expires_at}}\n\nFor security purposes, this link must be used before the stated expiry date and time. If the link expires, please submit a new password reset request through the administration portal.\n\nIMPORTANT SECURITY INFORMATION\n\nIf you did not request a password reset, you may disregard this email. Do not share or forward the password reset link to anyone.\n\nWe recommend choosing a strong, unique password that is not used for any other account.\n\nIf you suspect unauthorised access to your account, please notify your system administrator immediately.\n\nThis is an automated account security notification. Please do not share your password or other authentication credentials in response to this message.\n\nKind regards,\nAccount Security Team\nHotel Management System</div>"
+  },
+  {
+    "name": "staff_invitation",
+    "type": "EMAIL",
+    "subject": "Staff Invitation",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{first_name}},\n\nYou have been invited to join the Hotel Management System as an authorised staff member.\n\nYour account invitation has been created to provide you with access to the operational tools and resources associated with your assigned responsibilities.\n\nINVITATION DETAILS\n\nAssigned Role: {{role}}\nInvited By: {{invited_by}}\nInvitation Expiry: {{expires_at}}\n\nACTIVATE YOUR ACCOUNT\n\nTo accept your invitation and complete your account setup, please follow the secure link below:\n{{invite_url}}\n\nDuring the setup process, follow the on-screen instructions to establish your account credentials and complete any required verification steps.\n\nYour access permissions will be determined by your assigned role and the organisation's administrative policies.\n\nIMPORTANT SECURITY INFORMATION\n\nThis invitation is intended exclusively for you. Please do not forward or share the activation link with another individual.\n\nIf the invitation expires, contact your administrator to request a new invitation. If you were not expecting this invitation, please verify its authenticity with the inviting administrator before proceeding.\n\nWe look forward to having you on board.\n\nKind regards,\nAdministration Team\nHotel Management System</div>"
+  },
+  {
+    "name": "security_alert",
+    "type": "EMAIL",
+    "subject": "Security Alert",
+    "body": "<div style=\"white-space:pre-wrap\">Dear Administrator,\n\nThis is an automated security notification concerning an administrative or account-related activity recorded within the Hotel Management System.\n\nSECURITY EVENT DETAILS\n\nRecorded Action: {{action}}\nAffected Staff Account: {{target_staff_name}}\nPerformed By: {{actor_name}}\nSource IP Address: {{ip_address}}\nEvent Timestamp: {{timestamp}}\n\nRECOMMENDED ACTION\n\nPlease review the recorded activity and determine whether it is consistent with authorised administrative operations.\n\nIf the activity is recognised and authorised, no further action may be necessary.\n\nIf the activity is unexpected, suspicious or unauthorised, please review the relevant account permissions and audit records, secure any potentially affected accounts and notify the appropriate system administrator or security personnel promptly.\n\nDo not disclose passwords, authentication codes or confidential account information in response to this notification.\n\nThis message has been generated for security monitoring and administrative accountability purposes. Please handle its contents as confidential internal information.\n\nAccount Security and Monitoring System</div>"
+  },
+  {
+    "name": "recipient_test_alert",
+    "type": "EMAIL",
+    "subject": "Recipient Test Alert",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{staff_name}},\n\nThis is a test notification generated by the Hotel Management System to verify the configured email recipient and notification delivery channel.\n\nTEST NOTIFICATION DETAILS\n\nRecipient Address: {{recipient}}\nStaff Member: {{staff_name}}\nTest Timestamp: {{timestamp}}\n\nIf you have received this message, the system has successfully delivered this test notification to the specified email address.\n\nNo operational, financial or reservation-related action is required. This notification does not represent an actual booking, payment, enquiry or security event.\n\nIf this message was received unexpectedly or delivered to an incorrect recipient, please notify your system administrator so that the notification configuration can be reviewed.\n\nThank you for assisting with the verification of our notification services.\n\nHotel Management System\nAutomated Notification Service</div>"
+  },
+  {
+    "name": "booking_status_update",
+    "type": "EMAIL",
+    "subject": "Booking Status Update",
+    "body": "<div style=\"white-space:pre-wrap\">Dear {{guest_name}},\n\nWe are writing to inform you that the status of your hotel reservation has been updated.\n\nPlease review the information below for the latest details concerning your booking.\n\nRESERVATION STATUS SUMMARY\n\nBooking Reference: {{reference}}\nCurrent Reservation Status: {{booking_status}}\nCheck-in Date: {{check_in}}\nCheck-out Date: {{check_out}}\n\nREVIEW YOUR RESERVATION\n\nYou may access your reservation management page to review the latest booking information, payment status and any outstanding requirements associated with your reservation.\n\n{{manage_url}}\n\nDepending on your current reservation status, additional action may be required to complete or maintain your booking. We recommend reviewing your reservation page for any applicable instructions.\n\nIf you believe this status update is incorrect or require clarification, please contact the reservations team and quote your booking reference.\n\nThank you for your interest in staying with us. We appreciate the opportunity to assist you.\n\nKind regards,\nReservations Team</div>"
+  },
+  {
+    "name": "enquiry_reply_custom",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  },
+  {
+    "name": "enquiry_reply_availability_confirmed",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  },
+  {
+    "name": "enquiry_reply_alternative_dates",
+    "type": "EMAIL",
+    "subject": "{{subject}}",
+    "body": "<div style=\"white-space:pre-wrap\">{{reply_body}}</div>"
+  }
+]

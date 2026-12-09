@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
 import { getAdminEnquiryAvailabilityData } from '@/lib/enquiries/enquiries-admin.repo';
@@ -25,7 +26,9 @@ export async function GET(
   const enquiry = await getAdminEnquiryAvailabilityData(id);
 
   if (!enquiry) {
-    return apiFail(404, 'Enquiry not found', undefined, { noCache: true });
+    return apiFail(404, ERROR_MESSAGES.ENQUIRY_NOT_FOUND, undefined, {
+      noCache: true,
+    });
   }
 
   if (!enquiry.checkIn || !enquiry.checkOut) {
@@ -41,7 +44,8 @@ export async function GET(
         }),
         alternatives: [],
         dateSuggestions: [],
-        errorMessage: 'Enquiry does not specify check-in and check-out dates.',
+        errorMessage:
+          ERROR_MESSAGES.ENQUIRY_DOES_NOT_SPECIFY_CHECK_IN_AND_CHECK_OUT_DATES,
       },
       { noCache: true },
     );
@@ -128,7 +132,9 @@ export async function GET(
     return apiOk(result, { noCache: true });
   } catch (err: unknown) {
     const message =
-      err instanceof Error ? err.message : 'Availability service unavailable';
+      err instanceof Error
+        ? err.message
+        : ERROR_MESSAGES.AVAILABILITY_SERVICE_UNAVAILABLE;
     return apiOk<EnquiryAvailabilityDTO>(
       {
         isAvailable: false,

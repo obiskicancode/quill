@@ -41,6 +41,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useRetryFailedNotifications,
   useRetryNotification,
@@ -53,8 +54,10 @@ interface LogItem {
   recipientMasked: string;
   recipientFull: string;
   subject?: string | null;
-  status: 'queued' | 'sent' | 'failed';
+  status: 'queued' | 'submitted' | 'processing' | 'sent' | 'failed';
   attempts: number;
+  providerAttempts: number;
+  serviceNotificationId: string | null;
   lastAttemptAt?: string | null;
   sentAt?: string | null;
   error?: string | null;
@@ -120,11 +123,11 @@ export function DeliveryLogClient({
       router.refresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Could not contact server.',
+            : ERROR_MESSAGES.COULD_NOT_CONTACT_SERVER,
         type: 'error',
       });
     } finally {
@@ -150,11 +153,11 @@ export function DeliveryLogClient({
       router.refresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to process bulk retry.',
+            : ERROR_MESSAGES.FAILED_TO_PROCESS_BULK_RETRY,
         type: 'error',
       });
     } finally {
@@ -168,7 +171,7 @@ export function DeliveryLogClient({
         <div>
           <h2 className="font-display text-h3 font-bold">Delivery Log</h2>
           <p className="text-small text-muted-foreground">
-            Audit history of all queued, delivered and failed notification
+            Audit history of queued, provider-accepted and failed notification
             attempts.
           </p>
         </div>
@@ -215,7 +218,9 @@ export function DeliveryLogClient({
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
               <SelectItem value="sent">Sent</SelectItem>
-              <SelectItem value="queued">Queued</SelectItem>
+              <SelectItem value="queued">Queued locally</SelectItem>
+              <SelectItem value="submitted">Submitted</SelectItem>
+              <SelectItem value="processing">Processing</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
             </SelectContent>
           </Select>
@@ -275,7 +280,7 @@ export function DeliveryLogClient({
                   Status
                 </TableHead>
                 <TableHead scope="col" className="px-4 py-3 font-semibold">
-                  Attempts
+                  API / SMTP attempts
                 </TableHead>
                 <TableHead
                   scope="col"
@@ -351,9 +356,11 @@ export function DeliveryLogClient({
                           <CheckCircle2 className="size-3" /> Sent
                         </span>
                       )}
-                      {log.status === 'queued' && (
+                      {['queued', 'submitted', 'processing'].includes(
+                        log.status,
+                      ) && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-muted-foreground">
-                          <Clock className="size-3" /> Queued
+                          <Clock className="size-3" /> {log.status}
                         </span>
                       )}
                       {log.status === 'failed' && (
@@ -374,11 +381,11 @@ export function DeliveryLogClient({
                     </TableCell>
 
                     <TableCell className="px-4 py-3 font-mono text-caption">
-                      {log.attempts} / 5
+                      {log.attempts} / {log.providerAttempts}
                     </TableCell>
 
                     <TableCell className="px-4 py-3 text-right">
-                      {log.status === 'failed' && log.attempts < 5 && (
+                      {log.status === 'failed' && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -444,11 +451,12 @@ export function DeliveryLogClient({
       <Dialog open={bulkRetryOpen} onOpenChange={setBulkRetryOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Retry All Failed Notifications?</DialogTitle>
+            <DialogTitle>Resend Failed Notifications?</DialogTitle>
             <DialogDescription>
-              This will re-queue all failed notifications matching the current
-              filter that have not exceeded the 5-attempt limit. Messages that
-              have already succeeded will not be duplicated.
+              This will retry submissions or create new sends for confirmed
+              failures matching the current filter that have not exceeded the
+              5-attempt limit. Messages that have already succeeded will not be
+              duplicated.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

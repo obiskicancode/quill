@@ -1,3 +1,5 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { logger } from '../logger';
 
 /** Run the bounded maintenance repairs independently and report failures. */
@@ -28,7 +30,7 @@ export async function runJobs<T extends string>(
     logger.warn('queue.maintenance_partial', counts);
     throw new AggregateError(
       failures,
-      `${failures.length} maintenance task(s) failed`,
+      ERROR_MESSAGES.MAINTENANCE_TASKS_FAILED(failures.length),
     );
   }
   return counts;

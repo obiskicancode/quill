@@ -1,11 +1,10 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { queueFailedNotificationLogs } from '@/lib/db/repositories/notifications.repo';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiOk } from '@/lib/http/envelope';
 
 export const dynamic = 'force-dynamic';
-
-const MAX_ATTEMPTS = 5;
 
 export async function POST(request: Request) {
   const csrfError = checkCsrf(request);
@@ -36,7 +35,7 @@ export async function POST(request: Request) {
       startDate: body.startDate ? new Date(body.startDate) : undefined,
       endDate: body.endDate ? new Date(body.endDate) : undefined,
     },
-    MAX_ATTEMPTS,
+    { actorId: guard.context.user.id, actorRole: guard.context.user.role },
   );
 
   if (eligibleCount === 0) {
@@ -45,7 +44,7 @@ export async function POST(request: Request) {
         retriedCount: 0,
         skippedCount: 0,
         message:
-          'No retry-eligible failed notifications found matching current filters.',
+          ERROR_MESSAGES.NO_RETRY_ELIGIBLE_FAILED_NOTIFICATIONS_FOUND_MATCHING_CURRENT_FILTERS,
       },
       { noCache: true },
     );

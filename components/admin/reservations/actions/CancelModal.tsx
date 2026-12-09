@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -51,7 +52,7 @@ const cancelFormSchema = cancelSchema
       (!value.overrideReason || value.overrideReason.trim().length < 3)
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['overrideReason'],
         message: ERROR_MESSAGES.CANCELLATION_OVERRIDE_REASON,
       });
@@ -155,7 +156,7 @@ export function CancelModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_CANCEL_RESERVATION_UI,
+          : ERROR_MESSAGES.FAILED_TO_CANCEL_RESERVATION,
       );
       applyServerFieldErrors(setFieldError, caught);
     }

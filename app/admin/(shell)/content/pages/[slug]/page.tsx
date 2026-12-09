@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useRestorePageRevision,
   useSaveSitePage,
@@ -209,8 +210,9 @@ function PageEditor({
       if (err instanceof ServiceError && err.status === 409)
         setStaleError(err.message);
       toast.add({
-        title: 'Save Failed',
-        description: err instanceof Error ? err.message : 'Error saving page.',
+        title: ERROR_MESSAGES.SAVE_FAILED,
+        description:
+          err instanceof Error ? err.message : ERROR_MESSAGES.ERROR_SAVING_PAGE,
         type: 'error',
       });
     }
@@ -224,7 +226,7 @@ function PageEditor({
 
     if (bodyMarkdown.trim().length > 0) {
       toast.add({
-        title: 'Action blocked',
+        title: ERROR_MESSAGES.ACTION_BLOCKED,
         description:
           'Starter template can only be inserted into an empty body to prevent overwriting your text.',
         type: 'warning',

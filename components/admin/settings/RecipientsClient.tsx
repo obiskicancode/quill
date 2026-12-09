@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useDeleteRecipient,
   useRecipients,
@@ -109,11 +110,11 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       await refresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to save recipient.',
+            : ERROR_MESSAGES.FAILED_TO_SAVE_RECIPIENT,
         type: 'error',
       });
     }
@@ -140,11 +141,11 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       await refresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to delete recipient.',
+            : ERROR_MESSAGES.FAILED_TO_DELETE_RECIPIENT,
         type: 'error',
       });
     }
@@ -161,11 +162,11 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       await refresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to update status.',
+            : ERROR_MESSAGES.FAILED_TO_UPDATE_STATUS,
         type: 'error',
       });
     }
@@ -184,11 +185,11 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
       });
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to trigger test alert.',
+            : ERROR_MESSAGES.FAILED_TO_TRIGGER_TEST_ALERT,
         type: 'error',
       });
     } finally {

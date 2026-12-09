@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   getNotificationLogById,
@@ -7,8 +8,6 @@ import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 
 export const dynamic = 'force-dynamic';
-
-const MAX_ATTEMPTS = 5;
 
 export async function POST(
   request: Request,
@@ -26,9 +25,14 @@ export async function POST(
   const log = await getNotificationLogById(id);
 
   if (!log) {
-    return apiFail(404, 'Notification log entry not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.NOTIFICATION_LOG_ENTRY_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 
   // Idempotent: Never resend if already succeeded
@@ -43,23 +47,16 @@ export async function POST(
     );
   }
 
-  // Capped at 5 attempts total
-  if (log.attempts >= MAX_ATTEMPTS) {
-    return apiFail(
-      400,
-      `Maximum retry limit reached (${MAX_ATTEMPTS} attempts). Please verify recipient details or send a new notification.`,
-      undefined,
-      { noCache: true },
-    );
-  }
-
   // Atomically claim and mark queued for immediate re-attempt
-  const updated = await queueNotificationLogRetry(id, MAX_ATTEMPTS);
+  const updated = await queueNotificationLogRetry(id, {
+    actorId: guard.context.user.id,
+    actorRole: guard.context.user.role,
+  });
 
   if (!updated) {
     return apiFail(
       409,
-      'Notification could not be queued for retry.',
+      ERROR_MESSAGES.NOTIFICATION_COULD_NOT_BE_QUEUED_FOR_RETRY,
       undefined,
       {
         noCache: true,

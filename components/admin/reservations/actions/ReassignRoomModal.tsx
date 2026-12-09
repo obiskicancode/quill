@@ -115,7 +115,7 @@ export function ReassignRoomModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_REASSIGN_ROOM_UI,
+          : ERROR_MESSAGES.FAILED_TO_REASSIGN_ROOM,
       );
       applyServerFieldErrors(setFieldError, caught);
     }

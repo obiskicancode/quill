@@ -113,15 +113,13 @@ describe('E2E database isolation', () => {
 });
 
 describe('E2E credential isolation', () => {
-  it('does not copy owner secrets or blank application defaults into a template', () => {
+  it('does not copy owner secrets into a template', () => {
     const defaults = e2eSeedEnvironment({
       OWNER_EMAIL: 'real@example.test',
       OWNER_PASSWORD: 'real-owner-secret',
-      NOTIFICATION_RECIPIENT_EMAIL: '',
     });
     assert.equal(defaults.OWNER_EMAIL, 'e2e.owner@example.test');
     assert.notEqual(defaults.OWNER_PASSWORD, 'real-owner-secret');
-    assert.equal(defaults.NOTIFICATION_RECIPIENT_EMAIL, 'e2e@example.test');
     assert.equal(
       e2eSeedEnvironment({ E2E_OWNER_EMAIL: 'custom@example.test' })
         .OWNER_EMAIL,

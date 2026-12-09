@@ -22,7 +22,7 @@ export async function GET(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID_PERIOD);
+  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID);
 
   const url = new URL(request.url);
   const statusParam = url.searchParams.getAll('status');
@@ -48,7 +48,7 @@ export async function GET(
   if (!parsed.success) {
     return apiFail(
       400,
-      ERROR_MESSAGES.INVALID_FILTER_PARAMETERS,
+      ERROR_MESSAGES.INVALID_QUERY_PARAMETERS,
       parsed.error.flatten(),
     );
   }
@@ -65,7 +65,9 @@ export async function GET(
     );
     return apiOk<ReservationNeighbors>(neighbors, { noCache: true });
   } catch (error) {
-    logger.error('Failed to get reservation neighbors:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_GET_RESERVATION_NEIGHBORS, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GET_NEIGHBORS);
   }
 }

@@ -30,7 +30,7 @@ export async function requireManage(
       ok: false,
       res: manageError(429, {
         code: ERROR_CODES.RATE_LIMITED,
-        message: ERROR_MESSAGES.MANAGE_RATE_LIMITED,
+        message: ERROR_MESSAGES.RATE_LIMITED,
         retryAfterSeconds: 60,
       }),
     };

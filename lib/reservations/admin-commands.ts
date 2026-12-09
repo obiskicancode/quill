@@ -946,8 +946,7 @@ export async function issueRefundAdmin(
         and(eq(payments.id, data.paymentId), eq(payments.reservationId, id)),
       )
       .limit(1);
-    if (!targetPayment)
-      throw new Error(ERROR_MESSAGES.TARGET_PAYMENT_NOT_FOUND);
+    if (!targetPayment) throw new Error(ERROR_MESSAGES.PAYMENT_NOT_FOUND);
     if (targetPayment.status !== 'paid' || targetPayment.type === 'refund') {
       throw new Error(ERROR_MESSAGES.REFUND_ONLY_PAID_PAYMENTS);
     }
@@ -980,7 +979,7 @@ export async function issueRefundAdmin(
     const isManual = data.method.startsWith('manual');
     if (!isManual && !isPaymentProviderId(targetPayment.provider))
       throw new Error(
-        'Provider refunds are only available for online payments. Use a manual refund method.',
+        ERROR_MESSAGES.PROVIDER_REFUNDS_ARE_ONLY_AVAILABLE_FOR_ONLINE_PAYMENTS_USE_A_MANUAL_REFUND_METHOD,
       );
     const refundProvider = isManual
       ? data.method === 'manual_bank'

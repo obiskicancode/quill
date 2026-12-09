@@ -3,16 +3,15 @@ import { z } from 'zod';
 
 import { apiClient } from '@/app/api/axiosInstance';
 import { ServiceError } from '@/app/api/services/base.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type {
   BankAccountInputSchema,
   BankAccountUpdateSchema,
   RecipientInputSchema,
   SocialLinkInputSchema,
-  TemplateEditInputSchema,
 } from '@/schemas/settings-admin.schema';
 import type { ApiResponse } from '@/types/base.types';
 import type {
-  NotificationTemplateResetResult,
   NotificationTemplateTestResult,
   RecipientDTO,
 } from '@/types/settings-admin.types';
@@ -27,7 +26,8 @@ async function requireSuccess<T>(
       .looseObject({ code: z.string().optional() })
       .safeParse(response.data.data);
     throw new ServiceError(
-      response.data.message || 'The request could not be completed.',
+      response.data.message ||
+        ERROR_MESSAGES.THE_REQUEST_COULD_NOT_BE_COMPLETED,
       response.status,
       body.success ? body.data : null,
     );
@@ -143,35 +143,11 @@ export const settingsService = {
         { validateStatus: () => true },
       ),
     ),
-  saveNotificationTemplate: (
-    key: string,
-    channel: string,
-    input: z.input<typeof TemplateEditInputSchema>,
-  ) =>
-    requireSuccess(
-      apiClient.put<ApiResponse<{ code?: string; recipient?: string }>>(
-        `/admin/notifications/templates/${key}/${channel}`,
-        input,
-        { validateStatus: () => true },
-      ),
-    ),
-  testNotificationTemplate: (
-    key: string,
-    subject: string | null,
-    body: string,
-  ) =>
+  testNotificationTemplate: (key: string) =>
     requireSuccess(
       apiClient.post<ApiResponse<NotificationTemplateTestResult>>(
         '/admin/notifications/templates/test-send',
-        { key, subject, body },
-        { validateStatus: () => true },
-      ),
-    ),
-  resetNotificationTemplate: (key: string, channel: string) =>
-    requireSuccess(
-      apiClient.post<ApiResponse<NotificationTemplateResetResult>>(
-        '/admin/notifications/templates/reset',
-        { key, channel },
+        { key },
         { validateStatus: () => true },
       ),
     ),

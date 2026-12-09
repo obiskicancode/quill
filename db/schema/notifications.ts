@@ -11,29 +11,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import { NotificationInput } from '@/lib/notifications/client';
+
 import { reservations } from './bookings';
 import { notificationChannelEnum, notificationStatusEnum } from './enums';
-import { staffUsers } from './staff';
-
-export const notificationTemplates = pgTable('notification_templates', {
-  id: uuid('id')
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  key: varchar('key', { length: 100 }).notNull().unique(),
-  name: varchar('name', { length: 150 }).notNull(),
-  channel: notificationChannelEnum('channel').notNull(),
-  subject: varchar('subject', { length: 255 }),
-  body: text('body').notNull(),
-  variables: jsonb('variables'),
-  isActive: boolean('is_active').notNull().default(true),
-  updatedBy: uuid('updated_by').references(() => staffUsers.id),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
 
 export const notificationRecipients = pgTable('notification_recipients', {
   id: uuid('id')
@@ -65,6 +46,12 @@ export const notificationLogs = pgTable(
     subject: varchar('subject', { length: 255 }),
     body: text('body'),
     status: notificationStatusEnum('status').notNull().default('queued'),
+    variables: jsonb('variables').$type<Record<string, string>>(),
+    submissionPayload: jsonb('submission_payload').$type<NotificationInput>(),
+    serviceNotificationId: uuid('service_notification_id').unique(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    serviceUpdatedAt: timestamp('service_updated_at', { withTimezone: true }),
+    providerAttempts: integer('provider_attempts').notNull().default(0),
     attempts: integer('attempts').notNull().default(0),
     lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
     sentAt: timestamp('sent_at', { withTimezone: true }),
@@ -83,3 +70,13 @@ export const notificationLogs = pgTable(
     index('idx_nl_dedupe').on(table.dedupeKey),
   ],
 );
+
+export const notificationEvents = pgTable('notification_events', {
+  id: uuid('id').primaryKey(),
+  notificationId: uuid('notification_id')
+    .notNull()
+    .references(() => notificationLogs.id),
+  receivedAt: timestamp('received_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

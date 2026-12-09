@@ -33,7 +33,9 @@ export function getActivePaymentProviderId(): PaymentProvider {
     .trim()
     .toLowerCase();
   if (!isPaymentProviderId(configured))
-    throw new Error(ERROR_MESSAGES.UNSUPPORTED_PAYMENT_PROVIDER(configured));
+    throw new Error(
+      ERROR_MESSAGES.PAYMENT_PROVIDER_ADAPTER_MISSING(configured),
+    );
   return configured;
 }
 

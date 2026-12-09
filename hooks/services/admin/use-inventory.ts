@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { adminService } from '@/app/api/services/admin.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
 import type { CheckoutQuoteResponse } from '@/types/checkout.types';
 import type {
@@ -54,7 +55,7 @@ export function useRoomType(
   return useQuery({
     queryKey: queryKeys.admin.inventory.roomType(id ?? ''),
     queryFn: async (): Promise<AdminRoomTypeDetail> => {
-      if (!id) throw new Error('A room type ID is required.');
+      if (!id) throw new Error(ERROR_MESSAGES.A_ROOM_TYPE_ID_IS_REQUIRED);
       const response = await adminService.getRoomType(id);
       return response.data;
     },
@@ -129,7 +130,7 @@ export function useRateRuleOverlap(
   return useQuery({
     queryKey: queryKeys.admin.inventory.rateRuleOverlap(input),
     queryFn: async (): Promise<RateRuleOverlapResponse> => {
-      if (!input) throw new Error('A rate rule is required.');
+      if (!input) throw new Error(ERROR_MESSAGES.A_RATE_RULE_IS_REQUIRED);
       const response = await adminService.checkRateRuleOverlap(input);
       return response.data;
     },
@@ -153,7 +154,7 @@ export function usePricingQuote(
   return useQuery({
     queryKey: queryKeys.admin.inventory.pricingQuote(input),
     queryFn: async (): Promise<CheckoutQuoteResponse> => {
-      if (!input) throw new Error('A pricing quote is required.');
+      if (!input) throw new Error(ERROR_MESSAGES.A_PRICING_QUOTE_IS_REQUIRED);
       const response = await adminService.previewPricingQuote(input);
       return response.data;
     },

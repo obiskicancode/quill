@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { payments, reservations } from '@/db/schema';
 import type { Executor } from '@/lib/db/transaction';
 
@@ -13,7 +14,7 @@ export async function requestReservationRefund(
   reason: string,
 ) {
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
-    throw new Error('Refund amount must be a positive integer.');
+    throw new Error(ERROR_MESSAGES.REFUND_AMOUNT_MUST_BE_A_POSITIVE_INTEGER);
   await tx
     .select({ id: reservations.id })
     .from(reservations)
@@ -45,7 +46,7 @@ export async function requestReservationRefund(
     return { source, amount };
   });
   if (remaining > 0)
-    throw new Error('Refund exceeds remaining refundable balance.');
+    throw new Error(ERROR_MESSAGES.REFUND_EXCEEDS_REMAINING_REFUNDABLE_BALANCE);
   const records = [];
   for (const { source, amount } of plan) {
     if (amount <= 0) continue;

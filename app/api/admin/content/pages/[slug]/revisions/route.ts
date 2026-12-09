@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { listPageRevisions } from '@/lib/content/revisions';
 import { getSitePageBySlug } from '@/lib/db/repositories/content.repo';
@@ -19,7 +20,7 @@ export async function GET(
   const page = await getSitePageBySlug(slug);
 
   if (!page) {
-    return apiFail(404, `Site page '${slug}' not found.`);
+    return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
   }
 
   const revisions = await listPageRevisions(page.id);

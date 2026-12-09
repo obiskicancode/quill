@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { NewGalleryImage } from '@/db/types';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { getAdminGalleryPage } from '@/lib/db/repositories/content.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -23,22 +25,22 @@ export async function GET(request: NextRequest) {
   const search = url.searchParams.get('search');
   const page = Number(url.searchParams.get('page') || '1');
   if (!Number.isSafeInteger(page) || page < 1)
-    return apiFail(422, 'Invalid gallery page');
+    return apiFail(422, ERROR_MESSAGES.INVALID_GALLERY_PAGE);
   const limit = Math.min(
     100,
     Math.max(1, parseInt(url.searchParams.get('limit') || '30', 10)),
   );
   if (!Number.isSafeInteger(limit))
-    return apiFail(422, 'Invalid gallery limit');
-  let parsedCategory:
-    import('@/db/types').NewGalleryImage['category'] | undefined;
+    return apiFail(422, ERROR_MESSAGES.INVALID_GALLERY_LIMIT);
+  let parsedCategory: NewGalleryImage['category'] | undefined;
   if (category && category !== 'all') {
     const parsed = GalleryCategoryEnum.safeParse(category);
-    if (!parsed.success) return apiFail(422, 'Invalid gallery category');
+    if (!parsed.success)
+      return apiFail(422, ERROR_MESSAGES.INVALID_GALLERY_CATEGORY);
     parsedCategory = parsed.data;
   }
   if (status && !['published', 'draft', 'all'].includes(status))
-    return apiFail(422, 'Invalid gallery status');
+    return apiFail(422, ERROR_MESSAGES.INVALID_GALLERY_STATUS);
 
   const { rows, totalFiltered, overallTotal, ogUrls, coverUrls } =
     await getAdminGalleryPage({

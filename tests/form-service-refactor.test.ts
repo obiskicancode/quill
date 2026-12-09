@@ -17,7 +17,6 @@ import {
 } from '../schemas/enquiries-admin.schema';
 import {
   ContactSettingsFormSchema,
-  notificationTemplateFormSchema,
   PaymentsSettingsFormSchema,
   paymentsSettingsFormSchema,
   PricingSettingsFormSchema,
@@ -156,7 +155,7 @@ describe('Form and service migration contracts', () => {
     assert.deepEqual(result.publicPhones, ['+2348012345678']);
   });
 
-  it('validates note/reply content and required template placeholders without inventing page content', () => {
+  it('validates note/reply content without inventing page content', () => {
     assert.equal(
       EnquiryNoteFormSchema.safeParse({ body: '   ' }).success,
       false,
@@ -172,22 +171,6 @@ describe('Form and service migration contracts', () => {
         closeAfterSending: false,
       }).success,
       false,
-    );
-    assert.equal(
-      notificationTemplateFormSchema(['reference'], true).safeParse({
-        subject: 'Booking',
-        body: 'A message',
-        isActive: true,
-      }).success,
-      false,
-    );
-    assert.equal(
-      notificationTemplateFormSchema(['reference'], true).safeParse({
-        subject: '{{reference}}',
-        body: 'A message',
-        isActive: true,
-      }).success,
-      true,
     );
     const page = PageEditorFormSchema.parse({
       title: 'Terms',

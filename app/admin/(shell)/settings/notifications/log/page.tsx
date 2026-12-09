@@ -31,7 +31,8 @@ export default async function NotificationDeliveryLogPage({
   await requireAdminPage('settings.hotel.manage');
 
   const params = await searchParams;
-  const status = params.status as 'queued' | 'sent' | 'failed' | undefined;
+  const status = params.status as
+    'queued' | 'submitted' | 'processing' | 'sent' | 'failed' | undefined;
   const templateKey = params.templateKey;
   const channel = params.channel as 'email' | 'whatsapp' | 'sms' | undefined;
   const startDate = params.startDate;
@@ -42,7 +43,10 @@ export default async function NotificationDeliveryLogPage({
 
   const conditions = [];
 
-  if (status && ['queued', 'sent', 'failed'].includes(status)) {
+  if (
+    status &&
+    ['queued', 'submitted', 'processing', 'sent', 'failed'].includes(status)
+  ) {
     conditions.push(eq(notificationLogs.status, status));
   }
   if (templateKey) {
@@ -88,6 +92,8 @@ export default async function NotificationDeliveryLogPage({
     subject: log.subject,
     status: log.status,
     attempts: log.attempts,
+    providerAttempts: log.providerAttempts,
+    serviceNotificationId: log.serviceNotificationId,
     lastAttemptAt: log.lastAttemptAt
       ? new Date(log.lastAttemptAt).toISOString()
       : null,

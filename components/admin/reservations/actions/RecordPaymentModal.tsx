@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useRecordReservationPayment } from '@/hooks/services/admin/use-reservations';
@@ -35,12 +36,12 @@ function makeRecordPaymentFormSchema(maxNaira: number) {
 
         if (Number.isNaN(amount) || amount <= 0) {
           ctx.addIssue({
-            code: 'custom',
+            code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.POSITIVE_PAYMENT_AMOUNT,
           });
         } else if (amount > maxNaira + 1) {
           ctx.addIssue({
-            code: 'custom',
+            code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.AMOUNT_EXCEEDS_BALANCE(
               formatNaira(maxNaira),
             ),
@@ -121,7 +122,7 @@ export function RecordPaymentModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_RECORD_PAYMENT_UI,
+          : ERROR_MESSAGES.FAILED_TO_RECORD_PAYMENT,
       );
       applyServerFieldErrors(setFieldError, caught);
     }

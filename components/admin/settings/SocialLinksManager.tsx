@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { SocialLink } from '@/db/types';
 import {
   useCreateSocialLink,
@@ -85,11 +86,11 @@ export function SocialLinksManager({
       await onRefresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to create social link.',
+            : ERROR_MESSAGES.FAILED_TO_CREATE_SOCIAL_LINK,
         type: 'error',
       });
     }
@@ -104,11 +105,11 @@ export function SocialLinksManager({
       await onRefresh();
     } catch (error) {
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof ServiceError
             ? error.message
-            : 'Failed to delete link.',
+            : ERROR_MESSAGES.FAILED_TO_DELETE_LINK,
         type: 'error',
       });
     }

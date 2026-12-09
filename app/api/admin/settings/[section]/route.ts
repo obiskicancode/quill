@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { NewHotelSettings } from '@/db/types';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
@@ -57,23 +58,35 @@ export async function PATCH(
   try {
     body = await request.json();
   } catch {
-    return apiFail(400, 'Invalid JSON payload', undefined, { noCache: true });
+    return apiFail(400, ERROR_MESSAGES.INVALID_JSON_PAYLOAD, undefined, {
+      noCache: true,
+    });
   }
 
   const parsedBody = z
     .looseObject({ version: z.iso.datetime() })
     .safeParse(body);
   if (!parsedBody.success)
-    return apiFail(400, 'A valid settings version is required', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      400,
+      ERROR_MESSAGES.A_VALID_SETTINGS_VERSION_IS_REQUIRED,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   const { version, ...sectionData } = parsedBody.data;
 
   const currentSettings = await getHotelSettings();
   if (!currentSettings) {
-    return apiFail(404, 'Hotel settings record not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.HOTEL_SETTINGS_RECORD_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 
   let requiresActiveBankAccount = false;
@@ -86,7 +99,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -101,7 +114,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -116,7 +129,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -131,7 +144,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -146,7 +159,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -156,7 +169,7 @@ export async function PATCH(
       if (res.data.onlineProvider !== getActivePaymentProviderId()) {
         return apiFail(
           400,
-          'Payment provider is managed by the server configuration.',
+          ERROR_MESSAGES.PAYMENT_PROVIDER_IS_MANAGED_BY_THE_SERVER_CONFIGURATION,
           undefined,
           {
             noCache: true,
@@ -173,7 +186,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -188,7 +201,7 @@ export async function PATCH(
       if (!res.success) {
         return apiFail(
           400,
-          res.error.issues[0]?.message || 'Validation error',
+          res.error.issues[0]?.message || ERROR_MESSAGES.VALIDATION_ERROR,
           {
             errors: res.error.format(),
           },
@@ -199,9 +212,14 @@ export async function PATCH(
       break;
     }
     default:
-      return apiFail(400, `Unknown settings section: ${section}`, undefined, {
-        noCache: true,
-      });
+      return apiFail(
+        400,
+        ERROR_MESSAGES.UNKNOWN_SETTINGS_SECTION(section),
+        undefined,
+        {
+          noCache: true,
+        },
+      );
   }
 
   const result = await updateHotelSettingsSection({
@@ -219,13 +237,18 @@ export async function PATCH(
     },
   });
   if (result.kind === 'missing')
-    return apiFail(404, 'Hotel settings record not found', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.HOTEL_SETTINGS_RECORD_NOT_FOUND,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   if (result.kind === 'conflict')
     return apiFail(
       409,
-      'These settings were changed by someone else. Review their changes before saving.',
+      ERROR_MESSAGES.THESE_SETTINGS_WERE_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING,
       {
         conflict: true,
         serverVersion: result.serverVersion,
@@ -236,7 +259,7 @@ export async function PATCH(
   if (result.kind === 'bank-required')
     return apiFail(
       400,
-      'Bank transfer requires an active receiving bank account.',
+      ERROR_MESSAGES.BANK_TRANSFER_REQUIRES_AN_ACTIVE_RECEIVING_BANK_ACCOUNT,
       undefined,
       {
         noCache: true,

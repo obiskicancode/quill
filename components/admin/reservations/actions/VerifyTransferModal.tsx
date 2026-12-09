@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useVerifyReservationTransfer } from '@/hooks/services/admin/use-reservations';
@@ -37,7 +38,7 @@ const verifyTransferFormSchema = verifyTransferSchema
       const amount = Number.parseFloat(value.verifiedNaira);
       if (Number.isNaN(amount) || amount <= 0) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['verifiedNaira'],
           message: ERROR_MESSAGES.VALID_POSITIVE_VERIFIED_AMOUNT,
         });
@@ -47,7 +48,7 @@ const verifyTransferFormSchema = verifyTransferSchema
       value.rejectionReason.trim().length < 3
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['rejectionReason'],
         message: ERROR_MESSAGES.REJECTION_REASON_DETAILED,
       });

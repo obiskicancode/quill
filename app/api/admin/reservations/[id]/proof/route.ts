@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { findReservationProof } from '@/lib/db/repositories/proofs.repo';
 import { logProofViewAudit } from '@/lib/db/repositories/reservations.repo';
@@ -23,13 +24,20 @@ export async function GET(
     !z.uuid().safeParse(id).success ||
     (paymentId && !z.uuid().safeParse(paymentId).success)
   )
-    return apiFail(400, 'Invalid reservation or payment ID.', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      400,
+      ERROR_MESSAGES.INVALID_RESERVATION_OR_PAYMENT_ID,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   try {
     const row = await findReservationProof(id, paymentId);
     if (!row)
-      return apiFail(404, 'Receipt not found.', undefined, { noCache: true });
+      return apiFail(404, ERROR_MESSAGES.RECEIPT_NOT_FOUND, undefined, {
+        noCache: true,
+      });
     const object = await createUploadStorage('receipts').getObject(
       row.proof.storageKey,
     );
@@ -58,8 +66,13 @@ export async function GET(
     });
   } catch (error) {
     logger.error('storage.proof_read_failed', { error });
-    return apiFail(502, 'Receipt storage is unavailable.', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      502,
+      ERROR_MESSAGES.RECEIPT_STORAGE_IS_UNAVAILABLE,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 }

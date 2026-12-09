@@ -1,6 +1,7 @@
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer';
 import * as React from 'react';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { cn } from '@/lib/utils';
 
 type DrawerContextProps = {
@@ -16,7 +17,7 @@ function useDrawer() {
   const context = React.useContext(DrawerContext);
 
   if (!context) {
-    throw new Error('useDrawer must be used within a Drawer.');
+    throw new Error(ERROR_MESSAGES.USEDRAWER_MUST_BE_USED_WITHIN_A_DRAWER);
   }
 
   return context;

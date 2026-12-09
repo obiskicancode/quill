@@ -1,5 +1,6 @@
 import { and, eq, or } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
   payments,
@@ -28,7 +29,7 @@ export async function settleProviderRefund(
       'needs_attention',
     ].includes(result.status)
   )
-    throw new Error('Invalid refund status');
+    throw new Error(ERROR_MESSAGES.INVALID_REFUND_STATUS);
   const [candidate] = await (executor ?? db)
     .select()
     .from(payments)
@@ -63,7 +64,7 @@ export async function settleProviderRefund(
       payment.amountMinor !== result.amountMinor ||
       payment.currency !== result.currency
     )
-      throw new Error('Refund verification mismatch');
+      throw new Error(ERROR_MESSAGES.REFUND_VERIFICATION_MISMATCH);
     if (payment.status === 'paid') return true;
     // A confirmed failure is terminal; late pending events cannot reactivate it.
     if (payment.status === 'failed' && result.status !== 'processed')

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import {
   extras,
@@ -97,7 +98,9 @@ export async function loadStoredReservation(
     : [];
   const proof = proofRows[0] ?? null;
   if (extraRows.some((extra) => !extra.slug))
-    throw new Error('Reservation extra must reference a catalog extra');
+    throw new Error(
+      ERROR_MESSAGES.RESERVATION_EXTRA_MUST_REFERENCE_A_CATALOG_EXTRA,
+    );
   const snapshot = (row.snapshot ?? null) as
     | (ReservationSnapshot & {
         cancellation?: StoredCancellation;

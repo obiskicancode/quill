@@ -218,7 +218,7 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
         <div className="flex h-96 flex-col items-center justify-center rounded-card border border-destructive/30 bg-paper p-6 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <h2 className="mt-2 text-h3 font-semibold text-ink">
-            Failed to Load Calendar
+            {ERROR_MESSAGES.FAILED_TO_LOAD_CALENDAR_2}
           </h2>
           <p className="mt-1 max-w-md text-small text-muted-foreground">
             {error}

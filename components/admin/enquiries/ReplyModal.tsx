@@ -31,6 +31,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useReplyToEnquiry } from '@/hooks/services/admin/use-enquiries';
 import {
   DEFAULT_ENQUIRY_TEMPLATES,
@@ -151,12 +152,12 @@ export function ReplyModal({
     if (!tmpl) return;
 
     const vars: EnquiryTemplateVariables = {
-      guest_name: enquiry.name,
+      guest_name: enquiry.name || '[Guest Name]',
       hotel_name: hotelName,
-      check_in: enquiry.checkIn,
-      check_out: enquiry.checkOut,
-      room_type: enquiry.roomTypeInterest || 'Deluxe Room',
-      guests: enquiry.guests ?? 1,
+      check_in: enquiry.checkIn || '[Check-in Date]',
+      check_out: enquiry.checkOut || '[Check-out Date]',
+      room_type: enquiry.roomTypeInterest || '[Room Type]',
+      guests: enquiry.guests ?? '[Guest Count]',
       staff_name: 'Reservations Team',
     };
 
@@ -211,13 +212,19 @@ export function ReplyModal({
       retryRef.current = null;
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to send reply');
+      setError(
+        err instanceof Error
+          ? err.message
+          : ERROR_MESSAGES.FAILED_TO_SEND_REPLY,
+      );
     }
   }
 
   function openWhatsApp() {
     if (!enquiry.phone) {
-      setError('Cannot open WhatsApp: guest phone number is missing.');
+      setError(
+        ERROR_MESSAGES.CANNOT_OPEN_WHATSAPP_GUEST_PHONE_NUMBER_IS_MISSING,
+      );
       return;
     }
 
@@ -262,7 +269,11 @@ export function ReplyModal({
       retryRef.current = null;
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to record reply');
+      setError(
+        err instanceof Error
+          ? err.message
+          : ERROR_MESSAGES.FAILED_TO_RECORD_REPLY,
+      );
     }
   }
 
@@ -403,6 +414,11 @@ export function ReplyModal({
                 )}
               </>
             </div>
+
+            <p className="text-caption text-muted-foreground">
+              Review the message and replace all [square-bracket fields] before
+              sending. Availability, rates and payment terms must be verified.
+            </p>
 
             {channel === 'email' && (
               <div>

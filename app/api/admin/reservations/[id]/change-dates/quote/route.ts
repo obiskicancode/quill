@@ -30,7 +30,7 @@ export async function POST(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_DATE_QUOTE_REQUEST,
+      ERROR_MESSAGES.INVALID_DATE_CHANGE_PARAMETERS,
       parsed.error.flatten(),
     );
   }
@@ -43,10 +43,10 @@ export async function POST(
     guard.context.role,
   );
 
-  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
   const roomType = await getRoomTypeById(res.roomTypeId);
-  if (!roomType) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!roomType) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
   const { checkIn, checkOut, extraBed } = parsed.data;
 

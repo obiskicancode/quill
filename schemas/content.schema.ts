@@ -38,7 +38,7 @@ export function normalizeTopic(raw: string | null | undefined): EnquiryTopic {
 
 const isoOrEmpty = z.union([
   z.literal(''),
-  z.iso.date(ERROR_MESSAGES.VALID_DATE_REQUIRED),
+  z.iso.date(ERROR_MESSAGES.INVALID_DATE),
 ]);
 
 export const enquiryFields = z.object({
@@ -101,7 +101,7 @@ function refine(
 ) {
   if (v.phone && normalizePhone(v.phone, 'NG') === null) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['phone'],
       message: ERROR_MESSAGES.INVALID_NIGERIAN_PHONE,
     });
@@ -110,7 +110,7 @@ function refine(
     STAY_TOPICS.includes(v.topic) || STAY_REQUIRED_TOPICS.includes(v.topic);
   if (stayShown && v.checkIn && v.checkOut && v.checkOut <= v.checkIn) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['checkOut'],
       message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN,
     });
@@ -118,26 +118,26 @@ function refine(
   if (STAY_REQUIRED_TOPICS.includes(v.topic)) {
     if (!v.checkIn)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkIn'],
         message: ERROR_MESSAGES.CHECKIN_REQUIRED,
       });
     if (!v.checkOut)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkOut'],
         message: ERROR_MESSAGES.CHECKOUT_REQUIRED,
       });
     if (Number(v.adults || v.guests) < 1)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['adults'],
         message: ERROR_MESSAGES.ADULT_REQUIRED,
       });
   }
   if (v.guests && Number(v.guests) < 1)
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['guests'],
       message: ERROR_MESSAGES.GUEST_REQUIRED,
     });

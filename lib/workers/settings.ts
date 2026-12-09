@@ -1,3 +1,5 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 export function maintenanceInterval(value: string | undefined): number {
   if (value === undefined) return 60_000;
   const interval = Number(value);
@@ -7,7 +9,7 @@ export function maintenanceInterval(value: string | undefined): number {
     interval > 2_147_483_647
   )
     throw new Error(
-      'LIFECYCLE_INTERVAL_MS must be an integer between 1000 and 2147483647.',
+      ERROR_MESSAGES.LIFECYCLE_INTERVAL_MS_MUST_BE_AN_INTEGER_BETWEEN_1000_AND_2147483647,
     );
   return interval;
 }

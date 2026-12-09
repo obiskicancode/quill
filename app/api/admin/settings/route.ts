@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import {
   getAdminSettingsChecklistStats,
@@ -24,9 +25,14 @@ export async function GET(request: Request) {
 
   const settings = await getHotelSettings();
   if (!settings) {
-    return apiFail(404, 'Hotel settings not initialized', undefined, {
-      noCache: true,
-    });
+    return apiFail(
+      404,
+      ERROR_MESSAGES.HOTEL_SETTINGS_NOT_INITIALIZED,
+      undefined,
+      {
+        noCache: true,
+      },
+    );
   }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);

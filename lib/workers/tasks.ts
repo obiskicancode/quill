@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { backgroundTasks } from '@/db/schema';
 import { logger } from '@/lib/logger';
@@ -47,7 +48,7 @@ export async function recoverTaskLeases(): Promise<void> {
     WITH settled AS (
       SELECT t.id FROM background_tasks t
       WHERE t.state IN ('pending','blocked','dead') AND (
-        (t.kind='notification' AND EXISTS (SELECT 1 FROM notification_logs n WHERE n.id=t.record_id AND n.status='sent')) OR
+        (t.kind='notification' AND EXISTS (SELECT 1 FROM notification_logs n WHERE n.id=t.record_id AND (n.status='sent' OR (n.status='failed' AND n.service_notification_id IS NOT NULL)))) OR
         (t.kind='payment' AND EXISTS (SELECT 1 FROM payments p WHERE p.id=t.record_id AND p.status IN ('paid','failed'))) OR
         (t.kind='refund' AND EXISTS (SELECT 1 FROM payments p WHERE p.id=t.record_id AND p.status='paid'))
       ) ORDER BY t.updated_at,t.id LIMIT 100 FOR UPDATE SKIP LOCKED
@@ -126,7 +127,7 @@ export async function claimTask(
     job.generation < 1 ||
     !/^[0-9a-f-]{36}$/i.test(job.taskId)
   )
-    throw new Error('Invalid background task envelope');
+    throw new Error(ERROR_MESSAGES.INVALID_BACKGROUND_TASK_ENVELOPE);
   const [task] = await db
     .update(backgroundTasks)
     .set({
@@ -244,7 +245,8 @@ export async function executeTask(
       result = {
         state: task.failures >= 9 ? 'blocked' : 'pending',
         delayMs: retryDelay(task.failures + 1),
-        error: error instanceof Error ? error.message : 'Task failed',
+        error:
+          error instanceof Error ? error.message : ERROR_MESSAGES.TASK_FAILED,
       };
     }
     if (result.state === 'pending' && result.error && task.failures >= 9)
@@ -258,7 +260,9 @@ export async function executeTask(
         state: task.failures >= 9 ? 'blocked' : 'pending',
         delayMs: retryDelay(task.failures + 1),
         error:
-          error instanceof Error ? error.message : 'Domain settlement failed',
+          error instanceof Error
+            ? error.message
+            : ERROR_MESSAGES.DOMAIN_SETTLEMENT_FAILED,
       };
       committed = await finishTask(task, result);
     }

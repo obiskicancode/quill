@@ -3,7 +3,9 @@
  * than sending inline, so delivery is retried by the notification worker and a
  * logging failure never blocks the caller's request.
  */
+
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { db } from '@/db';
 import type { StaffUser } from '@/db/types';
 import { createNotificationLog } from '@/lib/db/repositories/notifications.repo';
@@ -30,8 +32,11 @@ export async function sendAdminPasswordResetEmail({
       templateKey: 'admin_password_reset',
       channel: 'email',
       recipient: staff.email,
-      subject: 'Reset your admin password',
-      body: `A password reset was requested for ${staff.firstName}. Reset your password using this link:\n${resetUrl}\nThis link expires at ${expiresAt.toISOString()}.`,
+      variables: {
+        first_name: staff.firstName,
+        reset_url: resetUrl,
+        expires_at: expiresAt.toISOString(),
+      },
       status: 'queued',
     });
     logger.info('notification.queued', {
@@ -39,7 +44,7 @@ export async function sendAdminPasswordResetEmail({
       staffId: staff.id,
     });
   } catch (error) {
-    logger.error('Could not record password reset notification', {
+    logger.error(ERROR_MESSAGES.COULD_NOT_RECORD_PASSWORD_RESET_NOTIFICATION, {
       staffId: staff.id,
       error: error,
     });
@@ -69,8 +74,13 @@ export async function sendStaffInvitationEmail({
       templateKey: 'staff_invitation',
       channel: 'email',
       recipient: staff.email,
-      subject: `You have been invited to Quill Apartments Admin (${staff.role})`,
-      body: `Hello ${staff.firstName},\n\n${invitedByName} has invited you to join the Quill Apartments management team as a ${staff.role}.\n\nPlease set your password and enrol in 2FA using this link:\n${inviteUrl}\n\nThis invitation link expires at ${expiresAt.toISOString()}.`,
+      variables: {
+        first_name: staff.firstName,
+        role: staff.role,
+        invited_by: invitedByName,
+        invite_url: inviteUrl,
+        expires_at: expiresAt.toISOString(),
+      },
       status: 'queued',
     });
     logger.info('notification.queued', {
@@ -78,10 +88,13 @@ export async function sendStaffInvitationEmail({
       staffId: staff.id,
     });
   } catch (error) {
-    logger.error('Could not record staff invitation notification', {
-      email: staff.email,
-      error: error,
-    });
+    logger.error(
+      ERROR_MESSAGES.COULD_NOT_RECORD_STAFF_INVITATION_NOTIFICATION,
+      {
+        email: staff.email,
+        error: error,
+      },
+    );
   }
 }
 
@@ -114,8 +127,13 @@ export async function sendSecurityAlertEmail(
           templateKey: 'security_alert',
           channel: 'email',
           recipient,
-          subject: `Security Alert: ${action} on ${targetStaffName}`,
-          body: `A sensitive security action was executed:\n\nAction: ${action}\nTarget: ${targetStaffName}\nPerformed by: ${actorName}\nIP Address: ${ipAddress || 'unknown'}\nTimestamp: ${timestamp}`,
+          variables: {
+            action,
+            target_staff_name: targetStaffName,
+            actor_name: actorName,
+            ip_address: ipAddress || 'unknown',
+            timestamp,
+          },
           status: 'queued',
         },
         executor,
@@ -123,7 +141,7 @@ export async function sendSecurityAlertEmail(
       logger.info('notification.queued', { templateKey: 'security_alert' });
     } catch (error) {
       if (executor) throw error;
-      logger.error('Could not queue security alert email', {
+      logger.error(ERROR_MESSAGES.COULD_NOT_QUEUE_SECURITY_ALERT_EMAIL, {
         recipient,
         error: error,
       });
@@ -159,8 +177,15 @@ export async function sendRefundIssuedEmail({
       templateKey: 'refund_issued',
       channel: 'email',
       recipient: guestEmail,
-      subject: `Refund processed for booking ${reservationReference}`,
-      body: `Dear ${guestName},\n\nA refund of ${formattedAmount} has been processed for your booking ${reservationReference} via ${method} (Reference: ${reference}).\n\n${note ? `Note: ${note}\n\n` : ''}Thank you for your patience.`,
+      variables: {
+        guest_name: guestName,
+        reference: reservationReference,
+        refund_amount: formattedAmount,
+        refund_method: method,
+        refund_reference: reference,
+        hotel_name: config.SITE.NAME,
+        note: note ?? '',
+      },
       status: 'queued',
     });
     logger.info('notification.queued', {
@@ -168,7 +193,7 @@ export async function sendRefundIssuedEmail({
       reservationReference,
     });
   } catch (error) {
-    logger.error('Could not queue refund issued email', {
+    logger.error(ERROR_MESSAGES.COULD_NOT_QUEUE_REFUND_ISSUED_EMAIL, {
       guestEmail,
       error: error,
     });

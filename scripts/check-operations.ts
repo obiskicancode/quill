@@ -1,6 +1,8 @@
 /** Run from the deployment monitor; a nonzero exit requests operator attention. */
+
 import { sql } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { closeDb, db } from '@/db';
 import { logger } from '@/lib/logger';
 import { assertWorkerReady } from '@/lib/workers/health';
@@ -35,7 +37,7 @@ async function check() {
     oldest_unpublished_task_seconds > 300
   )
     throw new Error(
-      'Unresolved booking, refund or delivery obligations require review',
+      ERROR_MESSAGES.UNRESOLVED_BOOKING_REFUND_OR_DELIVERY_OBLIGATIONS_REQUIRE_REVIEW,
     );
 }
 check()

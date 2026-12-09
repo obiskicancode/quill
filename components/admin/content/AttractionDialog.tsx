@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useSaveAttraction,
   useUploadGallery,
@@ -119,14 +120,16 @@ export function AttractionDialog({
       const uploaded = data.data?.uploaded?.[0];
       if (!uploaded)
         throw new Error(
-          data.data?.errors?.[0]?.error || 'Image upload failed.',
+          data.data?.errors?.[0]?.error || ERROR_MESSAGES.IMAGE_UPLOAD_FAILED,
         );
       if (uploaded) {
         setImageUrl(uploaded.imageUrl);
         if (!imageAlt) setImageAlt(`View of ${name || 'nearby attraction'}`);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(
+        err instanceof Error ? err.message : ERROR_MESSAGES.UPLOAD_FAILED,
+      );
     }
   }
 
@@ -145,7 +148,11 @@ export function AttractionDialog({
 
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error saving attraction.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : ERROR_MESSAGES.ERROR_SAVING_ATTRACTION,
+      );
     }
   }
 

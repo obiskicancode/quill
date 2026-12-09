@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 interface ConfirmOptions {
   title: string;
@@ -76,7 +77,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       setBusy(false);
       setError(
-        cause instanceof Error ? cause.message : 'The action could not be run.',
+        cause instanceof Error
+          ? cause.message
+          : ERROR_MESSAGES.THE_ACTION_COULD_NOT_BE_RUN,
       );
     }
   }
@@ -137,7 +140,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 export function useConfirm(): Ask {
   const ask = useContext(ConfirmContext);
   if (!ask) {
-    throw new Error('useConfirm must be used inside <ConfirmProvider>.');
+    throw new Error(
+      ERROR_MESSAGES.USECONFIRM_MUST_BE_USED_INSIDE_CONFIRMPROVIDER,
+    );
   }
   return ask;
 }

@@ -132,13 +132,13 @@ export function validateStay(
     return [
       {
         code: ERROR_CODES.CHECKOUT_BEFORE_CHECKIN,
-        message: 'Invalid calendar date.',
+        message: ERROR_MESSAGES.INVALID_CALENDAR_DATE,
       },
     ];
   if (hotel.childrenAllowed === false && s.children > 0)
     out.push({
       code: ERROR_CODES.OVER_CAPACITY,
-      message: 'Children cannot be accommodated at this property.',
+      message: ERROR_MESSAGES.CHILDREN_CANNOT_BE_ACCOMMODATED_AT_THIS_PROPERTY,
     });
   const minNights = Math.max(hotel.minNights, room.minStayNights);
   const nights = nightsBetween(s.checkIn, s.checkOut);

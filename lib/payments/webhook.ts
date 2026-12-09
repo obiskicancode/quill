@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
 import { tryGetPaymentProvider } from './factory';
+import { ProviderRefund } from './provider';
 import { settleProviderRefund } from './refunds';
 
 /** Shared webhook pipeline. Provider adapters own signature verification and event parsing. */
@@ -69,7 +70,7 @@ export async function handlePaymentWebhook(
   try {
     if (event.status === 'refund' && event.refund) {
       if (!(await settleProviderRefund(provider.id, event.refund)))
-        throw new Error('Unknown refund obligation');
+        throw new Error(ERROR_MESSAGES.UNKNOWN_REFUND_OBLIGATION);
     } else if (event.status === 'paid') {
       const result = await completeOnlinePayment({
         provider: provider.id,
@@ -104,9 +105,9 @@ export async function handlePaymentWebhook(
       stored.id,
       error instanceof Error ? error.message : ERROR_MESSAGES.WEBHOOK_FAILED,
     );
-    return apiFail(500, ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED, {
+    return apiFail(500, ERROR_MESSAGES.WEBHOOK_FAILED, {
       code: ERROR_CODES.SERVER,
-      message: ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED,
+      message: ERROR_MESSAGES.WEBHOOK_FAILED,
     });
   }
 }
@@ -138,7 +139,7 @@ export async function applyStoredWebhookEvent(
         status: String(data.status ?? '').replace(
           '-',
           '_',
-        ) as import('./provider').ProviderRefund['status'],
+        ) as ProviderRefund['status'],
       }),
     };
   }

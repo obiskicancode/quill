@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
 import { hashPassword, validatePassword } from '@/lib/auth/password';
@@ -11,7 +12,8 @@ type OwnerExecutor = Pick<typeof db, 'select' | 'insert'>;
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} must be set`);
+  if (!value)
+    throw new Error(ERROR_MESSAGES.ENVIRONMENT_VARIABLE_REQUIRED(name));
   return value;
 }
 
@@ -46,7 +48,7 @@ export async function runOwnerSeed(
   const lastName = process.env.OWNER_LAST_NAME?.trim() || 'Account';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('OWNER_EMAIL is not a valid email address');
+    throw new Error(ERROR_MESSAGES.OWNER_EMAIL_IS_NOT_A_VALID_EMAIL_ADDRESS);
   }
   const passwordError = validatePassword(password);
   if (passwordError) throw new Error(passwordError);

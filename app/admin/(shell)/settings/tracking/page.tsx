@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAdminSettings,
   useSaveAdminSettings,
@@ -119,11 +120,11 @@ function TrackingSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof Error
             ? error.message
-            : 'Could not connect to server.',
+            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
         type: 'error',
       });
     }

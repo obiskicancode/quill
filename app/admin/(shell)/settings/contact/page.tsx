@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useAdminSettings,
   useSaveAdminSettings,
@@ -130,8 +131,8 @@ function ContactSettingsEditor({
     const norm = normalizePhone(rawNum, 'NG');
     if (!norm) {
       toast.add({
-        title: 'Invalid WhatsApp Number',
-        description: 'Enter a valid phone number first.',
+        title: ERROR_MESSAGES.INVALID_WHATSAPP_NUMBER,
+        description: ERROR_MESSAGES.ENTER_A_VALID_PHONE_NUMBER_FIRST,
         type: 'error',
       });
       return;
@@ -164,11 +165,11 @@ function ContactSettingsEditor({
       if (error instanceof ServiceError && error.status === 409)
         setStaleError(error.message);
       toast.add({
-        title: 'Error',
+        title: ERROR_MESSAGES.ERROR,
         description:
           error instanceof Error
             ? error.message
-            : 'Could not connect to server.',
+            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
         type: 'error',
       });
     }

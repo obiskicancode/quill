@@ -2,8 +2,10 @@
  * Storage for inbound payment-provider webhook events, used to record and
  * de-duplicate deliveries.
  */
+
 import { and, eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { paymentWebhookEvents } from '@/db/schema';
 import type { NewPaymentWebhookEvent, PaymentWebhookEvent } from '@/db/types';
@@ -44,7 +46,8 @@ export async function createWebhookEvent(
     .returning();
   if (row) return row;
   const existing = await findWebhookEvent(data.provider, data.eventId);
-  if (!existing) throw new Error('Webhook event could not be claimed');
+  if (!existing)
+    throw new Error(ERROR_MESSAGES.WEBHOOK_EVENT_COULD_NOT_BE_CLAIMED);
   return existing;
 }
 

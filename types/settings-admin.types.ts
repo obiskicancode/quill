@@ -16,7 +16,6 @@ export type {
   HotelSettings,
   NotificationLog,
   NotificationRecipient,
-  NotificationTemplate,
   SocialLink,
 } from '@/db/types';
 
@@ -115,34 +114,6 @@ export interface ProviderConnectionStatus {
   message: string;
 }
 
-export interface NotificationTemplateRegistryItem {
-  key: string;
-  name: string;
-  group: 'guest_booking' | 'guest_payment' | 'staff_alert' | 'enquiry_reply';
-  channel: 'email' | 'whatsapp' | 'sms';
-  isMandatory: boolean; // cannot be disabled
-  allowedPlaceholders: readonly string[];
-  requiredPlaceholders: readonly string[];
-  defaultSubject?: string;
-  defaultBody: string;
-  sampleVariables: Record<string, string>;
-}
-
-export interface NotificationTemplateViewItem {
-  id?: string;
-  key: string;
-  name: string;
-  channel: 'email' | 'whatsapp' | 'sms';
-  group: 'guest_booking' | 'guest_payment' | 'staff_alert' | 'enquiry_reply';
-  subject?: string | null;
-  body: string;
-  isCustomized: boolean;
-  isActive: boolean;
-  isMandatory: boolean;
-  updatedAt?: string | null;
-  updatedByName?: string | null;
-}
-
 export interface RecipientDTO {
   id: string;
   channel: 'email' | 'whatsapp' | 'sms';
@@ -170,29 +141,6 @@ export interface GoLiveStats {
   policiesPublished: boolean;
   activeAlertEmailRecipientsCount: number;
   lastTestEmailSentWithin30Days: boolean;
-}
-
-export interface SendMessagePayload {
-  to: string;
-  subject?: string;
-  body: string;
-  reservationId?: string;
-  templateKey?: string;
-  dedupeKey?: string;
-}
-
-export interface SendResult {
-  ok: boolean;
-  messageId?: string;
-  status: 'queued' | 'sent' | 'not_connected' | 'failed';
-  error?: string;
-}
-
-export interface NotificationChannelProvider {
-  channel: 'email' | 'whatsapp' | 'sms';
-  isConnected(): boolean;
-  getStatusDescription(): string;
-  send(payload: SendMessagePayload): Promise<SendResult>;
 }
 
 /** JSON API timestamps are ISO strings; database row types remain in db/types.ts. */
@@ -242,11 +190,6 @@ export type TrackingSettingsFormOutput = z.output<
 export interface NotificationTemplateTestResult {
   recipient: string;
 }
-export interface NotificationTemplateResetResult {
-  defaultSubject?: string;
-  defaultBody: string;
-}
-
 export interface AdminSettingsData extends AdminSettingsOverviewResponse {
   paymentProvider: import('@/types/checkout.types').PaymentProvider;
 }

@@ -1,3 +1,4 @@
+import type { ERROR_CODES } from '@/constants/error-codes';
 import type { ActionGate, ApiErrorBody } from '@/types/base.types';
 import type {
   BankDetails,
@@ -164,15 +165,15 @@ export interface ManageData {
 }
 
 export type ManageErrorCode =
-  | 'session_expired'
-  | 'csrf'
-  | 'not_allowed'
-  | 'preview_changed'
-  | 'quote_stale'
-  | 'validation'
-  | 'rate_limited'
-  | 'server'
-  | 'not_found';
+  | typeof ERROR_CODES.SESSION_EXPIRED
+  | typeof ERROR_CODES.CSRF
+  | typeof ERROR_CODES.NOT_ALLOWED
+  | typeof ERROR_CODES.PREVIEW_CHANGED
+  | typeof ERROR_CODES.QUOTE_STALE
+  | typeof ERROR_CODES.VALIDATION
+  | typeof ERROR_CODES.RATE_LIMITED
+  | typeof ERROR_CODES.SERVER
+  | typeof ERROR_CODES.NOT_FOUND;
 
 export interface ManageApiError extends ApiErrorBody {
   code: ManageErrorCode;

@@ -39,7 +39,9 @@ export function createStorageProvider(
 ): StorageProviderAdapter {
   id = id.trim().toLowerCase();
   if (id === 'local' && !config.STORAGE.LOCAL_ENABLED)
-    throw new Error('Local uploads are only available in development.');
+    throw new Error(
+      ERROR_MESSAGES.LOCAL_UPLOADS_ARE_ONLY_AVAILABLE_IN_DEVELOPMENT,
+    );
   const factory =
     registry.get(id) ??
     (Object.hasOwn(builtins, id) ? builtins[id] : undefined);

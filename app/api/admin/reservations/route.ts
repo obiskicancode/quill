@@ -89,7 +89,9 @@ export async function GET(request: NextRequest) {
 
     return apiOk(response, { noCache: true });
   } catch (error) {
-    logger.error('Failed to load reservations list:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS_LIST, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS);
   }
 }

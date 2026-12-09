@@ -23,6 +23,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { BLOCK_REASONS } from '@/constants/calendar';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -81,7 +82,7 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
 
     if (data.lastNight < data.startDate) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['lastNight'],
         message: ERROR_MESSAGES.BLOCK_LAST_NIGHT_BEFORE_START,
       });
@@ -90,7 +91,7 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
 
     if (nightsCount > 365) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['lastNight'],
         message: ERROR_MESSAGES.BLOCK_DURATION_TOO_LONG,
       });
@@ -100,7 +101,7 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
     if (isBackdated) {
       if (!isManagerOrOwner) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['startDate'],
           message: ERROR_MESSAGES.MANAGERS_ONLY_BACKDATED_BLOCKS,
         });
@@ -108,9 +109,9 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
       }
       if (!data.backdateReason.trim()) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['backdateReason'],
-          message: ERROR_MESSAGES.BACKDATE_REASON_PROMPT,
+          message: ERROR_MESSAGES.BACKDATE_REASON_REQUIRED,
         });
         return;
       }
@@ -121,7 +122,7 @@ function createBlockFormSchema(today: string, isManagerOrOwner: boolean) {
       !isManagerOrOwner
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['reason'],
         message: ERROR_MESSAGES.MANAGERS_ONLY_BLOCK_REASON(data.reason),
       });
@@ -616,7 +617,8 @@ export function BlockModal({
               <div className="flex items-center gap-2 font-semibold">
                 <AlertCircle className="size-4 shrink-0" />
                 <span>
-                  {conflicts.length} Conflict(s) Detected — Cannot Save Block
+                  {conflicts.length}{' '}
+                  {ERROR_MESSAGES.CONFLICT_S_DETECTED_CANNOT_SAVE_BLOCK}
                 </span>
               </div>
               <p className="text-caption text-muted-foreground">

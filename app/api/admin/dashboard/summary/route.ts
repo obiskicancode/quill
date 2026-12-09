@@ -63,7 +63,9 @@ export async function GET(request: NextRequest) {
 
     return apiOk(response, { noCache: true });
   } catch (error) {
-    logger.error('Failed to load dashboard summary:', { error: error });
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_DASHBOARD_SUMMARY_2, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_DASHBOARD_SUMMARY);
   }
 }

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ERROR_CODES } from '@/constants/error-codes';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { nairaToMinor, percentageToBps } from '@/lib/rate-resolution';
 import { normalizePhone } from '@/schemas/checkout.schema';
 import { ImageUrlSchema } from '@/schemas/image.schema';
@@ -8,10 +10,10 @@ const safeEmail = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Please enter a valid email address')
+  .email(ERROR_MESSAGES.PLEASE_ENTER_A_VALID_EMAIL_ADDRESS)
   .refine(
     (val) => !/[\r\n\t]/.test(val),
-    'Email address cannot contain carriage return or newline characters',
+    ERROR_MESSAGES.EMAIL_ADDRESS_CANNOT_CONTAIN_CARRIAGE_RETURN_OR_NEWLINE_CHARACTERS,
   );
 
 const safeHexColor = z
@@ -19,7 +21,7 @@ const safeHexColor = z
   .trim()
   .regex(
     /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/,
-    'Must be a valid hex color code (e.g. #0D5C3A)',
+    ERROR_MESSAGES.MUST_BE_A_VALID_HEX_COLOR_CODE_E_G_0D5C3A,
   );
 
 const allowedMapEmbedHosts = [
@@ -33,7 +35,7 @@ const allowedMapEmbedHosts = [
 const safeEmbedUrl = z
   .string()
   .trim()
-  .url('Must be a valid URL')
+  .url(ERROR_MESSAGES.MUST_BE_A_VALID_URL)
   .refine((urlStr) => {
     try {
       const parsed = new URL(urlStr);
@@ -45,7 +47,7 @@ const safeEmbedUrl = z
     } catch {
       return false;
     }
-  }, 'Map embed URL must be HTTPS and hosted on Google Maps or OpenStreetMap')
+  }, ERROR_MESSAGES.MAP_EMBED_URL_MUST_BE_HTTPS_AND_HOSTED_ON_GOOGLE_MAPS_OR_OPENSTREETMAP)
   .optional()
   .nullable()
   .or(z.literal(''));
@@ -53,14 +55,21 @@ const safeEmbedUrl = z
 const safeHttpsUrl = z
   .string()
   .trim()
-  .url('Must be a valid URL')
-  .refine((val) => val.startsWith('https://'), 'URL must use HTTPS protocol')
+  .url(ERROR_MESSAGES.MUST_BE_A_VALID_URL)
+  .refine(
+    (val) => val.startsWith('https://'),
+    ERROR_MESSAGES.URL_MUST_USE_HTTPS_PROTOCOL,
+  )
   .optional()
   .nullable()
   .or(z.literal(''));
 
 export const GeneralSettingsSchema = z.object({
-  displayName: z.string().trim().min(2, 'Display name is required').max(200),
+  displayName: z
+    .string()
+    .trim()
+    .min(2, ERROR_MESSAGES.DISPLAY_NAME_IS_REQUIRED)
+    .max(200),
   legalName: z.string().trim().max(200).optional().nullable(),
   registrationNumber: z.string().trim().max(100).optional().nullable(),
   tagline: z.string().trim().max(255).optional().nullable(),
@@ -75,7 +84,7 @@ export const GeneralSettingsSchema = z.object({
   description: z
     .string()
     .trim()
-    .max(500, 'Description cannot exceed 500 characters')
+    .max(500, ERROR_MESSAGES.DESCRIPTION_CANNOT_EXCEED_500_CHARACTERS)
     .optional()
     .nullable(),
   logoUrl: ImageUrlSchema.optional().nullable(),
@@ -90,13 +99,13 @@ export const GeneralSettingsSchema = z.object({
 });
 
 export const ContactSettingsSchema = z.object({
-  address: z.string().trim().min(5, 'Street address is required'),
-  city: z.string().trim().min(2, 'City is required').max(100),
+  address: z.string().trim().min(5, ERROR_MESSAGES.STREET_ADDRESS_IS_REQUIRED),
+  city: z.string().trim().min(2, ERROR_MESSAGES.CITY_IS_REQUIRED).max(100),
   state: z.string().trim().max(100).optional().nullable(),
   country: z
     .string()
     .trim()
-    .length(2, 'Country code must be 2 characters (e.g. NG)')
+    .length(2, ERROR_MESSAGES.COUNTRY_CODE_MUST_BE_2_CHARACTERS_E_G_NG)
     .default('NG'),
   latitude: z.coerce.number().min(-90).max(90).optional().nullable(),
   longitude: z.coerce.number().min(-180).max(180).optional().nullable(),
@@ -106,18 +115,18 @@ export const ContactSettingsSchema = z.object({
   nearestAirportNote: z.string().trim().max(300).optional().nullable(),
   publicPhones: z.array(z.string().trim()).refine((phones) => {
     return phones.every((p) => normalizePhone(p, 'NG') !== null);
-  }, 'All phone numbers must be valid E.164 numbers'),
+  }, ERROR_MESSAGES.ALL_PHONE_NUMBERS_MUST_BE_VALID_E_164_NUMBERS),
   whatsappNumber: z
     .string()
     .trim()
     .refine((num) => {
       if (!num) return true;
       return normalizePhone(num, 'NG') !== null;
-    }, 'WhatsApp number must be a valid E.164 phone number'),
+    }, ERROR_MESSAGES.WHATSAPP_NUMBER_MUST_BE_A_VALID_E_164_PHONE_NUMBER),
   whatsappPrefillMessage: z
     .string()
     .trim()
-    .max(300, 'Message cannot exceed 300 characters')
+    .max(300, ERROR_MESSAGES.MESSAGE_CANNOT_EXCEED_300_CHARACTERS)
     .default('Hello, I would like to enquire about a room.'),
   publicEmail: safeEmail,
   contactFormRecipient: safeEmail,
@@ -131,7 +140,7 @@ export const StayRulesSettingsSchema = z
     timezone: z
       .string()
       .trim()
-      .min(1, 'Timezone is required')
+      .min(1, ERROR_MESSAGES.TIMEZONE_IS_REQUIRED)
       .refine((tz) => {
         try {
           Intl.DateTimeFormat(undefined, { timeZone: tz });
@@ -139,13 +148,13 @@ export const StayRulesSettingsSchema = z
         } catch {
           return false;
         }
-      }, 'Must be a valid IANA timezone (e.g. Africa/Lagos)'),
+      }, ERROR_MESSAGES.MUST_BE_A_VALID_IANA_TIMEZONE_E_G_AFRICA_LAGOS),
     checkInTime: z
       .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Must be HH:MM format'),
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, ERROR_MESSAGES.MUST_BE_HH_MM_FORMAT),
     checkOutTime: z
       .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Must be HH:MM format'),
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, ERROR_MESSAGES.MUST_BE_HH_MM_FORMAT),
     earlyCheckinPolicy: z.string().trim().max(500).optional().nullable(),
     lateCheckoutPolicy: z.string().trim().max(500).optional().nullable(),
     minNights: z.coerce.number().int().min(1).max(365),
@@ -153,7 +162,7 @@ export const StayRulesSettingsSchema = z
     maxAdvanceBookingDays: z.coerce.number().int().min(1).max(730).default(365),
     sameDayCutoff: z
       .string()
-      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Must be HH:MM format')
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, ERROR_MESSAGES.MUST_BE_HH_MM_FORMAT)
       .default('18:00'),
     childrenAllowed: z.boolean().default(true),
     petsAllowed: z.boolean().default(false),
@@ -165,7 +174,8 @@ export const StayRulesSettingsSchema = z
     houseRules: z.array(z.string().trim().min(1)).default([]),
   })
   .refine((data) => data.minNights <= data.maxNights, {
-    message: 'Minimum nights cannot be greater than maximum nights',
+    message:
+      ERROR_MESSAGES.MINIMUM_NIGHTS_CANNOT_BE_GREATER_THAN_MAXIMUM_NIGHTS,
     path: ['minNights'],
   });
 
@@ -178,12 +188,12 @@ export const PricingSettingsSchema = z.object({
     .number()
     .int()
     .min(0)
-    .max(10000, 'Tax percentage cannot exceed 100%'), // basis points (750 = 7.5%)
+    .max(10000, ERROR_MESSAGES.TAX_PERCENTAGE_CANNOT_EXCEED_100), // basis points (750 = 7.5%)
   serviceChargeBps: z.coerce
     .number()
     .int()
     .min(0)
-    .max(10000, 'Service charge cannot exceed 100%'),
+    .max(10000, ERROR_MESSAGES.SERVICE_CHARGE_CANNOT_EXCEED_100),
   otherLevyLabel: z.string().trim().max(100).optional().nullable(),
   otherLevyMinor: z.coerce.number().int().min(0).optional().nullable(),
 });
@@ -195,10 +205,10 @@ export const PaymentsSettingsSchema = z
       .number()
       .int()
       .min(0)
-      .max(9900, 'Deposit cannot exceed 99%'),
+      .max(9900, ERROR_MESSAGES.DEPOSIT_CANNOT_EXCEED_99),
     acceptedMethods: z
       .array(z.enum(['card', 'bank_transfer', 'pay_at_hotel']))
-      .min(1, 'Select at least one accepted method'),
+      .min(1, ERROR_MESSAGES.SELECT_AT_LEAST_ONE_ACCEPTED_METHOD),
     onlineProvider: z
       .enum(['paystack', 'flutterwave', 'stripe'])
       .default('paystack'),
@@ -208,7 +218,7 @@ export const PaymentsSettingsSchema = z
     holdMinutes: z.coerce.number().int().min(5).max(60).default(15),
   })
   .refine((data) => data.paymentMode !== 'deposit' || data.depositBps >= 100, {
-    message: 'Deposit must be at least 1%',
+    message: ERROR_MESSAGES.DEPOSIT_MUST_BE_AT_LEAST_1,
     path: ['depositBps'],
   })
   .refine(
@@ -223,7 +233,7 @@ export const PaymentsSettingsSchema = z
     },
     {
       message:
-        'Pay at hotel mode requires "Pay at hotel" to be an accepted method',
+        ERROR_MESSAGES.PAY_AT_HOTEL_MODE_REQUIRES_PAY_AT_HOTEL_TO_BE_AN_ACCEPTED_METHOD,
       path: ['acceptedMethods'],
     },
   );
@@ -255,30 +265,47 @@ export const TrackingSettingsSchema = z.object({
   googleAnalyticsId: z
     .string()
     .trim()
-    .regex(/^G-[A-Z0-9]+$/, 'Google Analytics ID must match pattern G-XXXXXXXX')
+    .regex(
+      /^G-[A-Z0-9]+$/,
+      ERROR_MESSAGES.GOOGLE_ANALYTICS_ID_MUST_MATCH_PATTERN_G_XXXXXXXX,
+    )
     .optional()
     .nullable()
     .or(z.literal('')),
   metaPixelId: z
     .string()
     .trim()
-    .regex(/^\d{8,20}$/, 'Meta Pixel ID must be numeric (8 to 20 digits)')
+    .regex(
+      /^\d{8,20}$/,
+      ERROR_MESSAGES.META_PIXEL_ID_MUST_BE_NUMERIC_8_TO_20_DIGITS,
+    )
     .optional()
     .nullable()
     .or(z.literal('')),
   targetLanguages: z
     .array(z.enum(['en', 'fr', 'es', 'de', 'zh', 'ar']))
-    .refine((values) => values.includes('en'), 'English must remain enabled')
+    .refine(
+      (values) => values.includes('en'),
+      ERROR_MESSAGES.ENGLISH_MUST_REMAIN_ENABLED,
+    )
     .default(['en']),
 });
 
 export const BankAccountInputSchema = z.object({
-  bankName: z.string().trim().min(2, 'Bank name is required').max(150),
-  accountName: z.string().trim().min(2, 'Account name is required').max(200),
+  bankName: z
+    .string()
+    .trim()
+    .min(2, ERROR_MESSAGES.BANK_NAME_IS_REQUIRED)
+    .max(150),
+  accountName: z
+    .string()
+    .trim()
+    .min(2, ERROR_MESSAGES.ACCOUNT_NAME_IS_REQUIRED)
+    .max(200),
   accountNumber: z
     .string()
     .trim()
-    .regex(/^\d{10}$/, 'Account number must be exactly 10 digits'),
+    .regex(/^\d{10}$/, ERROR_MESSAGES.ACCOUNT_NUMBER_MUST_BE_EXACTLY_10_DIGITS),
   sortCode: z.string().trim().max(20).optional().nullable(),
   iban: z.string().trim().max(50).optional().nullable(),
   swiftBic: z.string().trim().max(20).optional().nullable(),
@@ -304,7 +331,7 @@ export const SocialLinkInputSchema = z.object({
     'tripadvisor',
     'linkedin',
   ]),
-  url: safeHttpsUrl.and(z.string().min(1, 'URL is required')),
+  url: safeHttpsUrl.and(z.string().min(1, ERROR_MESSAGES.URL_IS_REQUIRED)),
   label: z.string().trim().max(100).optional().nullable(),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().default(0),
@@ -315,29 +342,13 @@ export const SocialLinkUpdateSchema = SocialLinkInputSchema.partial().extend({
   sortOrder: z.coerce.number().int().optional(),
 });
 
-export const TemplateEditInputSchema = z.object({
-  subject: z
-    .string()
-    .trim()
-    .max(255, 'Subject cannot exceed 255 characters')
-    .refine(
-      (val) => !/[\r\n]/.test(val),
-      'Subject cannot contain newline characters',
-    )
-    .optional()
-    .nullable(),
-  body: z
-    .string()
-    .trim()
-    .min(5, 'Body is required')
-    .max(10000, 'Body cannot exceed 10,000 characters'),
-  isActive: z.boolean().default(true),
-});
-
 export const RecipientInputSchema = z
   .object({
     channel: z.enum(['email', 'whatsapp', 'sms']),
-    destination: z.string().trim().min(3, 'Destination is required'),
+    destination: z
+      .string()
+      .trim()
+      .min(3, ERROR_MESSAGES.DESTINATION_IS_REQUIRED),
     label: z.string().trim().max(100).optional().nullable(),
     receivesBookings: z.boolean().default(true),
     receivesEnquiries: z.boolean().default(true),
@@ -348,18 +359,20 @@ export const RecipientInputSchema = z
       const res = safeEmail.safeParse(data.destination);
       if (!res.success) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['destination'],
-          message: 'Must be a valid email address without newline characters',
+          message:
+            ERROR_MESSAGES.MUST_BE_A_VALID_EMAIL_ADDRESS_WITHOUT_NEWLINE_CHARACTERS,
         });
       }
     } else {
       const norm = normalizePhone(data.destination, 'NG');
       if (!norm) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['destination'],
-          message: 'Must be a valid E.164 phone number (e.g. +2348012345678)',
+          message:
+            ERROR_MESSAGES.MUST_BE_A_VALID_E_164_PHONE_NUMBER_E_G_2348012345678,
         });
       }
     }
@@ -368,7 +381,7 @@ export const RecipientInputSchema = z
 export const StepUpVerifySchema = z.object({
   password: z
     .string()
-    .min(1, 'Password is required to confirm sensitive changes'),
+    .min(1, ERROR_MESSAGES.PASSWORD_IS_REQUIRED_TO_CONFIRM_SENSITIVE_CHANGES),
 });
 
 /** Supported cancellation rules saved on current bookings. */
@@ -630,27 +643,6 @@ export const TrackingSettingsFormSchema = z
     return parsed.data;
   });
 
-export function notificationTemplateFormSchema(
-  requiredPlaceholders: string[],
-  isEmail: boolean,
-) {
-  return TemplateEditInputSchema.superRefine((values, ctx) => {
-    for (const placeholder of requiredPlaceholders) {
-      const token = `{{${placeholder}}}`;
-      if (
-        !values.body.includes(token) &&
-        (!isEmail || !values.subject?.includes(token))
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['body'],
-          message: `Missing required placeholder ${token}`,
-        });
-      }
-    }
-  });
-}
-
 export function paymentsSettingsFormSchema(hasActiveBankAccount: boolean) {
   return PaymentsSettingsFormSchema.superRefine((values, ctx) => {
     if (
@@ -658,10 +650,10 @@ export function paymentsSettingsFormSchema(hasActiveBankAccount: boolean) {
       !hasActiveBankAccount
     )
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['allowTransfer'],
         message:
-          'You must have at least one active bank account while bank transfer is an accepted method.',
+          ERROR_MESSAGES.YOU_MUST_HAVE_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED_METHOD,
       });
   });
 }

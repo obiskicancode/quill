@@ -1,6 +1,8 @@
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 import { logger } from '../logger';
 import {
   acknowledgeDispatch,
@@ -60,7 +62,8 @@ export function createTaskProducer(url: string, prefix = 'bull') {
     queues,
     async publish(task: Task) {
       const queueKey = queueForTask[task.kind as TaskKind];
-      if (!queueKey) throw new Error('Unknown background task kind');
+      if (!queueKey)
+        throw new Error(ERROR_MESSAGES.UNKNOWN_BACKGROUND_TASK_KIND);
       // A slow or paused consumer is not publication loss. Reuse a live job so
       // visibility recovery cannot multiply the backlog every minute.
       if (task.dispatchVersion > 1) {

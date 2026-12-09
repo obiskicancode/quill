@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { validateMarkdownSecurity } from '@/lib/content/markdown-sanitizer';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
@@ -25,7 +26,7 @@ export async function GET(
   const { id } = await params;
   const f = await getFaqById(id);
 
-  if (!f) return apiFail(404, 'FAQ not found.');
+  if (!f) return apiFail(404, ERROR_MESSAGES.FAQ_NOT_FOUND);
 
   return apiOk(f, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -45,11 +46,15 @@ export async function PATCH(
 
   const parsed = FaqSchema.safeParse(json);
   if (!parsed.success) {
-    return apiFail(422, 'Validation failed', parsed.error.flatten());
+    return apiFail(
+      422,
+      ERROR_MESSAGES.VALIDATION_FAILED,
+      parsed.error.flatten(),
+    );
   }
 
   const existing = await getFaqById(id);
-  if (!existing) return apiFail(404, 'FAQ not found.');
+  if (!existing) return apiFail(404, ERROR_MESSAGES.FAQ_NOT_FOUND);
 
   const data = parsed.data;
 
@@ -65,7 +70,7 @@ export async function PATCH(
     isActive: data.isActive,
     sortOrder: data.sortOrder ?? existing.sortOrder,
   });
-  if (!updated) return apiFail(404, 'FAQ not found.');
+  if (!updated) return apiFail(404, ERROR_MESSAGES.FAQ_NOT_FOUND);
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
@@ -96,7 +101,7 @@ export async function DELETE(
 
   const { id } = await params;
   const existing = await getFaqById(id);
-  if (!existing) return apiFail(404, 'FAQ not found.');
+  if (!existing) return apiFail(404, ERROR_MESSAGES.FAQ_NOT_FOUND);
 
   await deleteFaq(id);
 

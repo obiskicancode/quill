@@ -200,27 +200,11 @@ export function useTestRecipient() {
   });
 }
 
-export function useSaveNotificationTemplate() {
-  return useMutation({
-    mutationFn: (
-      input: Parameters<typeof settingsService.saveNotificationTemplate>,
-    ) => settingsService.saveNotificationTemplate(...input),
-  });
-}
-
 export function useTestNotificationTemplate() {
   return useMutation({
     mutationFn: (
       input: Parameters<typeof settingsService.testNotificationTemplate>,
     ) => settingsService.testNotificationTemplate(...input),
-  });
-}
-
-export function useResetNotificationTemplate() {
-  return useMutation({
-    mutationFn: (
-      input: Parameters<typeof settingsService.resetNotificationTemplate>,
-    ) => settingsService.resetNotificationTemplate(...input),
   });
 }
 

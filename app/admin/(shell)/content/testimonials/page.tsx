@@ -20,6 +20,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useDeleteTestimonial,
   useReorderTestimonials,
@@ -66,8 +67,8 @@ export default function TestimonialsAdminPage() {
       ]);
     } catch {
       toast.add({
-        title: 'Reorder error',
-        description: 'Failed to persist order.',
+        title: ERROR_MESSAGES.REORDER_ERROR,
+        description: ERROR_MESSAGES.FAILED_TO_PERSIST_ORDER,
         type: 'error',
       });
       loadData();
@@ -95,9 +96,11 @@ export default function TestimonialsAdminPage() {
       });
     } catch (err) {
       toast.add({
-        title: 'Delete error',
+        title: ERROR_MESSAGES.DELETE_ERROR,
         description:
-          err instanceof Error ? err.message : 'Error deleting testimonial.',
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.ERROR_DELETING_TESTIMONIAL,
         type: 'error',
       });
     }

@@ -1,3 +1,4 @@
+import type { ERROR_CODES } from '@/constants/error-codes';
 import type { ISODate } from '@/types/dates.types';
 import type { ExtraPricingUnit } from '@/types/inventory.types';
 import type { StayQuote } from '@/types/stay.types';
@@ -217,18 +218,18 @@ export interface StatusResponse {
 }
 
 export type ApiErrorCode =
-  | 'validation'
-  | 'unavailable'
-  | 'price_changed'
-  | 'rate_limited'
-  | 'rejected'
-  | 'hold_expired'
-  | 'payment_init_failed'
-  | 'not_found'
-  | 'not_allowed'
-  | 'bad_file'
-  | 'unauthorized'
-  | 'server';
+  | typeof ERROR_CODES.VALIDATION
+  | typeof ERROR_CODES.UNAVAILABLE
+  | typeof ERROR_CODES.PRICE_CHANGED
+  | typeof ERROR_CODES.RATE_LIMITED
+  | typeof ERROR_CODES.REJECTED
+  | typeof ERROR_CODES.HOLD_EXPIRED
+  | typeof ERROR_CODES.PAYMENT_INIT_FAILED
+  | typeof ERROR_CODES.NOT_FOUND
+  | typeof ERROR_CODES.NOT_ALLOWED
+  | typeof ERROR_CODES.BAD_FILE
+  | typeof ERROR_CODES.UNAUTHORIZED
+  | typeof ERROR_CODES.SERVER;
 
 export interface ApiError {
   code: ApiErrorCode;

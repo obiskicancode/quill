@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { reservations } from '@/db/schema';
 
@@ -59,10 +60,10 @@ export function reservationCommand<T>(
     if (!claim.claimed) {
       if (claim.record?.requestHash !== requestHash)
         throw new Error(
-          'VERSION_CONFLICT: Idempotency key was used for another request.',
+          ERROR_MESSAGES.VERSION_CONFLICT_IDEMPOTENCY_KEY_WAS_USED_FOR_ANOTHER_REQUEST,
         );
       if (claim.record?.response) return claim.record.response as T;
-      throw new Error('VERSION_CONFLICT: Request is in progress.');
+      throw new Error(ERROR_MESSAGES.VERSION_CONFLICT_REQUEST_IS_IN_PROGRESS);
     }
     const result = await reservationTransaction(reservationId, tx, work);
     await finishIdempotency(

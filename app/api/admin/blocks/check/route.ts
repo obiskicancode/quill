@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_BLOCK_CHECK_PARAMETERS,
+      ERROR_MESSAGES.INVALID_BLOCK_PARAMETERS,
       parsed.error.flatten(),
     );
   }

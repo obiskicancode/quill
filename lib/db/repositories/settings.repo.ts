@@ -4,7 +4,7 @@
  * include inactive rows.
  */
 
-import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -66,10 +66,10 @@ export async function getAdminSettingsChecklistStats(since: Date) {
           and(
             eq(notificationLogs.channel, 'email'),
             eq(notificationLogs.status, 'sent'),
-            inArray(notificationLogs.templateKey, [
-              'test_email',
-              'recipient_test_alert',
-            ]),
+            or(
+              eq(notificationLogs.templateKey, 'recipient_test_alert'),
+              sql`${notificationLogs.providerResponse}->>'mode' = 'test_send'`,
+            ),
             gte(notificationLogs.createdAt, since),
           ),
         ),
