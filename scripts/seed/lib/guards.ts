@@ -1,3 +1,4 @@
+import { seedConfig } from '@/config/seed';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { logger } from '../../../lib/logger';
@@ -46,7 +47,7 @@ function matchesAllowlist(host: string, allowlist: string[]): boolean {
 }
 
 export function assertNotProduction(
-  nodeEnv: string | undefined = process.env.NODE_ENV,
+  nodeEnv: string | undefined = seedConfig.NODE_ENV,
 ): void {
   if (nodeEnv === 'production') {
     throw new Error(
@@ -57,7 +58,7 @@ export function assertNotProduction(
 
 export function assertDemoAllowed(input: DemoGuardInput): DemoGuardResult {
   const host = databaseHost(input.databaseUrl);
-  assertNotProduction(input.nodeEnv ?? process.env.NODE_ENV);
+  assertNotProduction(input.nodeEnv ?? seedConfig.NODE_ENV);
 
   const allowlist = parseHostAllowlist(input.allowlist);
   if (matchesAllowlist(host, allowlist)) {
@@ -81,7 +82,7 @@ export function assertDemoAllowed(input: DemoGuardInput): DemoGuardResult {
 export function assertE2ETarget(
   baseUrl: string,
   templateUrl: string,
-  nodeEnv = process.env.NODE_ENV,
+  nodeEnv = seedConfig.NODE_ENV,
 ): void {
   assertNotProduction(nodeEnv);
   databaseHost(baseUrl);

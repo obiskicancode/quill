@@ -1,3 +1,4 @@
+import { seedConfig } from '@/config/seed';
 import { db } from '@/db';
 
 import { flushLogger, logger } from '../../lib/logger';
@@ -12,7 +13,7 @@ async function main(): Promise<void> {
   assertDemoAllowed({
     databaseUrl,
     argv: process.argv.slice(2),
-    allowlist: process.env.DEMO_DB_HOST_ALLOWLIST,
+    allowlist: seedConfig.DEMO_DB_HOST_ALLOWLIST,
   });
 
   const result = await db.transaction((tx) => runResetDemo(tx));

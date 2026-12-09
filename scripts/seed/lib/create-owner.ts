@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { eq } from 'drizzle-orm';
 
+import { seedConfig } from '@/config/seed';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
@@ -11,7 +12,7 @@ import { flushLogger, logger } from '../../../lib/logger';
 type OwnerExecutor = Pick<typeof db, 'select' | 'insert'>;
 
 function required(name: string): string {
-  const value = process.env[name]?.trim();
+  const value = seedConfig[name as keyof typeof seedConfig]?.trim();
   if (!value)
     throw new Error(ERROR_MESSAGES.ENVIRONMENT_VARIABLE_REQUIRED(name));
   return value;
@@ -44,8 +45,8 @@ export async function runOwnerSeed(
 
   const email = required('OWNER_EMAIL').toLowerCase();
   const password = required('OWNER_PASSWORD');
-  const firstName = process.env.OWNER_FIRST_NAME?.trim() || 'Owner';
-  const lastName = process.env.OWNER_LAST_NAME?.trim() || 'Account';
+  const firstName = seedConfig.OWNER_FIRST_NAME?.trim() || 'Owner';
+  const lastName = seedConfig.OWNER_LAST_NAME?.trim() || 'Account';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error(ERROR_MESSAGES.OWNER_EMAIL_IS_NOT_A_VALID_EMAIL_ADDRESS);

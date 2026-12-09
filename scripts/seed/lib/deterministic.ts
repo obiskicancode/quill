@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { seedConfig } from '@/config/seed';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 export interface SeededRandom {
@@ -63,7 +64,7 @@ export function deterministicUuid(seedName: string, key: string): string {
   ].join('-');
 }
 
-export function seedNow(env = process.env): Date {
+export function seedNow(env = seedConfig): Date {
   const raw = env.SEED_NOW?.trim();
   if (!raw) return new Date();
   const parsed = new Date(raw);
@@ -73,7 +74,7 @@ export function seedNow(env = process.env): Date {
   return parsed;
 }
 
-export function seedRandomSeed(env = process.env): string {
+export function seedRandomSeed(env = seedConfig): string {
   return env.SEED_RANDOM_SEED?.trim() || 'quill-demo-2026';
 }
 

@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { seedConfig } from '@/config/seed';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { flushLogger, logger } from '../../lib/logger';
@@ -18,11 +19,11 @@ import { e2eSeedEnvironment } from './lib/e2e-config';
 import { runE2EData } from './lib/e2e-data';
 import { assertE2ETarget, assertNotProduction } from './lib/guards';
 
-Object.assign(process.env, e2eSeedEnvironment(process.env));
+Object.assign(process.env, e2eSeedEnvironment(seedConfig));
 
 function templateUrlFor(baseUrl: string): string {
-  if (process.env.E2E_TEMPLATE_DATABASE_URL?.trim()) {
-    return process.env.E2E_TEMPLATE_DATABASE_URL.trim();
+  if (seedConfig.E2E_TEMPLATE_DATABASE_URL?.trim()) {
+    return seedConfig.E2E_TEMPLATE_DATABASE_URL.trim();
   }
   return replaceDatabaseName(
     baseUrl,
