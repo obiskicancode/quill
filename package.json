@@ -21,7 +21,7 @@
     "db:drop": "drizzle-kit drop",
     "db:owner": "node --env-file=.env --import tsx scripts/seed/bootstrap.ts",
     "db:reconcile": "node --env-file=.env --import tsx db/reconcile.ts",
-    "db:verify": "node --env-file=.env --import tsx db/verify-migrations.ts",
+    "db:verify": "node --env-file-if-exists=.env --import tsx db/verify-migrations.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "seed:bootstrap": "node --env-file=.env --import tsx scripts/seed/bootstrap.ts",
     "seed:demo": "node --env-file=.env --import tsx scripts/seed/demo.ts",
