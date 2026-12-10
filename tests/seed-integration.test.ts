@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import { config } from '@/config';
 import { testConfig } from '@/config/testing';
 
 import {
@@ -72,6 +73,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       DEMO_MANAGER_PASSWORD: process.env.DEMO_MANAGER_PASSWORD,
       DEMO_RECEPTION_PASSWORD: process.env.DEMO_RECEPTION_PASSWORD,
     };
+    const savedDatabaseUrl = config.DB.URL;
 
     process.env.OWNER_EMAIL = 'seed.test.owner@example.test';
     process.env.OWNER_PASSWORD = 'SeedTest!Owner1';
@@ -81,6 +83,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
     process.env.DEMO_MANAGER_PASSWORD = 'DemoManager!Pass1';
     process.env.DEMO_RECEPTION_PASSWORD = 'DemoReception!Pass1';
     process.env.DATABASE_URL = scratchUrl;
+    config.DB.URL = scratchUrl;
 
     const { runBootstrap } = await import('../scripts/seed/lib/bootstrap');
     const { runDemo } = await import('../scripts/seed/lib/demo');
@@ -580,6 +583,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       if (pool) await pool.end();
       await removeDemoImages().catch(() => undefined);
       await dropDatabase(adminUrl, scratchName).catch(() => undefined);
+      config.DB.URL = savedDatabaseUrl;
       for (const [key, value] of Object.entries(savedEnv)) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
