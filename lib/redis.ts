@@ -4,6 +4,8 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { config } from '../config';
 
+export const QUILL_REDIS_PREFIX = 'quill';
+
 export function redisUrl(): string {
   const url = config.REDIS.URL?.trim();
   if (!url)

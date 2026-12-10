@@ -59,13 +59,32 @@ test('queue concurrency rejects invalid configuration', () => {
 });
 
 test(
+  'the default queue keys use the Quill namespace',
+  { skip: !url },
+  async () => {
+    const producer = createTaskProducer(url!);
+    try {
+      await Promise.all(
+        Object.values(producer.queues).map((queue) => queue.waitUntilReady()),
+      );
+      assert.equal(
+        producer.queues.notifications.toKey('wait'),
+        'quill:quill-notifications:wait',
+      );
+    } finally {
+      await producer.close();
+    }
+  },
+);
+
+test(
   'independent queues deliver during a slow sweep and drain active work on shutdown',
   {
     skip: !url,
     timeout: 30_000,
   },
   async () => {
-    const prefix = `quill-test-${randomUUID()}`;
+    const prefix = `quill:test-${randomUUID()}`;
     const producer = createTaskProducer(url!, prefix);
     const controller = new AbortController();
     let healthUrl = '';
@@ -160,7 +179,7 @@ test(
   'queue metadata and maintenance scheduling recover after Redis loss',
   { skip: !url, timeout: 30_000 },
   async () => {
-    const prefix = `quill-test-${randomUUID()}`;
+    const prefix = `quill:test-${randomUUID()}`;
     const producer = createTaskProducer(url!, prefix);
     const controller = new AbortController();
     const handlers: QueueHandlers = {
@@ -211,7 +230,7 @@ test(
   'publication IDs deduplicate replay but allow a new generation',
   { skip: !url },
   async () => {
-    const producer = createTaskProducer(url!, `quill-test-${randomUUID()}`);
+    const producer = createTaskProducer(url!, `quill:test-${randomUUID()}`);
     const item = task('notification');
     try {
       await producer.publish(item);
@@ -250,11 +269,11 @@ test(
         Array.from({ length: 8 }, () => rateLimit(key, 2, 500)),
       );
       assert.equal(results.filter((result) => result.allowed).length, 1);
-      assert.ok((await client.pttl(`rl:${key}`)) > 0);
+      assert.ok((await client.pttl(`quill:rl:${key}`)) > 0);
       await delay(550);
       assert.equal((await rateLimit(key, 2, 500)).allowed, true);
     } finally {
-      await client.del(`rl:${key}`);
+      await client.del(`quill:rl:${key}`);
       client.disconnect();
       closeRateLimitRedis();
       config.REDIS.URL = previous;

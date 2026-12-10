@@ -7,7 +7,7 @@ import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { logger } from '../logger';
-import { redisUrl } from '../redis';
+import { QUILL_REDIS_PREFIX, redisUrl } from '../redis';
 import { startWorkerHealthServer } from './health';
 import {
   createTaskProducer,
@@ -79,10 +79,8 @@ export async function runQueueWorkers(options: {
   const relayEnabled = config.WORKER.RELAY_ENABLED;
   if (!keys.length && !relayEnabled)
     throw new Error(ERROR_MESSAGES.WORKER_HAS_NO_ENABLED_RESPONSIBILITIES);
-  const producer = createTaskProducer(
-    options.url ?? redisUrl(),
-    options.prefix,
-  );
+  const prefix = options.prefix ?? QUILL_REDIS_PREFIX;
+  const producer = createTaskProducer(options.url ?? redisUrl(), prefix);
   const workers: Worker[] = [];
   const connections: Redis[] = [];
   const controller = new AbortController();
@@ -135,7 +133,7 @@ export async function runQueueWorkers(options: {
       intervalMs: options.intervalMs,
       limits: queueKeys.map((key) => [key, queueConcurrency(key)]),
     });
-    const configurationKey = `${options.prefix ?? 'bull'}:quill-worker-config-v1`;
+    const configurationKey = `${prefix}:quill-worker-config-v1`;
     const ensureConfiguration = async (force = false) => {
       if (
         !force &&
@@ -183,7 +181,7 @@ export async function runQueueWorkers(options: {
       );
       const worker = new Worker(QUEUE_NAMES[key], options.handlers[key], {
         connection,
-        prefix: options.prefix,
+        prefix,
         autorun: false,
         concurrency: queueConcurrency(key),
         // Shared per-queue rate limiting protects upstreams across replicas.

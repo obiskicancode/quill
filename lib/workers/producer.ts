@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 import { logger } from '../logger';
+import { QUILL_REDIS_PREFIX } from '../redis';
 import {
   acknowledgeDispatch,
   claimDispatchBatch,
@@ -33,7 +34,7 @@ export const JOB_OPTIONS = {
 };
 
 /** No import-time connections; only the standalone relay needs queue producers. */
-export function createTaskProducer(url: string, prefix = 'bull') {
+export function createTaskProducer(url: string, prefix = QUILL_REDIS_PREFIX) {
   const connection = new Redis(url, {
     lazyConnect: true,
     maxRetriesPerRequest: 1,

@@ -29,7 +29,7 @@ services:
       start_period: 30s
     container_name: quill
     restart: unless-stopped
-    env_file: .env
+    env_file: &app-env-file '${COMPOSE_ENV_FILES:-.env}'
     networks:
       - proxy
       - backend
@@ -60,7 +60,7 @@ services:
       target: worker
     restart: unless-stopped
     init: true
-    env_file: .env
+    env_file: *app-env-file
     networks:
       - backend
     stop_grace_period: 5m
@@ -81,7 +81,7 @@ services:
         STORAGE_ORACLE_BRAND_BASE_URL: ${STORAGE_ORACLE_BRAND_BASE_URL:-}
         STORAGE_ORACLE_ROOMS_BASE_URL: ${STORAGE_ORACLE_ROOMS_BASE_URL:-}
         STORAGE_ORACLE_GALLERY_BASE_URL: ${STORAGE_ORACLE_GALLERY_BASE_URL:-}
-    env_file: .env
+    env_file: *app-env-file
     networks:
       - backend
     profiles: ['tools']

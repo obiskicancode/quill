@@ -209,10 +209,8 @@ a confirmed remote failure creates an audited resend with a new identity.
    executor. Stop current consumers before replacing them, and preserve the task
    ledger and domain records for reconciliation.
 
-Both Compose files use `redis:7.4.2-alpine`, AOF with `appendfsync everysec`,
-`noeviction`, and `redis-data`. Production has no published Redis port, a 192 MB
-Redis memory ceiling and a 384 MB container budget for process/rewrite overhead.
-Monitor actual memory and disk needs and size them for traffic. AOF and a single
-container do not provide high availability; financial correctness relies on the
-durable PostgreSQL ledger and verified provider outcomes. Host development uses
-`REDIS_URL=redis://localhost:6379`; Compose overrides it to `redis://redis:6379`.
+Development Compose uses `redis:7.4.2-alpine`, AOF with `appendfsync everysec`,
+`noeviction`, and `redis-data`. Production connects to the shared Redis instance
+through `REDIS_URL`. Monitor memory and disk usage. Financial correctness relies
+on the durable PostgreSQL ledger and verified provider outcomes. In development,
+the worker resolves loopback Redis and PostgreSQL URLs to the Compose services.

@@ -2,7 +2,7 @@ import type Redis from 'ioredis';
 
 import { config } from '@/config';
 import { logger } from '@/lib/logger';
-import { createRedisClient } from '@/lib/redis';
+import { createRedisClient, QUILL_REDIS_PREFIX } from '@/lib/redis';
 
 /**
  * Fixed-window rate limiting. Uses Redis when configured and falls
@@ -71,7 +71,7 @@ export async function rateLimit(
          if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
          return count`,
           1,
-          `rl:${key}`,
+          `${QUILL_REDIS_PREFIX}:rl:${key}`,
           windowMs,
         ),
       );

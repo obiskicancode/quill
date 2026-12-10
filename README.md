@@ -39,10 +39,12 @@ docker compose -f dev.compose.yaml up -d --build worker
 
 The app runs on the host with `pnpm dev`; development Compose starts PostgreSQL on
 `localhost:5432` and Redis on `localhost:6379`, with named persistent volumes.
-Set `REDIS_URL=redis://localhost:6379` in `.env` for host commands. Compose sets
-`REDIS_URL=redis://redis:6379` for the worker, which waits for both services to be
-healthy. Its source directories are mounted read-only and Node watch mode restarts
-it when imported code changes. Rebuild after changing dependencies.
+Set `DATABASE_URL` and `REDIS_URL` in `.env` for host commands. The Docker
+worker maps loopback URLs to the Compose service addresses and waits for both
+services to be healthy. Its source directories are mounted read-only and Node
+watch mode restarts it when imported code changes. Rebuild after changing dependencies.
+To use custom host ports, set `POSTGRES_HOST_PORT` or `REDIS_HOST_PORT` and use
+the matching port in the host URL.
 Stop the services with `docker compose -f dev.compose.yaml down`; volumes are kept.
 Adding `-v` deletes both database and queue data.
 
