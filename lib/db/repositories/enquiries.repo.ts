@@ -20,7 +20,6 @@ export async function listEnquiries(): Promise<Enquiry[]> {
   return db.select().from(enquiries).orderBy(desc(enquiries.createdAt));
 }
 
-/** Finds an enquiry by id, or `null` when absent. */
 export async function getEnquiryById(id: string): Promise<Enquiry | null> {
   const [row] = await db
     .select()
@@ -30,7 +29,6 @@ export async function getEnquiryById(id: string): Promise<Enquiry | null> {
   return row ?? null;
 }
 
-/** Inserts an enquiry and returns the created row. */
 export async function createEnquiry(data: NewEnquiry): Promise<Enquiry> {
   const [row] = await db.insert(enquiries).values(data).returning();
   return row;

@@ -14,7 +14,8 @@ import {
   rooms,
   roomTypes,
 } from '@/db/schema';
-import { addDays, fromISO } from '@/lib/dates';
+import { addDays, fromISO, zonedClock } from '@/lib/dates';
+import { getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinor } from '@/lib/format';
 import type {
   ActivityEvent,
@@ -48,7 +49,6 @@ function formatRelativeTime(date: Date, now: Date = new Date()): string {
  * - Occupancy tonight: occupied rooms / sellable rooms (active, not blocked tonight)
  */
 export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
-  // 1. Total rooms and maintenance/blocked rooms
   const allActiveRooms = await db
     .select({ id: rooms.id })
     .from(rooms)
@@ -71,7 +71,6 @@ export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
   const blockedRoomsCount = blockedRoomIds.size;
   const sellableRoomsCount = Math.max(0, totalRoomsCount - blockedRoomsCount);
 
-  // 2. Arrivals today: check_in = today and status in ('confirmed', 'pending')
   const arrivalsResult = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(reservations)
@@ -83,7 +82,6 @@ export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
     );
   const arrivalsToday = arrivalsResult[0]?.count ?? 0;
 
-  // 3. Departures today: check_out = today and status = 'checked_in'
   const departuresResult = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(reservations)
@@ -95,7 +93,6 @@ export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
     );
   const departuresToday = departuresResult[0]?.count ?? 0;
 
-  // 4. In-house tonight: status = 'checked_in' OR (status = 'confirmed' AND check_in <= today < check_out)
   const inHouseReservations = await db
     .select({ roomId: reservations.roomId })
     .from(reservations)
@@ -104,7 +101,6 @@ export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
     );
 
   const inHouseTonight = inHouseReservations.length;
-  // Distinct occupied rooms
   const occupiedRoomIds = new Set(inHouseReservations.map((r) => r.roomId));
   const occupiedRooms = occupiedRoomIds.size;
 
@@ -140,7 +136,6 @@ export async function getDashboardAttentionItems(
 ): Promise<AttentionItem[]> {
   const items: AttentionItem[] = [];
 
-  // 1. Bank transfers awaiting verification
   const pendingBankTransfers = await db
     .select({
       id: payments.id,
@@ -168,7 +163,6 @@ export async function getDashboardAttentionItems(
     });
   }
 
-  // 2. Reservations awaiting hotel approval
   const awaitingApproval = await db
     .select({
       id: reservations.id,
@@ -196,7 +190,6 @@ export async function getDashboardAttentionItems(
     });
   }
 
-  // 3. Holds expiring in the next 10 minutes
   const tenMinutesFromNow = new Date(now.getTime() + 10 * 60 * 1000);
   const expiringHolds = await db
     .select({
@@ -227,7 +220,6 @@ export async function getDashboardAttentionItems(
     });
   }
 
-  // 4. New enquiries unanswered for > 24 hours
   const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const unansweredEnquiries = await db
     .select({
@@ -257,7 +249,6 @@ export async function getDashboardAttentionItems(
     });
   }
 
-  // 5. Failed notifications in the last 24 hours
   const failedNotifications = await db
     .select({
       id: notificationLogs.id,
@@ -286,7 +277,6 @@ export async function getDashboardAttentionItems(
     });
   }
 
-  // 6. Reservations with a balance due arriving within 48 hours
   const twoDaysLater = addDays(today, 2);
   const balanceDueArrivals = await db
     .select({
@@ -410,7 +400,6 @@ export async function getDashboardOccupancy(
   for (let i = 0; i < days; i++) {
     const current = addDays(startDate, i);
 
-    // Blocked rooms on this day
     const blocked = await db
       .select({ roomId: roomBlocks.roomId })
       .from(roomBlocks)
@@ -423,7 +412,6 @@ export async function getDashboardOccupancy(
     const blockedCount = new Set(blocked.map((b) => b.roomId)).size;
     const sellable = Math.max(0, totalActive - blockedCount);
 
-    // Occupied rooms on this day (checked_in or confirmed where check_in <= current < check_out)
     const inHouse = await db
       .select({ roomId: reservations.roomId })
       .from(reservations)
@@ -432,7 +420,6 @@ export async function getDashboardOccupancy(
       );
     const occupiedCount = new Set(inHouse.map((r) => r.roomId)).size;
 
-    // Arrivals on this day
     const arrivals = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(reservations)
@@ -443,7 +430,6 @@ export async function getDashboardOccupancy(
         ),
       );
 
-    // Departures on this day
     const departures = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(reservations)
@@ -532,7 +518,6 @@ export async function getDashboardRevenue(
     start: Date,
     end: Date,
   ): Promise<RevenuePeriod> {
-    // Paid payments sum
     const paidResult = await db
       .select({
         total: sql<number>`coalesce(sum(${payments.amountMinor}), 0)::int`,
@@ -547,7 +532,6 @@ export async function getDashboardRevenue(
         ),
       );
 
-    // Refunded payments or refund table
     const refundResult = await db
       .select({
         total: sql<number>`coalesce(sum(${refunds.amountMinor}), 0)::int`,
@@ -566,7 +550,6 @@ export async function getDashboardRevenue(
       (paidResult[0]?.total ?? 0) - (refundResult[0]?.total ?? 0),
     );
 
-    // New bookings in this period
     const bookingsResult = await db
       .select({
         count: sql<number>`count(*)::int`,
@@ -589,7 +572,6 @@ export async function getDashboardRevenue(
     const avgNightlyRateMinor =
       totalNights > 0 ? Math.round(totalSubtotal / totalNights) : 0;
 
-    // Cancellations count in this period
     const cancellationsResult = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(reservations)
@@ -646,7 +628,6 @@ export async function getDashboardActivity(
   limit = 10,
   now: Date = new Date(),
 ): Promise<ActivityEvent[]> {
-  // Query status history, enquiries, and payments
   const [historyRows, enquiryRows, paymentRows] = await Promise.all([
     db
       .select({
@@ -753,7 +734,6 @@ export async function getDashboardActivity(
     });
   }
 
-  // Sort unified events by timestamp descending and take top N
   return events
     .sort(
       (a, b) =>
@@ -772,7 +752,6 @@ export async function checkInReservation(
 ): Promise<DashboardReservationRow> {
   const now = new Date();
 
-  // Run update + status history + audit log in transaction
   await db.transaction(async (tx) => {
     const [res] = await tx
       .select()
@@ -782,9 +761,17 @@ export async function checkInReservation(
       .for('update');
 
     if (!res) {
-      throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+      throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
     }
 
+    const settings = await getHotelRow();
+    if (
+      res.checkIn >
+      zonedClock(new Date(), settings?.timezone ?? 'Africa/Lagos').today
+    )
+      throw new Error(
+        ERROR_MESSAGES.CHECK_IN_IS_ONLY_ALLOWED_ON_OR_AFTER_ARRIVAL,
+      );
     if (res.status !== 'confirmed') {
       throw new Error(ERROR_MESSAGES.CANNOT_CHECK_IN_STATUS(res.status));
     }
@@ -859,7 +846,7 @@ export async function checkOutReservation(
     .limit(1);
 
   if (!res) {
-    throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+    throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
   }
 
   if (res.status !== 'checked_in') {
@@ -868,8 +855,14 @@ export async function checkOutReservation(
 
   const now = new Date();
 
-  // Run update + status history + audit log in transaction
   await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(reservations)
+      .where(eq(reservations.id, reservationId))
+      .for('update');
+    if (current?.status !== 'checked_in')
+      throw new Error(ERROR_MESSAGES.RESERVATION_IS_NOT_CHECKED_IN);
     await tx
       .update(reservations)
       .set({

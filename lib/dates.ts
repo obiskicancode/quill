@@ -3,11 +3,12 @@
  * helpers is an ISO `YYYY-MM-DD` string in the hotel's local calendar, not an
  * instant; display formatting lives in `lib/format`.
  */
+
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { Clock, ISODate } from '@/types/dates.types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Formats a local `Date` as an ISO calendar date. */
 export function toISO(d: Date): ISODate {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -18,7 +19,6 @@ export function fromISO(iso: ISODate): Date {
   return new Date(y, m - 1, d);
 }
 
-/** The server's current local calendar date as ISO. */
 export const todayISO = (): ISODate => toISO(new Date());
 
 /** Adds or subtracts whole calendar days, crossing month and year boundaries. */
@@ -28,16 +28,13 @@ export function addDays(iso: ISODate, n: number): ISODate {
   return toISO(d);
 }
 
-/** First day of the month containing `iso`. */
 export const startOfMonth = (iso: ISODate): ISODate => `${iso.slice(0, 7)}-01`;
 
-/** Number of days in the month containing `iso`. */
 export function daysInMonth(iso: ISODate): number {
   const d = fromISO(startOfMonth(iso));
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
 }
 
-/** First day of the month n months away. */
 export function addMonths(iso: ISODate, n: number): ISODate {
   const d = fromISO(startOfMonth(iso));
   d.setMonth(d.getMonth() + n);
@@ -133,4 +130,77 @@ export function hotelClock(
     parts.find((p) => p.type === type)?.value ?? '00';
   const minutes = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
   return { today: `${get('year')}-${get('month')}-${get('day')}`, minutes };
+}
+
+/** Strict Gregorian date validation without host timezone normalization. */
+export function isValidDate(value: string): boolean {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
+}
+
+/** A domain clock retains the instant so a repeated DST minute is unambiguous. */
+export function zonedClock(
+  now: Date = new Date(),
+  timeZone = 'Africa/Lagos',
+): Clock {
+  return { ...hotelClock(now, timeZone), instantMs: now.getTime(), timeZone };
+}
+
+function wallTimeMs(instant: number, timeZone: string): number {
+  const c = hotelClock(new Date(instant), timeZone);
+  return Date.parse(`${c.today}T00:00:00Z`) + c.minutes * 60_000;
+}
+
+/** Earlier occurrence for folds; move forward by the gap for nonexistent local times. */
+export function zonedInstant(
+  date: ISODate,
+  time: string,
+  timeZone: string,
+): number {
+  if (!isValidDate(date) || !/^([01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(time))
+    throw new Error(ERROR_MESSAGES.INVALID_HOTEL_DATE_TIME);
+  const wanted = Date.parse(`${date}T${time.slice(0, 5)}:00Z`);
+  const offsets = new Set<number>();
+  for (let hours = -36; hours <= 36; hours += 6) {
+    const instant = wanted + hours * 3_600_000;
+    offsets.add(wallTimeMs(instant, timeZone) - instant);
+  }
+  const candidates = [...offsets].map((offset) => wanted - offset);
+  const exact = candidates.filter((t) => wallTimeMs(t, timeZone) === wanted);
+  if (exact.length) return Math.min(...exact);
+  const after = candidates
+    .filter((t) => wallTimeMs(t, timeZone) > wanted)
+    .sort((a, b) => wallTimeMs(a, timeZone) - wallTimeMs(b, timeZone) || a - b);
+  if (!after.length)
+    throw new Error(ERROR_MESSAGES.HOTEL_TIME_CANNOT_BE_RESOLVED);
+  return after[0];
+}
+
+export function cancellationDeadline(
+  date: ISODate,
+  time: string,
+  hours: number,
+  timeZone: string,
+) {
+  const instantMs = zonedInstant(date, time, timeZone) - hours * 3_600_000;
+  const c = hotelClock(new Date(instantMs), timeZone);
+  return {
+    date: c.today,
+    time: `${pad(Math.floor(c.minutes / 60))}:${pad(c.minutes % 60)}`,
+    instant: new Date(instantMs).toISOString(),
+  };
+}
+
+export function clockInstant(clock: Clock, timeZone: string): number {
+  return (
+    clock.instantMs ??
+    zonedInstant(
+      clock.today,
+      `${pad(Math.floor(clock.minutes / 60))}:${pad(clock.minutes % 60)}`,
+      timeZone,
+    )
+  );
 }

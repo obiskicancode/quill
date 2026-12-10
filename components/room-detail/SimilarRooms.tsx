@@ -7,7 +7,6 @@ import { TextReveal } from '../motion/TextReveal';
 import { Tilt } from '../motion/Tilt';
 import { RoomCard } from '../RoomCard';
 
-/** Compact cards (one secondary button each), so the only filled button on screen stays the booking one. */
 export function SimilarRooms({
   rooms,
   stayQuery,

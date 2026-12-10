@@ -53,7 +53,6 @@ export async function findApplicableRateRules(
     );
 }
 
-/** Finds a rate rule by id, or `null` when absent. */
 export async function getRateRuleById(id: string): Promise<RateRule | null> {
   const [row] = await db
     .select()
@@ -63,7 +62,6 @@ export async function getRateRuleById(id: string): Promise<RateRule | null> {
   return row ?? null;
 }
 
-/** Inserts a rate rule and returns the created row. */
 export async function createRateRule(data: NewRateRule): Promise<RateRule> {
   const [row] = await db.insert(rateRules).values(data).returning();
   return row;

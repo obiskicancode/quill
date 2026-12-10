@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type * as schema from '@/db/schema';
 import type {
   NearbyAttraction as DbAttraction,
@@ -31,12 +32,12 @@ import type { ImageAsset, SiteConfig, Testimonial } from '@/types/site.types';
 
 /**
  * Maps database content rows into the public content and site types. Mappers
- * are pure and substitute defaults for nullable columns or legacy snapshots.
+ * are pure and substitute defaults for nullable columns.
  */
 
 type PageContent = {
-  page?: Record<string, unknown>;
   body?: unknown;
+  structured?: Record<string, unknown>;
 };
 
 const image = (
@@ -111,10 +112,6 @@ const DEFAULT_POLICIES = [
   { label: 'House rules', href: '/policies/house-rules' },
 ];
 
-/**
- * Builds the public site config from the database. Normalized hotel_settings
- * columns take priority over the older site_config snapshot.
- */
 export function mapPublicSite(
   row: DbHotelSettings,
   social: DbSocialLink[],
@@ -137,9 +134,9 @@ export function mapPublicSite(
   const heroImage = row.heroImageUrl
     ? {
         src: row.heroImageUrl,
-        alt: row.heroImageAlt ?? stored.hero?.image?.alt ?? '',
+        alt: row.heroImageAlt ?? '',
       }
-    : (stored.hero?.image ?? { src: '', alt: '' });
+    : { src: '', alt: '' };
   const logo = row.logoUrl
     ? {
         src: row.logoUrl,
@@ -147,12 +144,14 @@ export function mapPublicSite(
         width: stored.logo?.width ?? 160,
         height: stored.logo?.height ?? 48,
       }
-    : (stored.logo ?? null);
+    : null;
 
   return {
+    faviconUrl: row.faviconUrl,
+    brandColors: { primary: row.primaryColor, secondary: row.secondaryColor },
     name: row.displayName,
     shortName: stored.shortName?.trim() || row.displayName,
-    description: row.description ?? stored.description ?? '',
+    description: row.description ?? '',
     url,
     logo,
     bookingHref: stored.bookingHref?.trim() || '/checkout',
@@ -183,8 +182,8 @@ export function mapPublicSite(
     policies: stored.policies?.length ? stored.policies : DEFAULT_POLICIES,
     trust: stored.trust ?? [],
     hero: {
-      headline: row.heroTitle ?? stored.hero?.headline ?? '',
-      subheadline: row.heroSubtitle ?? stored.hero?.subheadline ?? '',
+      headline: row.heroTitle ?? '',
+      subheadline: row.heroSubtitle ?? '',
       image: heroImage,
       video: stored.hero?.video ?? null,
     },
@@ -208,32 +207,33 @@ export function mapSocialLink(row: DbSocialLink): SocialLink {
   };
 }
 
-/**
- * Maps a site page row, falling back to the embedded `content.page` snapshot
- * and empty defaults when normalized columns are absent.
- */
 export function mapSitePage(row: DbSitePage): SitePage {
   const content = (row.content ?? {}) as PageContent;
-  const page = (content.page ?? {}) as Record<string, unknown>;
+  const structured = content.structured ?? {};
+  const supportingImages = (structured.supportingImages ?? []) as {
+    url: string;
+    alt: string;
+  }[];
   return {
     slug: row.slug as SitePage['slug'],
     title: row.title,
-    intro: row.intro ?? (page.intro as string) ?? '',
-    heroImage: image(
-      row.heroImageUrl ?? (page.heroImage as ImageAsset | undefined)?.src,
-      row.heroImageAlt ?? (page.heroImage as ImageAsset | undefined)?.alt,
-    ) ?? { src: '', alt: '' },
-    body: (content.body ?? page.body ?? []) as SitePage['body'],
-    content: (page.content ?? {
-      valueCards: [],
-      images: [],
-    }) as SitePage['content'],
+    intro: row.intro ?? '',
+    heroImage: image(row.heroImageUrl, row.heroImageAlt) ?? {
+      src: '',
+      alt: '',
+    },
+    body: (content.body ?? []) as SitePage['body'],
+    content: {
+      ...structured,
+      valueCards: structured.valueCards ?? [],
+      images: supportingImages.map((item) => ({
+        src: item.url,
+        alt: item.alt,
+      })),
+    } as SitePage['content'],
     metaTitle: row.metaTitle,
     metaDescription: row.metaDescription,
-    ogImage: image(
-      row.ogImageUrl,
-      (page.ogImage as ImageAsset | undefined)?.alt,
-    ),
+    ogImage: image(row.ogImageUrl, row.title),
   };
 }
 
@@ -243,12 +243,11 @@ export function mapSitePage(row: DbSitePage): SitePage {
 export function mapPolicyPage(row: DbSitePage): PolicyPage | null {
   if (row.template !== 'policy') return null;
   const content = (row.content ?? {}) as PageContent;
-  const page = (content.page ?? {}) as Record<string, unknown>;
   return {
     slug: row.slug as PolicySlug,
     title: row.title,
-    summary: row.intro ?? (page.summary as string) ?? '',
-    body: (content.body ?? page.body ?? []) as PolicyPage['body'],
+    summary: row.intro ?? '',
+    body: (content.body ?? []) as PolicyPage['body'],
     updatedAt: row.updatedAt.toISOString().slice(0, 10),
     isPublished: row.status === 'published',
     metaTitle: row.metaTitle,
@@ -316,7 +315,6 @@ export function mapTestimonial(row: DbTestimonial): Testimonial {
   };
 }
 
-/** Maps an FAQ row. */
 export function mapFaq(row: DbFaq): Faq {
   return {
     id: row.id,
@@ -364,7 +362,6 @@ export function mapExtra(row: DbExtra): ExtraItem {
   };
 }
 
-/** Maps a bank account row to its public transfer details. */
 export function mapBankAccount(row: DbBankAccount) {
   return {
     bankName: row.bankName,
@@ -373,56 +370,10 @@ export function mapBankAccount(row: DbBankAccount) {
   };
 }
 
-/**
- * Returns stored policy settings when present; otherwise derives them from the
- * legacy hotel_settings columns.
- */
 export function mapPolicySettings(row: DbHotelSettings): PolicySettings {
-  const stored = (row.policySettings ?? null) as PolicySettings | null;
-  if (stored) return stored;
-  const after = (row.afterDeadlineRule ?? {}) as {
-    kind?: string;
-    value?: number;
-    percent?: number;
-  };
-  return {
-    cancellation: {
-      policyType:
-        row.cancellationPolicyType === 'non_refundable'
-          ? 'non_refundable'
-          : row.cancellationPolicyType === 'custom'
-            ? 'custom'
-            : row.cancellationPolicyType === 'strict'
-              ? 'moderate'
-              : 'flexible',
-      freeCancellationHours: row.freeCancellationHours,
-      refundPercentAfterWindow:
-        after.percent ??
-        after.value ??
-        Math.round(row.refundBpsAfterWindow / 100),
-      noShowPolicy: 'No-show bookings may be charged in full.',
-      refundTimelineDays: 7,
-    },
-    houseRules: {
-      checkInTime: row.checkInTime,
-      checkOutTime: row.checkOutTime,
-      petsAllowed: row.petsAllowed,
-      petsNote: row.petsPolicyText ?? '',
-      smokingPolicy:
-        row.smokingPolicy === 'allowed'
-          ? 'allowed'
-          : row.smokingPolicy === 'outside_only'
-            ? 'outside_only'
-            : 'not_allowed',
-      smokingNote: '',
-      idRequiredAtCheckin: row.idRequiredAtCheckIn,
-      childrenPolicy: '',
-      quietHours: null,
-      visitorsNote: null,
-      damagesNote: null,
-    },
-  };
+  if (!row.policySettings)
+    throw new Error(ERROR_MESSAGES.HOTEL_POLICY_SETTINGS_ARE_NOT_CONFIGURED);
+  return row.policySettings as PolicySettings;
 }
 
-/** Type of the Drizzle schema namespace. */
 export type DbSchema = typeof schema;

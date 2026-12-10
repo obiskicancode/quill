@@ -3,14 +3,12 @@ import { NextRequest } from 'next/server';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { checkBlockConflicts } from '@/lib/db/repositories/calendar-admin.repo';
-import {
-  getReservationAdminDetail,
-  listAvailableRoomsForStay,
-} from '@/lib/db/repositories/reservations.repo';
+import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getRoomTypeById } from '@/lib/db/repositories/rooms.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { listAvailableRoomsForStay } from '@/lib/reservations/admin-commands';
 import { changeDatesQuoteSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';
@@ -32,23 +30,23 @@ export async function POST(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_DATE_QUOTE_REQUEST,
+      ERROR_MESSAGES.INVALID_DATE_CHANGE_PARAMETERS,
       parsed.error.flatten(),
     );
   }
 
   const res = await getReservationAdminDetail(
     id,
-    hotelClock().today,
+    zonedClock().today,
     { canViewGuestContact: false, canViewPayments: false },
     new Date(),
     guard.context.role,
   );
 
-  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
   const roomType = await getRoomTypeById(res.roomTypeId);
-  if (!roomType) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND_BARE);
+  if (!roomType) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
   const { checkIn, checkOut, extraBed } = parsed.data;
 

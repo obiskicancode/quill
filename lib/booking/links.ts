@@ -1,6 +1,3 @@
-/**
- * Builds URLs that carry a stay (dates and guests) between public pages.
- */
 import type { StayInput } from '@/types/stay.types';
 
 /** Serialises the stay into query parameters, omitting empty dates. */
@@ -15,7 +12,6 @@ export function stayParams(stay: StayInput): URLSearchParams {
   return params;
 }
 
-/** Link into Checkout with the chosen room, dates, guests and extra bed. */
 export function bookingHref(
   base: string,
   slug: string,

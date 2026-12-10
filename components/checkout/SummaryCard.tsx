@@ -12,6 +12,7 @@ import { useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { TextLink, textLinkRecipe } from '@/components/ui/text-link';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   formatCountdown,
   formatDeadline,
@@ -135,14 +136,7 @@ export function StayFacts({
   );
 }
 
-/**
- * What the stay costs and how much of the hold is left.
- *
- * The rail scrolls on a short laptop, so the two facts a guest is working
- * against disappear exactly when they are needed most: while the form below is
- * long. Pinned to the top of the card they stay in view; the same numbers are
- * spelled out below, so the strip is hidden from assistive tech.
- */
+/** Repeats totals above the scroll region; hidden from assistive tech to avoid duplication. */
 function PinnedTotals({ quote, hold }: Pick<SummaryProps, 'quote' | 'hold'>) {
   return (
     <div
@@ -169,7 +163,7 @@ function PinnedTotals({ quote, hold }: Pick<SummaryProps, 'quote' | 'hold'>) {
         >
           <Clock className="size-4 shrink-0" />
           {hold.expired
-            ? 'Hold expired'
+            ? ERROR_MESSAGES.HOLD_EXPIRED_2
             : hold.expiring
               ? `Hold ends ${formatCountdown(hold.remainingMs ?? 0)}`
               : `Room held ${formatCountdown(hold.remainingMs ?? 0)}`}
@@ -254,7 +248,7 @@ export function SummaryCard({
           </p>
         ) : hold.expired ? (
           <p className="font-semibold text-destructive">
-            Your hold has expired.
+            {ERROR_MESSAGES.YOUR_HOLD_HAS_EXPIRED}
           </p>
         ) : (
           <p className={hold.expiring ? 'font-semibold text-destructive' : ''}>

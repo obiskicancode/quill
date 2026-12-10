@@ -25,7 +25,6 @@ interface PaymentsPanelProps {
   onRefund?: (payment: ReservationPaymentItem) => void;
 }
 
-/** Reservation payment ledger, proofs and refunds. */
 export function PaymentsPanel({
   payments,
   reservationId,
@@ -91,7 +90,6 @@ export function PaymentsPanel({
                   )}
                 </div>
 
-                {/* Transfer Proof & Actions */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {p.proofKey && (
                     <Button
@@ -114,7 +112,6 @@ export function PaymentsPanel({
                     </Button>
                   )}
 
-                  {/* Verify Action Button */}
                   {p.status === 'pending' &&
                     canVerifyTransfer &&
                     onVerifyTransfer && (
@@ -128,7 +125,6 @@ export function PaymentsPanel({
                       </Button>
                     )}
 
-                  {/* Refund Action Button */}
                   {p.status === 'paid' &&
                     p.type !== 'refund' &&
                     canRefund &&

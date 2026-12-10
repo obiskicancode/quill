@@ -1,0 +1,186 @@
+'use client';
+
+import { Archive, ShieldAlert, UserCheck, X } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/confirm';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { useBulkEnquiries } from '@/hooks/services/admin/use-enquiries';
+import type { StaffOption } from '@/types/enquiries-admin.types';
+
+interface EnquiryBulkBarProps {
+  selectedIds: string[];
+  totalOnPage: number;
+  staffMembers: StaffOption[];
+  onClearSelection: () => void;
+}
+
+export function EnquiryBulkBar({
+  selectedIds,
+  totalOnPage,
+  staffMembers,
+  onClearSelection,
+}: EnquiryBulkBarProps) {
+  const bulkEnquiriesMutation = useBulkEnquiries();
+
+  const isProcessing = bulkEnquiriesMutation.isPending;
+  const confirm = useConfirm();
+
+  async function setConfirmDialog(options: {
+    open: boolean;
+    title: string;
+    description: string;
+    action: 'assign' | 'close' | 'spam' | 'not_spam';
+    assignedTo?: string;
+  }) {
+    if (
+      await confirm({
+        title: options.title,
+        description: options.description,
+        confirmLabel: 'Apply to selected enquiries',
+      })
+    ) {
+      await executeBulkAction(options.action, options.assignedTo);
+    }
+  }
+
+  if (selectedIds.length === 0) return null;
+
+  async function executeBulkAction(
+    action: 'assign' | 'close' | 'spam' | 'not_spam',
+    assignedTo?: string,
+  ) {
+    if (bulkEnquiriesMutation.isPending) return;
+    try {
+      const res = await bulkEnquiriesMutation.mutateAsync([
+        {
+          action,
+          ids: selectedIds,
+          assignedTo: assignedTo || null,
+        },
+      ]);
+
+      const data = res;
+
+      toast.add({
+        title: 'Bulk action completed',
+        description: `Updated ${data.data.modifiedCount} enquiries.`,
+        type: 'success',
+      });
+
+      onClearSelection();
+    } catch (err: unknown) {
+      toast.add({
+        title: ERROR_MESSAGES.BULK_ACTION_FAILED,
+        description:
+          err instanceof Error
+            ? err.message
+            : ERROR_MESSAGES.AN_ERROR_OCCURRED_DURING_BULK_UPDATE,
+        type: 'error',
+      });
+    }
+  }
+
+  return (
+    <>
+      <div className="fixed bottom-6 left-1/2 z-40 w-[95%] max-w-2xl -translate-x-1/2">
+        <div className="flex animate-in flex-wrap items-center justify-between gap-3 rounded-xl border border-white/20 bg-ink p-3 text-paper shadow-float duration-200 fade-in slide-in-from-bottom-4">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-primary px-2 py-0.5 text-caption font-bold text-primary-foreground">
+              {selectedIds.length} of {totalOnPage} selected
+            </span>
+            <span className="hidden text-caption text-white/70 sm:inline">
+              (Current page only)
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Select
+              onValueChange={(val) => {
+                if (!val) return;
+                const staffId = String(val);
+                setConfirmDialog({
+                  open: true,
+                  title: `Assign ${selectedIds.length} Enquiries?`,
+                  description: `These enquiries will be assigned to ${
+                    staffMembers.find((s) => s.id === staffId)?.name || 'staff'
+                  }.`,
+                  action: 'assign',
+                  assignedTo: staffId,
+                });
+              }}
+            >
+              <SelectTrigger className="h-8 w-32.5 border-white/20 bg-white/10 text-caption text-white hover:bg-white/20">
+                <UserCheck className="mr-1 size-3" />
+                <SelectValue placeholder="Assign to..." />
+              </SelectTrigger>
+              <SelectContent>
+                {staffMembers.map((staff) => (
+                  <SelectItem key={staff.id} value={staff.id}>
+                    {staff.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isProcessing}
+              onClick={() => {
+                setConfirmDialog({
+                  open: true,
+                  title: `Close ${selectedIds.length} Enquiries?`,
+                  description:
+                    'Closed enquiries can be reopened later. Converted bookings will remain protected.',
+                  action: 'close',
+                });
+              }}
+              className="h-8 px-2.5 text-caption text-white hover:bg-white/20"
+            >
+              <Archive className="mr-1 size-3.5" />
+              Close
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isProcessing}
+              onClick={() => {
+                setConfirmDialog({
+                  open: true,
+                  title: `Mark ${selectedIds.length} Enquiries as Spam?`,
+                  description:
+                    'Spam enquiries are removed from active counts and tabs, moving to the Spam tab.',
+                  action: 'spam',
+                });
+              }}
+              className="h-8 px-2.5 text-caption text-destructive-on-dark hover:bg-destructive/20"
+            >
+              <ShieldAlert className="mr-1 size-3.5" />
+              Spam
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClearSelection}
+              aria-label="Clear selection"
+              className="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

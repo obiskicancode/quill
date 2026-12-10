@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, MessageCircle, Phone, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { telHref, whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';
 
@@ -13,7 +14,6 @@ import { EASE_OUT } from './motion/variants';
 import { SiteLogo } from './SiteLogo';
 import { Button, ButtonLink } from './ui/button';
 
-/** Public site header: navigation, mobile menu and availability search. */
 export function Header() {
   const site = useSite();
   const pathname = usePathname();

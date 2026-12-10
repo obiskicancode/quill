@@ -46,13 +46,11 @@ describe('CSRF & Cookie Unification Tests', () => {
     assert.strictEqual(BOOKING_ACCESS_TTL_SECONDS, 7200); // 2h
     assert.strictEqual(BOOKING_MANAGE_TTL_SECONDS, 1800); // 30m
 
-    // Default options
     const defaults = buildCookieOptions();
     assert.strictEqual(defaults.httpOnly, true);
     assert.strictEqual(defaults.sameSite, 'lax');
     assert.strictEqual(defaults.path, '/');
 
-    // Overrides
     const overrides = buildCookieOptions({ httpOnly: false, maxAge: 500 });
     assert.strictEqual(overrides.httpOnly, false);
     assert.strictEqual(overrides.maxAge, 500);
@@ -77,28 +75,24 @@ describe('CSRF & Cookie Unification Tests', () => {
       'booking-access-val',
     );
 
-    // Signing access level 'checkout'
     const resCheckout = NextResponse.json({ ok: true });
     setBookingAccessCookie(resCheckout, 'REF-101', 'checkout');
     const checkoutVal = resCheckout.cookies.get('quill_bk_REF-101')?.value;
     assert.ok(checkoutVal && checkoutVal !== 'checkout');
     assert.strictEqual(readAccessValue('REF-101', checkoutVal), 'checkout');
 
-    // Signing access level 'verified'
     const resVerified = NextResponse.json({ ok: true });
     setBookingAccessCookie(resVerified, 'REF-102', 'verified');
     const verifiedVal = resVerified.cookies.get('quill_bk_REF-102')?.value;
     assert.ok(verifiedVal && verifiedVal !== 'verified');
     assert.strictEqual(readAccessValue('REF-102', verifiedVal), 'verified');
 
-    // Setting manage cookie with custom value
     setBookingManageCookie(res, 'REF-999', 'manage-session-val');
     assert.strictEqual(
       res.cookies.get('quill_mg_REF-999')?.value,
       'manage-session-val',
     );
 
-    // Setting manage cookie with auto-generated session
     const resManage = NextResponse.json({ ok: true });
     setBookingManageCookie(resManage, 'REF-103');
     const manageVal = resManage.cookies.get('quill_mg_REF-103')?.value;
@@ -116,7 +110,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     });
     assert.strictEqual(sameOrigin(noOrigin), true);
 
-    // Matching origin and host
     const matching = new Request('http://localhost:3002/api/test', {
       headers: {
         host: 'localhost:3002',
@@ -125,7 +118,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     });
     assert.strictEqual(sameOrigin(matching), true);
 
-    // Matching x-forwarded-host
     const fwdHost = new Request('http://internal-ip/api/test', {
       headers: {
         'x-forwarded-host': 'example.com',
@@ -134,7 +126,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     });
     assert.strictEqual(sameOrigin(fwdHost), true);
 
-    // Mismatched origin
     const mismatched = new Request('http://localhost:3002/api/test', {
       headers: {
         host: 'localhost:3002',
@@ -159,7 +150,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     );
     assert.strictEqual(verifyManageCsrfToken(ref, exp + 10, manageCsrf), false);
 
-    // Valid checkManageCsrf request
     const validReq = new Request(
       'http://localhost:3002/api/reservations/BK-TEST-123/cancel',
       {
@@ -173,7 +163,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     );
     assert.strictEqual(checkManageCsrf(validReq, manageCsrf), null);
 
-    // Wrong CSRF header
     const badReq = new Request(
       'http://localhost:3002/api/reservations/BK-TEST-123/cancel',
       {
@@ -196,11 +185,9 @@ describe('CSRF & Cookie Unification Tests', () => {
     const validToken = createCsrfToken();
     assert.strictEqual(verifyCsrfToken(validToken), true);
 
-    // Alias createCsrfToken works identically
     const aliasToken = createCsrfToken();
     assert.strictEqual(verifyCsrfToken(aliasToken), true);
 
-    // Valid admin request passing both cookie and header
     const validReq = new Request('http://localhost:3002/api/admin/auth/login', {
       method: 'POST',
       headers: {
@@ -211,7 +198,6 @@ describe('CSRF & Cookie Unification Tests', () => {
       },
     });
     assert.strictEqual(checkCsrf(validReq), null);
-    // Alias checkCsrf works identically
     assert.strictEqual(checkCsrf(validReq), null);
 
     // Forged token
@@ -238,7 +224,6 @@ describe('CSRF & Cookie Unification Tests', () => {
     const expiredToken = createCsrfToken(-30);
     assert.strictEqual(verifyCsrfToken(expiredToken), false);
 
-    // Mismatched header and cookie
     const mismatchReq = new Request(
       'http://localhost:3002/api/admin/auth/login',
       {

@@ -24,14 +24,18 @@ export function registerPaymentProvider(
   id: PaymentProvider,
   factory: PaymentProviderFactory,
 ): void {
-  registry.set(id, factory);
+  registry.set(id.trim().toLowerCase() as PaymentProvider, factory);
 }
 
 /** Resolves the configured provider id, defaulting to Paystack when unset. */
 export function getActivePaymentProviderId(): PaymentProvider {
-  const configured = (config.PAYMENT.PROVIDER ?? 'paystack').toLowerCase();
+  const configured = (config.PAYMENT.PROVIDER ?? 'paystack')
+    .trim()
+    .toLowerCase();
   if (!isPaymentProviderId(configured))
-    throw new Error(ERROR_MESSAGES.UNSUPPORTED_PAYMENT_PROVIDER(configured));
+    throw new Error(
+      ERROR_MESSAGES.PAYMENT_PROVIDER_ADAPTER_MISSING(configured),
+    );
   return configured;
 }
 
@@ -39,15 +43,17 @@ export function getActivePaymentProviderId(): PaymentProvider {
 export function createPaymentProvider(
   id: PaymentProvider = getActivePaymentProviderId(),
 ): PaymentProviderAdapter {
-  const factory = registry.get(id) ?? builtins[id];
+  id = id.trim().toLowerCase() as PaymentProvider;
+  const factory =
+    registry.get(id) ??
+    (Object.hasOwn(builtins, id) ? builtins[id] : undefined);
   if (!factory)
     throw new Error(ERROR_MESSAGES.PAYMENT_PROVIDER_ADAPTER_MISSING(id));
   return factory();
 }
 
-/** Returns an adapter, or null when creation fails. */
 export function tryGetPaymentProvider(
-  id: PaymentProvider = getActivePaymentProviderId(),
+  id?: PaymentProvider,
 ): PaymentProviderAdapter | null {
   try {
     return createPaymentProvider(id);
@@ -57,9 +63,7 @@ export function tryGetPaymentProvider(
 }
 
 /** True only when the provider can be created and has its credentials configured. */
-export function isPaymentProviderAvailable(
-  id: PaymentProvider = getActivePaymentProviderId(),
-): boolean {
+export function isPaymentProviderAvailable(id?: PaymentProvider): boolean {
   try {
     return createPaymentProvider(id).isConfigured();
   } catch {

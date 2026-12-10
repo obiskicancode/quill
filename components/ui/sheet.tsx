@@ -33,10 +33,6 @@ const sheetSizeClass = {
   '2xl': 'sm:max-w-2xl',
 } as const;
 
-/**
- * Same two materials as `DialogContent`: `popover` is the staff-facing card
- * white, `paper` the guest-facing warm surface.
- */
 const sheetSurfaceClass = {
   popover: 'bg-popover text-popover-foreground',
   paper: 'bg-paper text-ink',
@@ -136,10 +132,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-/**
- * The scroll region between header and footer. Padding belongs here, never on
- * `SheetContent`, so a full-bleed footer stays aligned with the panel edge.
- */
+// Keep padding off SheetContent so full-bleed regions stay aligned.
 function SheetBody({
   className,
   render,

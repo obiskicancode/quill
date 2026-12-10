@@ -9,8 +9,7 @@ export interface RichLink {
 }
 
 /**
- * Admin rich text. The original p/h3/ul shapes are unchanged, so existing pages keep working;
- * policy pages add h2, ol and tables, plus optional inline links on a paragraph.
+ * Admin rich text with headings, lists, tables and optional paragraph links.
  */
 export type RichBlock =
   | { type: 'p'; text: string; links?: RichLink[] }
@@ -78,7 +77,6 @@ export interface AnalyticsSettings {
   marketingEnabled: boolean;
 }
 
-/** Consent storage settings, read by the cookie banner. */
 export interface ConsentSettings {
   /** The banner only appears when something optional is actually configured. */
   enabled: boolean;
@@ -96,7 +94,6 @@ export interface ValueCard {
   text: string;
 }
 
-/** site_pages: one row per page. */
 export interface SitePage {
   slug: 'about' | 'amenities' | 'gallery' | 'contact';
   title: string;
@@ -136,8 +133,8 @@ export interface PolicyPage {
 }
 
 export type CancellationPolicyType =
-  'flexible' | 'moderate' | 'non_refundable' | 'custom';
-export type SmokingPolicy = 'not_allowed' | 'outside_only' | 'allowed';
+  'flexible' | 'moderate' | 'strict' | 'non_refundable' | 'custom';
+export type SmokingPolicy = 'non_smoking' | 'designated_areas' | 'permitted';
 
 /** Structured policy facts, merged into the cancellation and house-rules pages. */
 export interface PolicySettings {
@@ -219,9 +216,7 @@ export interface GalleryImageRecord {
   height: number;
   sortOrder: number;
   isPublished: boolean;
-  /** Dominant colour, shown while the photo loads. */
   color: string | null;
-  /** Optional tiny blurred preview (a base64 data URL). */
   blurDataURL: string | null;
 }
 

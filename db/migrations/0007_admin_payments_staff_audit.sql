@@ -11,14 +11,14 @@ ADD COLUMN IF NOT EXISTS purpose token_purpose NOT NULL DEFAULT 'reset';
 
 -- 2. Staff user additions
 ALTER TABLE staff_users
-ADD COLUMN IF NOT EXISTS invited_by uuid REFERENCES staff_users (id) ON DELETE SET NULL,
-ADD COLUMN IF NOT EXISTS deactivated_at timestamptz,
-ADD COLUMN IF NOT EXISTS deactivated_by uuid REFERENCES staff_users (id) ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS invited_by UUID REFERENCES staff_users (id) ON DELETE SET NULL,
+ADD COLUMN IF NOT EXISTS deactivated_at TIMESTAMPTZ,
+ADD COLUMN IF NOT EXISTS deactivated_by UUID REFERENCES staff_users (id) ON DELETE SET NULL;
 
 -- 3. Payments reconciliation additions & indexes
 ALTER TABLE payments
-ADD COLUMN IF NOT EXISTS reconciled_at timestamptz,
-ADD COLUMN IF NOT EXISTS reconciled_by uuid REFERENCES staff_users (id) ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS reconciled_at TIMESTAMPTZ,
+ADD COLUMN IF NOT EXISTS reconciled_by UUID REFERENCES staff_users (id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_payments_reconciled_at ON payments (reconciled_at);
 

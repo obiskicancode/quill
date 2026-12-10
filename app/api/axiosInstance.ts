@@ -57,9 +57,6 @@ function processQueue(error: unknown) {
   failedQueue = [];
 }
 
-/**
- * Inject CSRF Token on state-changing methods
- */
 apiClient.interceptors.request.use((request) => {
   const method = request.method?.toUpperCase() ?? 'GET';
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -77,9 +74,6 @@ apiClient.interceptors.request.use((request) => {
   return request;
 });
 
-/**
- * Handle 401 Expirations with Smart Path Routing
- */
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {

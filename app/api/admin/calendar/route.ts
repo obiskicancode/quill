@@ -2,10 +2,11 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { getCalendarData } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { calendarQuerySchema } from '@/schemas/calendar.schema';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone || 'Africa/Lagos';
-  const { today } = hotelClock(new Date(), timezone);
+  const { today } = zonedClock(new Date(), timezone);
 
   const from = parsed.data.from || today;
   const days = parsed.data.days;
@@ -48,6 +49,12 @@ export async function GET(request: NextRequest) {
 
     return apiOk(calendar, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/calendar',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message

@@ -9,6 +9,7 @@ import {
   updateAdminRoomTypeDetails,
 } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { RoomTypeInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,12 @@ export async function GET(
     }
     return apiOk(detail, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/room-types/[id]',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message
@@ -49,7 +56,7 @@ export async function PATCH(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_ROOM_TYPE_DETAILS,
+      ERROR_MESSAGES.INVALID_ROOM_TYPE_DATA,
       parsed.error.flatten(),
     );
   }

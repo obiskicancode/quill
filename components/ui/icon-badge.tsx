@@ -10,7 +10,6 @@ const TONE = {
 
 const SIZE = {
   lead: 'size-12 [&>svg]:size-6',
-  /** Sits in a dense row beside two lines of text. */
   inline: 'size-10 [&>svg]:size-5',
 } as const;
 

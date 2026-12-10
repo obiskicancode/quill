@@ -3,20 +3,15 @@
  * dimensions, then normalized to WebP with a thumbnail and blur placeholder.
  */
 
-import fs from 'fs';
-import path from 'path';
 import sharp from 'sharp';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { publicAssetStorage, uploadPublicAsset } from '@/lib/storage/assets';
 
-/** Maximum accepted upload size in bytes. */
 export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-/** Minimum accepted image width in pixels. */
 export const MIN_IMAGE_WIDTH = 800;
-/** Minimum accepted image height in pixels. */
 export const MIN_IMAGE_HEIGHT = 600;
 
-/** The normalized WebP outputs produced from one uploaded image. */
 export interface ProcessedRoomImage {
   fullBuffer: Buffer;
   thumbBuffer: Buffer;
@@ -39,22 +34,20 @@ export function validateImageMagicBytes(buffer: Buffer): {
     return { valid: false, error: ERROR_MESSAGES.IMAGE_TOO_SMALL };
   }
 
-  // JPEG: FF D8 FF
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { valid: true, mimeType: 'image/jpeg' };
   }
 
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buffer[0] === 0x89 &&
     buffer[1] === 0x50 &&
     buffer[2] === 0x4e &&
-    buffer[3] === 0x47
+    buffer[3] === 0x47 &&
+    buffer.subarray(4, 8).equals(Buffer.from([13, 10, 26, 10]))
   ) {
     return { valid: true, mimeType: 'image/png' };
   }
 
-  // WebP: RIFF (bytes 0-3) and WEBP (bytes 8-11)
   const isRiff =
     buffer[0] === 0x52 &&
     buffer[1] === 0x49 &&
@@ -109,7 +102,6 @@ export async function processRoomImage(
     );
   }
 
-  // Full WebP (Max 1920x1080 inside, strip EXIF metadata)
   const fullSharp = sharp(buffer)
     .rotate() // Auto-orient based on EXIF before stripping
     .resize({
@@ -130,7 +122,6 @@ export async function processRoomImage(
     .webp({ quality: 75 })
     .toBuffer();
 
-  // Blur data URL (16x10 low-res WebP base64)
   const blurBuffer = await sharp(buffer)
     .rotate()
     .resize(16, 10, { fit: 'cover' })
@@ -150,32 +141,35 @@ export async function processRoomImage(
   };
 }
 
-/**
- * Saves image buffers to storage (local public folder fallback or S3).
- */
+/** Saves normalized images through the configured public storage adapter. */
 export async function saveProcessedImage(params: {
   filenameBase: string;
   processed: ProcessedRoomImage;
+  directory?: 'rooms' | 'gallery';
 }): Promise<{ imageUrl: string; thumbnailUrl: string }> {
-  const { filenameBase, processed } = params;
-
-  // Local uploads directory: <cwd>/public/uploads/rooms
-  const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'rooms');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  const { filenameBase, processed, directory = 'rooms' } = params;
+  const keys = [
+    `${directory}/${filenameBase}.webp`,
+    `${directory}/${filenameBase}-thumb.webp`,
+  ];
+  try {
+    const imageUrl = await uploadPublicAsset(
+      directory,
+      keys[0],
+      processed.fullBuffer,
+      'image/webp',
+    );
+    const thumbnailUrl = await uploadPublicAsset(
+      directory,
+      keys[1],
+      processed.thumbBuffer,
+      'image/webp',
+    );
+    return { imageUrl, thumbnailUrl };
+  } catch (error) {
+    await Promise.allSettled(
+      keys.map((key) => publicAssetStorage(directory).deleteObject(key)),
+    );
+    throw error;
   }
-
-  const fullFilename = `${filenameBase}.webp`;
-  const thumbFilename = `${filenameBase}-thumb.webp`;
-
-  const fullPath = path.join(uploadsDir, fullFilename);
-  const thumbPath = path.join(uploadsDir, thumbFilename);
-
-  await fs.promises.writeFile(fullPath, processed.fullBuffer);
-  await fs.promises.writeFile(thumbPath, processed.thumbBuffer);
-
-  return {
-    imageUrl: `/uploads/rooms/${fullFilename}`,
-    thumbnailUrl: `/uploads/rooms/${thumbFilename}`,
-  };
 }

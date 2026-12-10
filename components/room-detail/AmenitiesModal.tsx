@@ -40,14 +40,16 @@ export function AmenitiesModal({
           Show all {total} amenities
         </Button>
       ) : (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
           className={cn(textLinkClasses, 'text-small')}
         >
           {trigger}
-        </button>
+        </Button>
       )}
       <DialogContent size="xl" surface="paper">
         <DialogHeader>

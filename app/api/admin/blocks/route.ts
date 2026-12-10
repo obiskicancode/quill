@@ -1,15 +1,17 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   bulkCreateRoomBlocks,
   listBlocksPaginated,
 } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import {
   blocksListQuerySchema,
   createBlockSchema,
@@ -43,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone || 'Africa/Lagos';
-  const { today } = hotelClock(new Date(), timezone);
+  const { today } = zonedClock(new Date(), timezone);
 
   try {
     const list = await listBlocksPaginated({
@@ -52,6 +54,12 @@ export async function GET(request: NextRequest) {
     });
     return apiOk(list, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message
@@ -88,7 +96,7 @@ export async function POST(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone || 'Africa/Lagos';
-  const { today } = hotelClock(new Date(), timezone);
+  const { today } = zonedClock(new Date(), timezone);
 
   if (reason === 'owner_hold' || reason === 'renovation') {
     if (guard.context.role !== 'owner' && guard.context.role !== 'manager') {
@@ -142,11 +150,17 @@ export async function POST(request: NextRequest) {
       { status: 201, noCache: true },
     );
   } catch (error: unknown) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks',
+      operation: 'POST',
+    });
+
     // Database exclusion constraint violation check (SQLSTATE 23P01)
     const errObj = error as { code?: string; message?: string };
-    if (errObj.code === '23P01') {
+    if (errObj.code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_CREATE_CONFLICT, {
-        sqlState: '23P01',
+        sqlState: ERROR_CODES.DB_EXCLUSION_VIOLATION,
       });
     }
     const message =

@@ -25,7 +25,6 @@ export type ViolationCode =
 export interface Violation {
   code: ViolationCode;
   message: string;
-  /** One tap that fixes the problem. */
   fix?: { label: string; patch: StayPatch };
 }
 

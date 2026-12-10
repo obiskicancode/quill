@@ -17,7 +17,7 @@ export function PolicySection({
   refundNow,
 }: {
   v: GuestReservation;
-  /** Manage page: what cancelling right now would do. */ refundNow?: CancellationPreview | null;
+  refundNow?: CancellationPreview | null;
 }) {
   const c = v.policy.cancellation;
   const headline = c.nonRefundable

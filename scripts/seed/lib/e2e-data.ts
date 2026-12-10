@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   amenities,
   hotelSettings,
@@ -14,6 +15,7 @@ import {
 import { addDays, hotelClock, nightsBetween } from '@/lib/dates';
 
 import { deterministicUuid } from './deterministic';
+import { seedReservationSnapshot } from './reservation-snapshot';
 import { recordSeed, type SeedExecutor } from './seed-records';
 
 const id = (key: string) => deterministicUuid('e2e', key);
@@ -22,10 +24,9 @@ export async function runE2EData(
   executor: SeedExecutor,
   now: Date = new Date(),
 ): Promise<void> {
-  const [settings] = await executor
-    .select({ timezone: hotelSettings.timezone })
-    .from(hotelSettings)
-    .limit(1);
+  const [settings] = await executor.select().from(hotelSettings).limit(1);
+  if (!settings)
+    throw new Error(ERROR_MESSAGES.RUN_SEED_BOOTSTRAP_BEFORE_E2E_DATA);
   const today = hotelClock(now, settings?.timezone ?? 'Africa/Lagos').today;
   const checkIn = addDays(today, 7);
   const checkOut = addDays(today, 9);
@@ -117,6 +118,7 @@ export async function runE2EData(
       guestEmailMissing: false,
       guestPhone: '+2348090000001',
       guestCountry: 'NG',
+      arrivalTime: 'unsure',
       checkIn,
       checkOut,
       adults: 2,
@@ -133,7 +135,7 @@ export async function runE2EData(
       taxMinor: 0,
       serviceChargeMinor: 0,
       totalMinor: total,
-      depositRequiredMinor: 0,
+      depositRequiredMinor: total,
       amountPaidMinor: total,
       amountRefundedMinor: 0,
       balanceMinor: 0,
@@ -141,7 +143,39 @@ export async function runE2EData(
       termsAcceptedAt: now,
       termsAcceptedIp: '203.0.113.20',
       confirmedAt: now,
-      snapshot: { seed: 'e2e' },
+      snapshot: {
+        ...seedReservationSnapshot({
+          hotel: settings,
+          room: {
+            name: 'E2E Room',
+            slug: 'e2e-room',
+            bedConfig: '1 queen bed',
+            image: null,
+          },
+          checkIn,
+          breakdown: {
+            nights,
+            lines: Array.from({ length: nights }, (_, index) => ({
+              date: addDays(checkIn, index),
+              rateMinor: nightlyRate,
+              note: null,
+            })),
+            roomSubtotalMinor: total,
+            averageNightlyMinor: nightlyRate,
+            extraBed: null,
+            serviceChargePercent: 0,
+            serviceChargeMinor: 0,
+            taxPercent: 0,
+            taxMinor: 0,
+            taxIncluded: false,
+            totalMinor: total,
+            extras: [],
+            discount: null,
+            otherLevy: null,
+          },
+        }),
+        seed: 'e2e',
+      },
       createdAt: now,
       updatedAt: now,
     })

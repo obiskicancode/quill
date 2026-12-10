@@ -1,19 +1,12 @@
-import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '@/db';
-import {
-  amenities,
-  hotelSettings,
-  notificationRecipients,
-  notificationTemplates,
-  sitePages,
-} from '@/db/schema';
+import { amenities, hotelSettings, sitePages } from '@/db/schema';
 import type { NewSitePage } from '@/db/types';
+import { richBlocksToMarkdown } from '@/lib/content/markdown-sanitizer';
 import { runOwnerSeed } from '@/scripts/seed/lib/create-owner';
 import fixtures from '@/scripts/seed/lib/fixtures.json';
 
-import { requiredEnv } from './args';
-import { DEFAULT_NOTIFICATION_TEMPLATES } from './notification-templates';
 import type { SeedExecutor } from './seed-records';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,9 +54,9 @@ function settingsValues(now: Date) {
   const cancellation = policy.cancellation as AnyRecord;
   const rules = policy.houseRules as AnyRecord;
   const address = content.address as AnyRecord;
-  const publicEmail = content.publicEmail ?? site.contact?.email ?? null;
+  const publicEmail = z.email().safeParse(content.publicEmail).data ?? null;
   const publicPhones = (content.publicPhones ?? []).map(
-    (phone: AnyRecord) => phone.display ?? phone.tel,
+    (phone: AnyRecord) => phone.tel,
   );
 
   return {
@@ -95,7 +88,8 @@ function settingsValues(now: Date) {
       site.contact?.whatsappMessage ??
       'Hello, I would like to enquire about a room.',
     publicEmail,
-    contactFormRecipient: content.contactFormRecipient ?? publicEmail ?? null,
+    contactFormRecipient:
+      z.email().safeParse(content.contactFormRecipient).data ?? publicEmail,
     receptionHours: content.receptionHours ?? site.reception ?? null,
     googleReviewsUrl: content.googleReviewsUrl ?? null,
     enquiryResponseHours: content.enquiryResponseHours ?? 24,
@@ -105,8 +99,8 @@ function settingsValues(now: Date) {
     cancellationPolicyType: cancellation.policyType ?? 'moderate',
     freeCancellationHours: room.freeCancellationHours ?? 48,
     afterDeadlineRule: {
-      kind: 'percent',
-      value: cancellation.refundPercentAfterWindow ?? 0,
+      kind: 'refund_percent',
+      percent: cancellation.refundPercentAfterWindow ?? 0,
     },
     depositBps: 0,
     taxBps: 0,
@@ -128,7 +122,7 @@ function settingsValues(now: Date) {
     ].filter(Boolean) as string[],
     petsAllowed: rules.petsAllowed ?? false,
     petsPolicyText: rules.petsNote ?? null,
-    smokingPolicy: rules.smokingPolicy ?? 'non_smoking',
+    smokingPolicy: rules.smokingPolicy,
     minLeadTimeHours: 2,
     maxAdvanceBookingDays: room.bookingWindowDays ?? 365,
     minNights: room.minNights ?? 1,
@@ -174,7 +168,8 @@ function legalPage(slug: string, now: Date): NewSitePage | null {
     heroImageUrl: null,
     heroImageAlt: null,
     content: {
-      page,
+      bodyMarkdown: richBlocksToMarkdown(page.body ?? []),
+      structured: {},
       body: page.body ?? [
         {
           type: 'p',
@@ -210,17 +205,15 @@ function contentPage(slug: string, now: Date): NewSitePage {
       heroImageUrl: site.hero?.image?.src ?? null,
       heroImageAlt: site.hero?.image?.alt ?? null,
       content: {
-        page: {
-          title: site.name,
-          intro: site.description,
-          body: [
-            {
-              type: 'p',
-              text: '[PLACEHOLDER — add the home page introduction before publishing]',
-            },
-          ],
-        },
-        body: [],
+        body: [
+          {
+            type: 'p',
+            text: '[PLACEHOLDER — add the home page introduction before publishing]',
+          },
+        ],
+        bodyMarkdown:
+          '[PLACEHOLDER — add the home page introduction before publishing]',
+        structured: {},
       },
       metaTitle: site.name,
       metaDescription: site.description ?? null,
@@ -241,8 +234,9 @@ function contentPage(slug: string, now: Date): NewSitePage {
     heroImageUrl: page.heroImage?.src ?? null,
     heroImageAlt: page.heroImage?.alt ?? null,
     content: {
-      page: { ...page, body: page.body ?? [] },
       body: page.body ?? [],
+      bodyMarkdown: richBlocksToMarkdown(page.body ?? []),
+      structured: page.structured ?? {},
     },
     metaTitle: page.metaTitle ?? null,
     metaDescription: page.metaDescription ?? null,
@@ -251,32 +245,6 @@ function contentPage(slug: string, now: Date): NewSitePage {
     createdAt: now,
     updatedAt: now,
   };
-}
-
-async function seedNotificationRecipients(
-  executor: SeedExecutor,
-): Promise<void> {
-  const email = requiredEnv('NOTIFICATION_RECIPIENT_EMAIL').toLowerCase();
-  for (const template of DEFAULT_NOTIFICATION_TEMPLATES) {
-    const [existing] = await executor
-      .select({ id: notificationRecipients.id })
-      .from(notificationRecipients)
-      .where(
-        and(
-          eq(notificationRecipients.templateKey, template.key),
-          eq(notificationRecipients.recipientType, 'email'),
-          eq(notificationRecipients.email, email),
-        ),
-      )
-      .limit(1);
-    if (existing) continue;
-    await executor.insert(notificationRecipients).values({
-      templateKey: template.key,
-      recipientType: 'email',
-      email,
-      isActive: true,
-    });
-  }
 }
 
 export interface BootstrapOptions {
@@ -314,15 +282,6 @@ export async function runBootstrap(
       })
       .onConflictDoNothing({ target: amenities.key });
   }
-
-  for (const template of DEFAULT_NOTIFICATION_TEMPLATES) {
-    await executor
-      .insert(notificationTemplates)
-      .values(template)
-      .onConflictDoNothing({ target: notificationTemplates.key });
-  }
-
-  await seedNotificationRecipients(executor);
 
   for (const slug of PAGE_SLUGS) {
     await executor

@@ -72,7 +72,6 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Car,
 };
 
-/** Amenity catalogue with create/edit dialogs, usage counts and reordering. */
 export function AmenitiesClient({ initialAmenities }: AmenitiesClientProps) {
   const confirm = useConfirm();
   const amenitiesQuery = useAmenities(initialAmenities);
@@ -86,7 +85,6 @@ export function AmenitiesClient({ initialAmenities }: AmenitiesClientProps) {
         ? ERROR_MESSAGES.FAILED_TO_RELOAD_AMENITIES
         : null;
 
-  // Dialog State
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAmenity, setEditingAmenity] = useState<AdminAmenity | null>(
     null,
@@ -161,7 +159,6 @@ export function AmenitiesClient({ initialAmenities }: AmenitiesClientProps) {
         />
       )}
 
-      {/* Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-small text-muted-foreground">
           Catalogue of {amenities.length} amenities available for room type
@@ -300,7 +297,6 @@ export function AmenitiesClient({ initialAmenities }: AmenitiesClientProps) {
         </div>
       )}
 
-      {/* Amenity Dialog */}
       {dialogOpen && (
         <AmenityDialog
           key={editingAmenity?.id || 'new'}

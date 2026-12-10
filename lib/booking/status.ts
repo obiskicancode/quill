@@ -20,7 +20,6 @@ export const TERMINAL_STATUSES: ReadonlySet<GuestReservationStatus> = new Set([
   'no_show',
 ]);
 
-/** Maps a reservation status and payment mode to the header style to render. */
 export function headerKind(
   reservation: Pick<GuestReservation, 'status' | 'mode'>,
 ): HeaderKind {

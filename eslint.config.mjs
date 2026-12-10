@@ -8,16 +8,23 @@ const eslintConfig = defineConfig([
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_' },
+      ],
     },
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    '.next/**',
-    'out/**',
-    'build/**',
-    'next-env.d.ts',
-  ]),
+  {
+    files: [
+      'app/**/*.{ts,tsx}',
+      'lib/**/*.ts',
+      'db/**/*.ts',
+      'scripts/**/*.ts',
+      'instrumentation.ts',
+    ],
+    rules: { 'no-console': 'error' },
+  },
+  globalIgnores(['.next/**', '.tmp/**', 'out/**', 'build/**', 'next-env.d.ts']),
 ]);
 
 export default eslintConfig;

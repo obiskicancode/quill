@@ -13,7 +13,6 @@ import type { ManageApiError } from '@/types/manage.types';
 import { getManageSession } from '../booking/session';
 import { rateLimit } from '../rate-limit';
 
-/** Builds the typed, no-store error envelope used by manage endpoints. */
 export const manageError = (status: number, error: ManageApiError) =>
   apiFail(status, error.message, error, { noCache: true });
 
@@ -30,7 +29,7 @@ export async function requireManage(
       ok: false,
       res: manageError(429, {
         code: ERROR_CODES.RATE_LIMITED,
-        message: ERROR_MESSAGES.MANAGE_RATE_LIMITED,
+        message: ERROR_MESSAGES.RATE_LIMITED,
         retryAfterSeconds: 60,
       }),
     };
@@ -52,7 +51,6 @@ export async function requireManage(
 /** Replays the stored answer when the same idempotency key arrives again, so a retry can never repeat a change. */
 export const replayKey = (scope: string, key: string) => `${scope}:${key}`;
 
-/** The session details a manage view needs (CSRF token and expiry). */
 export async function manageOpts(
   reference: string,
 ): Promise<{ csrf: string; expiresAt: number } | undefined> {

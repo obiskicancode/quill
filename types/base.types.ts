@@ -15,7 +15,6 @@ export interface ApiResponse<T> {
   data?: T;
 }
 
-/** Standard error body shape used across all API surfaces. */
 export interface ApiErrorBody {
   code?: string;
   message?: string;

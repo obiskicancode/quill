@@ -8,7 +8,6 @@ import { todayISO } from '@/lib/dates';
 import { buildSearchHref, initialSearch, validateSearch } from '@/lib/rooms';
 import type { SearchState } from '@/types/site.types';
 
-/** Compact availability search for the header, syncing dates and guests to the URL. */
 export function SearchBar() {
   const router = useRouter();
   const [search, setSearch] = useState<SearchState>(initialSearch);

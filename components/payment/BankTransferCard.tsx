@@ -33,10 +33,8 @@ interface BankTransferCardProps {
     error: string | null;
     onFile: (f: File | null) => void;
   };
-  /** Where the card sits in this page's heading outline. */
   heading?: 'h2' | 'h3' | 'h4';
   disabled?: boolean;
-  /** A receipt is already on file, so the upload is replaced by that news. */
   receiptReceived?: boolean;
   action?: ReactNode;
   note?: ReactNode;

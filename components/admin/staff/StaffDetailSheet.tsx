@@ -77,10 +77,6 @@ const StaffProfileFormSchema = StaffUpdateInputSchema.omit({ version: true });
 type ProfileInput = z.input<typeof StaffProfileFormSchema>;
 type ProfileOutput = z.output<typeof StaffProfileFormSchema>;
 
-/**
- * Staff detail and security actions: profile edits, role changes, activation,
- * lockout unlock, MFA reset, session revocation and password-reset email.
- */
 export function StaffDetailSheet({
   isOpen = true,
   staff,
@@ -313,7 +309,6 @@ export function StaffDetailSheet({
           </div>
         </SheetHeader>
 
-        {/* Content Body */}
         <SheetBody className="space-y-6">
           {message && (
             <Alert
@@ -325,7 +320,6 @@ export function StaffDetailSheet({
             </Alert>
           )}
 
-          {/* Edit Form */}
           <form
             onSubmit={handleSubmit(handleSaveProfile)}
             className="space-y-4 rounded-control border border-line bg-paper/30 p-4"
@@ -424,13 +418,11 @@ export function StaffDetailSheet({
             </div>
           </form>
 
-          {/* Quick Security Actions */}
           <div className="space-y-3 rounded-control border border-line p-4">
             <h3 className="font-semibold text-ink">
               Administrative & Security Actions
             </h3>
             <div className="grid grid-cols-1 gap-2 text-caption sm:grid-cols-2">
-              {/* Resend invite (invited accounts only) */}
               {staff.status === 'invited' && (
                 <Button
                   type="button"
@@ -449,7 +441,6 @@ export function StaffDetailSheet({
                 </Button>
               )}
 
-              {/* Unlock if locked */}
               {staff.status === 'locked' && (
                 <Button
                   type="button"
@@ -468,7 +459,6 @@ export function StaffDetailSheet({
                 </Button>
               )}
 
-              {/* Password reset email */}
               <Button
                 type="button"
                 variant="secondary"
@@ -485,7 +475,6 @@ export function StaffDetailSheet({
                 <span>Send Password Reset</span>
               </Button>
 
-              {/* Sign out of all sessions */}
               <Button
                 type="button"
                 variant="secondary"
@@ -502,7 +491,6 @@ export function StaffDetailSheet({
                 <span>Revoke All Sessions</span>
               </Button>
 
-              {/* Reset 2FA (Step-up required) */}
               {staff.mfaEnabled && (
                 <Button
                   type="button"
@@ -523,7 +511,6 @@ export function StaffDetailSheet({
                 </Button>
               )}
 
-              {/* Deactivate / Reactivate (Step-up required for deactivation) */}
               {staff.status !== 'deactivated' ? (
                 <Button
                   type="button"
@@ -562,7 +549,6 @@ export function StaffDetailSheet({
             </div>
           </div>
 
-          {/* Active Sessions */}
           <div className="space-y-3 rounded-control border border-line p-4">
             <h3 className="flex items-center gap-1.5 font-semibold text-ink">
               <Smartphone className="size-4 text-muted-foreground" /> Active
@@ -599,7 +585,6 @@ export function StaffDetailSheet({
             )}
           </div>
 
-          {/* Recent Audit Entries */}
           <div className="space-y-3 rounded-control border border-line p-4">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 font-semibold text-ink">

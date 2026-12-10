@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -15,6 +15,7 @@ import {
   useManageSignOut,
 } from '@/hooks/services/guest/use-manage';
 import { queryKeys } from '@/hooks/services/query-keys';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { headerKind } from '@/lib/booking/status';
 import type { GuestReservation } from '@/types/booking.types';
 
@@ -118,7 +119,6 @@ export function ManageView({
       setRefreshing(false);
     }
   }, [refetch, applyView]);
-  // Session countdown: when the 30 minutes are up, ask the guest to verify again.
   useEffect(() => {
     if (!m) return;
     const id = window.setInterval(() => {
@@ -130,14 +130,12 @@ export function ManageView({
   useEffect(() => {
     if (expired && !flowOpen) onExpired();
   }, [expired, flowOpen, onExpired]);
-  // Poll while a payment is being confirmed (the booking's, or the extra payment for new dates).
   const waiting =
     kind === 'confirming' || pending?.status === 'awaiting_payment';
   const previous = useRef(v);
   useEffect(() => {
     previous.current = v;
   }, [v]);
-  // Restart the 90 second window when polling stops.
   const [prevWaiting, setPrevWaiting] = useState(waiting);
   if (prevWaiting !== waiting) {
     setPrevWaiting(waiting);
@@ -320,7 +318,7 @@ export function ManageView({
             message={`Hello ${v.hotel.name}, I need help with booking ${v.reference}.`}
           >
             <ButtonLink
-              href={`/contact?topic=booking&ref=${encodeURIComponent(v.reference)}`}
+              href={`/contact?topic=booking_enquiry&ref=${encodeURIComponent(v.reference)}`}
               variant="secondary"
               icon={<MessageSquare className="size-5" aria-hidden />}
             >

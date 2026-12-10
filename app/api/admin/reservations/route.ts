@@ -3,18 +3,16 @@ import { NextRequest } from 'next/server';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { can } from '@/lib/auth/permissions';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
-import {
-  adminCreateReservation,
   getFilterOptions,
   getReservationsAdminList,
 } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
+import { adminCreateReservation } from '@/lib/reservations/admin-commands';
 import {
   createReservationSchema,
   reservationsListQuerySchema,
@@ -60,7 +58,7 @@ export async function GET(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   const canViewGuestContact = can(guard.context.role, 'guest.contact.view');
 
@@ -91,7 +89,9 @@ export async function GET(request: NextRequest) {
 
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load reservations list:', error);
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS_LIST, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_RESERVATIONS);
   }
 }
@@ -113,23 +113,16 @@ export async function POST(request: NextRequest) {
   }
 
   const idKey = `admin:res:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const created = await adminCreateReservation(
-      parsed.data,
-      guard.context.user.id,
-      guard.context.role,
+    const created = await reservationCommand(idKey, parsed.data, null, (tx) =>
+      adminCreateReservation(
+        parsed.data,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, created, 201, 60, {
-      reservationId: created.id,
-      method: 'POST',
-      path: '/api/admin/reservations',
-    });
 
     return apiOk(created, { status: 201, noCache: true });
   } catch (error) {

@@ -1,7 +1,9 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
+
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 import { fadeUp, scaleIn } from './variants';
 
@@ -15,7 +17,6 @@ interface StaggerItemProps {
   delay?: number;
 }
 
-/** A child of a `<StaggerGroup>`. Animates when the parent enters view. */
 export function StaggerItem({
   children,
   className,

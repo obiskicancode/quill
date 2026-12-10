@@ -33,10 +33,6 @@ const dotClass: Record<StatusTone, string> = {
   info: 'bg-ink/40',
 };
 
-/**
- * A status label with an optional leading colour dot. The dot and the tint come
- * from one `tone`, so a row can never paint a green pill with a grey dot.
- */
 export function AdminStatusBadge({
   tone,
   dot = false,
@@ -64,11 +60,6 @@ export function AdminStatusBadge({
   );
 }
 
-/**
- * Reads a stored status key the way an operator reads it: `no_show` becomes
- * "No show". Labels come from the value itself so a chip can never disagree
- * with the data it was built from.
- */
 export function statusLabel(value: string): string {
   const words = value.split('_').join(' ').trim();
   if (words.length === 0) return value;

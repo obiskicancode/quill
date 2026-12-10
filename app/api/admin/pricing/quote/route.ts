@@ -5,6 +5,7 @@ import { guardAdminApi } from '@/lib/auth/guards';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { getAdminRoomTypeById } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { pricingQuoteSchema } from '@/schemas/quote.schema';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_QUOTE_PREVIEW_PARAMETERS,
+      ERROR_MESSAGES.INVALID_QUOTE_PARAMETERS,
       parsed.error.flatten(),
     );
   }
@@ -42,6 +43,12 @@ export async function POST(request: NextRequest) {
 
     return apiOk(quote);
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/pricing/quote',
+      operation: 'POST',
+    });
+
     const message =
       error instanceof Error
         ? error.message

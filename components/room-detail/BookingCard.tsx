@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
 import {
   BadgeCheck,
   CalendarDays,
@@ -8,7 +7,7 @@ import {
   MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -19,14 +18,16 @@ import { textLinkClasses } from '@/components/ui/text-link';
 import { AVAILABILITY_SEARCH_ID } from '@/constants/content';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useQuote } from '@/hooks/services/guest/use-room-quote';
-import { bookingHref, stayParams } from '@/lib/booking/links';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { bookingHref } from '@/lib/booking/links';
+import { bookingStayPatch, parseBookingStay } from '@/lib/booking/query';
 import { formatShort } from '@/lib/dates';
 import { formatMinor, formatNaira } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';
 import type { RoomBookingSummary } from '@/types/checkout.types';
-import type { StayInput, StayPatch } from '@/types/stay.types';
+import type { StayPatch } from '@/types/stay.types';
 
 import { DatePicker } from '../DatePicker';
 import { GuestStepper } from '../GuestStepper';
@@ -48,29 +49,18 @@ import { BreakdownSkeleton, PriceBreakdown } from './PriceBreakdown';
 
 interface BookingCardProps {
   room: RoomBookingSummary;
-  initial: StayInput;
   bestPriceDirect: boolean;
 }
 
 type Scope = 'rail' | 'sheet';
 
-/**
- * Room-detail booking card: date/guest selection, live quote, policy summary
- * and the handoff to checkout.
- */
-export function BookingCard({
-  room,
-  initial,
-  bestPriceDirect,
-}: BookingCardProps) {
+export function BookingCard({ room, bestPriceDirect }: BookingCardProps) {
   const site = useSite();
-  const router = useRouter();
-  const pathname = usePathname();
+  const { params, updateQuery } = useUrlQuery({ refreshServer: true });
   const uid = useId();
-  const [stay, setStay] = useState<StayInput>(initial);
+  const stay = parseBookingStay(params, room);
   const [datesOpen, setDatesOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const firstRender = useRef(true);
 
   const guests = stay.adults + stay.children;
   const needsExtra = room.extraBed.available && guests > room.baseGuests;
@@ -79,27 +69,8 @@ export function BookingCard({
   const { state, retry } = useQuote(room.slug, quoteInput);
   const data = state.status === 'ready' ? state.data : null;
 
-  const patch = (p: StayPatch) => setStay((s) => ({ ...s, ...p }));
-
-  // Turn the extra bed on or off automatically as the guest count crosses the limit.
-  const prevNeeds = useRef(needsExtra);
-  useEffect(() => {
-    if (prevNeeds.current !== needsExtra) {
-      prevNeeds.current = needsExtra;
-      setStay((s) => ({ ...s, extraBed: needsExtra }));
-    }
-  }, [needsExtra]);
-
-  // Keep the URL in step so the page can be shared and the Ask card uses the current dates.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    const p = stayParams(stay);
-    if (needsExtra && !stay.extraBed) p.set('extraBed', '0');
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
-  }, [stay, needsExtra, pathname, router]);
+  const patch = (next: StayPatch) =>
+    updateQuery((current) => bookingStayPatch(current, room, next));
 
   const available = data?.status === 'available' ? data : null;
   const soldOut = data?.status === 'sold-out' ? data : null;
@@ -143,7 +114,6 @@ export function BookingCard({
     item.focus({ preventScroll: true });
   };
 
-  // --- the one primary action ---
   let primary: ReactNode;
   if (onRequest) {
     const p = new URLSearchParams({
@@ -479,9 +449,8 @@ export function BookingCard({
     </div>
   );
 
-  // --- mobile bar summary ---
   const barPrice = available
-    ? `${formatMinor(available.quote.totalMinor)} for ${available.quote.nights} ${available.quote.nights === 1 ? 'night' : 'nights'}`
+    ? formatMinor(available.quote.totalMinor)
     : checking
       ? 'Checking availability'
       : soldOut
@@ -492,18 +461,17 @@ export function BookingCard({
             ? ERROR_MESSAGES.PRICES_UNAVAILABLE
             : onRequest
               ? 'Contact us for price'
-              : `From ${formatNaira(room.basePriceNgn)} / night`;
+              : formatNaira(room.basePriceNgn);
   const barLabel = onRequest
     ? 'Enquire'
     : available
       ? 'Book'
       : state.status === 'idle'
-        ? 'Check availability'
-        : 'View';
+        ? 'Choose dates'
+        : 'Review stay';
 
   return (
     <>
-      {/* Desktop */}
       <div className="sticky-under-header hidden rounded-card border border-line bg-card p-6 shadow-float lg:block">
         <Reveal>{panel('rail')}</Reveal>
         <div className="sticky bottom-0 -mx-6 -mb-6 rounded-b-card border-t border-line bg-card px-6 pt-4 pb-6">
@@ -515,8 +483,11 @@ export function BookingCard({
         <ActionBarSummary
           primary={barPrice}
           secondary={
-            dateText &&
-            `${dateText}, ${guests} ${guests === 1 ? 'guest' : 'guests'}`
+            available
+              ? `Total for ${available.quote.nights} ${available.quote.nights === 1 ? 'night' : 'nights'}`
+              : state.status === 'idle' && room.showPrice
+                ? 'From · per night'
+                : dateText
           }
         />
         <Button

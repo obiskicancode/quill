@@ -1,4 +1,3 @@
-// Relations
 import { relations } from 'drizzle-orm';
 
 import { auditLogs } from './audit';
@@ -31,6 +30,8 @@ import {
   staffSessions,
   staffUsers,
 } from './staff';
+
+export * from './allocations';
 
 export * from './audit';
 export * from './bookings';
@@ -134,7 +135,7 @@ export const enquiryRepliesRelations = relations(enquiryReplies, ({ one }) => ({
     references: [enquiries.id],
   }),
   staffUser: one(staffUsers, {
-    fields: [enquiryReplies.staffUserId],
+    fields: [enquiryReplies.sentBy],
     references: [staffUsers.id],
   }),
 }));
@@ -159,3 +160,5 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
     references: [staffUsers.id],
   }),
 }));
+
+export * from './background-tasks';

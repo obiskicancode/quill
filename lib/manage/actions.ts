@@ -8,6 +8,8 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { db } from '@/db';
 import { nightsBetween } from '@/lib/dates';
+import { findAvailableRoom } from '@/lib/db/repositories/rooms.repo';
+import type { Executor } from '@/lib/db/transaction';
 import { detailsPatchSchema } from '@/schemas/checkout.schema';
 import type { CancelRequest, DetailsRequest } from '@/schemas/manage.schema';
 import type { CheckoutBreakdown } from '@/types/checkout.types';
@@ -17,7 +19,6 @@ import type {
   ChangeQuoteResponse,
   PendingChange,
   PriceDifference,
-  RefundRecord,
   RefundStatus,
 } from '@/types/manage.types';
 import type { StayInput, Violation } from '@/types/stay.types';
@@ -36,14 +37,13 @@ import {
 } from '../booking/store';
 import { buildCheckoutQuote } from '../checkout/quote';
 import { isPaymentProviderId } from '../payments';
-import { insertRefundPayment } from '../reservations/payment-ledger';
+import { requestReservationRefund } from '../reservations/refund-allocation';
 import { formatRange } from '../rooms';
 import { getPricingSettings, getRoomDetail } from '../rooms/detail';
 import { validateStay } from '../rooms/pricing';
 import { allowedActions, freeDeadline, previewCancellation } from './rules';
 import { getManageSettings } from './settings';
 
-/** Result of a cancellation attempt. */
 export type CancelOutcome =
   | { status: 'cancelled' }
   | { status: 'not_allowed'; reason: string }
@@ -57,6 +57,7 @@ export async function cancelBooking(
   r: StoredReservation,
   req: CancelRequest,
   clock: Clock,
+  executor: Executor = db,
 ): Promise<CancelOutcome> {
   const settings = await getManageSettings();
   const allowed = allowedActions(r, clock, settings).canCancel;
@@ -94,24 +95,14 @@ export async function cancelBooking(
   logEvent(r, 'cancelled', undefined, 'guest');
 
   if (preview.refundMinor > 0) {
-    const provider = onlineProvider ?? (manual ? 'bank_transfer' : 'cash');
-    const { refundId } = await insertRefundPayment(db, {
-      reservationId: r.id,
-      amountMinor: preview.refundMinor,
-      method: preview.refundMethod,
-      provider,
-      status: 'pending',
-      reason: `Cancellation refund: ${req.reason ?? 'Guest cancellation'}`,
-      originalPaymentReference: r.paymentReference,
-    });
-    const record: RefundRecord = {
-      id: refundId,
-      at: Date.now(),
-      amountMinor: preview.refundMinor,
-      method: preview.refundMethod,
-      status: refundStatus,
-    };
-    r.refunds.push(record);
+    r.refunds.push(
+      ...(await requestReservationRefund(
+        executor,
+        r.id,
+        preview.refundMinor,
+        `Cancellation refund: ${req.reason ?? 'Guest cancellation'}`,
+      )),
+    );
     logEvent(
       r,
       refundStatus === 'pending_manual'
@@ -121,13 +112,15 @@ export async function cancelBooking(
       'system',
     );
   }
-  notify(r, 'booking_cancelled', SUCCESS_MESSAGES.CANCELLATION_CONFIRMED_EMAIL);
-  await saveStoredReservation(r);
+  notify(
+    r,
+    'cancellation_notice',
+    SUCCESS_MESSAGES.CANCELLATION_CONFIRMED_EMAIL,
+  );
+  await saveStoredReservation(r, executor);
   return { status: 'cancelled' };
 }
 
-// ---------------------------------------------------------------- edit details
-/** Result of a guest details edit. */
 export type DetailsOutcome =
   { status: 'saved' } | { status: 'not_allowed'; reason: string };
 
@@ -139,6 +132,7 @@ export async function saveDetails(
   r: StoredReservation,
   patch: DetailsRequest['details'],
   clock: Clock,
+  executor: Executor = db,
 ): Promise<DetailsOutcome> {
   const allowed = allowedActions(
     r,
@@ -158,12 +152,11 @@ export async function saveDetails(
     'Name, phone, country, arrival time or requests',
     'guest',
   );
-  notify(r, 'details_changed', SUCCESS_MESSAGES.DETAILS_CHANGES_EMAILED);
-  await saveStoredReservation(r);
+  notify(r, 'booking_changed', SUCCESS_MESSAGES.DETAILS_CHANGES_EMAILED);
+  await saveStoredReservation(r, executor);
   return { status: 'saved' };
 }
 
-// ---------------------------------------------------------------- change dates
 const sameDates = (r: StoredReservation, a: ISODate, b: ISODate) =>
   r.stay.checkIn === a && r.stay.checkOut === b;
 
@@ -175,6 +168,7 @@ export async function quoteChange(
   r: StoredReservation,
   req: { checkIn: ISODate; checkOut: ISODate },
   clock: Clock,
+  executor: Executor = db,
 ): Promise<ChangeQuoteResponse> {
   const settings = await getManageSettings();
   const allowed = allowedActions(r, clock, settings).canChangeDates;
@@ -261,6 +255,7 @@ export async function quoteChange(
     req.checkIn,
     r.snapshot.times.checkIn24,
     clock,
+    r.snapshot.times.timeZone,
   );
   const stored = {
     id: newId(),
@@ -274,7 +269,7 @@ export async function quoteChange(
     policy,
     expiresAt: Date.now() + settings.quoteTtlMinutes * 60_000,
   };
-  await saveQuote(stored);
+  await saveQuote(stored, executor);
 
   return {
     status: 'ok',
@@ -295,7 +290,6 @@ export async function quoteChange(
   };
 }
 
-/** Result of committing a stored date-change quote. */
 export type CommitOutcome =
   | { status: 'completed' }
   | { status: 'payment_required' }
@@ -311,9 +305,10 @@ export async function commitChange(
   r: StoredReservation,
   quoteId: string,
   clock: Clock,
+  executor: Executor = db,
 ): Promise<CommitOutcome> {
   const settings = await getManageSettings();
-  const quoteRow = await getStoredQuote(quoteId);
+  const quoteRow = await getStoredQuote(quoteId, executor);
   const stored = quoteRow
     ? {
         id: quoteRow.id,
@@ -347,16 +342,30 @@ export async function commitChange(
     r,
     { checkIn: stored.checkIn, checkOut: stored.checkOut },
     clock,
+    executor,
   );
   if (fresh.status === 'not_allowed')
     return { status: 'not_allowed', reason: fresh.reason };
   if (fresh.status !== 'ok' || fresh.newTotalMinor !== stored.newTotalMinor)
     return { status: 'stale', quote: fresh };
 
+  const target = await findAvailableRoom(
+    r.roomTypeId,
+    stored.checkIn,
+    stored.checkOut,
+    executor,
+    r.id,
+  );
+  if (!target)
+    return {
+      status: 'not_allowed',
+      reason: ERROR_MESSAGES.ROOM_UNAVAILABLE_DATES,
+    };
   const diff = stored.newTotalMinor - stored.oldTotalMinor;
   if (diff > 0 && stored.settle === 'now') {
     const pending: PendingChange = {
       changeId: newId(),
+      roomId: target.id,
       checkIn: stored.checkIn,
       checkOut: stored.checkOut,
       breakdown: stored.breakdown,
@@ -365,7 +374,7 @@ export async function commitChange(
       holdExpiresAt: Date.now() + settings.holdSeconds * 1000,
       method: null,
       status: 'awaiting_payment',
-      roomReassigned: stored.roomReassigned,
+      roomReassigned: target.id !== r.roomId,
       policy: stored.policy,
     };
     r.pendingChange = pending;
@@ -375,11 +384,12 @@ export async function commitChange(
       `New dates ${formatRange(stored.checkIn, stored.checkOut)} are held while you pay.`,
       'guest',
     );
-    await saveStoredReservation(r);
+    await saveStoredReservation(r, executor);
     return { status: 'payment_required' };
   }
 
   const refund = diff < 0 && stored.settle === 'now' ? -diff : 0;
+  r.roomId = target.id;
   applyStayChange(r, {
     checkIn: stored.checkIn,
     checkOut: stored.checkOut,
@@ -398,23 +408,14 @@ export async function commitChange(
       !manual && onlineProvider && r.paymentReference
         ? 'initiated'
         : 'pending_manual';
-    const provider = onlineProvider ?? (manual ? 'bank_transfer' : 'cash');
-    const { refundId } = await insertRefundPayment(db, {
-      reservationId: r.id,
-      amountMinor: refund,
-      method: manual ? 'manual_bank' : 'original_payment',
-      provider,
-      status: 'pending',
-      reason: 'Difference for new dates',
-      originalPaymentReference: r.paymentReference,
-    });
-    r.refunds.push({
-      id: refundId,
-      at: Date.now(),
-      amountMinor: refund,
-      method: manual ? 'manual_bank' : 'original_payment',
-      status: refundStatus,
-    });
+    r.refunds.push(
+      ...(await requestReservationRefund(
+        executor,
+        r.id,
+        refund,
+        'Difference for new dates',
+      )),
+    );
     logEvent(
       r,
       refundStatus === 'pending_manual'
@@ -423,8 +424,8 @@ export async function commitChange(
       'Difference for your new dates',
     );
   }
-  notify(r, 'dates_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
-  await saveStayChange(r, stored.breakdown.extras);
-  await deleteStoredQuote(quoteId);
+  notify(r, 'booking_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
+  await saveStayChange(r, stored.breakdown.extras, executor);
+  await deleteStoredQuote(quoteId, executor);
   return { status: 'completed' };
 }

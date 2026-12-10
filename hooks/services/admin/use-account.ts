@@ -51,11 +51,16 @@ export function useRevokeOtherSessions() {
 }
 
 export function useUpdateProfile() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: AdminProfileInput) => {
       const response = await adminService.updateProfile(input);
       return response.data;
     },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.account.profile(),
+      }),
   });
 }
 
@@ -111,5 +116,12 @@ export function useRotateRecoveryCodes() {
       const response = await adminService.rotateRecoveryCodes(input);
       return response.data;
     },
+  });
+}
+
+export function useAdminAccount() {
+  return useQuery({
+    queryKey: queryKeys.admin.account.profile(),
+    queryFn: async () => (await adminService.getAccount()).data,
   });
 }

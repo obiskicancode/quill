@@ -19,9 +19,7 @@ interface EnquiryFormProps {
   rooms: RoomType[];
   responseHours: number;
   whatsappHref: string;
-  /** A room slug from ?room= to pre-select. */
   initialRoom: string | null;
-  /** Which page sent this enquiry. */
   sourcePage: string;
 }
 function formDefaults(roomType: string, sourcePage: string): EnquiryFormInput {

@@ -5,11 +5,6 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-/**
- * Base UI owns `role="progressbar"`, `aria-valuenow/min/max` and sizes the
- * indicator itself, so a progress bar no longer needs an inline `width: N%`
- * or a hand-written `aria-label` to describe its own value.
- */
 function Progress({
   className,
   children,

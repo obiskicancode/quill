@@ -7,6 +7,7 @@ import {
   listAdminExtras,
 } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { ExtraInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,12 @@ export async function GET(request: NextRequest) {
     const list = await listAdminExtras();
     return apiOk(list, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/extras',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message

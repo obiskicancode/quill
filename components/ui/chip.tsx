@@ -20,7 +20,6 @@ const chipVariants = cva(
 export interface ChipProps
   extends useRender.ComponentProps<'a'>, VariantProps<typeof chipVariants> {}
 
-/** A pill link used by jump navs and tag rails: same shape whether the item is the current one or not. */
 export function Chip({ className, state, render, ...props }: ChipProps) {
   return useRender({
     defaultTagName: 'a',

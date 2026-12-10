@@ -9,7 +9,6 @@ interface FormSectionProps {
   bookingRef: string | null;
 }
 
-/** Loads the form's settings (the reply time) and renders the client form. Omitted if the settings are missing. */
 export async function FormSection({
   topic,
   room,

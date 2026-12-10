@@ -1,5 +1,4 @@
 export const SUCCESS_MESSAGES = {
-  // General actions
   OK: 'OK',
   COPIED: 'Copied.',
   ACTION_COMPLETED: 'Action completed.',

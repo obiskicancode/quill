@@ -6,7 +6,7 @@ import { CheckoutShell } from '@/components/checkout/CheckoutShell';
 import { PriceBreakdown } from '@/components/room-detail/PriceBreakdown';
 import { getAccess } from '@/lib/booking/session';
 import { buildGuestReservation, loadReservation } from '@/lib/booking/view';
-import { formatDayMonthYear, hotelClock } from '@/lib/dates';
+import { formatDayMonthYear, zonedClock } from '@/lib/dates';
 import { formatMinor, pluralCount } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { referenceSchema } from '@/schemas/booking.schema';
@@ -36,7 +36,7 @@ export default async function ReceiptPage({
   const row = 'flex justify-between gap-6 border-b border-line py-2';
   // A receipt is issued when the money moves, not when the page happens to open.
   const issuedOn = v.payment.paidAt
-    ? formatDayMonthYear(hotelClock(new Date(v.payment.paidAt)).today)
+    ? formatDayMonthYear(zonedClock(new Date(v.payment.paidAt)).today)
     : null;
 
   return (

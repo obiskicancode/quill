@@ -2,10 +2,11 @@ import { type NextRequest } from 'next/server';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { parseRoomQuery } from '@/lib/rooms';
-import { getRoomDetail } from '@/lib/rooms/detail';
+import { getPricingSettings, getRoomDetail } from '@/lib/rooms/detail';
 import { getQuoteResponse } from '@/lib/rooms/pricing';
 
 /** Server-side price breakdown for the chosen dates. The booking card only displays what this returns. */
@@ -28,6 +29,7 @@ export async function GET(
     });
 
   try {
+    const settings = await getPricingSettings();
     const body = await getQuoteResponse(
       room,
       {
@@ -37,10 +39,18 @@ export async function GET(
         children: q.children,
         extraBed: sp.get('extraBed') === '1',
       },
-      hotelClock(new Date()),
+      zonedClock(new Date(), settings.timeZone),
+      undefined,
+      settings,
     );
     return apiOk(body, { noCache: true });
-  } catch {
+  } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/rooms/[slug]/quote',
+      operation: 'GET',
+    });
+
     return apiFail(503, ERROR_MESSAGES.PRICING_UNAVAILABLE, {
       code: ERROR_CODES.UNAVAILABLE,
     });

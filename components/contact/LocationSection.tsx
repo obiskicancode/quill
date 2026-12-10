@@ -5,7 +5,6 @@ import { MapCard, type MapCardData } from '../MapCard';
 const real = (v: string | null | undefined) =>
   v && !v.includes('[') ? v : null;
 
-/** The shared MapCard with the hotel's location data. Loads the map only when it scrolls into view. */
 export async function LocationSection() {
   const s = await getHotelSettings();
   if (!s) return null;

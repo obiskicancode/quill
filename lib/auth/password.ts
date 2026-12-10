@@ -6,7 +6,6 @@ import argon2 from 'argon2';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
-/** Minimum accepted admin password length. */
 export const PASSWORD_MIN_LENGTH = 10;
 
 const commonPasswords = new Set([
@@ -71,7 +70,6 @@ export async function hashPassword(password: string): Promise<string> {
   });
 }
 
-/** Verifies a password against a stored hash, returning false on any error. */
 export async function verifyPassword(
   hash: string,
   password: string,

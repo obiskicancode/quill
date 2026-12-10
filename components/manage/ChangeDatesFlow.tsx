@@ -1,12 +1,19 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 
 import { ServiceError } from '@/app/api/services/base.service';
 import { newKey } from '@/app/api/services/checkout.service';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SuccessMark } from '@/components/ui/icon-badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -14,6 +21,7 @@ import {
   useChangeDates,
   useChangeQuote,
 } from '@/hooks/services/guest/use-manage';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatDeadline, formatMinor } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { whatsappHref } from '@/lib/site';
@@ -103,7 +111,6 @@ export function ChangeDatesFlow({
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<ChangeQuoteResponse | null>(null);
   const [key, setKey] = useState(() => newKey());
-  // Reset the flow each time the dialog opens.
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
@@ -152,7 +159,6 @@ export function ChangeDatesFlow({
       setQuoting(false);
     }
   }
-  // Quote when a new full range is picked; the range-changing handlers below call it.
   function isCurrentRange(r: DateRange) {
     return r.checkIn === current.checkIn && r.checkOut === current.checkOut;
   }
@@ -309,7 +315,7 @@ export function ChangeDatesFlow({
                   <p className="sr-only">Checking your new dates</p>
                   <div aria-hidden className="space-y-3">
                     {[0, 1, 2].map((i) => (
-                      <div
+                      <Skeleton
                         key={i}
                         className="h-8 rounded-sm bg-ink/10 motion-safe:animate-pulse"
                       />
@@ -380,14 +386,18 @@ export function ChangeDatesFlow({
                           : 'The free cancellation window has ended for these dates.'}
                     </AlertTitle>
                   </Alert>
-                  <details className="rounded-control border border-line p-3">
-                    <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-                      See the new price breakdown
-                    </summary>
-                    <div className="pt-2">
-                      <PriceBreakdown quote={quote.breakdown} />
-                    </div>
-                  </details>
+                  <Accordion className="rounded-control border border-line p-3">
+                    <AccordionItem value="breakdown">
+                      <AccordionTrigger className="min-h-11 cursor-pointer py-2 font-semibold">
+                        See the new price breakdown
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="pt-2">
+                          <PriceBreakdown quote={quote.breakdown} />
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
                   {error && (
                     <Alert role="alert" variant="destructive" size="banner">
                       <AlertTitle>

@@ -8,7 +8,6 @@ import { useSite } from '@/providers/site.provider';
 
 import { ButtonLink } from './ui/button';
 
-/** Mobile sticky booking bar, hidden while checkout chrome is active. */
 export function StickyBookBar() {
   const site = useSite();
   const [visible, setVisible] = useState(false);
@@ -22,7 +21,9 @@ export function StickyBookBar() {
     }
     const observer = new IntersectionObserver(
       ([entry]) => setVisible(!entry.isIntersecting),
-      { threshold: 0 },
+      {
+        threshold: 0,
+      },
     );
     observer.observe(target);
     return () => observer.disconnect();

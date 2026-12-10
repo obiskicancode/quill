@@ -20,7 +20,7 @@ export async function GroupEventStrip() {
               numbers and {site.shortName} will come back with a quote.
             </p>
           </div>
-          <ButtonLink href="/contact?topic=group#enquiry" size="lg">
+          <ButtonLink href="/contact?topic=group_booking#enquiry" size="lg">
             Send a group enquiry
           </ButtonLink>
         </div>

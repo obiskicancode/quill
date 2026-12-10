@@ -1,24 +1,101 @@
 name: quill-dev
 
 services:
+  redis:
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--appendfsync',
+        'everysec',
+        '--maxmemory',
+        '192mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - '127.0.0.1:${REDIS_HOST_PORT:-6379}:6379'
+
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     container_name: quill-dev-postgres
+    entrypoint: ['bash', '/usr/local/bin/quill-dev-postgres']
+    command: ['postgres']
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '${POSTGRES_HOST_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./scripts/dev-postgres-entrypoint.sh:/usr/local/bin/quill-dev-postgres:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1']
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 10s
 
+  worker:
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '--import',
+          'tsx',
+          '-e',
+          "require('./lib/workers/health').assertWorkerReady().then(()=>process.exit(0)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command:
+      [
+        'node',
+        '--watch',
+        '--import',
+        'tsx',
+        'scripts/dev-worker-entrypoint.mjs',
+      ]
+    volumes:
+      - ./config:/app/config:ro
+      - ./constants:/app/constants:ro
+      - ./db:/app/db:ro
+      - ./lib:/app/lib:ro
+      - ./schemas:/app/schemas:ro
+      - ./types:/app/types:ro
+      - ./scripts/background-worker.ts:/app/scripts/background-worker.ts:ro
+      - ./scripts/dev-worker-entrypoint.mjs:/app/scripts/dev-worker-entrypoint.mjs:ro
+    stop_grace_period: 5m
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+
 volumes:
+  redis-data:
   postgres-data:

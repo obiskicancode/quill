@@ -43,7 +43,7 @@ export function CtaBand() {
                 size="lg"
                 className="w-full"
               >
-                Book Now
+                {site.cta.buttonLabel || 'Book Now'}
               </ButtonLink>
               <span
                 aria-hidden

@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { db } from '@/db';
 import {
+  paymentProofs,
   payments,
   paymentWebhookEvents,
   refunds,
@@ -12,7 +13,7 @@ import {
   roomTypes,
   staffUsers,
 } from '@/db/schema';
-import { completeOnlinePayment } from '@/lib/booking/store';
+import { completeOnlinePayment, failOnlinePayment } from '@/lib/booking/store';
 import { formatWeekdayDay } from '@/lib/dates';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { formatMinor } from '@/lib/format';
@@ -94,57 +95,44 @@ export async function getPaymentsSummary(
   const prevFromDate = new Date(fromDate.getTime() - durationMs);
   const prevToDate = fromDate;
 
-  // Current period payments
-  const currentList = await db
-    .select()
-    .from(payments)
-    .where(
-      and(
-        sql`${payments.createdAt} >= ${fromDate.toISOString()}::timestamptz`,
-        sql`${payments.createdAt} <= ${toDate.toISOString()}::timestamptz`,
-      ),
-    );
-
-  // Previous period payments for delta comparison
-  const previousList = await db
-    .select()
-    .from(payments)
-    .where(
-      and(
-        sql`${payments.createdAt} >= ${prevFromDate.toISOString()}::timestamptz`,
-        sql`${payments.createdAt} < ${prevToDate.toISOString()}::timestamptz`,
-      ),
-    );
-
+  const grouped = async (start: Date, end: Date, inclusive: boolean) => {
+    const method = sql<string>`CASE WHEN channel IN ('cash','bank_transfer','card','ussd') THEN channel WHEN provider IN ('cash','bank_transfer') THEN provider::text ELSE 'card' END`;
+    const rows = await db
+      .select({
+        type: payments.type,
+        status: payments.status,
+        method,
+        reconciled: payments.reconciled,
+        amountMinor: sql<number>`coalesce(sum(${payments.amountMinor}),0)`,
+        count: sql<number>`count(*)`,
+      })
+      .from(payments)
+      .where(
+        and(
+          sql`${payments.createdAt} >= ${start.toISOString()}::timestamptz`,
+          inclusive
+            ? sql`${payments.createdAt} <= ${end.toISOString()}::timestamptz`
+            : sql`${payments.createdAt} < ${end.toISOString()}::timestamptz`,
+        ),
+      )
+      .groupBy(payments.type, payments.status, method, payments.reconciled);
+    return rows.map((p) => ({
+      ...p,
+      id: 'aggregate',
+      amountMinor: Number(p.amountMinor),
+      count: Number(p.count),
+      method: p.method as 'cash' | 'bank_transfer' | 'card' | 'ussd',
+      provider: 'cash' as const,
+      createdAt: start,
+    }));
+  };
+  const [currentPayments, previousPayments] = await Promise.all([
+    grouped(fromDate, toDate, true),
+    grouped(prevFromDate, prevToDate, false),
+  ]);
   return computePaymentSummary({
-    currentPayments: currentList.map((p) => ({
-      id: p.id,
-      type: p.type,
-      status: p.status,
-      method: resolveMethod(p.channel, p.provider),
-      provider: p.provider,
-      amountMinor: p.amountMinor,
-      reconciled: p.reconciled,
-      reconciledAt: p.reconciledAt,
-      reconciledBy: p.reconciledBy,
-      note: p.note,
-      paidAt: p.paidAt,
-      createdAt: p.createdAt,
-    })),
-    previousPayments: previousList.map((p) => ({
-      id: p.id,
-      type: p.type as 'deposit' | 'balance' | 'full' | 'refund',
-      status: p.status as 'pending' | 'paid' | 'failed' | 'refunded',
-      method: resolveMethod(p.channel, p.provider),
-      provider: p.provider,
-      amountMinor: p.amountMinor,
-      reconciled: p.reconciled,
-      reconciledAt: p.reconciledAt,
-      reconciledBy: p.reconciledBy,
-      note: p.note,
-      paidAt: p.paidAt,
-      createdAt: p.createdAt,
-    })),
+    currentPayments,
+    previousPayments,
     range: { from, to, label: 'Selected Range' },
   });
 }
@@ -254,7 +242,6 @@ export async function getPaymentsBreakdown(
     }),
   );
 
-  // Daily totals strip for last 7 dates
   const dailyStrip: DailyPaymentStripItem[] = [];
   const daysCount = 7;
   for (let i = daysCount - 1; i >= 0; i--) {
@@ -273,7 +260,6 @@ export async function getPaymentsBreakdown(
   return { byMethod, byProvider, dailyStrip };
 }
 
-/** Lists filtered payments for the admin table with pagination. */
 export async function listPayments(params: PaymentsQueryParams): Promise<{
   items: PaymentListItem[];
   total: number;
@@ -351,6 +337,7 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
   const rows = await db
     .select({
       payment: payments,
+      hasProof: sql<boolean>`exists (select 1 from ${paymentProofs} where ${paymentProofs.paymentId} = ${payments.id})`,
       reservation: reservations,
       reconciledUser: staffUsers,
     })
@@ -363,7 +350,7 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
     .offset(offset);
 
   const items: PaymentListItem[] = rows.map(
-    ({ payment: p, reservation: r, reconciledUser: u }) => ({
+    ({ payment: p, reservation: r, reconciledUser: u, hasProof }) => ({
       id: p.id,
       reference: p.reference,
       reservationId: p.reservationId,
@@ -384,7 +371,9 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
       reconciledBy: p.reconciledBy,
       reconciledByName: u ? `${u.firstName} ${u.lastName}` : null,
       note: p.note,
-      proofUrl: null,
+      proofUrl: hasProof
+        ? `/api/admin/reservations/${p.reservationId}/proof?paymentId=${p.id}`
+        : null,
       failureReason: null,
       idempotencyKey: p.id,
       recordedBy: p.reconciledBy,
@@ -430,7 +419,13 @@ export async function getPaymentDetail(
   const { payment: p, reservation: r, roomType, staff: u } = row;
   if (!r) return null;
 
-  // Query linked webhook events for this payment reference
+  const [proof] = await db
+    .select()
+    .from(paymentProofs)
+    .where(eq(paymentProofs.paymentId, p.id))
+    .orderBy(desc(paymentProofs.uploadedAt))
+    .limit(1);
+
   const relatedWebhooks = await db
     .select()
     .from(paymentWebhookEvents)
@@ -461,7 +456,10 @@ export async function getPaymentDetail(
     reconciledBy: p.reconciledBy,
     reconciledByName: u ? `${u.firstName} ${u.lastName}` : null,
     note: p.note,
-    proofUrl: null,
+    proofUrl: proof
+      ? `/api/admin/reservations/${p.reservationId}/proof?paymentId=${p.id}`
+      : null,
+    proofMimeType: proof?.mimeType ?? null,
     failureReason: null,
     idempotencyKey: p.id,
     recordedBy: p.reconciledBy,
@@ -616,6 +614,7 @@ export async function recheckPayment(paymentId: string): Promise<{
       provider: p.provider,
       reference: p.reference,
       amountMinor: verification.amountMinor,
+      currency: verification.currency,
       payload: {
         ...(verification.payload ?? {}),
         source: 'admin_recheck',
@@ -636,14 +635,19 @@ export async function recheckPayment(paymentId: string): Promise<{
   }
 
   if (verification.status === 'failed') {
-    await db
-      .update(payments)
-      .set({ status: 'failed', updatedAt: new Date() })
+    await failOnlinePayment({
+      provider: p.provider,
+      reference: p.reference,
+      payload: verification.payload ?? {},
+    });
+    const [current] = await db
+      .select({ status: payments.status })
+      .from(payments)
       .where(eq(payments.id, p.id));
     return {
       ok: true,
-      providerStatus: 'failed',
-      paymentStatus: 'failed',
+      providerStatus: current?.status === 'paid' ? 'completed' : 'failed',
+      paymentStatus: current?.status ?? p.status,
     };
   }
 
@@ -664,7 +668,7 @@ export async function unreconcilePayment(params: {
   if (params.actorRole !== 'owner') {
     return {
       ok: false,
-      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE_BARE,
+      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE,
     };
   }
 
@@ -710,7 +714,6 @@ export async function unreconcilePayment(params: {
   return { ok: true };
 }
 
-/** Lists refunds that are settled manually rather than through the provider. */
 export async function listManualRefunds(): Promise<ManualRefundItem[]> {
   const rows = await db
     .select({
@@ -750,6 +753,17 @@ export async function markManualRefundPaidOut(params: {
   actorRole: string;
 }): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const result = await db.transaction(async (tx) => {
+    const [candidate] = await tx
+      .select({ reservationId: payments.reservationId })
+      .from(payments)
+      .where(eq(payments.id, params.paymentId))
+      .limit(1);
+    if (candidate)
+      await tx
+        .select({ id: reservations.id })
+        .from(reservations)
+        .where(eq(reservations.id, candidate.reservationId))
+        .for('update');
     const [p] = await tx
       .select()
       .from(payments)
@@ -874,7 +888,6 @@ export async function markManualRefundPaidOut(params: {
   return { ok: true };
 }
 
-/** Lists provider webhook events with their processing state. */
 export async function listWebhookEvents(
   params: WebhookEventsQueryParams,
 ): Promise<{ items: WebhookEventItem[]; total: number }> {
@@ -912,7 +925,7 @@ export async function listWebhookEvents(
       processed: evt.processed,
       processedAt: evt.processedAt?.toISOString() || null,
       isOverdue: !evt.processed && elapsedMs > 10 * 60 * 1000,
-      payloadMasked: evt.payload as Record<string, unknown>,
+      payloadMasked: safeWebhookPayload(evt.payload),
     };
   });
 
@@ -978,4 +991,33 @@ export async function reprocessWebhookEvent(
   });
 
   return { ok: true, message: SUCCESS_MESSAGES.WEBHOOK_REPROCESSED };
+}
+
+/** Event listing is intentionally an allowlist, not a raw provider payload. */
+function safeWebhookPayload(payload: unknown): Record<string, unknown> {
+  if (!payload || typeof payload !== 'object') return {};
+  const value = payload as Record<string, unknown>;
+  const data =
+    value.data && typeof value.data === 'object'
+      ? (value.data as Record<string, unknown>)
+      : value;
+  return {
+    event: typeof value.event === 'string' ? value.event : null,
+    data: Object.fromEntries(
+      [
+        'id',
+        'reference',
+        'refund_reference',
+        'transaction_reference',
+        'amount',
+        'currency',
+        'status',
+      ].flatMap((key) => {
+        const item = data[key];
+        return typeof item === 'string' || typeof item === 'number'
+          ? [[key, item]]
+          : [];
+      }),
+    ),
+  };
 }

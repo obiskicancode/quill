@@ -125,6 +125,8 @@ export const notificationChannelEnum = pgEnum('notification_channel', [
 ]);
 
 export const notificationStatusEnum = pgEnum('notification_status', [
+  'submitted',
+  'processing',
   'queued',
   'sent',
   'failed',

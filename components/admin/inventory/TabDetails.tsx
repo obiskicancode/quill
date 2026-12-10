@@ -36,7 +36,6 @@ interface TabDetailsProps {
 type RoomTypeFormInput = z.input<typeof roomTypeDetailsFormSchema>;
 type RoomTypeFormOutput = z.output<typeof roomTypeDetailsFormSchema>;
 
-/** Room-type details form: copy, occupancy, pricing, policies and SEO fields. */
 export function TabDetails({
   initialData,
   onSave,
@@ -203,7 +202,6 @@ export function TabDetails({
         </div>
       )}
 
-      {/* Basic Info */}
       <section className="rounded-card border border-line bg-card p-6 shadow-raised">
         <h2 className="text-h3 font-semibold text-foreground">
           Room Type Identity
@@ -394,7 +392,6 @@ export function TabDetails({
             )}
           </Field>
 
-          {/* Extra Bed */}
           <div className="rounded-card border border-line bg-paper/50 p-4 sm:col-span-2">
             <div className="flex items-center gap-2.5">
               <Controller
@@ -444,7 +441,6 @@ export function TabDetails({
         </div>
       </section>
 
-      {/* Pricing & Visibility */}
       <section className="rounded-card border border-line bg-card p-6 shadow-raised">
         <h2 className="text-h3 font-semibold text-foreground">
           Pricing & Publishing
@@ -497,14 +493,6 @@ export function TabDetails({
               </div>
             )}
           </Field>
-
-          <div className="rounded-sm border border-line/60 bg-paper/30 p-3 text-caption text-muted-foreground sm:col-span-2">
-            <span className="font-semibold text-foreground">
-              Snapshot Guarantee:
-            </span>{' '}
-            Modifying prices does not change existing bookings. Each reservation
-            retains its original confirmed rate snapshot.
-          </div>
 
           <div className="flex items-center gap-2.5">
             <Controller
@@ -592,7 +580,6 @@ export function TabDetails({
         </div>
       </section>
 
-      {/* SEO & Search Preview */}
       <section className="rounded-card border border-line bg-card p-6 shadow-raised">
         <h2 className="text-h3 font-semibold text-foreground">
           SEO & Search Snippet
@@ -659,7 +646,6 @@ export function TabDetails({
             )}
           </Field>
 
-          {/* Live Google Search Preview */}
           <div className="mt-4 rounded-card border border-line bg-paper p-4">
             <span className="text-caption font-semibold tracking-wider text-muted-foreground uppercase">
               Live Google Search Preview
@@ -682,7 +668,6 @@ export function TabDetails({
         </div>
       </section>
 
-      {/* Save Button */}
       <div className="flex justify-end gap-3">
         <Button type="submit" size="sm" loading={busy} className="min-w-32">
           {busy

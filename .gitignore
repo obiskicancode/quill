@@ -13,3 +13,7 @@ public/seed/demo/
 test-results/
 playwright-report/
 blob-report/
+
+# Development uploads (public images and private receipts)
+.uploads/
+.tmp*

@@ -13,9 +13,7 @@ interface PhotoProps {
   priority?: boolean;
   /** Load straight away without a preload hint (first row of a grid). */
   eager?: boolean;
-  /** Tiny blurred preview (a data URL) shown while the photo loads. */
   blurDataURL?: string | null;
-  /** Dominant colour shown behind the photo while it loads. */
   placeholderColor?: string | null;
   /** Give the wrapper a fixed size or aspect ratio (e.g. "aspect-[4/3] w-full"). This is what prevents layout shift. */
   className?: string;

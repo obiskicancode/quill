@@ -1,17 +1,11 @@
 import { z } from 'zod';
 
 export const dashboardSummaryQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  date: z.iso.date().optional(),
 });
 
 export const dashboardOccupancyQuerySchema = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  from: z.iso.date().optional(),
   days: z.coerce.number().int().min(1).max(30).default(14),
 });
 

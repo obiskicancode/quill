@@ -19,6 +19,7 @@ import {
   listTeamMembers,
 } from '@/lib/db/repositories/content.repo';
 import { listExtras } from '@/lib/db/repositories/extras.repo';
+import { HomeStructuredContentSchema } from '@/schemas/content-admin.schema';
 import type { ExtraItem } from '@/types/checkout.types';
 import type {
   AnalyticsSettings,
@@ -76,7 +77,6 @@ async function requireHotel() {
   return row;
 }
 
-/** Hotel identity/contact settings enriched with social links and room count. */
 export const getHotelSettings = cache(
   async (): Promise<HotelContentSettings> => {
     const row = await requireHotel();
@@ -92,7 +92,33 @@ export const getPublicSite = cache(async (): Promise<SiteConfig> => {
     social(),
     roomTypes(),
   ]);
-  return mapPublicSite(row, links, rooms.length, config.SITE.URL);
+  const site = mapPublicSite(row, links, rooms.length, config.SITE.URL);
+  const home = (await sitePages()).find(
+    (page) => page.slug === 'home' && page.status === 'published',
+  );
+  const structured = HomeStructuredContentSchema.safeParse(
+    (home?.content as { structured?: unknown } | null)?.structured,
+  );
+  if (structured.success) {
+    const content = structured.data;
+    site.intro = {
+      ...site.intro,
+      ...(content.introHeading !== undefined
+        ? { heading: content.introHeading }
+        : {}),
+      ...(content.introText !== undefined
+        ? { body: content.introText.split(/\n\s*\n/).filter(Boolean) }
+        : {}),
+    };
+    site.cta = {
+      ...site.cta,
+      ...(content.ctaText !== undefined ? { text: content.ctaText } : {}),
+      ...(content.ctaButtonLabel !== undefined
+        ? { buttonLabel: content.ctaButtonLabel }
+        : {}),
+    };
+  }
+  return site;
 });
 
 /**
@@ -135,7 +161,6 @@ export const getValueCards = async () => {
   return page?.content.valueCards.slice(0, 4) ?? [];
 };
 
-/** Compact year/room stats used by highlight sections. */
 export const getHighlights = async () => {
   const s = await getHotelSettings();
   return { year: s.yearEstablished, rooms: s.roomCount };
@@ -150,7 +175,6 @@ export const getTeam = async (): Promise<TeamMember[]> => {
     .sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
-/** Nearby attractions sorted by explicit display order. */
 export const getAttractions = async (): Promise<NearbyAttraction[]> => {
   const rows = await listNearbyAttractions();
   return rows.map(mapAttraction).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -165,7 +189,6 @@ export const getPublishedTestimonials = async (): Promise<Testimonial[]> => {
     .sort((a, b) => (a.guestName > b.guestName ? 1 : -1));
 };
 
-/** All facilities sorted by explicit display order. */
 export const getFacilities = async (): Promise<Facility[]> => {
   const rows = await listFacilities();
   return rows.map(mapFacility).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -209,19 +232,16 @@ export const getGalleryImages = async (): Promise<GalleryImageRecord[]> => {
     .sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
-/** Minimal room id/name pairs for selects and filters. */
 export const getRoomTypeOptions = async () => {
   const rooms = await allRooms();
   return rooms.map((r) => ({ id: r.id, name: r.name }));
 };
 
-/** FAQs sorted by explicit display order. */
 export const getFaqs = async (): Promise<Faq[]> => {
   const rows = await listFaqs();
   return rows.map(mapFaq).sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
-/** Social links from hotel settings. */
 export const getSocialLinks = async (): Promise<SocialLink[]> =>
   (await getHotelSettings()).socialLinks;
 
@@ -237,7 +257,6 @@ export const getLandmarks = async () => {
     .map((a) => ({ name: a.name, distance: a.distanceNote }));
 };
 
-/** Enquiry form copy, currently the advertised response time. */
 export const getFormSettings = async () => {
   const settings = await getHotelSettings();
   return { responseHours: settings.enquiryResponseHours };

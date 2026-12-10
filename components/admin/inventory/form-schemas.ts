@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { nairaToMinor, percentageToBps } from '@/lib/rate-resolution';
 import {
@@ -51,9 +52,9 @@ export const amenityFormSchema = AmenityInputSchema.omit({
     const cleaned = data.key || keyify(data.label);
     if (!/^[a-z0-9_]+$/.test(cleaned)) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['key'],
-        message: ERROR_MESSAGES.KEY_PATTERN_INVALID_DESCRIPTION,
+        message: ERROR_MESSAGES.KEY_PATTERN_INVALID,
       });
     }
   })
@@ -82,7 +83,7 @@ export const extraFormSchema = ExtraInputSchema.omit({
     const slug = data.slug || slugify(data.name);
     if (!slugRegex.test(slug)) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['slug'],
         message: ERROR_MESSAGES.SLUG_PATTERN_INVALID,
       });
@@ -126,7 +127,7 @@ export const rateRuleFormSchema = RateRuleFieldsSchema.omit({
       Number.isNaN(parseFloat(data.adjustmentInput))
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['adjustmentInput'],
         message: ERROR_MESSAGES.INVALID_PERCENTAGE,
       });
@@ -166,7 +167,7 @@ export const roomTypeDetailsFormSchema = RoomTypeInputSchema.omit({
   .superRefine((data, ctx) => {
     if (nairaToMinor(data.basePriceNaira) <= 0) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['basePriceNaira'],
         message: ERROR_MESSAGES.BASE_PRICE_MUST_BE_POSITIVE,
       });
@@ -234,7 +235,7 @@ export const photoEditFormSchema = ImageUpdateSchema.omit({
     altText: z
       .string()
       .trim()
-      .min(1, ERROR_MESSAGES.ALT_TEXT_CANNOT_BE_EMPTY)
+      .min(1, ERROR_MESSAGES.ALT_TEXT_REQUIRED)
       .max(255),
     caption: z.string().default(''),
   })

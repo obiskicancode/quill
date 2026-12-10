@@ -1,0 +1,41 @@
+/**
+ * Converts any human title/name into a URL-safe, lowercase, hyphenated slug.
+ */
+export function slugify(text: string): string {
+  return text
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Checks whether changing the slug of an existing facility is permitted.
+ * If the facility is already published/active and the slug changed, explicit confirmation is required.
+ */
+export function validateFacilitySlugLock(params: {
+  isPublished: boolean;
+  currentSlug: string;
+  newSlug?: string;
+  confirmSlugChange?: boolean;
+}): { allowed: boolean; reason?: string } {
+  const { isPublished, currentSlug, newSlug, confirmSlugChange } = params;
+
+  if (!newSlug || newSlug === currentSlug) {
+    return { allowed: true };
+  }
+
+  if (isPublished && !confirmSlugChange) {
+    return {
+      allowed: false,
+      reason:
+        'This facility is already published. Changing its URL slug may break existing links and bookmarks. Please confirm the change to proceed.',
+    };
+  }
+
+  return { allowed: true };
+}

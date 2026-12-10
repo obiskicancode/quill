@@ -1,10 +1,10 @@
 -- 0012_enquiry_replies_alignment.sql
 -- Schema additions for enquiry_replies sent_by and channel columns to align with content schema and dbml
 ALTER TABLE "enquiry_replies"
-ADD COLUMN IF NOT EXISTS "channel" varchar(20) DEFAULT 'email';
+ADD COLUMN IF NOT EXISTS "channel" VARCHAR(20) DEFAULT 'email';
 
 ALTER TABLE "enquiry_replies"
-ADD COLUMN IF NOT EXISTS "sent_by" uuid REFERENCES "staff_users" ("id") ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS "sent_by" UUID REFERENCES "staff_users" ("id") ON DELETE SET NULL;
 
 -- Backfill replies columns from legacy columns if present
 DO $$

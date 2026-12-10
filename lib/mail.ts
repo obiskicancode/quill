@@ -3,19 +3,21 @@
  * than sending inline, so delivery is retried by the notification worker and a
  * logging failure never blocks the caller's request.
  */
+
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+import type { db } from '@/db';
 import type { StaffUser } from '@/db/types';
 import { createNotificationLog } from '@/lib/db/repositories/notifications.repo';
 import { formatMinorExact } from '@/lib/format';
+import { logger } from '@/lib/logger';
 
-/** Inputs for an admin password-reset email. */
 interface PasswordResetEmail {
   staff: StaffUser;
   token: string;
   expiresAt: Date;
 }
 
-/** Queues a password-reset email for an admin account. */
 export async function sendAdminPasswordResetEmail({
   staff,
   token,
@@ -23,31 +25,30 @@ export async function sendAdminPasswordResetEmail({
 }: PasswordResetEmail): Promise<void> {
   const resetUrl = `${config.SITE.URL.replace(/\/$/, '')}/admin/reset-password/${token}`;
 
-  if (config.isDev) {
-    console.info('\nAdminpassword reset');
-    console.info(`Email: ${staff.email}`);
-    console.info(`Link:  ${resetUrl}`);
-    console.info(`Expires: ${expiresAt.toISOString()}\n`);
-  }
-
   try {
     await createNotificationLog({
       templateKey: 'admin_password_reset',
       channel: 'email',
       recipient: staff.email,
-      subject: 'Reset your admin password',
-      body: `A password reset was requested for ${staff.firstName}. This link expires in 60 minutes.`,
+      variables: {
+        first_name: staff.firstName,
+        reset_url: resetUrl,
+        expires_at: expiresAt.toISOString(),
+      },
       status: 'queued',
     });
-  } catch (error) {
-    console.error('Could not record password reset notification', {
+    logger.info('notification.queued', {
+      templateKey: 'admin_password_reset',
       staffId: staff.id,
-      error: error instanceof Error ? error.message : 'unknown',
+    });
+  } catch (error) {
+    logger.error(ERROR_MESSAGES.COULD_NOT_RECORD_PASSWORD_RESET_NOTIFICATION, {
+      staffId: staff.id,
+      error: error,
     });
   }
 }
 
-/** Inputs for a staff invitation email. */
 export interface StaffInvitationEmail {
   staff: Pick<StaffUser, 'id' | 'email' | 'firstName' | 'role'>;
   token: string;
@@ -65,29 +66,32 @@ export async function sendStaffInvitationEmail({
 }: StaffInvitationEmail): Promise<void> {
   const inviteUrl = `${config.SITE.URL.replace(/\/$/, '')}/admin/reset-password/${token}?invite=1`;
 
-  if (config.isDev) {
-    console.info('\nStaff invitation email:');
-    console.info(`To:      ${staff.email}`);
-    console.info(`Role:    ${staff.role}`);
-    console.info(`Invited: by ${invitedByName}`);
-    console.info(`Link:    ${inviteUrl}`);
-    console.info(`Expires: ${expiresAt.toISOString()}\n`);
-  }
-
   try {
     await createNotificationLog({
       templateKey: 'staff_invitation',
       channel: 'email',
       recipient: staff.email,
-      subject: `You have been invited to Quill Apartments Admin (${staff.role})`,
-      body: `Hello ${staff.firstName},\n\n${invitedByName} has invited you to join the Quill Apartments management team as a ${staff.role}.\n\nPlease set your password and enrol in 2FA using this link:\n${inviteUrl}\n\nThis invitation link expires in 72 hours.`,
+      variables: {
+        first_name: staff.firstName,
+        role: staff.role,
+        invited_by: invitedByName,
+        invite_url: inviteUrl,
+        expires_at: expiresAt.toISOString(),
+      },
       status: 'queued',
     });
-  } catch (error) {
-    console.error('Could not record staff invitation notification', {
-      email: staff.email,
-      error: error instanceof Error ? error.message : 'unknown',
+    logger.info('notification.queued', {
+      templateKey: 'staff_invitation',
+      staffId: staff.id,
     });
+  } catch (error) {
+    logger.error(
+      ERROR_MESSAGES.COULD_NOT_RECORD_STAFF_INVITATION_NOTIFICATION,
+      {
+        email: staff.email,
+        error: error,
+      },
+    );
   }
 }
 
@@ -100,45 +104,47 @@ export interface SecurityAlertEmail {
   ipAddress?: string | null;
 }
 
-/** Queues a security alert to every owner for a sensitive staff action. */
-export async function sendSecurityAlertEmail({
-  toOwnerEmails,
-  action,
-  targetStaffName,
-  actorName,
-  ipAddress,
-}: SecurityAlertEmail): Promise<void> {
+export async function sendSecurityAlertEmail(
+  {
+    toOwnerEmails,
+    action,
+    targetStaffName,
+    actorName,
+    ipAddress,
+  }: SecurityAlertEmail,
+  executor?: Pick<typeof db, 'insert'>,
+): Promise<void> {
   const timestamp = new Date().toISOString();
-
-  if (config.isDev) {
-    console.info('\n[SECURITY ALERT EMAIL TO OWNERS]');
-    console.info(`Recipients: ${toOwnerEmails.join(', ')}`);
-    console.info(`Action:     ${action}`);
-    console.info(`Target:     ${targetStaffName}`);
-    console.info(`Actor:      ${actorName} (${ipAddress || 'unknown IP'})`);
-    console.info(`Time:       ${timestamp}\n`);
-  }
 
   for (const recipient of toOwnerEmails) {
     try {
-      await createNotificationLog({
-        templateKey: 'security_alert',
-        channel: 'email',
-        recipient,
-        subject: `Security Alert: ${action} on ${targetStaffName}`,
-        body: `A sensitive security action was executed:\n\nAction: ${action}\nTarget: ${targetStaffName}\nPerformed by: ${actorName}\nIP Address: ${ipAddress || 'unknown'}\nTimestamp: ${timestamp}`,
-        status: 'queued',
-      });
+      await createNotificationLog(
+        {
+          templateKey: 'security_alert',
+          channel: 'email',
+          recipient,
+          variables: {
+            action,
+            target_staff_name: targetStaffName,
+            actor_name: actorName,
+            ip_address: ipAddress || 'unknown',
+            timestamp,
+          },
+          status: 'queued',
+        },
+        executor,
+      );
+      logger.info('notification.queued', { templateKey: 'security_alert' });
     } catch (error) {
-      console.error('Could not queue security alert email', {
+      if (executor) throw error;
+      logger.error(ERROR_MESSAGES.COULD_NOT_QUEUE_SECURITY_ALERT_EMAIL, {
         recipient,
-        error: error instanceof Error ? error.message : 'unknown',
+        error: error,
       });
     }
   }
 }
 
-/** Inputs for the guest-facing refund confirmation email. */
 export interface RefundIssuedEmail {
   reservationReference: string;
   guestEmail: string;
@@ -149,7 +155,6 @@ export interface RefundIssuedEmail {
   note?: string;
 }
 
-/** Queues a refund confirmation email to the guest. */
 export async function sendRefundIssuedEmail({
   reservationReference,
   guestEmail,
@@ -161,27 +166,30 @@ export async function sendRefundIssuedEmail({
 }: RefundIssuedEmail): Promise<void> {
   const formattedAmount = formatMinorExact(amountMinor);
 
-  if (config.isDev) {
-    console.info('\n[REFUND ISSUED EMAIL]');
-    console.info(`To:        ${guestEmail} (${guestName})`);
-    console.info(`Booking:   ${reservationReference}`);
-    console.info(`Amount:    ${formattedAmount}`);
-    console.info(`Method:    ${method} (Ref: ${reference})\n`);
-  }
-
   try {
     await createNotificationLog({
       templateKey: 'refund_issued',
       channel: 'email',
       recipient: guestEmail,
-      subject: `Refund processed for booking ${reservationReference}`,
-      body: `Dear ${guestName},\n\nA refund of ${formattedAmount} has been processed for your booking ${reservationReference} via ${method} (Reference: ${reference}).\n\n${note ? `Note: ${note}\n\n` : ''}Thank you for your patience.`,
+      variables: {
+        guest_name: guestName,
+        reference: reservationReference,
+        refund_amount: formattedAmount,
+        refund_method: method,
+        refund_reference: reference,
+        hotel_name: config.SITE.NAME,
+        note: note ?? '',
+      },
       status: 'queued',
     });
+    logger.info('notification.queued', {
+      templateKey: 'refund_issued',
+      reservationReference,
+    });
   } catch (error) {
-    console.error('Could not queue refund issued email', {
+    logger.error(ERROR_MESSAGES.COULD_NOT_QUEUE_REFUND_ISSUED_EMAIL, {
       guestEmail,
-      error: error instanceof Error ? error.message : 'unknown',
+      error: error,
     });
   }
 }

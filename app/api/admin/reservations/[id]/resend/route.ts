@@ -2,12 +2,9 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
-import { resendReservationConfirmation } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { resendReservationConfirmation } from '@/lib/reservations/admin-commands';
 import { resendConfirmationSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';
@@ -35,25 +32,18 @@ export async function POST(
   }
 
   const idKey = `admin:resend:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const result = await resendReservationConfirmation(
-      id,
-      parsed.data.templateKey,
-      parsed.data.recipient,
-      guard.context.user.id,
-      guard.context.role,
+    const result = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      resendReservationConfirmation(
+        id,
+        parsed.data.templateKey,
+        parsed.data.recipient,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, result, 200, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/resend`,
-    });
 
     return apiOk(result, { noCache: true });
   } catch (error) {

@@ -3,10 +3,8 @@ import type { Variants } from 'framer-motion';
 /** Signature ease used across the site: slow out, gentle settle. */
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-/** Slightly snappier ease for micro-interactions. */
 export const EASE_QUICK: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
-/** Fade up from a short distance. The workhorse reveal. */
 export const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: {
@@ -16,7 +14,6 @@ export const fadeUp: Variants = {
   },
 };
 
-/** Same idea, lighter travel — for small UI pieces. */
 export const fadeUpSmall: Variants = {
   hidden: { opacity: 0, y: 12 },
   visible: {
@@ -26,7 +23,6 @@ export const fadeUpSmall: Variants = {
   },
 };
 
-/** Scale-in with a touch of upward drift — cards and tiles. */
 export const scaleIn: Variants = {
   hidden: { opacity: 0, y: 28, scale: 0.96 },
   visible: {
@@ -37,7 +33,6 @@ export const scaleIn: Variants = {
   },
 };
 
-/** Pure fade — for backdrop layers and overlays. */
 export const fadeIn: Variants = {
   hidden: { opacity: 0 },
   visible: {
@@ -46,7 +41,6 @@ export const fadeIn: Variants = {
   },
 };
 
-/** Blur-to-sharp — for large quotes and display text. */
 export const blurIn: Variants = {
   hidden: { opacity: 0, filter: 'blur(8px)' },
   visible: {
@@ -88,7 +82,6 @@ export const viewportOnce = {
   margin: '-12% 0px -12% 0px',
 } as const;
 
-/** Spring config for interactive pieces (buttons, hover states). */
 export const spring = { type: 'spring', stiffness: 320, damping: 24 } as const;
 export const springGentle = {
   type: 'spring',

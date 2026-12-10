@@ -1,15 +1,15 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
+
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
 import { fadeUp, viewportOnce } from './variants';
 
 interface RevealProps {
   children: ReactNode;
-  /** Class for the wrapper element (e.g. spacing utilities). */
   className?: string;
-  /** Which HTML element to render. Defaults to div. */
   as?: 'div' | 'section' | 'li' | 'article' | 'figure';
   /** Override the default fade-up (e.g. pass scaleIn or blurIn). */
   variants?: typeof fadeUp;

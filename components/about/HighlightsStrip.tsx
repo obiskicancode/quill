@@ -1,7 +1,6 @@
 import { StaggerGroup, StaggerItem } from '@/components/motion';
 import { getHighlights } from '@/lib/content/data';
 
-/** Year established and number of rooms. Each figure shows only when it exists. */
 export async function HighlightsStrip() {
   const { year, rooms } = await getHighlights();
   const items = [

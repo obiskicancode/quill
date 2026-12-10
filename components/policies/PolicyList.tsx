@@ -5,7 +5,6 @@ import { TextLink } from '@/components/ui/text-link';
 import { getPolicyPages } from '@/lib/content/data';
 import { formatDayMonthYear } from '@/lib/dates';
 
-/** Cards for every published policy. Omitted entirely when there are none. */
 export async function PolicyList() {
   const pages = await getPolicyPages();
   if (pages.length === 0) {

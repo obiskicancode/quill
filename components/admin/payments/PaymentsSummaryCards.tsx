@@ -15,7 +15,6 @@ import { Button } from '@/components/ui/button';
 import { formatMinor } from '@/lib/format';
 import type { PaymentSummaryResponse } from '@/types/payments.types';
 
-/** Collected, refunds, pending transfers and reconciliation summary cards. */
 export function PaymentsSummaryCards({
   summary,
   loading = false,
@@ -29,7 +28,7 @@ export function PaymentsSummaryCards({
 }) {
   if (loading || !summary) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {[1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
@@ -48,12 +47,11 @@ export function PaymentsSummaryCards({
 
   return (
     <div className="space-y-3">
-      {/* Date presets toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-small">
         <span className="font-semibold text-muted-foreground">
           Summary period:
         </span>
-        <div className="inline-flex rounded-control border border-line bg-paper p-0.5 text-caption">
+        <div className="inline-flex flex-wrap gap-1 rounded-control border border-line bg-paper p-0.5 text-caption">
           {['today', '7d', 'this_month', 'last_month'].map((preset) => {
             const labels: Record<string, string> = {
               today: 'Today',
@@ -67,9 +65,10 @@ export function PaymentsSummaryCards({
                 key={preset}
                 type="button"
                 variant={active ? 'primary' : 'ghost'}
-                size="xs"
+                size="default"
                 onClick={() => onRangeShortcut?.(preset)}
-                className="h-7 px-2.5"
+                className="px-3"
+                aria-pressed={active}
               >
                 {labels[preset]}
               </Button>
@@ -78,8 +77,7 @@ export function PaymentsSummaryCards({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {/* 1. Collected */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
@@ -87,10 +85,10 @@ export function PaymentsSummaryCards({
             </span>
             <CreditCard className="size-4 text-success" />
           </div>
-          <div className="mt-2 text-h3 font-bold text-ink">
+          <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
             {formatMinor(summary.collectedMinor)}
           </div>
-          <div className="mt-1 flex items-center gap-1 text-caption">
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-caption">
             {delta.collectedPercent > 0 ? (
               <span className="flex items-center font-medium text-success">
                 <ArrowUpRight className="size-3.5" /> +{delta.collectedPercent}%
@@ -109,7 +107,6 @@ export function PaymentsSummaryCards({
           </div>
         </div>
 
-        {/* 2. Refunds */}
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
@@ -117,10 +114,10 @@ export function PaymentsSummaryCards({
             </span>
             <RefreshCcw className="size-4 text-warning" />
           </div>
-          <div className="mt-2 text-h3 font-bold text-ink">
+          <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
             {formatMinor(summary.refundsMinor)}
           </div>
-          <div className="mt-1 flex items-center gap-1 text-caption">
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-caption">
             {delta.refundsPercent > 0 ? (
               <span className="flex items-center font-medium text-destructive">
                 <ArrowUpRight className="size-3.5" /> +{delta.refundsPercent}%
@@ -136,7 +133,6 @@ export function PaymentsSummaryCards({
           </div>
         </div>
 
-        {/* 3. Pending Bank Transfers */}
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
@@ -144,7 +140,7 @@ export function PaymentsSummaryCards({
             </span>
             <Clock className="size-4 text-brand-ink" />
           </div>
-          <div className="mt-2 text-h3 font-bold text-ink">
+          <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
             {summary.pendingTransfersCount}
           </div>
           <div className="mt-1 text-caption text-muted-foreground">
@@ -152,7 +148,6 @@ export function PaymentsSummaryCards({
           </div>
         </div>
 
-        {/* 4. Failed Payments */}
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
@@ -160,7 +155,7 @@ export function PaymentsSummaryCards({
             </span>
             <XCircle className="size-4 text-destructive" />
           </div>
-          <div className="mt-2 text-h3 font-bold text-ink">
+          <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
             {summary.failedCount}
           </div>
           <div className="mt-1 text-caption text-muted-foreground">
@@ -168,7 +163,6 @@ export function PaymentsSummaryCards({
           </div>
         </div>
 
-        {/* 5. Awaiting Reconciliation */}
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
@@ -176,7 +170,7 @@ export function PaymentsSummaryCards({
             </span>
             <CheckCircle2 className="size-4 text-primary" />
           </div>
-          <div className="mt-2 text-h3 font-bold text-brand-ink">
+          <div className="mt-2 text-figure font-semibold break-words text-brand-ink tabular-nums">
             {summary.awaitingReconciledCount}
           </div>
           <div className="mt-1 text-caption text-muted-foreground">

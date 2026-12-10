@@ -84,9 +84,7 @@ export const ManualRefundPayoutInputSchema = z.object({
     .trim()
     .min(3, ERROR_MESSAGES.REFERENCE_REQUIRED)
     .max(100),
-  paidDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.DATE_FORMAT_YYYY_MM_DD),
+  paidDate: z.iso.date(ERROR_MESSAGES.INVALID_DATE_FORMAT),
   idempotencyKey: z.string().min(10, ERROR_MESSAGES.IDEMPOTENCY_KEY_REQUIRED),
   doNotEmailGuest: z.boolean().default(false),
   note: z.string().trim().max(500).optional(),

@@ -18,7 +18,7 @@ export default function ConfirmationError({
       <div className="container-page max-w-3xl py-10">
         <Reveal>
           <Alert role="alert" variant="destructive" size="banner">
-            <AlertTitle>{ERROR_MESSAGES.COULD_NOT_LOAD_BOOKING}</AlertTitle>
+            <AlertTitle>{ERROR_MESSAGES.BOOKING_LOAD_FAILED}</AlertTitle>
             <AlertDescription>
               <p>
                 Your booking has not changed. Please try again in a moment, or

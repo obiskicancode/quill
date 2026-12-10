@@ -1,7 +1,8 @@
+import { clockInstant } from '@/lib/dates';
 import { formatDeadline } from '@/lib/format';
 import type { PolicySnapshot } from '@/types/booking.types';
 import type { PaymentMethod, PaymentMode } from '@/types/checkout.types';
-import type { ISODate } from '@/types/dates.types';
+import type { Clock } from '@/types/dates.types';
 import type { RefundResult } from '@/types/manage.types';
 
 /**
@@ -16,17 +17,11 @@ export interface RefundInput {
   totalMinor: number;
   /** The first night's share of the total, tax and charges included. Used by the "first night is kept" rule. */
   firstNightMinor: number;
-  /** Hotel-local date and minutes since midnight. */
-  clock: { today: ISODate; minutes: number };
+  clock: Clock;
   timelines: { original: string; manual: string };
 }
 
 const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
-const toMinutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
-
 /**
  * Applies the reservation's saved cancellation policy to the amount paid and
  * returns the refund, retained amount, method and expected timeline.
@@ -59,8 +54,8 @@ export function calculateRefund(i: RefundInput): RefundResult {
   const inFreeWindow =
     !c.nonRefundable &&
     free !== null &&
-    (i.clock.today < free.date ||
-      (i.clock.today === free.date && i.clock.minutes <= toMinutes(free.time)));
+    clockInstant(i.clock, i.clock.timeZone ?? 'Africa/Lagos') <=
+      Date.parse(free.instant);
 
   let retained: number;
   let rule: string;
@@ -76,12 +71,10 @@ export function calculateRefund(i: RefundInput): RefundResult {
       retained = Math.min(paid, roundToNaira(i.firstNightMinor));
       rule =
         'The free cancellation window has ended, so the first night is kept.';
-    } else if (after.kind === 'percent') {
-      retained = Math.min(
-        paid,
-        roundToNaira((i.totalMinor * after.percent) / 100),
-      );
-      rule = `The free cancellation window has ended, so ${after.percent}% of the stay is kept.`;
+    } else if (after.kind === 'refund_percent') {
+      retained =
+        paid - Math.min(paid, roundToNaira((paid * after.percent) / 100));
+      rule = `The free cancellation window has ended, so ${after.percent}% of the amount paid is refunded.`;
     } else {
       retained = paid;
       rule = 'The free cancellation window has ended, so nothing is refunded.';

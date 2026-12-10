@@ -6,6 +6,7 @@ import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { unreconcilePayment } from '@/lib/db/repositories/payments.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { UnreconcileInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -63,7 +64,9 @@ export async function POST(request: Request) {
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_UNRECONCILE_PAYMENT,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 
@@ -76,7 +79,12 @@ export async function POST(request: Request) {
     reason: parsed.data.reason,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'app/api/admin/payments/unreconcile/route.ts',
+    });
+  });
 
   return apiOk(
     { success: true, message: SUCCESS_MESSAGES.PAYMENT_UNRECONCILED },

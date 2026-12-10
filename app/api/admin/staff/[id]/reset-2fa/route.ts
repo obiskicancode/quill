@@ -16,7 +16,6 @@ export async function POST(
   if (!guard.ok) return guard.response;
   const context = guard.context;
 
-  // 2FA reset requires step-up authentication
   const stepUp = requireStepUp(context);
   if (!stepUp.ok) {
     return stepUp.response;

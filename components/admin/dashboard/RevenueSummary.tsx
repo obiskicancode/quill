@@ -59,7 +59,6 @@ function ChangeIndicator({
   );
 }
 
-/** Revenue range summary with period comparison and breakdown links. */
 export function RevenueSummary({
   data,
   selectedRange,
@@ -80,7 +79,6 @@ export function RevenueSummary({
           </div>
         }
       >
-        {/* Range Selector Controls */}
         <Tabs
           value={selectedRange}
           onValueChange={(val) => val && onRangeChange(val as RevenueRange)}
@@ -89,13 +87,13 @@ export function RevenueSummary({
           <TabsList
             variant="line"
             aria-label="Revenue time periods"
-            className="h-auto w-full justify-start gap-3 border-b border-line p-0"
+            className="h-auto w-full flex-wrap justify-start gap-3 border-b border-line p-0"
           >
             {REVENUE_RANGES.map((r) => (
               <TabsTrigger
                 key={r.id}
                 value={r.id}
-                className="px-1 pb-2.5 font-semibold"
+                className="min-h-11 px-1 pb-2.5 text-small font-semibold"
               >
                 {r.label}
               </TabsTrigger>
@@ -115,13 +113,12 @@ export function RevenueSummary({
             }
           />
         ) : data ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {/* 1. Payments Received */}
-            <div className="rounded-control border border-line bg-paper p-4">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="min-w-0 border-l-2 border-line pl-4">
               <span className="text-small font-medium text-muted-foreground">
                 Payments received
               </span>
-              <p className="mt-1 font-display text-h3 font-semibold text-ink">
+              <p className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
                 {formatMinor(data.current.paymentsReceivedMinor)}
               </p>
               <div className="mt-2">
@@ -129,12 +126,11 @@ export function RevenueSummary({
               </div>
             </div>
 
-            {/* 2. New Bookings */}
-            <div className="rounded-control border border-line bg-paper p-4">
+            <div className="min-w-0 border-l-2 border-line pl-4">
               <span className="text-small font-medium text-muted-foreground">
                 New bookings
               </span>
-              <p className="mt-1 font-display text-h3 font-semibold text-ink">
+              <p className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
                 {data.current.newBookings}
               </p>
               <div className="mt-2">
@@ -142,12 +138,11 @@ export function RevenueSummary({
               </div>
             </div>
 
-            {/* 3. Average Nightly Rate */}
-            <div className="rounded-control border border-line bg-paper p-4">
+            <div className="min-w-0 border-l-2 border-line pl-4">
               <span className="text-small font-medium text-muted-foreground">
                 Average nightly rate
               </span>
-              <p className="mt-1 font-display text-h3 font-semibold text-ink">
+              <p className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
                 {formatMinor(data.current.avgNightlyRateMinor)}
               </p>
               <div className="mt-2">
@@ -155,12 +150,11 @@ export function RevenueSummary({
               </div>
             </div>
 
-            {/* 4. Cancellations */}
-            <div className="rounded-control border border-line bg-paper p-4">
+            <div className="min-w-0 border-l-2 border-line pl-4">
               <span className="text-small font-medium text-muted-foreground">
                 Cancellations
               </span>
-              <p className="mt-1 font-display text-h3 font-semibold text-ink">
+              <p className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
                 {data.current.cancellations}
               </p>
               <div className="mt-2">

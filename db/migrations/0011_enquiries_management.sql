@@ -2,22 +2,22 @@
 -- Schema additions for Enquiries inbox, assignment, notes, and full-text search
 -- Ensure is_spam column exists with default false
 ALTER TABLE "enquiries"
-ADD COLUMN IF NOT EXISTS "is_spam" boolean NOT NULL DEFAULT false;
+ADD COLUMN IF NOT EXISTS "is_spam" BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Add assigned_to for staff allocation
 ALTER TABLE "enquiries"
-ADD COLUMN IF NOT EXISTS "assigned_to" uuid REFERENCES "staff_users" ("id") ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS "assigned_to" UUID REFERENCES "staff_users" ("id") ON DELETE SET NULL;
 
 -- Ensure reservation_id FK is present for conversion linking
 ALTER TABLE "enquiries"
-ADD COLUMN IF NOT EXISTS "reservation_id" uuid REFERENCES "reservations" ("id") ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS "reservation_id" UUID REFERENCES "reservations" ("id") ON DELETE SET NULL;
 
 -- Update enquiry_notes to support body and created_by column conventions
 ALTER TABLE "enquiry_notes"
-ADD COLUMN IF NOT EXISTS "body" text;
+ADD COLUMN IF NOT EXISTS "body" TEXT;
 
 ALTER TABLE "enquiry_notes"
-ADD COLUMN IF NOT EXISTS "created_by" uuid REFERENCES "staff_users" ("id") ON DELETE CASCADE;
+ADD COLUMN IF NOT EXISTS "created_by" UUID REFERENCES "staff_users" ("id") ON DELETE CASCADE;
 
 -- Backfill notes columns if needed
 DO $$

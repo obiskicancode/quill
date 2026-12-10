@@ -16,7 +16,6 @@ import {
 import { formatHotelDateTime } from '@/lib/format';
 import type { AuditDetailResponse } from '@/types/audit.types';
 
-/** Audit entry detail with before/after diff and owner-only raw data. */
 export function AuditDetailDrawer({
   isOpen = true,
   audit,
@@ -94,9 +93,7 @@ export function AuditDetailDrawer({
           </div>
         </SheetHeader>
 
-        {/* Content Body */}
         <SheetBody className="space-y-6">
-          {/* Metadata Grid */}
           <div className="grid grid-cols-2 gap-3 rounded-control border border-line bg-paper/50 p-4 text-caption">
             <div>
               <span className="block text-muted-foreground">
@@ -155,7 +152,6 @@ export function AuditDetailDrawer({
             )}
           </div>
 
-          {/* Reason if provided */}
           {audit.reason && (
             <div className="space-y-1 rounded-control border border-line p-4">
               <span className="text-caption font-semibold text-muted-foreground uppercase">
@@ -165,7 +161,6 @@ export function AuditDetailDrawer({
             </div>
           )}
 
-          {/* Before & After Diffs */}
           <div className="space-y-3">
             <h3 className="flex items-center justify-between font-semibold text-ink">
               <span>Field Changes</span>

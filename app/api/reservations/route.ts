@@ -18,7 +18,7 @@ import {
 } from '@/lib/db/repositories/idempotency.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
-import { logStructured } from '@/lib/observability';
+import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { getRoomDetail } from '@/lib/rooms/detail';
 import {
@@ -183,17 +183,13 @@ export async function POST(req: Request) {
       );
     } catch (error) {
       const code = pgErrorCode(error);
-      if (code === '23P01') {
-        logStructured(
-          'reservation.inventory_conflict',
-          {
-            room: data.room,
-            checkIn: data.checkIn,
-            checkOut: data.checkOut,
-            attempt,
-          },
-          'warn',
-        );
+      if (code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
+        logger.warn('reservation.inventory_conflict', {
+          room: data.room,
+          checkIn: data.checkIn,
+          checkOut: data.checkOut,
+          attempt,
+        });
         return fail(409, {
           code: ERROR_CODES.UNAVAILABLE,
           message: ERROR_MESSAGES.ROOM_UNAVAILABLE_DATES,
@@ -201,7 +197,7 @@ export async function POST(req: Request) {
       }
       // A colliding reference aborts the whole attempt, claim included, so the retry
       // below starts from a clean slate with a fresh reference.
-      if (code === '23505' && attempt < 2) continue;
+      if (code === ERROR_CODES.DB_UNIQUE_VIOLATION && attempt < 2) continue;
       throw error;
     }
 

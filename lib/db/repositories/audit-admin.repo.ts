@@ -15,6 +15,7 @@ import type { StaffUser } from '@/db/types';
 import { generateAuditDiff } from '@/lib/audit/masking';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { generateCsvStream } from '@/lib/export/csv';
+import { logger } from '@/lib/logger';
 import type {
   AuditDetailResponse,
   AuditListItem,
@@ -51,12 +52,10 @@ export async function listAuditRepo(
   try {
     const conditions = [];
 
-    // Filter out security events on server for managers
     if (role !== 'owner') {
       conditions.push(notInArray(auditLogs.entity, SECURITY_ENTITIES));
     }
 
-    // Apply Presets
     if (params.preset === 'rates') {
       conditions.push(inArray(auditLogs.entity, ['room_type', 'rate_rule']));
     } else if (params.preset === 'payments') {
@@ -73,7 +72,6 @@ export async function listAuditRepo(
       if (role === 'owner') {
         conditions.push(inArray(auditLogs.entity, SECURITY_ENTITIES));
       } else {
-        // Manager cannot view staff_security preset
         return {
           items: [],
           total: 0,
@@ -294,7 +292,6 @@ export async function exportAuditCsvRepo(
   actor: StaffUser,
   ipAddress?: string | null,
 ): Promise<{ csv: string; totalExported: number; capped: boolean }> {
-  // Owner only CSV export
   const list = await listAuditRepo(
     { ...params, pageSize: 10_000, page: 1 },
     'owner',
@@ -330,7 +327,6 @@ export async function exportAuditCsvRepo(
     maxRows: 10_000,
   });
 
-  // Audited action
   await recordAuditLog({
     actorId: actor.id,
     actorRole: actor.role,
@@ -339,7 +335,12 @@ export async function exportAuditCsvRepo(
     action: 'export',
     reason: `Exported ${stream.totalExported} audit log rows to CSV`,
     ipAddress,
-  }).catch(() => {});
+  }).catch((error: unknown) => {
+    logger.warn('audit.write_failed', {
+      error,
+      source: 'lib/db/repositories/audit-admin.repo.ts',
+    });
+  });
 
   return stream;
 }

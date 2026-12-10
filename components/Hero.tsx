@@ -1,8 +1,9 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MessageCircle } from 'lucide-react';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';
 

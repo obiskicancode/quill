@@ -5,14 +5,12 @@
  */
 import type { AdminRole, Permission } from '@/types/auth.types';
 
-/** Every role that can sign in to the admin app. */
 export const ADMIN_ROLES = [
   'owner',
   'manager',
   'reception',
 ] as const satisfies readonly AdminRole[];
 
-/** The complete permission catalogue used by guards, navigation and tests. */
 export const PERMISSIONS = [
   'dashboard.view',
   'revenue.view',
@@ -76,14 +74,12 @@ const receptionPermissions = [
   'enquiries.anonymise',
 ] as const satisfies readonly Permission[];
 
-/** Effective permissions for each role. */
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
   owner: ownerPermissions,
   manager: managerPermissions,
   reception: receptionPermissions,
 };
 
-/** Human-readable role names for staff screens. */
 export const ROLE_LABELS: Record<AdminRole, string> = {
   owner: 'Owner',
   manager: 'Manager',
@@ -102,14 +98,12 @@ export function can(
   return ROLE_PERMISSIONS[role].includes(permission);
 }
 
-/** One admin navigation link and the permission that reveals it. */
 export interface AdminNavItem {
   href: string;
   label: string;
   permission: Permission;
 }
 
-/** A titled group of admin navigation links. */
 export interface AdminNavGroup {
   label: string;
   items: readonly AdminNavItem[];
@@ -207,7 +201,6 @@ export interface AdminSection {
   permission: Permission;
 }
 
-/** Section metadata keyed by the admin route segment. */
 export const ADMIN_SECTIONS: Record<string, AdminSection> = {
   reservations: {
     title: 'Reservations',

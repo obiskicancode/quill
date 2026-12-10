@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -11,14 +11,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   usePriceCalendar,
   usePricingQuote,
   type PricingQuoteInput,
 } from '@/hooks/services/admin/use-inventory';
+import { useUrlQuery } from '@/hooks/use-url-query';
 import { addDays, todayISO } from '@/lib/dates';
 import { formatMinor } from '@/lib/format';
+import { queryInteger } from '@/lib/url-query';
 
 import { priceQuoteFormSchema } from './form-schemas';
 
@@ -29,16 +32,14 @@ interface TabPricePreviewProps {
 type PriceQuoteFormInput = z.input<typeof priceQuoteFormSchema>;
 type PriceQuoteFormOutput = z.output<typeof priceQuoteFormSchema>;
 
-/** Calendar preview of nightly rates after weekend and seasonal rules. */
 export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
   const today = todayISO();
   const calendarQuery = usePriceCalendar(roomTypeId, today, 90);
   const calendarDays = calendarQuery.data ?? [];
 
-  // Month navigation
-  const [currentMonthIndex, setCurrentMonthIndex] = useState(0); // 0 = first 30 days, 1 = next 30, 2 = next 30
+  const { params, updateQuery } = useUrlQuery();
+  const currentMonthIndex = queryInteger(params, 'pricePage', 1, 1, 3) - 1;
 
-  // Stay Calculator State
   const [quoteInput, setQuoteInput] = useState<PricingQuoteInput | null>(null);
   const [localCalcError, setLocalCalcError] = useState<string | null>(null);
 
@@ -88,7 +89,6 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
     setQuoteInput(payload);
   }
 
-  // Slice into 30-day views
   const displaySlice = calendarDays.slice(
     currentMonthIndex * 30,
     (currentMonthIndex + 1) * 30,
@@ -101,7 +101,6 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
 
   return (
     <div className="space-y-8">
-      {/* 90-Day Resolved Price Calendar */}
       <section className="rounded-card border border-line bg-card p-6 shadow-raised">
         <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -120,7 +119,11 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
               variant="secondary"
               size="icon-sm"
               disabled={currentMonthIndex === 0}
-              onClick={() => setCurrentMonthIndex((prev) => prev - 1)}
+              onClick={() =>
+                updateQuery({
+                  pricePage: currentMonthIndex === 1 ? null : currentMonthIndex,
+                })
+              }
               aria-label="Previous 30 days"
             >
               <ChevronLeft className="size-4" />
@@ -134,7 +137,7 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
               variant="secondary"
               size="icon-sm"
               disabled={currentMonthIndex === 2}
-              onClick={() => setCurrentMonthIndex((prev) => prev + 1)}
+              onClick={() => updateQuery({ pricePage: currentMonthIndex + 2 })}
               aria-label="Next 30 days"
             >
               <ChevronRight className="size-4" />
@@ -144,7 +147,7 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
 
         {calendarQuery.isLoading ? (
           <div className="flex justify-center p-8">
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
+            <Spinner className="size-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-10">
@@ -207,7 +210,6 @@ export function TabPricePreview({ roomTypeId }: TabPricePreviewProps) {
         </div>
       </section>
 
-      {/* Live Stay Calculator */}
       <section className="rounded-card border border-line bg-card p-6 shadow-raised">
         <h2 className="text-h3 font-semibold text-foreground">
           Stay Calculator & Totals Preview

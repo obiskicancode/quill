@@ -14,10 +14,6 @@ import {
 } from '@/lib/content/data';
 import { imageGalleryJsonLd } from '@/lib/content/jsonld';
 
-type Params = Record<string, string | string[] | undefined>;
-const one = (v: string | string[] | undefined) =>
-  Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
-
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedSitePage('gallery');
   if (!page)
@@ -41,12 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function GalleryPage({
-  searchParams,
-}: {
-  searchParams: Promise<Params>;
-}) {
-  const sp = await searchParams;
+export default async function GalleryPage() {
   const page = await getPublishedSitePage('gallery');
   if (!page) return <PageNotPublished />;
 
@@ -71,11 +62,7 @@ export default async function GalleryPage({
           <SectionSkeleton variant="grid" label="Loading the gallery" />
         }
       >
-        <GallerySection
-          category={one(sp.category)}
-          room={one(sp.room)}
-          image={one(sp.image)}
-        />
+        <GallerySection />
       </Section>
       <CtaBand />
     </>

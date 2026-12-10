@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 
 import { PasswordPanel } from '@/components/admin/account/PasswordPanel';
 import { ProfilePanel } from '@/components/admin/account/ProfilePanel';
@@ -8,6 +8,8 @@ import { SessionsPanel } from '@/components/admin/account/SessionsPanel';
 import { TwoFactorPanel } from '@/components/admin/account/TwoFactorPanel';
 import { StatusBanner } from '@/components/admin/StatusBanner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useUrlQuery } from '@/hooks/use-url-query';
+import { queryEnum } from '@/lib/url-query';
 import type { AdminRole } from '@/types/auth.types';
 import type { Staff } from '@/types/staff.types';
 
@@ -28,17 +30,22 @@ export function AccountView({
   staff,
   role,
   mfaPending,
-  initialTab,
 }: {
   staff: Staff;
   role: AdminRole;
   mfaPending: boolean;
-  initialTab: AccountTab;
 }) {
   const [pending, setPending] = useState(mfaPending);
-  const [tab, setTab] = useState<AccountTab>(
-    mfaPending ? 'two-factor' : initialTab,
+  const { params, updateQuery } = useUrlQuery();
+  const tab = queryEnum(
+    params,
+    'tab',
+    ['profile', 'password', 'two-factor', 'sessions'] as const,
+    params.get('setup') === 'required' ? 'two-factor' : 'profile',
   );
+  function setTab(next: AccountTab) {
+    updateQuery({ tab: next === 'profile' ? null : next, setup: null });
+  }
 
   const visibleTabs = pending
     ? tabs.filter((item) => item.id === 'two-factor')
@@ -88,7 +95,14 @@ export function AccountView({
             role={role}
             pending={pending}
             onEnabledChange={(enabled) => {
-              if (enabled) setPending(false);
+              if (enabled)
+                startTransition(() => {
+                  updateQuery(
+                    { tab: 'two-factor', setup: null },
+                    { history: 'replace' },
+                  );
+                  setPending(false);
+                });
             }}
           />
         </TabsContent>

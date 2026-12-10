@@ -5,15 +5,17 @@
  * payment confirmation and the terminal transfer/request states.
  */
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Clock, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Clock, RefreshCw, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { SuccessMark } from '@/components/ui/icon-badge';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatCountdown, formatMinor } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { telHref, whatsappHref } from '@/lib/site';
@@ -25,7 +27,6 @@ import { EASE_OUT } from '../motion/variants';
 import { Button, ButtonLink } from '../ui/button';
 import { useHoldCountdown } from './useHoldCountdown';
 
-/** Asks the guest to accept a server-side total change before continuing. */
 export function PriceUpdatedPanel({
   previousMinor,
   currentMinor,
@@ -97,7 +98,6 @@ export function NetworkErrorBanner({
   );
 }
 
-/** Warning shown when the room hold is close to expiring. */
 export function ExpiringBanner() {
   return (
     <Alert role="status" variant="warning" size="banner">
@@ -211,7 +211,6 @@ export function HoldRemainingNotice({
   );
 }
 
-/** Terminal panel for an expired hold, with a safe restart action. */
 export function ExpiredPanel({
   onRestart,
   busy,
@@ -245,7 +244,6 @@ interface UnavailableProps {
   similarHref: string;
 }
 
-/** Full-width state when the room is gone. One-tap nearby dates, a date picker, and similar rooms. */
 export function UnavailableState({
   room,
   stay,
@@ -347,7 +345,6 @@ export function UnavailableState({
   );
 }
 
-/** Full-screen waiting state while the provider payment is confirmed. */
 export function ConfirmingScreen({
   timedOut,
   onCheckAgain,
@@ -374,7 +371,7 @@ export function ConfirmingScreen({
             exit={reduced ? undefined : { opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.2, ease: EASE_OUT }}
           >
-            <Loader2
+            <Spinner
               className="mx-auto size-10 animate-spin text-brand-ink motion-reduce:animate-none"
               aria-hidden
             />
@@ -437,7 +434,6 @@ export function ConfirmingScreen({
   );
 }
 
-/** Terminal panel for a failed or cancelled payment attempt. */
 export function FailedPanel({
   reason,
   holdActive,
@@ -485,7 +481,6 @@ interface DoneProps {
   confirmationHref: string;
 }
 
-/** Confirmation that a bank-transfer proof was received and is awaiting review. */
 export function TransferSubmittedScreen({
   reference,
   confirmationHref,
@@ -511,7 +506,6 @@ export function TransferSubmittedScreen({
   );
 }
 
-/** Confirmation for pay-at-hotel or manual-approval requests. */
 export function RequestReceivedScreen({
   reference,
   confirmationHref,

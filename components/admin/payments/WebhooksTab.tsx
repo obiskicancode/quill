@@ -19,7 +19,6 @@ import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { formatHotelTimeWithSeconds } from '@/lib/format';
 import type { WebhookEventItem } from '@/types/payments.types';
 
-/** Webhook event log with processing state and owner-only reprocessing. */
 export function WebhooksTab({
   events,
   loading = false,
@@ -45,9 +44,7 @@ export function WebhooksTab({
     } catch (err: unknown) {
       toast.add({
         title:
-          err instanceof Error
-            ? err.message
-            : ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED,
+          err instanceof Error ? err.message : ERROR_MESSAGES.WEBHOOK_FAILED,
         type: 'error',
         priority: 'high',
       });
@@ -164,7 +161,6 @@ export function WebhooksTab({
         </Table>
       </div>
 
-      {/* Expanded payload drawer/block for owner */}
       {expandedId && (
         <div className="overflow-x-auto rounded-card border border-line bg-ink p-4 font-mono text-micro text-paper">
           <div className="mb-2 flex items-center justify-between border-b border-paper/20 pb-2">

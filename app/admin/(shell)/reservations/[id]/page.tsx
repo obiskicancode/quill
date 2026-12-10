@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { ReservationDetailClient } from '@/components/admin/reservations/detail/ReservationDetailClient';
 import { requireAdminPage } from '@/lib/auth/guards';
 import { can, ROLE_PERMISSIONS } from '@/lib/auth/permissions';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 
@@ -31,7 +31,7 @@ export default async function AdminReservationDetailPage({
   const permissions = ROLE_PERMISSIONS[context.role];
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   const detailPermissions = {
     canViewGuestContact: can(context.role, 'guest.contact.view'),

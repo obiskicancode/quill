@@ -36,7 +36,6 @@ export async function getExtraBySlug(slug: string): Promise<Extra | null> {
   return row ?? null;
 }
 
-/** Inserts an extra and returns the created row. */
 export async function createExtra(data: NewExtra): Promise<Extra> {
   const [row] = await db.insert(extras).values(data).returning();
   return row;

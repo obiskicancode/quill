@@ -25,7 +25,6 @@ interface ReservationsPaginationProps {
   onPageSizeChange: (newSize: number) => void;
 }
 
-/** Page navigation and result count for the reservations list. */
 export function ReservationsPagination({
   page,
   pageSize,
@@ -44,7 +43,7 @@ export function ReservationsPagination({
       aria-label="Pagination Navigation"
       className="flex flex-col flex-wrap gap-3 rounded-card border border-line bg-card p-3.5 shadow-raised sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex items-center gap-3 text-small text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-3 text-small text-muted-foreground">
         <span>
           Showing <strong className="text-ink">{start}</strong> to{' '}
           <strong className="text-ink">{end}</strong> of{' '}

@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** Every .tsx under a source directory, as repo-relative paths. */
 function sources(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
@@ -73,10 +72,15 @@ describe('useConfirm wiring', () => {
   it('2. Only the admin shell subtree asks, and it provides once', () => {
     for (const path of callers) {
       assert.ok(
-        path.startsWith('components/admin/'),
+        path.startsWith('components/admin/') ||
+          path.startsWith('app/admin/(shell)/'),
         `${where(path)} uses useConfirm outside the shell that provides it`,
       );
     }
+    assert.match(
+      read('app/admin/(shell)/layout.tsx'),
+      /<AdminShell[\s\S]*?\{children\}[\s\S]*?<\/AdminShell>/,
+    );
     // The dialog's own doc comment names the tag, so match a rendered pair.
     assert.deepEqual(
       all.filter((p) =>

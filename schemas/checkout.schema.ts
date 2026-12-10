@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { countries, dialFor } from '@/constants/countries';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 /** Shared by the browser (inline validation) and the server (the real check). */
@@ -53,7 +54,7 @@ const phoneCheck = (
 ) => {
   if (g.phone && normalizePhone(g.phone, g.country) === null) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['phone'],
       message: ERROR_MESSAGES.INVALID_PHONE,
     });
@@ -106,9 +107,7 @@ export const detailsPatchSchema = guestFields
 export type GuestInput = z.input<typeof guestSchema>;
 export type GuestDetails = z.output<typeof guestSchema>;
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.INVALID_DATE);
+const isoDate = z.iso.date(ERROR_MESSAGES.INVALID_DATE);
 
 export const extraSelectionSchema = z.object({
   id: z.string().min(1).max(40),
@@ -135,7 +134,6 @@ export const reservationRequestSchema = quoteRequestSchema.extend({
   termsAccepted: z.literal(true, {
     message: ERROR_MESSAGES.TERMS_ACCEPTANCE_REQUIRED,
   }),
-  /** Honeypot: real guests never see or fill this. */
   website: z.string().max(200).optional(),
 });
 export type ReservationRequestInput = z.input<typeof reservationRequestSchema>;
@@ -146,9 +144,7 @@ export const holdUpdateSchema = z.object({
   guest: guestSchema,
   extraBed: z.boolean(),
   extras: z.array(extraSelectionSchema).max(20),
-  /** The total the guest agreed to after editing. */
   expectedTotalMinor: z.number().int().positive(),
-  /** Honeypot: real guests never see or fill this. */
   website: z.string().max(200).optional(),
 });
 export type HoldUpdateInput = z.input<typeof holdUpdateSchema>;

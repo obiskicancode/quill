@@ -29,14 +29,13 @@ const unreconcileFormSchema = z.object({
   noteOrReason: z
     .string()
     .trim()
-    .min(5, ERROR_MESSAGES.UNRECONCILE_REASON_MIN_5_PERIOD)
+    .min(5, ERROR_MESSAGES.UNRECONCILE_REASON_REQUIRED)
     .max(500),
 });
 
 type ReconciliationInput = z.input<typeof unreconcileFormSchema>;
 type ReconciliationOutput = z.output<typeof unreconcileFormSchema>;
 
-/** Bulk payment reconciliation confirmation with an optional note. */
 export function ReconciliationModal({
   isOpen,
   mode,

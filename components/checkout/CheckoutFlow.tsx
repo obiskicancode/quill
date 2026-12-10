@@ -2,8 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+
+import 'lucide-react';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -14,6 +16,7 @@ import {
   ActionBarAmount,
   MobileActionBar,
 } from '@/components/ui/mobile-action-bar';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
@@ -25,6 +28,7 @@ import {
   useUploadProof,
 } from '@/hooks/services/guest/use-checkout';
 import { useFormDraft } from '@/hooks/use-form-draft';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import {
   getWebStorageValue,
   removeWebStorageValue,
@@ -32,6 +36,7 @@ import {
   useWebStorage,
 } from '@/hooks/use-web-storage';
 import { formatMinor } from '@/lib/format';
+import { focusFirstInvalid } from '@/lib/forms/focus-first-invalid';
 import {
   checkProofFile,
   guestSchema,
@@ -98,7 +103,6 @@ interface CheckoutFlowProps {
   resumeReference: string | null;
   /** The guest's own still-live hold for this stay, if the server found one. */
   pendingRecovery: CheckoutPendingRecovery | null;
-  /** Details already stored on the hold, so the guest can review and edit them. */
   initialGuest: GuestInfo | null;
   hotelTimes: { checkIn: string; checkOut: string };
 }
@@ -156,7 +160,6 @@ export function CheckoutFlow({
         exit: { opacity: 0, y: -8 },
       };
   const bannerTransition = { duration: reduced ? 0 : 0.2, ease: EASE_OUT };
-  // --- quote (always from the server) ---
   const [quote, setQuote] = useState<CheckoutQuoteResponse>(initialQuote);
   const quoteLoading = quoteMutation.isPending;
   const [quoteFailed, setQuoteFailed] = useState(false);
@@ -168,7 +171,6 @@ export function CheckoutFlow({
   const [accepted, setAccepted] = useState(resumed);
   const ok: CheckoutQuoteOk | null = quote.status === 'ok' ? quote : null;
   const priceChange = ok?.priceChange && !accepted ? ok.priceChange : null;
-  // --- form ---
   const [terms, setTerms] = useState(resumed);
   const [termsError, setTermsError] = useState<string | undefined>();
   const [website, setWebsite] = useState('');
@@ -187,7 +189,6 @@ export function CheckoutFlow({
   );
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofError, setProofError] = useState<string | null>(null);
-  // --- reservation and payment ---
   const [phase, setPhase] = useState<Phase>(
     resumeReference ? { name: 'confirming' } : { name: 'form' },
   );
@@ -369,7 +370,6 @@ export function CheckoutFlow({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only extras changes should re-quote
   }, [extraBed, quantities]);
-  // polling after the guest returns from the provider
   useEffect(() => {
     if (phase.name !== 'confirming' || !reservation || timedOut) return;
     const timer = window.setTimeout(() => setTimedOut(true), POLL_TIMEOUT_MS);
@@ -432,7 +432,6 @@ export function CheckoutFlow({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- router helpers and stay are stable; navigate only on status changes
   }, [status]);
-  // validation
   const detailsValid = guestSchema.safeParse(values).success;
   const detailsErrors = Object.fromEntries(
     Object.entries(formErrors).map(([field, error]) => [field, error?.message]),
@@ -449,7 +448,6 @@ export function CheckoutFlow({
     if (name === 'specialRequests' && !values.specialRequests) return;
     void trigger(name);
   };
-  // actions
   function handleFailure(err: unknown) {
     const fail = err instanceof ServiceError ? err : null;
     const body = fail?.body;
@@ -600,7 +598,9 @@ export function CheckoutFlow({
     }
   }
   const submit = () => {
-    void form.handleSubmit(submitResolved)();
+    void form.handleSubmit(submitResolved, (invalid) => {
+      focusFirstInvalid((slot) => `field-${slot}`, invalid);
+    })();
   };
   /**
    * Take over the hold the guest already has instead of making another one. Nothing
@@ -668,7 +668,6 @@ export function CheckoutFlow({
     if (next !== 'bank_transfer') setBank(null);
     clearPayKey(reservation?.reference);
   }
-  // --- full-width states ---
   if (quote.status === ERROR_CODES.UNAVAILABLE) {
     return (
       <div className="container-page py-8 md:py-12">
@@ -790,7 +789,6 @@ export function CheckoutFlow({
   // total the guest is about to pay is the total the server priced.
   const formLocked = expired || busy;
   let main: React.ReactNode;
-  /** Whether the screen below already brings its own page heading. */
   let screenOwnsHeading = false;
   if (phase.name === 'confirming') {
     screenOwnsHeading = true;
@@ -827,7 +825,7 @@ export function CheckoutFlow({
         <AlertTitle>Taking you to the secure payment page</AlertTitle>
         <AlertDescription>
           <p className="flex items-center gap-2">
-            <Loader2
+            <Spinner
               className="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden
             />

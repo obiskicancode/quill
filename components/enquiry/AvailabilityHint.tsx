@@ -1,9 +1,10 @@
 'use client';
 
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
 import { useAvailability } from '@/hooks/services/guest/use-availability';
 import { formatNaira, pluralCount } from '@/lib/format';
 import type { RoomType, StayParams } from '@/types/rooms.types';
@@ -52,7 +53,7 @@ export function AvailabilityHint({
         aria-live="polite"
         className="min-h-14 items-center gap-2 text-muted-foreground"
       >
-        <Loader2
+        <Spinner
           className="animate-spin motion-reduce:animate-none"
           aria-hidden
         />

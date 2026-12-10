@@ -13,7 +13,6 @@ export interface SignedPayload {
   [key: string]: unknown;
 }
 
-/** Access-token claims: staff id, session id and role. */
 export interface AccessTokenPayload extends SignedPayload {
   sub: string;
   sid: string;
@@ -66,7 +65,6 @@ export function readSignedToken(
   }
 }
 
-/** Creates an admin access token using the configured access secret. */
 export function createAccessToken(
   payload: { sub: string; sid: string; role: string },
   ttlSeconds: number,
@@ -95,7 +93,6 @@ export function readAccessToken(
   };
 }
 
-/** Creates a short-lived MFA challenge token for a staff user. */
 export function createChallengeToken(
   staffUserId: string,
   ttlSeconds: number,

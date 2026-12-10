@@ -17,7 +17,7 @@ import { TitleBlock } from '@/components/room-detail/TitleBlock';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { bookingHref, stayParams } from '@/lib/booking/links';
 import { getPublicSite } from '@/lib/content/data';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   baseGuests,
   bedTypeLabels,
@@ -58,7 +58,7 @@ export async function generateMetadata({
     getRoomDetail(slug),
     getPublicSite(),
   ]);
-  if (!room) return { title: ERROR_MESSAGES.ROOM_NOT_FOUND_BARE };
+  if (!room) return { title: ERROR_MESSAGES.ROOM_NOT_FOUND };
   const description =
     room.metaDescription ??
     (room.description.length > 155
@@ -103,7 +103,6 @@ function buildJsonLd(
       value: true,
     })),
   };
-  // Offers only when the price is public and the dates are known and valid.
   if (offerHref && totalMinor !== null) {
     hotelRoom.offers = {
       '@type': 'Offer',
@@ -158,11 +157,10 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
     },
   };
 
-  // JSON-LD offer: only for a public price with valid dates.
   let offerHref: string | null = null;
   let totalMinor: number | null = null;
   if (room.showPrice && initial.checkIn && initial.checkOut) {
-    const clock = hotelClock();
+    const clock = zonedClock(new Date(), hotelSettings.timeZone);
     const valid =
       validateStay(
         room,
@@ -234,7 +232,6 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
         <aside aria-label="Booking" className="mt-12 lg:mt-0">
           <BookingCard
             room={bookingRoom}
-            initial={initial}
             bestPriceDirect={hotelSettings.bestPriceDirect}
           />
         </aside>

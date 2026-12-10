@@ -93,25 +93,21 @@ describe('Audit Masking & Diff Helper', () => {
 
     const diffs = generateAuditDiff(before, after);
 
-    // basePriceMinor diff
     const priceDiff = diffs.find((d) => d.field === 'basePriceMinor');
     assert.ok(priceDiff);
     assert.strictEqual(priceDiff.before, '₦50,000.00');
     assert.strictEqual(priceDiff.after, '₦75,000.00');
 
-    // status diff
     const statusDiff = diffs.find((d) => d.field === 'status');
     assert.ok(statusDiff);
     assert.strictEqual(statusDiff.before, 'pending');
     assert.strictEqual(statusDiff.after, 'confirmed');
 
-    // accountNumber diff (masked)
     const accDiff = diffs.find((d) => d.field === 'accountNumber');
     assert.ok(accDiff);
     assert.strictEqual(accDiff.before, '******4455');
     assert.strictEqual(accDiff.after, '******9999');
 
-    // updatedAt should be ignored
     assert.strictEqual(
       diffs.some((d) => d.field === 'updatedAt'),
       false,

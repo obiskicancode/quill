@@ -41,7 +41,6 @@ interface PanelProps {
   onChange: (next: RoomFilters) => void;
   priceBounds: { min: number; max: number } | null;
   maxGuestsAvailable: number;
-  /** How many rooms a candidate filter set would show. */
   countFor: (draft: RoomFilters) => number;
 }
 
@@ -151,7 +150,6 @@ const bandLabel = (band: PriceBand): string =>
       ? `${formatNaira(band.minPrice)}+`
       : `${formatNaira(band.minPrice)} – ${formatNaira(band.maxPrice)}`;
 
-/** Filter controls. Desktop: a left column that applies instantly. Mobile: shown inside FilterSheet. */
 export function FilterPanel({
   value,
   onChange,

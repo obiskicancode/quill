@@ -6,8 +6,15 @@
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { addDays, formatShort, hotelClock, nightsBetween } from '@/lib/dates';
+import {
+  addDays,
+  formatShort,
+  isValidDate,
+  nightsBetween,
+  zonedClock,
+} from '@/lib/dates';
 import { formatMinor } from '@/lib/format';
+import { resolveNightlyRate } from '@/lib/rate-resolution';
 import type { Clock, ISODate } from '@/types/dates.types';
 import type { HotelPricingSettings, RoomDetail } from '@/types/rooms.types';
 import type {
@@ -19,40 +26,34 @@ import type {
 } from '@/types/stay.types';
 
 import { fetchAvailability } from './availability';
-import { isWeekendNight } from './catalog';
 import { baseGuests, getPricingSettings } from './detail';
 
-export { hotelClock };
+export { zonedClock };
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };
 
-const inRange = (md: string, start: string, end: string) =>
-  start <= end ? md >= start && md <= end : md >= start || md <= end;
-const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
-
 function nightRate(
   room: RoomDetail,
   date: ISODate,
   hotel: HotelPricingSettings,
+  nights: number,
 ): QuoteLine {
-  const weekend = isWeekendNight(date) && room.weekendPriceMinor !== null;
-  let rate = weekend ? (room.weekendPriceMinor as number) : room.basePriceMinor;
-  const notes: string[] = [];
-  if (weekend) notes.push('Weekend rate');
-  const rule = (hotel.rateRules ?? []).find((r) =>
-    inRange(date.slice(5), r.start, r.end),
-  );
-  if (rule) {
-    rate = roundToNaira(rate * (1 + rule.upliftPercent / 100));
-    notes.push(rule.label);
-  }
+  const result = resolveNightlyRate({
+    roomTypeId: room.id,
+    date,
+    basePriceMinor: room.basePriceMinor,
+    weekendPriceMinor: room.weekendPriceMinor,
+    stayNights: nights,
+    activeRules: hotel.rateRules ?? [],
+  });
   return {
     date,
-    rateMinor: rate,
-    note: notes.length ? notes.join(', ') : null,
+    rateMinor: result.resolvedRateMinor,
+    note:
+      result.winningRule?.name ?? (result.isWeekend ? 'Weekend rate' : null),
   };
 }
 
@@ -74,7 +75,7 @@ export function priceStay(
 ): StayQuote {
   const nights = nightsBetween(checkIn, checkOut);
   const lines = Array.from({ length: nights }, (_, i) =>
-    nightRate(room, addDays(checkIn, i), hotel),
+    nightRate(room, addDays(checkIn, i), hotel, nights),
   );
   const roomSubtotalMinor = lines.reduce((sum, l) => sum + l.rateMinor, 0);
   const perNight = room.extraBedPriceMinor ?? 0;
@@ -127,6 +128,18 @@ export function validateStay(
   clock: Clock,
 ): Violation[] {
   const out: Violation[] = [];
+  if (!isValidDate(s.checkIn) || !isValidDate(s.checkOut))
+    return [
+      {
+        code: ERROR_CODES.CHECKOUT_BEFORE_CHECKIN,
+        message: ERROR_MESSAGES.INVALID_CALENDAR_DATE,
+      },
+    ];
+  if (hotel.childrenAllowed === false && s.children > 0)
+    out.push({
+      code: ERROR_CODES.OVER_CAPACITY,
+      message: ERROR_MESSAGES.CHILDREN_CANNOT_BE_ACCOMMODATED_AT_THIS_PROPERTY,
+    });
   const minNights = Math.max(hotel.minNights, room.minStayNights);
   const nights = nightsBetween(s.checkIn, s.checkOut);
   const guests = s.adults + s.children;
@@ -229,10 +242,11 @@ export async function getQuoteResponse(
   input: StayInput & { checkIn: ISODate; checkOut: ISODate },
   clock: Clock,
   excludeReservationId?: string,
+  settingsOverride?: HotelPricingSettings,
 ): Promise<QuoteResponse> {
   if (!room.showPrice) return { status: 'on-request' };
 
-  const hotelSettings = await getPricingSettings();
+  const hotelSettings = settingsOverride ?? (await getPricingSettings());
   const violations = validateStay(room, hotelSettings, input, clock);
   if (violations.length > 0) return { status: 'invalid', violations };
 

@@ -2,10 +2,11 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { getReservationNeighbors } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { reservationsListQuerySchema } from '@/schemas/reservation.schema';
 import type { ReservationNeighbors } from '@/types/reservation.types';
 
@@ -21,7 +22,7 @@ export async function GET(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID_PERIOD);
+  if (!id) return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_ID);
 
   const url = new URL(request.url);
   const statusParam = url.searchParams.getAll('status');
@@ -47,14 +48,14 @@ export async function GET(
   if (!parsed.success) {
     return apiFail(
       400,
-      ERROR_MESSAGES.INVALID_FILTER_PARAMETERS,
+      ERROR_MESSAGES.INVALID_QUERY_PARAMETERS,
       parsed.error.flatten(),
     );
   }
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   try {
     const neighbors = await getReservationNeighbors(
@@ -64,7 +65,9 @@ export async function GET(
     );
     return apiOk<ReservationNeighbors>(neighbors, { noCache: true });
   } catch (error) {
-    console.error('Failed to get reservation neighbors:', error);
+    logger.error(ERROR_MESSAGES.FAILED_TO_GET_RESERVATION_NEIGHBORS, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GET_NEIGHBORS);
   }
 }

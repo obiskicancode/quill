@@ -34,7 +34,6 @@ interface EditDetailsModalProps {
   onRefresh: () => void;
 }
 
-/** Edits guest details on a reservation with server-side validation. */
 export function EditDetailsModal({
   open,
   onClose,
@@ -90,7 +89,7 @@ export function EditDetailsModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_UPDATE_DETAILS_UI,
+          : ERROR_MESSAGES.FAILED_TO_UPDATE_DETAILS,
       );
       applyServerFieldErrors(setFieldError, caught);
     }

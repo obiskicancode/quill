@@ -104,7 +104,6 @@ export function buildIcs(e: CalendarEvent, now: Date = new Date()): string {
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 
-/** Builds a Google Calendar "add event" URL for the stay. */
 export function googleCalendarUrl(e: CalendarEvent): string {
   const p = new URLSearchParams({
     action: 'TEMPLATE',
@@ -122,7 +121,9 @@ export function whatsappShareUrl(
   e: Pick<
     CalendarEvent,
     'reference' | 'hotelName' | 'address' | 'checkIn' | 'checkOut'
-  > & { datesLabel: string },
+  > & {
+    datesLabel: string;
+  },
 ): string {
   const text = `My booking at ${e.hotelName}\nReference: ${e.reference}\nDates: ${e.datesLabel}\nAddress: ${e.address}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;

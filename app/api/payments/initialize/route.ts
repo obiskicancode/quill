@@ -1,12 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 
 import { config } from '@/config';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { reservationChanges } from '@/db/schema';
+import { payments } from '@/db/schema';
 import { CHECKOUT_ACTIONABLE_STATUSES } from '@/lib/booking/recovery';
 import { getAccess } from '@/lib/booking/session';
 import {
+  attachChangePayment,
   commitPaymentInit,
   ensureBankTransferPayment,
   insertPayment,
@@ -20,8 +21,8 @@ import { createReference } from '@/lib/db/reference';
 import { getIdempotencyRecord } from '@/lib/db/repositories/idempotency.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
 import { requireManage } from '@/lib/manage/auth';
-import { logStructured } from '@/lib/observability';
 import {
   tryGetPaymentProvider,
   type PaymentProviderAdapter,
@@ -38,15 +39,11 @@ function paymentInitFailed(input: {
   changeId?: string | null;
   message: string;
 }) {
-  logStructured(
-    'payment.init_failed',
-    {
-      reservationId: input.reservationId,
-      changeId: input.changeId ?? null,
-      reason: input.message,
-    },
-    'warn',
-  );
+  logger.warn('payment.init_failed', {
+    reservationId: input.reservationId,
+    changeId: input.changeId ?? null,
+    reason: input.message,
+  });
   return fail(409, {
     code: ERROR_CODES.PAYMENT_INIT_FAILED,
     message: input.message,
@@ -106,6 +103,7 @@ async function openProviderSession(input: {
   const { redirectUrl } = await input.provider.initialize({
     email: input.email,
     amountMinor: input.amountMinor,
+    currency: 'NGN',
     reference: providerReference,
     callbackUrl: input.callbackUrl,
     metadata: {
@@ -305,6 +303,29 @@ export async function POST(req: Request) {
         };
       }
 
+      const expected = change
+        ? change.amountDueMinor
+        : fresh.totals.dueNowMinor;
+      if (plan.amountMinor !== expected)
+        return rejectInit(409, ERROR_MESSAGES.PRICE_CHANGED);
+      await tx
+        .update(payments)
+        .set({
+          status: 'failed',
+          failedAt: new Date(),
+          providerResponse: {
+            reason: 'superseded',
+            source: 'checkout_hold_update',
+          },
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(payments.reservationId, fresh.id),
+            eq(payments.status, 'pending'),
+            ne(payments.type, 'refund'),
+          ),
+        );
       // The row has to describe the session the guest was just sent to, so it keeps
       // the amount and reference that call used instead of a re-read of them. It is
       // always a new row: reusing an old provider reference is what the provider rejects.
@@ -323,10 +344,7 @@ export async function POST(req: Request) {
       if (change) {
         change.method = 'online';
         change.status = 'awaiting_payment';
-        await tx
-          .update(reservationChanges)
-          .set({ paymentId, updatedAt: new Date() })
-          .where(eq(reservationChanges.id, change.changeId));
+        await attachChangePayment(change.changeId, paymentId, tx);
         await saveStoredReservation(fresh, tx);
       }
       return { response: { kind: 'redirect', url: plan.url } };

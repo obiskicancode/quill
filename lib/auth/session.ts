@@ -30,7 +30,6 @@ import {
 import { clientIp, cookieValue, userAgent } from '@/lib/http/request';
 import type { AdminRole } from '@/types/auth.types';
 
-/** The authenticated admin, their role and the backing session row. */
 export interface AdminContext {
   user: StaffUser;
   role: AdminRole;
@@ -191,14 +190,12 @@ export async function rotateAdminSession(
   return toContext(user, nextSession.id, nextSession.stepUpVerifiedAt);
 }
 
-/** Marks the session as recently step-up verified. */
 export async function markAdminSessionVerified(
   sessionId: string,
 ): Promise<void> {
   await markSessionStepUp(sessionId);
 }
 
-/** Revokes the current session and clears its cookies. */
 export async function revokeAdminSession(
   context: AdminContext,
   response: NextResponse,
@@ -207,7 +204,6 @@ export async function revokeAdminSession(
   clearAuthCookies(response);
 }
 
-/** Revokes every session for the current staff member. */
 export async function revokeAllAdminSessions(
   context: AdminContext,
 ): Promise<void> {

@@ -62,17 +62,19 @@ export async function buildSnapshot(
         policies.houseRules.petsAllowed
           ? policies.houseRules.petsNote
           : 'No pets.',
-        policies.houseRules.smokingPolicy === 'not_allowed'
+        policies.houseRules.smokingPolicy === 'non_smoking'
           ? policies.houseRules.smokingNote
-          : 'Smoking is allowed only in designated areas.',
+          : policies.houseRules.smokingPolicy === 'designated_areas'
+            ? 'Smoking is allowed only in designated areas.'
+            : 'Smoking is permitted.',
         ...(policies.houseRules.quietHours
           ? [`Quiet hours: ${policies.houseRules.quietHours}.`]
           : []),
       ].filter(Boolean),
-      idRequired: true,
+      idRequired: policies.houseRules.idRequiredAtCheckin,
       idText:
         'A valid government-issued photo ID is required for every adult at check-in.',
-      afterDeadline: { kind: 'first_night' },
+      afterDeadline: settings.lateCancellationRule ?? { kind: 'first_night' },
       freeCancellationHours: settings.freeCancellationHours,
     },
     hotel: {

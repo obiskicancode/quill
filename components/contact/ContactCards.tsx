@@ -53,7 +53,6 @@ function ContactCard({
 
 const link = cn(textLinkRecipe, 'inline-flex min-h-11 items-center');
 
-/** Call (every public number), WhatsApp, email and reception hours. Each card has a copy action. Cards with no data are left out. */
 export async function ContactCards() {
   const s = await getHotelSettings();
   const cards: ReactNode[] = [];

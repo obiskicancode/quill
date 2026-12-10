@@ -27,6 +27,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -35,7 +36,9 @@ import {
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useStaffDetail, useStaffList } from '@/hooks/services/admin/use-staff';
+import { useUrlQuery } from '@/hooks/use-url-query';
 import { formatHotelDate, formatHotelDateTime } from '@/lib/format';
+import { queryEnum, queryUuid } from '@/lib/url-query';
 import type { StaffListItem, StaffQueryParams } from '@/types/staff.types';
 
 import { InviteStaffDialog } from './InviteStaffDialog';
@@ -57,21 +60,37 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'locked', label: 'Locked' },
 ];
 
-/**
- * Staff directory: role/status filters, invite dialog and a detail sheet for
- * profile, security and session actions.
- */
 export function StaffClient() {
-  const [filters, setFilters] = useState<StaffQueryParams>({
-    role: 'all',
-    status: 'all',
-    q: '',
-  });
-
-  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+  const { params, updateQuery } = useUrlQuery();
+  const filters: StaffQueryParams = {
+    role: queryEnum(
+      params,
+      'role',
+      ['all', 'owner', 'manager', 'reception'] as const,
+      'all',
+    ),
+    status: queryEnum(
+      params,
+      'status',
+      ['all', 'active', 'invited', 'deactivated', 'locked'] as const,
+      'all',
+    ),
+    q: params.get('q') ?? '',
+  };
+  const setFilters = (next: StaffQueryParams) =>
+    updateQuery(
+      {
+        role: next.role === 'all' ? null : next.role,
+        status: next.status === 'all' ? null : next.status,
+        q: next.q || null,
+        staff: null,
+      },
+      { history: next.q !== filters.q ? 'replace' : 'push' },
+    );
+  const selectedStaffId = queryUuid(params, 'staff');
+  const setSelectedStaffId = (staff: string | null) => updateQuery({ staff });
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  // Step-up authentication coordinator
   const [stepUpState, setStepUpState] = useState<{
     isOpen: boolean;
     onVerified: () => void;
@@ -115,7 +134,6 @@ export function StaffClient() {
 
   return (
     <div className="space-y-4">
-      {/* Filter and action toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <div className="relative max-w-sm min-w-55 flex-1">
@@ -187,7 +205,6 @@ export function StaffClient() {
         </Button>
       </div>
 
-      {/* Table view */}
       {loading ? (
         <AdminLoading label="Loading staff directory..." />
       ) : error ? (
@@ -209,7 +226,7 @@ export function StaffClient() {
       ) : (
         <div className="overflow-x-auto rounded-card border border-line bg-card">
           <Table className="w-full text-left text-small">
-            <caption className="sr-only">Staff directory</caption>
+            <TableCaption className="sr-only">Staff directory</TableCaption>
             <TableHeader className="border-b border-line bg-paper text-caption font-semibold text-muted-foreground uppercase">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-4 py-3 text-muted-foreground">
@@ -284,7 +301,6 @@ export function StaffClient() {
         </div>
       )}
 
-      {/* Staff Detail Sheet */}
       {selectedStaffId && (
         <StaffDetailSheet
           isOpen
@@ -301,7 +317,6 @@ export function StaffClient() {
         />
       )}
 
-      {/* Invite Staff Dialog */}
       <InviteStaffDialog
         isOpen={inviteOpen}
         onClose={() => setInviteOpen(false)}
@@ -311,7 +326,6 @@ export function StaffClient() {
         onRequestStepUp={handleTriggerStepUp}
       />
 
-      {/* Step-Up Authentication Dialog */}
       <StepUpDialog
         isOpen={stepUpState.isOpen}
         onClose={() => setStepUpState({ isOpen: false, onVerified: () => {} })}

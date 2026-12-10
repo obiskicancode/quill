@@ -20,7 +20,6 @@ interface HelpBlockProps {
   variant?: 'section' | 'compact';
   title?: string;
   text?: string;
-  /** Pre-filled WhatsApp message. */
   message?: string;
   /** Extra action shown after the call button (for example "Manage booking"). */
   children?: ReactNode;

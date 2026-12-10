@@ -2,14 +2,24 @@ import { type NextRequest } from 'next/server';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { addDays, isValidDate, nightsBetween, zonedClock } from '@/lib/dates';
 import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { clientIp } from '@/lib/http/request';
+import { logger } from '@/lib/logger';
+import { rateLimit } from '@/lib/rate-limit';
 import { fetchAvailability } from '@/lib/rooms/availability';
+import { getPricingSettings } from '@/lib/rooms/detail';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Live availability for a set of rooms on the chosen dates. The card list only ever displays what this returns. */
 export async function GET(req: NextRequest) {
+  if (
+    !(await rateLimit(`availability:${clientIp(req) ?? 'local'}`, 60, 60_000))
+      .allowed
+  )
+    return apiFail(429, ERROR_MESSAGES.TOO_MANY_REQUESTS);
   const sp = req.nextUrl.searchParams;
   const checkIn = sp.get('checkIn');
   const checkOut = sp.get('checkOut');
@@ -19,6 +29,17 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  if (!isValidDate(checkIn) || !isValidDate(checkOut) || checkOut <= checkIn)
+    return apiFail(422, ERROR_MESSAGES.INVALID_CALENDAR_RANGE);
+
+  const settings = await getPricingSettings();
+  const clock = zonedClock(new Date(), settings.timeZone);
+  if (
+    nightsBetween(checkIn, checkOut) > settings.maxNights ||
+    checkIn < clock.today ||
+    checkIn > addDays(clock.today, settings.bookingWindowDays)
+  )
+    return apiFail(422, ERROR_MESSAGES.INVALID_OR_UNSUPPORTED_STAY_DATES);
   const adults = Number(sp.get('adults') ?? 2);
   const children = Number(sp.get('children') ?? 0);
   if (
@@ -53,7 +74,13 @@ export async function GET(req: NextRequest) {
       rooms,
     );
     return apiOk(map, { noCache: true });
-  } catch {
+  } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/rooms/availability',
+      operation: 'GET',
+    });
+
     return apiFail(503, ERROR_MESSAGES.AVAILABILITY_UNAVAILABLE, {
       code: ERROR_CODES.UNAVAILABLE,
     });

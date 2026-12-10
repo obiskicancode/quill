@@ -1,24 +1,11 @@
-import { GALLERY_CATEGORIES } from '@/constants/content';
 import { getGalleryImages, getRoomTypeOptions } from '@/lib/content/data';
-import type { GalleryCategory } from '@/types/content.types';
 
 import { Reveal } from '../motion/Reveal';
 import { EmptyState } from '../rooms/EmptyState';
 import { ButtonLink } from '../ui/button';
 import { GalleryBrowser } from './GalleryBrowser';
 
-interface GallerySectionProps {
-  category: string | null;
-  room: string | null;
-  image: string | null;
-}
-
-/** Server part of the gallery: loads the photos, then hands them to the interactive browser. */
-export async function GallerySection({
-  category,
-  room,
-  image,
-}: GallerySectionProps) {
+export async function GallerySection() {
   const images = await getGalleryImages();
 
   if (images.length === 0) {
@@ -38,21 +25,6 @@ export async function GallerySection({
     );
   }
 
-  const valid = (GALLERY_CATEGORIES as readonly string[]).includes(
-    category ?? '',
-  )
-    ? (category as GalleryCategory)
-    : 'all';
-  const hasCategory =
-    valid === 'all' || images.some((i) => i.category === valid);
-  // A shared ?image= link may point at a photo outside the chosen category: open it from "All" instead.
-  const target = image ? images.find((i) => i.id === image) : null;
-  const startCategory = !hasCategory
-    ? 'all'
-    : target && valid !== 'all' && target.category !== valid
-      ? 'all'
-      : valid;
-
   return (
     <section
       aria-labelledby="gallery-title"
@@ -65,11 +37,6 @@ export async function GallerySection({
         <GalleryBrowser
           images={images}
           roomTypes={await getRoomTypeOptions()}
-          initial={{
-            category: startCategory,
-            room: startCategory === 'rooms' ? room : null,
-            imageId: target?.id ?? null,
-          }}
         />
         <Reveal>
           <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-card bg-card p-8 shadow-raised md:flex-row md:items-center">

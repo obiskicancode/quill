@@ -8,7 +8,6 @@ export const referenceSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9-]{6,30}$/, ERROR_MESSAGES.BOOKING_REFERENCE_INVALID);
 
-/** The verify form. Used by the browser and the server. */
 export const verifyRequestSchema = z.object({
   reference: referenceSchema,
   email: z
@@ -16,7 +15,7 @@ export const verifyRequestSchema = z.object({
     .trim()
     .toLowerCase()
     .min(1, ERROR_MESSAGES.BOOKING_EMAIL_REQUIRED)
-    .email(ERROR_MESSAGES.VALID_EMAIL_REQUIRED),
+    .email(ERROR_MESSAGES.INVALID_EMAIL_ADDRESS),
   /** 'manage' opens a 30-minute management session; 'view' is the confirmation page. */
   scope: z.enum(['view', 'manage']).default('view'),
 });

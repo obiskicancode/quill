@@ -4,11 +4,11 @@
  * for the operator.
  */
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { logger } from '@/lib/logger';
 import type { AdminRole } from '@/types/auth.types';
 
 import { createAuditLog } from '../db/repositories/audit.repo';
 
-/** Fields recorded for one audited staff action. */
 interface AuditInput {
   actorId?: string | null;
   actorRole?: AdminRole | null;
@@ -39,10 +39,10 @@ export async function writeAudit(input: AuditInput): Promise<void> {
       userAgent: input.userAgent ?? null,
     });
   } catch (error) {
-    console.error(ERROR_MESSAGES.ADMIN_AUDIT_FAILED, {
+    logger.error(ERROR_MESSAGES.ADMIN_AUDIT_FAILED, {
       action: input.action,
       entityId: input.entityId,
-      error: error instanceof Error ? error.message : 'unknown',
+      error: error,
     });
   }
 }

@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 export const pricingQuoteSchema = z.object({
   roomTypeId: z.string().uuid(),
-  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  checkIn: z.iso.date(),
+  checkOut: z.iso.date(),
   adults: z.coerce.number().int().min(1).default(1),
   children: z.coerce.number().int().min(0).default(0),
   extraBed: z.boolean().default(false),
@@ -11,8 +11,8 @@ export const pricingQuoteSchema = z.object({
 
 export const reservationQuoteSchema = z.object({
   roomTypeId: z.string().uuid(),
-  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  checkIn: z.iso.date(),
+  checkOut: z.iso.date(),
   adults: z.number().int().min(1).default(1),
   children: z.number().int().min(0).default(0),
   extraBed: z.boolean().default(false),

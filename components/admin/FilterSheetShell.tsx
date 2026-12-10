@@ -21,7 +21,6 @@ interface FilterSheetShellProps {
   hiddenBelow: 'sm:hidden' | 'lg:hidden';
   title: string;
   description: ReactNode;
-  /** Singular noun the result count speaks about, e.g. `reservation`. */
   resultNoun: string;
   /** Omitted while the count is still arriving. */
   resultCount?: number;
@@ -60,9 +59,7 @@ export function FilterSheetShell({
           >
             {resultCount === undefined
               ? 'Counting matching results…'
-              : `${resultCount} matching ${resultNoun}${
-                  resultCount === 1 ? '' : 's'
-                }.`}
+              : `${resultCount} matching ${resultNoun}${resultCount === 1 ? '' : 's'}.`}
           </p>
         </SheetHeader>
 

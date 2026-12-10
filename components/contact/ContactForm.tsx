@@ -30,7 +30,6 @@ import type { EnquiryTopic } from '@/types/content.types';
 
 interface ContactFormProps {
   initialTopic: string | null;
-  /** A room slug from ?room=. */
   initialRoom: string | null;
   /** A booking reference from older links. It is put at the top of the message. */
   initialRef: string | null;
@@ -180,7 +179,6 @@ function renderStay(
     </FieldSet>
   );
 }
-/** Contact form with validation, server errors and success state. */
 export function ContactForm({
   initialTopic,
   initialRoom,

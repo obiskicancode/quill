@@ -5,6 +5,7 @@ import { guardAdminApi } from '@/lib/auth/guards';
 import { todayISO } from '@/lib/dates';
 import { getPricingCalendar } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,12 @@ export async function GET(request: NextRequest) {
     });
     return apiOk(calendar, { noCache: true });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/pricing/calendar',
+      operation: 'GET',
+    });
+
     const message =
       error instanceof Error
         ? error.message

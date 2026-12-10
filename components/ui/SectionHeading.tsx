@@ -10,7 +10,6 @@ interface SectionHeadingProps {
   action?: ReactNode;
 }
 
-/** Heading, optional one-line intro, and one optional action on the right. Wraps cleanly with long staff-written text. */
 export function SectionHeading({
   id,
   title,

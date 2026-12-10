@@ -4,7 +4,6 @@
  */
 import type { ManageSettings } from '@/types/manage.types';
 
-/** Loads notice periods, change limits, refund timelines and quote TTLs. */
 export async function getManageSettings(): Promise<ManageSettings> {
   const { getHotelRow } = await import('../db/queries/content-data');
   const row = await getHotelRow();

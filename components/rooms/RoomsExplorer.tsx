@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { MessageCircle, SlidersHorizontal } from 'lucide-react';
 import {
   useCallback,
@@ -14,6 +14,7 @@ import {
 
 import { Alert } from '@/components/ui/alert';
 import { useAvailability } from '@/hooks/services/guest/use-availability';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { todayISO } from '@/lib/dates';
 import {
   countActiveFilters,
@@ -50,7 +51,6 @@ import { FilterPanel, FilterSheet } from './FilterPanel';
 import { SkeletonCard } from './SkeletonCard';
 import { SortMenu } from './SortMenu';
 
-/** Owns the URL state (dates, guests, sort, filters) and renders the selector, toolbar, filters and room list. */
 export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -277,7 +277,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
                   />
                 </Reveal>
               ) : (
-                <AnimatedList className="grid gap-6 lg:grid-cols-2">
+                <AnimatedList className="grid gap-6 md:grid-cols-2">
                   {visible.map((room, index) => (
                     <motion.li
                       key={room.id}
@@ -318,7 +318,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
                       // Single column below lg, so the help card has a row to
                       // itself there; on lg it only fills an odd final slot.
                       className={
-                        visible.length % 2 === 1 ? 'h-full' : 'h-full lg:hidden'
+                        visible.length % 2 === 1 ? 'h-full' : 'h-full md:hidden'
                       }
                     >
                       <HelpBlock variant="compact" />

@@ -172,11 +172,13 @@ export function Carousel({
           >
             <ChevronRight className="size-5" aria-hidden />
           </Button>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+          <div className="absolute inset-x-0 bottom-1 flex justify-center">
             {slides.map((_, i) => {
               const isActive = i === index;
               return (
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   key={i}
                   type="button"
                   aria-label={
@@ -186,10 +188,13 @@ export function Carousel({
                   }
                   aria-current={isActive ? 'true' : undefined}
                   onClick={() => goTo(i)}
-                  className={`size-2 rounded-full shadow-[0_0_0_0.0625rem_rgb(0_0_0/0.25)] transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-white ${
-                    isActive ? 'bg-white' : 'bg-white/55'
-                  }`}
-                />
+                  className="group rounded-full hover:bg-transparent focus-visible:ring-white"
+                >
+                  <span
+                    aria-hidden
+                    className={`size-2 rounded-full border border-ink/25 transition-colors group-hover:bg-white ${isActive ? 'bg-white' : 'bg-white/55'}`}
+                  />
+                </Button>
               );
             })}
           </div>

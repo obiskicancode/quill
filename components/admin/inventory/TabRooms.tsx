@@ -64,7 +64,6 @@ interface TabRoomsProps {
 type RoomUnitFormInput = z.input<typeof roomUnitFormSchema>;
 type RoomUnitFormOutput = z.output<typeof roomUnitFormSchema>;
 
-/** Physical-room manager for a room type, including status impact checks. */
 export function TabRooms({
   roomTypeId,
   initialRooms,
@@ -78,7 +77,6 @@ export function TabRooms({
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Dialog State
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<AdminRoomUnit | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -103,7 +101,6 @@ export function TabRooms({
     setValue,
   } = form;
 
-  // Impact Warning Dialog State
   const [impactModalOpen, setImpactModalOpen] = useState(false);
   const [impactData, setImpactData] = useState<RoomImpactCheckResponse | null>(
     null,
@@ -138,7 +135,6 @@ export function TabRooms({
   async function handleStatusSelect(newStatus: RoomStatus) {
     setValue('status', newStatus, { shouldValidate: true });
 
-    // If editing existing unit and switching to maintenance or inactive
     if (
       editingUnit &&
       (newStatus === 'maintenance' || newStatus === 'inactive') &&
@@ -230,7 +226,6 @@ export function TabRooms({
         </Alert>
       )}
 
-      {/* Header */}
       <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-h3 font-semibold text-foreground">
@@ -247,7 +242,6 @@ export function TabRooms({
         </Button>
       </div>
 
-      {/* Rooms Table */}
       {rooms.length === 0 ? (
         <div className="rounded-card border border-line bg-paper p-8 text-center text-muted-foreground">
           No room units assigned yet. Add physical rooms to enable booking

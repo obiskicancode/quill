@@ -1,16 +1,16 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Cookie } from 'lucide-react';
 
 import { TextLink } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useConsent } from '@/providers/consent.provider';
 
 import { EASE_OUT } from './motion/variants';
 import { Button } from './ui/button';
 
 interface ConsentBannerProps {
-  /** True only when the hotel has an analytics or marketing provider configured. */
   enabled: boolean;
   privacyHref: string;
 }

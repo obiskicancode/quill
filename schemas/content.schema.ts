@@ -17,7 +17,6 @@ export const topicLabels: Record<EnquiryTopic, string> = {
   booking_enquiry: 'Booking enquiry',
 };
 
-/** Topics that also ask for stay details. */
 export const STAY_TOPICS: EnquiryTopic[] = [
   'group_booking',
   'event_conference',
@@ -28,22 +27,18 @@ export const STAY_REQUIRED_TOPICS: EnquiryTopic[] = ['booking_enquiry'];
 
 export const MAX_MESSAGE = 2000;
 
-/** Maps links from other pages (older topic names, ?topic=price) onto the real topics. */
+/** Accepts current enquiry topics from links; unknown values select the general form. */
 export function normalizeTopic(raw: string | null | undefined): EnquiryTopic {
   if (!raw) return 'general';
   if ((ENQUIRY_TOPICS as readonly string[]).includes(raw))
     return raw as EnquiryTopic;
-  if (raw === 'booking' || raw === 'booking_enquiry') return 'booking_enquiry';
-  if (raw === 'group') return 'group_booking';
-  if (raw === 'event' || raw === 'conference') return 'event_conference';
-  if (raw === 'corporate') return 'corporate_account';
-  if (raw === 'complaint' || raw === 'feedback') return 'complaint_feedback';
   return 'general';
 }
 
-const isoOrEmpty = z
-  .string()
-  .regex(/^(\d{4}-\d{2}-\d{2})?$/, ERROR_MESSAGES.VALID_DATE_REQUIRED);
+const isoOrEmpty = z.union([
+  z.literal(''),
+  z.iso.date(ERROR_MESSAGES.INVALID_DATE),
+]);
 
 export const enquiryFields = z.object({
   name: z
@@ -105,7 +100,7 @@ function refine(
 ) {
   if (v.phone && normalizePhone(v.phone, 'NG') === null) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['phone'],
       message: ERROR_MESSAGES.INVALID_NIGERIAN_PHONE,
     });
@@ -114,7 +109,7 @@ function refine(
     STAY_TOPICS.includes(v.topic) || STAY_REQUIRED_TOPICS.includes(v.topic);
   if (stayShown && v.checkIn && v.checkOut && v.checkOut <= v.checkIn) {
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['checkOut'],
       message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN,
     });
@@ -122,39 +117,37 @@ function refine(
   if (STAY_REQUIRED_TOPICS.includes(v.topic)) {
     if (!v.checkIn)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkIn'],
         message: ERROR_MESSAGES.CHECKIN_REQUIRED,
       });
     if (!v.checkOut)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkOut'],
         message: ERROR_MESSAGES.CHECKOUT_REQUIRED,
       });
     if (Number(v.adults || v.guests) < 1)
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['adults'],
         message: ERROR_MESSAGES.ADULT_REQUIRED,
       });
   }
   if (v.guests && Number(v.guests) < 1)
     ctx.addIssue({
-      code: 'custom',
+      code: ERROR_CODES.VALIDATION_CUSTOM,
       path: ['guests'],
       message: ERROR_MESSAGES.GUEST_REQUIRED,
     });
 }
 
-/** What the browser validates before sending. */
 export const enquiryFormSchema = enquiryFields.superRefine(refine);
 
 /** What the server accepts: the form plus an idempotency key and the honeypot. */
 export const enquirySchema = enquiryFields
   .extend({
     idempotencyKey: z.string().min(16).max(64),
-    /** Honeypot: people never see or fill this. */
     website: z.string().max(200).optional(),
   })
   .superRefine(refine);

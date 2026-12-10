@@ -41,38 +41,19 @@ export async function findAvailableRoom(
   checkOut: string,
   executor: QueryExecutor = db,
   excludeReservationId?: string,
+  preferredRoomId?: string,
 ) {
   const exclude = excludeReservationId ?? null;
-  // find active room not overlapping reservations/blocks
   const result = await executor.execute(sql`
     SELECT r.* FROM rooms r
     WHERE r.room_type_id = ${roomTypeId}
+      AND (${preferredRoomId ?? null}::uuid IS NULL OR r.id=${preferredRoomId ?? null}::uuid)
       AND r.status = 'active'
       AND r.is_active = true
       AND NOT EXISTS (
-        SELECT 1 FROM reservations x
-        WHERE x.room_id = r.id
-          AND (${exclude}::uuid IS NULL OR x.id <> ${exclude}::uuid)
-          AND (
-            x.status IN ('confirmed','checked_in')
-            OR (
-              x.status = 'pending'
-              AND (
-                x.hold_expires_at > now()
-                OR x.payment_mode = 'pay_at_hotel'
-                OR EXISTS (
-                  SELECT 1 FROM payments p
-                  WHERE p.reservation_id = x.id AND p.status = 'paid'
-                )
-              )
-            )
-          )
-          AND daterange(x.check_in, x.check_out, '[)') && daterange(${checkIn}::date, ${checkOut}::date, '[)')
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM room_blocks b
-        WHERE b.room_id = r.id
-          AND daterange(b.start_date, b.end_date, '[)') && daterange(${checkIn}::date, ${checkOut}::date, '[)')
+        SELECT 1 FROM room_allocations a WHERE a.room_id=r.id
+          AND (${exclude}::uuid IS NULL OR a.booking_key<>${exclude}::uuid)
+          AND daterange(a.start_date,a.end_date,'[)') && daterange(${checkIn}::date,${checkOut}::date,'[)')
       )
     ORDER BY r.room_number
     LIMIT 1
@@ -81,7 +62,6 @@ export async function findAvailableRoom(
   return (result.rows?.[0] as { id: string } | undefined) ?? null;
 }
 
-/** Loads a physical room by id. */
 export async function getRoomById(roomId: string) {
   const [row] = await db
     .select()
@@ -102,7 +82,6 @@ export async function listRoomTypes(activeOnly = true) {
   return query.orderBy(roomTypes.sortOrder);
 }
 
-/** Loads a room type by id. */
 export async function getRoomTypeById(id: string) {
   const [row] = await db
     .select()
@@ -139,29 +118,9 @@ export async function countAvailableRoomsByType(
            COUNT(r.id) FILTER (
              WHERE r.status = 'active' AND r.is_active = true
              AND NOT EXISTS (
-               SELECT 1 FROM reservations x
-               WHERE x.room_id = r.id
-                 AND (${exclude}::uuid IS NULL OR x.id <> ${exclude}::uuid)
-                 AND (
-                   x.status IN ('confirmed','checked_in')
-                   OR (
-                     x.status = 'pending'
-                     AND (
-                       x.hold_expires_at > now()
-                       OR x.payment_mode = 'pay_at_hotel'
-                       OR EXISTS (
-                         SELECT 1 FROM payments p
-                         WHERE p.reservation_id = x.id AND p.status = 'paid'
-                       )
-                     )
-                   )
-                 )
-                 AND daterange(x.check_in, x.check_out, '[)') && daterange(${checkIn}::date, ${checkOut}::date, '[)')
-             )
-             AND NOT EXISTS (
-               SELECT 1 FROM room_blocks b
-               WHERE b.room_id = r.id
-                 AND daterange(b.start_date, b.end_date, '[)') && daterange(${checkIn}::date, ${checkOut}::date, '[)')
+               SELECT 1 FROM room_allocations a WHERE a.room_id=r.id
+                 AND (${exclude}::uuid IS NULL OR a.booking_key<>${exclude}::uuid)
+                 AND daterange(a.start_date,a.end_date,'[)') && daterange(${checkIn}::date,${checkOut}::date,'[)')
              )
            )::int AS available
     FROM room_types rt

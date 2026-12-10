@@ -2,12 +2,9 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
-import { verifyBankTransfer } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { verifyBankTransfer } from '@/lib/reservations/admin-commands';
 import { verifyTransferSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +20,7 @@ export async function POST(
 
   const { id, paymentId } = await params;
   if (!id || !paymentId) {
-    return apiFail(400, ERROR_MESSAGES.MISSING_RESERVATION_PAYMENT_ID);
+    return apiFail(400, ERROR_MESSAGES.MISSING_PAYMENT_ID);
   }
 
   const body = await request.json().catch(() => null);
@@ -37,29 +34,22 @@ export async function POST(
   }
 
   const idKey = `admin:verify:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const updated = await verifyBankTransfer(
-      id,
-      paymentId,
-      'verify',
-      parsed.data.version,
-      parsed.data.amountMinor,
-      undefined,
-      parsed.data.note,
-      guard.context.user.id,
-      guard.context.role,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      verifyBankTransfer(
+        id,
+        paymentId,
+        'verify',
+        parsed.data.version,
+        parsed.data.amountMinor,
+        undefined,
+        parsed.data.note,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 200, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/payments/${paymentId}/verify`,
-    });
 
     return apiOk(updated, { noCache: true });
   } catch (error) {

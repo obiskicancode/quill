@@ -36,7 +36,6 @@ interface DetailsStepProps {
   onWebsite?: (v: string) => void;
   /** 'edit' (manage page): email is read-only, and the stay block and honeypot are hidden. */
   mode?: 'checkout' | 'edit';
-  /** Booking reference, used in the "Change email? Contact us" message. */
   reference?: string;
 }
 
@@ -126,6 +125,7 @@ export function DetailsStep({
               <SelectTrigger
                 id={a.id}
                 aria-describedby={a['aria-describedby']}
+                aria-invalid={a['aria-invalid']}
                 className={inputClass(errors.country)}
               >
                 <SelectValue placeholder="Country" />
@@ -199,6 +199,7 @@ export function DetailsStep({
             <SelectTrigger
               id={a.id}
               aria-describedby={a['aria-describedby']}
+              aria-invalid={a['aria-invalid']}
               className={inputClass(errors.arrivalTime)}
             >
               <SelectValue placeholder="Choose a time" />

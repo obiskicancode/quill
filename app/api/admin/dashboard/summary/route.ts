@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   getArrivalsToday,
   getDashboardActivity,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/db/repositories/dashboard.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { dashboardSummaryQuerySchema } from '@/schemas/dashboard.schema';
 import type { DashboardSummaryResponse } from '@/types/dashboard.types';
 
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
   const now = new Date();
-  const clock = hotelClock(now, timezone);
+  const clock = zonedClock(now, timezone);
   const today = parsed.data.date ?? clock.today;
 
   try {
@@ -62,7 +63,9 @@ export async function GET(request: NextRequest) {
 
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load dashboard summary:', error);
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_DASHBOARD_SUMMARY_2, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_DASHBOARD_SUMMARY);
   }
 }

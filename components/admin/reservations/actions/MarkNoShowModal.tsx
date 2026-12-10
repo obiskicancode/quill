@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useMarkReservationNoShow } from '@/hooks/services/admin/use-reservations';
@@ -39,7 +40,7 @@ function makeNoShowFormSchema(netPaidMinor: number) {
         Math.round(amount * 100) > netPaidMinor
       ) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['refundNaira'],
           message: ERROR_MESSAGES.REFUND_AMOUNT_BETWEEN(netPaidMinor),
         });
@@ -47,7 +48,7 @@ function makeNoShowFormSchema(netPaidMinor: number) {
 
       if (!value.overrideReason || value.overrideReason.trim().length < 3) {
         ctx.addIssue({
-          code: 'custom',
+          code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['overrideReason'],
           message: ERROR_MESSAGES.REFUND_OVERRIDE_REASON_PROMPT,
         });
@@ -66,7 +67,6 @@ interface MarkNoShowModalProps {
   onRefresh: () => void;
 }
 
-/** Marks a reservation as a no-show with a confirmation reason. */
 export function MarkNoShowModal({
   open,
   onClose,
@@ -124,7 +124,7 @@ export function MarkNoShowModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_MARK_NO_SHOW_UI,
+          : ERROR_MESSAGES.FAILED_TO_MARK_NO_SHOW,
       );
       applyServerFieldErrors(setFieldError, caught);
     }
@@ -160,8 +160,7 @@ export function MarkNoShowModal({
           </p>
         </div>
 
-        {/* Override refund toggle */}
-        {netPaidNaira > 0 && (
+        {netPaidNaira > 0 && reservation.allowedActions.refund.allowed && (
           <div className="space-y-3 border-t border-line pt-3">
             <div className="flex items-center gap-2">
               <Controller

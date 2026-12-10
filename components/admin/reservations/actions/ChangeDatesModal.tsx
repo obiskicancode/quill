@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
-import { AlertCircle, CalendarDays, Check, Loader2 } from 'lucide-react';
+import { AlertCircle, CalendarDays, Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -18,6 +18,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { Spinner } from '@/components/ui/spinner';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -44,9 +46,9 @@ const changeDatesFormSchema = changeDatesSchema
   .superRefine((value, ctx) => {
     if (value.checkOut <= value.checkIn) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkOut'],
-        message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN_UI,
+        message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN,
       });
     }
     if (
@@ -54,7 +56,7 @@ const changeDatesFormSchema = changeDatesSchema
       (!value.overrideReason || value.overrideReason.trim().length < 3)
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['overrideReason'],
         message: ERROR_MESSAGES.OVERRIDE_REASON_REQUIRED,
       });
@@ -72,7 +74,6 @@ interface ChangeDatesModalProps {
   onRefresh: () => void;
 }
 
-/** Admin date change with availability check, re-quote and room reassignment. */
 export function ChangeDatesModal({
   open,
   onClose,
@@ -138,7 +139,7 @@ export function ChangeDatesModal({
 
   const handleFetchQuote = () => {
     if (checkOut <= checkIn) {
-      setError(ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN_UI);
+      setError(ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN);
       return;
     }
 
@@ -204,7 +205,6 @@ export function ChangeDatesModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Date Inputs */}
         <Field
           id="change-dates"
           label="New Stay Dates *"
@@ -268,7 +268,7 @@ export function ChangeDatesModal({
           >
             {quoting ? (
               <>
-                <Loader2
+                <Spinner
                   className="mr-2 size-4 animate-spin"
                   aria-hidden="true"
                 />
@@ -280,12 +280,10 @@ export function ChangeDatesModal({
           </Button>
         </div>
 
-        {/* Quote Comparison Results */}
         {quoteData && (
           <div className="space-y-3 rounded-control border border-line bg-muted p-4 text-small">
             <h3 className="font-semibold text-ink">Stay Comparison</h3>
 
-            {/* Price Difference Indicator */}
             <div className="flex items-center justify-between border-b border-line pb-2">
               <span className="text-muted-foreground">Previous Total:</span>
               <span className="font-medium text-ink">
@@ -318,7 +316,6 @@ export function ChangeDatesModal({
               </span>
             </div>
 
-            {/* Room Availability Status */}
             <div className="border-t border-line pt-2">
               {!quoteData.currentRoomAvailable ? (
                 <div className="space-y-2">
@@ -366,7 +363,6 @@ export function ChangeDatesModal({
           </div>
         )}
 
-        {/* Manager Override Controls */}
         <div className="space-y-2 border-t border-line pt-3">
           <Label
             htmlFor="override-rules-toggle"

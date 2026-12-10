@@ -25,7 +25,6 @@ interface CalendarAgendaViewProps {
   onSelectDate: (date: string) => void;
 }
 
-/** Mobile-friendly agenda grouping of arrivals, departures and blocks by day. */
 export function CalendarAgendaView({
   data,
   today,
@@ -48,7 +47,6 @@ export function CalendarAgendaView({
         const isToday = stat.date === today;
         const isExpanded = !!expandedDates[stat.date];
 
-        // Filter arrivals and departures for this date
         const dayArrivals = data.reservations.filter(
           (r) => !r.isStaleHold && r.checkIn === stat.date,
         );
@@ -68,7 +66,6 @@ export function CalendarAgendaView({
                 : 'border-line bg-paper'
             }`}
           >
-            {/* Header Button (Touch target >= 44px) */}
             <Button
               type="button"
               variant="ghost"
@@ -86,7 +83,7 @@ export function CalendarAgendaView({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-serif text-small font-semibold text-ink">
+                    <span className="font-sans text-small font-semibold text-ink">
                       {formatLong(stat.date)}
                     </span>
                     {isToday && (
@@ -112,7 +109,6 @@ export function CalendarAgendaView({
                 </div>
               </div>
 
-              {/* Units Free by Room Type */}
               <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
                 {data.roomTypes.map((rt) => {
                   const free = stat.freeByType[rt.id]?.free ?? 0;
@@ -133,10 +129,8 @@ export function CalendarAgendaView({
               </div>
             </Button>
 
-            {/* Expanded Content */}
             {isExpanded && (
               <div className="space-y-4 border-t border-line/60 p-4">
-                {/* Free summary on mobile */}
                 <div className="flex flex-wrap gap-1 sm:hidden">
                   {data.roomTypes.map((rt) => {
                     const free = stat.freeByType[rt.id]?.free ?? 0;
@@ -155,7 +149,6 @@ export function CalendarAgendaView({
                   })}
                 </div>
 
-                {/* Day arrivals list */}
                 <div>
                   <h4 className="mb-2 flex items-center gap-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                     <ArrowDownLeft className="size-3.5 text-success" />
@@ -200,7 +193,6 @@ export function CalendarAgendaView({
                   )}
                 </div>
 
-                {/* Day departures list */}
                 <div>
                   <h4 className="mb-2 flex items-center gap-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                     <ArrowUpRight className="size-3.5 text-departures" />
@@ -245,7 +237,6 @@ export function CalendarAgendaView({
                   )}
                 </div>
 
-                {/* Day blocks list */}
                 {dayBlocks.length > 0 && (
                   <div>
                     <h4 className="mb-2 flex items-center gap-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
@@ -284,7 +275,6 @@ export function CalendarAgendaView({
                   </div>
                 )}
 
-                {/* Full day breakdown link */}
                 <div className="pt-2 text-right">
                   <Button
                     type="button"

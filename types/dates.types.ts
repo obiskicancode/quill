@@ -2,6 +2,8 @@
 export type ISODate = string;
 
 export interface Clock {
+  instantMs?: number;
+  timeZone?: string;
   today: ISODate;
   /** Minutes since midnight in the hotel's time zone. */
   minutes: number;

@@ -6,9 +6,9 @@
 import { ERROR_CODES } from '@/constants/error-codes';
 import type { PaymentProvider } from '@/types/checkout.types';
 
-/** Input for opening a hosted checkout for a reservation. */
 export interface PaymentInitialization {
   email: string;
+  currency: string;
   amountMinor: number;
   reference: string;
   callbackUrl: string;
@@ -26,8 +26,7 @@ export interface PaymentWebhookInput {
   headers: Headers;
 }
 
-/** Normalized outcome of a webhook event. */
-export type PaymentWebhookStatus = 'paid' | 'failed' | 'ignored';
+export type PaymentWebhookStatus = 'paid' | 'failed' | 'ignored' | 'refund';
 
 /** Provider-independent webhook event used by the shared pipeline. */
 export interface PaymentWebhookEvent {
@@ -36,11 +35,12 @@ export interface PaymentWebhookEvent {
   status: PaymentWebhookStatus;
   reference: string;
   amountMinor: number;
+  currency: string;
+  refund?: ProviderRefund;
   payload: Record<string, unknown>;
   headers: Record<string, string>;
 }
 
-/** Result of verifying and parsing a provider webhook. */
 export type WebhookVerification =
   | { ok: true; event: PaymentWebhookEvent }
   | {
@@ -53,12 +53,22 @@ export type WebhookVerification =
 /** Refund request sent to a provider for the original transaction reference. */
 export interface PaymentRefundInput {
   reference: string;
+  refundReference: string;
+  currency: string;
   amountMinor: number;
 }
 
-/** Normalized provider response when re-checking a transaction. */
+export interface ProviderRefund {
+  id: string;
+  reference: string;
+  amountMinor: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'processed' | 'failed' | 'needs_attention';
+}
+
 export interface PaymentVerificationResult {
   status: 'paid' | 'failed' | 'pending';
+  currency: string;
   amountMinor: number;
   payload?: Record<string, unknown>;
 }
@@ -70,23 +80,21 @@ export interface PaymentProviderAdapter {
   isConfigured(): boolean;
   initialize(input: PaymentInitialization): Promise<InitializedPayment>;
   verifyWebhook(input: PaymentWebhookInput): Promise<WebhookVerification>;
-  refund(input: PaymentRefundInput): Promise<boolean>;
+  refund(input: PaymentRefundInput): Promise<ProviderRefund>;
+  verifyRefund?(reference: string): Promise<ProviderRefund | null>;
   verifyTransaction?(
     reference: string,
   ): Promise<PaymentVerificationResult | null>;
 }
 
-/** Creates a provider adapter; register one factory per provider id. */
 export type PaymentProviderFactory = () => PaymentProviderAdapter;
 
-/** Online providers the app knows how to construct. */
 export const PAYMENT_PROVIDER_IDS: readonly PaymentProvider[] = [
   'paystack',
   'flutterwave',
   'stripe',
 ];
 
-/** Narrows an arbitrary string to a supported online provider id. */
 export function isPaymentProviderId(value: string): value is PaymentProvider {
   return (PAYMENT_PROVIDER_IDS as readonly string[]).includes(value);
 }

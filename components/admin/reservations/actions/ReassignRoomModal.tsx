@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Home, Loader2 } from 'lucide-react';
+import { Home } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -39,7 +40,6 @@ interface ReassignRoomModalProps {
   onRefresh: () => void;
 }
 
-/** Moves a reservation to another available room. */
 export function ReassignRoomModal({
   open,
   onClose,
@@ -115,7 +115,7 @@ export function ReassignRoomModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_REASSIGN_ROOM_UI,
+          : ERROR_MESSAGES.FAILED_TO_REASSIGN_ROOM,
       );
       applyServerFieldErrors(setFieldError, caught);
     }
@@ -156,7 +156,7 @@ export function ReassignRoomModal({
           {() =>
             roomsQuery.isPending ? (
               <div className="flex items-center justify-center p-6 text-small text-muted-foreground">
-                <Loader2
+                <Spinner
                   className="mr-2 size-4 animate-spin"
                   aria-hidden="true"
                 />

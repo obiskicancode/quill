@@ -1,15 +1,17 @@
 import { NextRequest } from 'next/server';
 
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   deleteRoomBlockAdmin,
   updateRoomBlockAdmin,
 } from '@/lib/db/repositories/calendar-admin.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { updateBlockSchema } from '@/schemas/calendar.schema';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +33,7 @@ export async function PATCH(
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_BLOCK_UPDATE_PARAMETERS,
+      ERROR_MESSAGES.INVALID_BLOCK_PARAMETERS,
       parsed.error.flatten(),
     );
   }
@@ -41,7 +43,7 @@ export async function PATCH(
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone || 'Africa/Lagos';
-  const { today } = hotelClock(new Date(), timezone);
+  const { today } = zonedClock(new Date(), timezone);
 
   if (reason === 'owner_hold' || reason === 'renovation') {
     if (guard.context.role !== 'owner' && guard.context.role !== 'manager') {
@@ -94,10 +96,16 @@ export async function PATCH(
 
     return apiOk(result.block, { noCache: true });
   } catch (error: unknown) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks/[id]',
+      operation: 'PATCH',
+    });
+
     const errObj = error as { code?: string; message?: string };
-    if (errObj.code === '23P01') {
+    if (errObj.code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_UPDATE_CONFLICT, {
-        sqlState: '23P01',
+        sqlState: ERROR_CODES.DB_EXCLUSION_VIOLATION,
       });
     }
     const message =
@@ -139,6 +147,12 @@ export async function DELETE(
       { noCache: true },
     );
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/blocks/[id]',
+      operation: 'DELETE',
+    });
+
     const message =
       error instanceof Error
         ? error.message

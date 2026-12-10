@@ -128,17 +128,7 @@ export function mapRoomDetail(row: DbRoomType, rel: RoomRelations): RoomDetail {
  * adjustment types map to 0.
  */
 export function mapRateRule(row: DbRateRule): SeasonalRateRule {
-  return {
-    label: row.name,
-    start: row.startDate.slice(5),
-    end: row.endDate.slice(5),
-    upliftPercent:
-      row.adjustmentType === 'percent_markup'
-        ? row.adjustmentValue
-        : row.adjustmentType === 'amount_markup'
-          ? 0
-          : 0,
-  };
+  return { ...row, daysOfWeek: row.daysOfWeek as number[] | null };
 }
 
 /**
@@ -162,19 +152,21 @@ export function mapRoomHotelSettings(
     freeCancellationHours: row.freeCancellationHours,
     cancellationSummary:
       'Cancellation terms are shown on your booking confirmation.',
+    childrenAllowed: row.childrenAllowed,
     childrenPolicy: row.childrenAllowed
       ? 'Children are welcome.'
       : 'Children cannot be accommodated.',
     petsPolicy: row.petsPolicyText ?? '',
     smokingPolicy:
-      row.smokingPolicy === 'allowed'
+      row.smokingPolicy === 'permitted'
         ? 'Smoking is allowed.'
-        : 'Smoking is not allowed in rooms.',
+        : row.smokingPolicy === 'designated_areas'
+          ? 'Smoking is allowed only in designated areas.'
+          : 'Smoking is not allowed in rooms.',
     idPolicy: row.idRequirementText ?? '',
     bestPriceDirect: true,
     rateRules: rules,
   };
 }
 
-/** Re-exported amenity key type for consumers of the room mapper. */
 export type { AmenityKey };

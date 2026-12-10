@@ -14,21 +14,30 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: quill_apartments
+          POSTGRES_DB: quill_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d quill_apartments"
+          --health-cmd "pg_isready -U postgres -d quill_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7.4.2-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_apartments
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12.4.2
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -37,4 +46,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm exec eslint .
       - run: pnpm format:check
+      - run: pnpm db:migrate
+      - run: pnpm db:verify
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test
+        env:
+          REMEDIATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_test
+          RECOVERY_TEST_CONTAINER: ${{ job.services.postgres.id }}
+          TASK_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_test
+          REDIS_TEST_URL: redis://localhost:6379
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: http://localhost:3002

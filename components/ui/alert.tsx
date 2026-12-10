@@ -21,33 +21,14 @@ const alertVariants = cva(
           'border-warning/30 bg-warning/10 text-warning *:data-[slot=alert-description]:text-warning/90 *:[svg]:text-current',
         brand:
           'border-primary/40 bg-primary/10 text-brand-ink *:data-[slot=alert-description]:text-brand-ink/90 *:[svg]:text-current',
-        /**
-         * Every other variant re-declares its description colour, and neutral
-         * needs the same: the base rule paints descriptions `muted-foreground`
-         * grey, which is too soft for the guest-facing notes (refund amounts,
-         * hold terms) this variant carries on paper.
-         */
         neutral:
           'border-line bg-paper text-ink *:data-[slot=alert-description]:text-ink/85',
       },
-      /**
-       * Radius and padding live on this axis rather than in the base rule.
-       * Tailwind emits `.rounded-card` before `.rounded-control`, so a
-       * consumer's `rounded-card` would silently lose to a base radius, and
-       * `.p-4` emits before `.px-2.5`. The three stops have to be mutually
-       * exclusive in JavaScript to be overridable at all.
-       */
+      // Keep size variants mutually exclusive so consumer classes can override them.
       size: {
         sm: 'rounded-control px-3 py-2 text-caption',
         default: 'rounded-control px-3 py-3 text-small',
-        /**
-         * A notice nested inside a card or dialog. Concentric radii say the
-         * inner surface has to be tighter than the one framing it, so this
-         * stop takes the control radius and only the padding grows; `banner`
-         * keeps the card radius because it sits on the page, not in a card.
-         */
         panel: 'rounded-control px-4 py-4 text-small',
-        /** The full-bleed booking-flow notice: card radius, roomy pad. */
         banner: 'rounded-card px-5 py-5 text-body',
       },
     },

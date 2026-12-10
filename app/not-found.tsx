@@ -2,7 +2,6 @@ import { ButtonLink } from '@/components/ui/button';
 import { PageHeading } from '@/components/ui/page-heading';
 import { TextLink } from '@/components/ui/text-link';
 
-/** Global 404. Rendered inside the root layout, so the header and footer stay in place. */
 export default function NotFound() {
   return (
     <section aria-labelledby="nf-title" className="container-page section-y">

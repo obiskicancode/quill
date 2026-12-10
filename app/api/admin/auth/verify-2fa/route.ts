@@ -59,8 +59,9 @@ export async function POST(request: Request) {
 
   const ip = clientIp(request);
   if (
-    !(await rateLimit(`admin-mfa:user:${challenge.sub}`, 8, 5 * 60_000)) ||
-    !(await rateLimit(`admin-mfa:ip:${ip ?? 'local'}`, 20, 5 * 60_000))
+    !(await rateLimit(`admin-mfa:user:${challenge.sub}`, 8, 5 * 60_000))
+      .allowed ||
+    !(await rateLimit(`admin-mfa:ip:${ip ?? 'local'}`, 20, 5 * 60_000)).allowed
   ) {
     return tooManyRequests(300);
   }

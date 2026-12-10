@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { Download, ExternalLink } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 
 import {
   Dialog,
@@ -13,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { useAuditProofView } from '@/hooks/services/admin/use-reservations-data';
 
 interface ProofLightboxProps {
   open: boolean;
@@ -24,7 +22,6 @@ interface ProofLightboxProps {
   onClose: () => void;
 }
 
-/** Lightbox for viewing a transfer proof with audit logging. */
 export function ProofLightbox({
   open,
   reservationId,
@@ -33,20 +30,7 @@ export function ProofLightbox({
   proofMimeType,
   onClose,
 }: ProofLightboxProps) {
-  const auditProofView = useAuditProofView();
-  const loggedViewRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      loggedViewRef.current = null;
-      return;
-    }
-
-    const viewKey = `${reservationId}:${paymentId ?? ''}`;
-    if (loggedViewRef.current === viewKey) return;
-    loggedViewRef.current = viewKey;
-    auditProofView.mutate({ reservationId, paymentId });
-  }, [open, reservationId, paymentId, auditProofView]);
+  const proofUrl = `/api/admin/reservations/${reservationId}/proof${paymentId ? `?paymentId=${encodeURIComponent(paymentId)}` : ''}`;
 
   const isPdf = proofMimeType?.includes('pdf') || proofKey.endsWith('.pdf');
 
@@ -73,7 +57,7 @@ export function ProofLightbox({
                 {proofKey}
               </p>
               <a
-                href={`/api/admin/reservations/${reservationId}/proof`}
+                href={proofUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-control bg-primary px-4 py-2 text-small font-semibold text-primary-foreground hover:bg-brand-hover"
@@ -84,7 +68,10 @@ export function ProofLightbox({
             </div>
           ) : (
             <Image
-              src={`/api/admin/reservations/${reservationId}/proof`}
+              src={proofUrl}
+              width={1200}
+              height={1600}
+              unoptimized
               alt="Payment bank transfer receipt"
               className="max-h-[65vh] w-auto rounded-control object-contain shadow-raised"
             />
@@ -94,7 +81,7 @@ export function ProofLightbox({
         <DialogFooter className="flex-row items-center justify-between py-3 text-caption text-muted-foreground sm:justify-between">
           <span>Receipt key: {proofKey}</span>
           <a
-            href={`/api/admin/reservations/${reservationId}/proof`}
+            href={`${proofUrl}${paymentId ? '&' : '?'}download=1`}
             download
             className="inline-flex items-center gap-1 font-semibold text-ink hover:underline"
           >

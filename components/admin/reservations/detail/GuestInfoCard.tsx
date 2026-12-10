@@ -16,7 +16,6 @@ import { AdminCard } from '@/components/admin/AdminCard';
 import { Button } from '@/components/ui/button';
 import type { ReservationDetail } from '@/types/reservation.types';
 
-/** Guest contact and request details for the reservation detail page. */
 export function GuestInfoCard({
   reservation,
 }: {
@@ -41,7 +40,6 @@ export function GuestInfoCard({
   return (
     <AdminCard title="Guest details">
       <div className="space-y-4">
-        {/* Name & Country */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5">
             <User className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -59,9 +57,7 @@ export function GuestInfoCard({
           </div>
         </div>
 
-        {/* Contact Links & Actions */}
         <div className="grid gap-3 border-t border-line pt-2 sm:grid-cols-2">
-          {/* Phone */}
           <div className="rounded-control border border-line bg-paper/50 p-2.5">
             <span className="text-caption font-semibold text-muted-foreground uppercase">
               Phone number
@@ -120,7 +116,6 @@ export function GuestInfoCard({
             )}
           </div>
 
-          {/* Email */}
           <div className="rounded-control border border-line bg-paper/50 p-2.5">
             <span className="text-caption font-semibold text-muted-foreground uppercase">
               Email address
@@ -168,7 +163,6 @@ export function GuestInfoCard({
           </div>
         </div>
 
-        {/* Special Requests */}
         {reservation.specialRequests && (
           <div className="border-t border-line pt-2">
             <div className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground uppercase">
@@ -181,7 +175,6 @@ export function GuestInfoCard({
           </div>
         )}
 
-        {/* Internal Notes (Read-only for now) */}
         <div className="border-t border-line pt-2">
           <span className="text-caption font-semibold text-muted-foreground uppercase">
             Internal staff notes

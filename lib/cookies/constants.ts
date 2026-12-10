@@ -39,10 +39,8 @@ export const COOKIE_TTLS = {
   BOOKING_MANAGE: 30 * 60, // 30 minutes
 } as const;
 
-/** Standard header name for sending CSRF tokens */
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 
-/** Cookie attributes accepted by the response helpers. */
 export interface CookieOptions {
   httpOnly?: boolean;
   secure?: boolean;
@@ -73,32 +71,18 @@ export function buildCookieOptions(
  * validate the HMAC token in `lib/http/csrf`.
  */
 export function createCsrfToken(): string {
-  return `${crypto.randomUUID().replace(/-/g, '')}${crypto
-    .randomUUID()
-    .replace(/-/g, '')}`;
+  return `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
-/** MFA challenge cookie lifetime. */
 export const CHALLENGE_TTL_SECONDS = COOKIE_TTLS.ADMIN_CHALLENGE;
-/** Admin CSRF cookie lifetime. */
 export const CSRF_TTL_SECONDS = COOKIE_TTLS.ADMIN_CSRF;
-/** Guest booking access cookie lifetime. */
 export const BOOKING_ACCESS_TTL_SECONDS = COOKIE_TTLS.BOOKING_ACCESS;
-/** Guest manage-session cookie lifetime. */
 export const BOOKING_MANAGE_TTL_SECONDS = COOKIE_TTLS.BOOKING_MANAGE;
-/** Admin access-token cookie lifetime. */
 export const ADMIN_ACCESS_TTL_SECONDS = COOKIE_TTLS.ADMIN_ACCESS;
-/** Admin refresh-token cookie lifetime. */
 export const ADMIN_REFRESH_TTL_SECONDS = COOKIE_TTLS.ADMIN_REFRESH;
-/** Cookie name builder for a booking's access token. */
 export const BOOKING_ACCESS_COOKIE_NAME = COOKIE_NAMES.BOOKING_ACCESS;
-/** Cookie name builder for a booking's manage session. */
 export const BOOKING_MANAGE_COOKIE_NAME = COOKIE_NAMES.BOOKING_MANAGE;
-/** Admin access-token cookie name. */
 export const ADMIN_ACCESS_COOKIE_NAME = COOKIE_NAMES.ADMIN_ACCESS;
-/** Admin refresh-token cookie name. */
 export const ADMIN_REFRESH_COOKIE_NAME = COOKIE_NAMES.ADMIN_REFRESH;
-/** Admin MFA challenge cookie name. */
 export const ADMIN_CHALLENGE_COOKIE_NAME = COOKIE_NAMES.ADMIN_CHALLENGE;
-/** Admin CSRF cookie name. */
 export const ADMIN_CSRF_COOKIE_NAME = COOKIE_NAMES.ADMIN_CSRF;

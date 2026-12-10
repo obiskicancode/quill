@@ -1,5 +1,8 @@
 import type { AxiosRequestConfig } from 'axios';
+import type { z } from 'zod';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+import type { BankAccount, SocialLink } from '@/db/types';
 import type { AdminProfileInput } from '@/schemas/account.schema';
 import type {
   ForgotPasswordInput,
@@ -8,6 +11,23 @@ import type {
   Verify2faInput,
 } from '@/schemas/auth.schema';
 import type {
+  FacilitySchema,
+  FaqSchema,
+  GalleryBulkSchema,
+  GalleryUpdateSchema,
+  NearbyAttractionSchema,
+  SitePageUpdateSchema,
+  TeamMemberSchema,
+  TestimonialSchema,
+} from '@/schemas/content-admin.schema';
+import type {
+  EnquiryAnonymiseInput,
+  EnquiryBulkActionInput,
+  EnquiryNoteInput,
+  EnquiryReplyInput,
+  EnquiryUpdateInput,
+} from '@/schemas/enquiries-admin.schema';
+import type {
   AmenityInput,
   ExtraInput,
   ImageUpdate,
@@ -15,6 +35,15 @@ import type {
   RoomTypeInput,
   RoomUnitInput,
 } from '@/schemas/inventory.schema';
+import {
+  CancellationSettingsSchema,
+  ContactSettingsSchema,
+  GeneralSettingsSchema,
+  PaymentsSettingsSchema,
+  PricingSettingsSchema,
+  StayRulesSettingsSchema,
+  TrackingSettingsSchema,
+} from '@/schemas/settings-admin.schema';
 import type { AuditDetailResponse, AuditListItem } from '@/types/audit.types';
 import type {
   AccountResponse,
@@ -34,7 +63,21 @@ import type {
   RoomBlocksListResponse,
   UpdateBlockInput,
 } from '@/types/calendar.types';
-import type { CheckoutQuoteResponse } from '@/types/checkout.types';
+import type {
+  CheckoutQuoteResponse,
+  PaymentProvider,
+} from '@/types/checkout.types';
+import type {
+  FacilityAdminItem,
+  FaqAdminItem,
+  GalleryAdminItem,
+  GalleryAdminResponse,
+  NearbyAttractionAdminItem,
+  SitePageDetail,
+  SitePageRevisionItem,
+  TeamMemberAdminItem,
+  TestimonialAdminItem,
+} from '@/types/content-admin.types';
 import type {
   CheckInOutResponse,
   DashboardOccupancyResponse,
@@ -42,6 +85,13 @@ import type {
   DashboardSummaryResponse,
   RevenueRange,
 } from '@/types/dashboard.types';
+import type {
+  EnquiryAvailabilityDTO,
+  EnquiryDetailDTO,
+  EnquiryListResponse,
+  EnquiryNeighborsDTO,
+  StaffOption,
+} from '@/types/enquiries-admin.types';
 import type { NewEnquiryCountResponse } from '@/types/enquiries.types';
 import type {
   AdminAmenity,
@@ -82,6 +132,11 @@ import type {
   VerifyTransferInput,
 } from '@/types/reservation.types';
 import type {
+  AdminHotelSettings,
+  AdminSettingsOverviewResponse,
+  SettingsSectionKey,
+} from '@/types/settings-admin.types';
+import type {
   Staff,
   StaffDetailResponse,
   StaffInviteInput,
@@ -89,7 +144,7 @@ import type {
   StaffUpdateInput,
 } from '@/types/staff.types';
 
-import BaseService from './base.service';
+import BaseService, { ServiceError } from './base.service';
 
 const noRefresh: AxiosRequestConfig = { skipRefresh: true };
 
@@ -101,6 +156,309 @@ class AdminService extends BaseService {
       delay: 0,
       shouldRetry: () => false,
     };
+  }
+
+  listAttractions() {
+    return this.httpGet<NearbyAttractionAdminItem[]>('/content/attractions');
+  }
+  listFacilities() {
+    return this.httpGet<FacilityAdminItem[]>('/content/facilities');
+  }
+  listTeamMembers() {
+    return this.httpGet<TeamMemberAdminItem[]>('/content/team');
+  }
+  listTestimonials() {
+    return this.httpGet<TestimonialAdminItem[]>('/content/testimonials');
+  }
+  listFaqs() {
+    return this.httpGet<{ items: FaqAdminItem[]; categories: string[] }>(
+      '/content/faqs',
+    );
+  }
+  listEnquiries(query: string) {
+    return this.httpGet<EnquiryListResponse>(`/enquiries?${query}`);
+  }
+  getEnquiry(id: string) {
+    return this.httpGet<EnquiryDetailDTO>(`/enquiries/${id}`);
+  }
+  getEnquiryNeighbors(id: string, query: string) {
+    return this.httpGet<EnquiryNeighborsDTO>(
+      `/enquiries/${id}/neighbors?${query}`,
+    );
+  }
+  listEnquiryStaff() {
+    return this.httpGet<StaffOption[]>('/enquiries/staff');
+  }
+
+  saveAttraction(
+    id: string | undefined,
+    input: z.input<typeof NearbyAttractionSchema>,
+  ) {
+    return id
+      ? this.httpPatch<
+          z.input<typeof NearbyAttractionSchema>,
+          NearbyAttractionAdminItem
+        >(`/content/attractions/${id}`, input)
+      : this.httpPost<
+          z.input<typeof NearbyAttractionSchema>,
+          NearbyAttractionAdminItem
+        >('/content/attractions', input);
+  }
+  deleteAttraction(id: string) {
+    return this.httpDelete<{ success: boolean }>(`/content/attractions/${id}`);
+  }
+  reorderAttractions(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/attractions/reorder',
+      {
+        ids,
+      },
+    );
+  }
+  saveFacility(id: string | undefined, input: z.input<typeof FacilitySchema>) {
+    return id
+      ? this.httpPatch<z.input<typeof FacilitySchema>, FacilityAdminItem>(
+          `/content/facilities/${id}`,
+          input,
+        )
+      : this.httpPost<z.input<typeof FacilitySchema>, FacilityAdminItem>(
+          '/content/facilities',
+          input,
+        );
+  }
+  deleteFacility(id: string, detach = false) {
+    return this.httpDelete<{ success: boolean }>(
+      `/content/facilities/${id}${detach ? '?detach_images=true' : ''}`,
+    );
+  }
+  reorderFacilities(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/facilities/reorder',
+      {
+        ids,
+      },
+    );
+  }
+  saveFaq(id: string | undefined, input: z.input<typeof FaqSchema>) {
+    return id
+      ? this.httpPatch<z.input<typeof FaqSchema>, FaqAdminItem>(
+          `/content/faqs/${id}`,
+          input,
+        )
+      : this.httpPost<z.input<typeof FaqSchema>, FaqAdminItem>(
+          '/content/faqs',
+          input,
+        );
+  }
+  deleteFaq(id: string) {
+    return this.httpDelete<{ success: boolean }>(`/content/faqs/${id}`);
+  }
+  reorderFaqs(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/faqs/reorder',
+      { ids },
+    );
+  }
+  saveTeamMember(
+    id: string | undefined,
+    input: z.input<typeof TeamMemberSchema>,
+  ) {
+    return id
+      ? this.httpPatch<z.input<typeof TeamMemberSchema>, TeamMemberAdminItem>(
+          `/content/team/${id}`,
+          input,
+        )
+      : this.httpPost<z.input<typeof TeamMemberSchema>, TeamMemberAdminItem>(
+          '/content/team',
+          input,
+        );
+  }
+  deleteTeamMember(id: string) {
+    return this.httpDelete<{ success: boolean }>(`/content/team/${id}`);
+  }
+  reorderTeamMembers(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/team/reorder',
+      { ids },
+    );
+  }
+  saveTestimonial(
+    id: string | undefined,
+    input: z.input<typeof TestimonialSchema>,
+  ) {
+    return id
+      ? this.httpPatch<z.input<typeof TestimonialSchema>, TestimonialAdminItem>(
+          `/content/testimonials/${id}`,
+          input,
+        )
+      : this.httpPost<z.input<typeof TestimonialSchema>, TestimonialAdminItem>(
+          '/content/testimonials',
+          input,
+        );
+  }
+  deleteTestimonial(id: string) {
+    return this.httpDelete<{ success: boolean }>(`/content/testimonials/${id}`);
+  }
+  reorderTestimonials(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/testimonials/reorder',
+      {
+        ids,
+      },
+    );
+  }
+  uploadGallery(formData: FormData) {
+    return this.httpPost<
+      FormData,
+      {
+        uploaded: GalleryAdminItem[];
+        errors: Array<{ filename: string; fileIndex: number; error: string }>;
+        totalUploaded: number;
+        totalFailed: number;
+      }
+    >('/content/gallery/upload', formData, {
+      headers: { 'Content-Type': undefined },
+    });
+  }
+  listGallery(query: string) {
+    return this.httpGet<GalleryAdminResponse>(`/content/gallery?${query}`);
+  }
+  updateGallery(id: string, input: z.input<typeof GalleryUpdateSchema>) {
+    return this.httpPatch<
+      z.input<typeof GalleryUpdateSchema>,
+      GalleryAdminItem
+    >(`/content/gallery/${id}`, input);
+  }
+  deleteGallery(id: string) {
+    return this.httpDelete<{ success: boolean }>(`/content/gallery/${id}`);
+  }
+  reorderGallery(ids: string[]) {
+    return this.httpPost<{ ids: string[] }, { success: boolean }>(
+      '/content/gallery/reorder',
+      {
+        ids,
+      },
+    );
+  }
+  bulkGallery(input: z.input<typeof GalleryBulkSchema>) {
+    return this.httpPost<
+      z.input<typeof GalleryBulkSchema>,
+      {
+        processedCount: number;
+        blockedCount: number;
+        blocked: Array<{ id: string; reason: string }>;
+      }
+    >('/content/gallery/bulk', input);
+  }
+  getSitePage(slug: string) {
+    return this.httpGet<SitePageDetail>(`/content/pages/${slug}`);
+  }
+  saveSitePage(slug: string, input: z.input<typeof SitePageUpdateSchema>) {
+    return this.httpPatch<
+      z.input<typeof SitePageUpdateSchema>,
+      Pick<SitePageDetail, 'id' | 'slug' | 'title' | 'status' | 'updatedAt'>
+    >(`/content/pages/${slug}`, input);
+  }
+  listPageRevisions(slug: string) {
+    return this.httpGet<SitePageRevisionItem[]>(
+      `/content/pages/${slug}/revisions`,
+    );
+  }
+  restorePageRevision(slug: string, revisionId: string) {
+    return this.httpPost<{ revisionId: string }, { success: boolean }>(
+      `/content/pages/${slug}/restore`,
+      { revisionId },
+    );
+  }
+  updateEnquiry(id: string, input: EnquiryUpdateInput) {
+    return this.httpPatch<EnquiryUpdateInput, unknown>(
+      `/enquiries/${id}`,
+      input,
+    );
+  }
+  anonymiseEnquiry(id: string, input: EnquiryAnonymiseInput) {
+    return this.httpPost<EnquiryAnonymiseInput, unknown>(
+      `/enquiries/${id}/anonymise`,
+      input,
+    );
+  }
+  replyToEnquiry(id: string, input: EnquiryReplyInput) {
+    return this.httpPost<EnquiryReplyInput, { replyId: string }>(
+      `/enquiries/${id}/reply`,
+      input,
+    );
+  }
+  addEnquiryNote(id: string, input: EnquiryNoteInput) {
+    return this.httpPost<EnquiryNoteInput, { id: string }>(
+      `/enquiries/${id}/notes`,
+      input,
+    );
+  }
+  bulkEnquiries(input: EnquiryBulkActionInput) {
+    return this.httpPost<EnquiryBulkActionInput, { modifiedCount: number }>(
+      '/enquiries/bulk',
+      input,
+    );
+  }
+  getEnquiryAvailability(id: string) {
+    return this.httpGet<EnquiryAvailabilityDTO>(
+      `/enquiries/${id}/availability`,
+    );
+  }
+
+  getAdminSettings() {
+    return this.httpGet<
+      AdminSettingsOverviewResponse & {
+        paymentProvider: PaymentProvider;
+      }
+    >('/settings');
+  }
+  saveAdminSettings(
+    section: SettingsSectionKey,
+    input: unknown,
+    version: string | null,
+  ) {
+    const schemas = {
+      general: GeneralSettingsSchema,
+      contact: ContactSettingsSchema,
+      'stay-rules': StayRulesSettingsSchema,
+      pricing: PricingSettingsSchema,
+      payments: PaymentsSettingsSchema,
+      cancellation: CancellationSettingsSchema,
+      tracking: TrackingSettingsSchema,
+    };
+    const parsed = schemas[section].safeParse(input);
+    if (!parsed.success)
+      throw new ServiceError(
+        parsed.error.issues[0]?.message || ERROR_MESSAGES.INVALID_SETTINGS,
+        422,
+      );
+    const data = parsed.data;
+    return this.httpPatch<unknown, { settings: AdminHotelSettings }>(
+      `/settings/${section}`,
+      {
+        ...data,
+        version,
+      },
+    );
+  }
+  uploadBrandAsset(formData: FormData) {
+    return this.httpPost<
+      FormData,
+      { url: string; width: number; height: number }
+    >('/uploads/brand', formData, { headers: { 'Content-Type': undefined } });
+  }
+  testPaymentConnection(provider: PaymentProvider) {
+    return this.httpPost<{ provider: string }, { message: string }>(
+      '/settings/payments/test-connection',
+      { provider },
+    );
+  }
+  listBankAccounts() {
+    return this.httpGet<BankAccount[]>('/bank-accounts');
+  }
+  listSocialLinks() {
+    return this.httpGet<SocialLink[]>('/social-links');
   }
 
   login(body: LoginInput) {

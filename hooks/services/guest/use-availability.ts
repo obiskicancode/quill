@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { stayService } from '@/app/api/services/stay.service';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
 import type {
   AvailabilityMap,
@@ -22,7 +23,10 @@ export function useAvailability(rooms: RoomType[], stay: StayParams | null) {
           [],
         ),
     queryFn: async (): Promise<AvailabilityMap> => {
-      if (!stay) throw new Error('A stay is required to check availability.');
+      if (!stay)
+        throw new Error(
+          ERROR_MESSAGES.A_STAY_IS_REQUIRED_TO_CHECK_AVAILABILITY,
+        );
       const response = await stayService.availability({
         ...stay,
         rooms: roomIds,

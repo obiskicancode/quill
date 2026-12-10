@@ -12,9 +12,7 @@ import { SiteLogo } from '../SiteLogo';
 /** Simplified chrome so nothing pulls the guest away from paying. The global Header and Footer are hidden on /checkout. */
 interface CheckoutShellProps {
   children: ReactNode;
-  /** Text next to the lock icon. Checkout says "Secure checkout"; the confirmation page says "Your booking". */
   label?: string;
-  /** Adds a "Back to home" link (icon only on small screens). */
   backToHome?: boolean;
 }
 
@@ -25,11 +23,11 @@ export function CheckoutShell({
 }: CheckoutShellProps) {
   const site = useSite();
   const link =
-    'inline-flex min-h-11 items-center gap-2 px-2 text-small font-medium underline-offset-4 hover:underline';
+    'inline-flex min-h-11 min-w-11 justify-center items-center gap-2 px-2 text-small font-medium underline-offset-4 hover:underline';
   return (
     <>
       <header className="border-b border-line bg-paper print:hidden">
-        <div className="container-page flex min-h-16 items-center justify-between gap-4">
+        <div className="container-page flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
           <SiteLogo site={site} />
           <p className="inline-flex items-center gap-2 text-small font-semibold">
             <Lock className="size-4 text-brand-ink" aria-hidden />

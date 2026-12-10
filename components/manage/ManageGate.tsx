@@ -1,9 +1,10 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import type { GuestReservation } from '@/types/booking.types';
 
 import { VerifyForm } from '../booking/VerifyForm';
@@ -14,7 +15,6 @@ interface ManageGateProps {
   initial: GuestReservation | null;
   /** Only pre-fills the reference field. It never unlocks the booking by itself. */
   reference: string;
-  /** A short notice, for example after a redirect. */
   notice?: string;
 }
 

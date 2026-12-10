@@ -106,7 +106,6 @@ export interface ReservationsListResponse {
   };
 }
 
-// Detail View Entities
 export interface ReservationNightItem {
   id: string;
   date: string;
@@ -216,7 +215,6 @@ export interface ReservationDetail {
   channel: string | null;
   paymentMode: string;
   confirmationMode: string;
-  // Financials
   subtotalMinor: number;
   extrasMinor: number;
   discountMinor: number;
@@ -229,7 +227,6 @@ export interface ReservationDetail {
   balanceMinor: number;
   currency: string;
   paymentState: PaymentState;
-  // Timestamps
   holdExpiresAt: string | null;
   confirmedAt: string | null;
   checkedInAt: string | null;
@@ -238,7 +235,6 @@ export interface ReservationDetail {
   cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
-  // Relations
   nightsList: ReservationNightItem[];
   extrasList: ReservationExtraItem[];
   statusHistory: ReservationStatusHistoryItem[];
@@ -270,7 +266,3 @@ export interface ReservationNeighbors {
   prevId: string | null;
   nextId: string | null;
 }
-
-// -------------------------------------------------------------
-// Action Request Schemas
-// -------------------------------------------------------------

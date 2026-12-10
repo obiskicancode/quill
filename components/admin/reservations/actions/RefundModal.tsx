@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useIssueReservationRefund } from '@/hooks/services/admin/use-reservations';
@@ -43,12 +44,12 @@ function makeRefundFormSchema(maxNaira: number) {
 
         if (Number.isNaN(amount) || amount <= 0) {
           ctx.addIssue({
-            code: 'custom',
-            message: ERROR_MESSAGES.POSITIVE_REFUND_AMOUNT,
+            code: ERROR_CODES.VALIDATION_CUSTOM,
+            message: ERROR_MESSAGES.REFUND_AMOUNT_POSITIVE,
           });
         } else if (amount > maxNaira) {
           ctx.addIssue({
-            code: 'custom',
+            code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.AMOUNT_EXCEEDS_PAYMENT_BALANCE(
               formatNaira(maxNaira),
             ),
@@ -70,7 +71,6 @@ interface RefundModalProps {
   onRefresh: () => void;
 }
 
-/** Issues an admin refund with method, amount and reason validation. */
 export function RefundModal({
   open,
   onClose,
@@ -131,7 +131,7 @@ export function RefundModal({
       setError(
         caught instanceof Error
           ? caught.message
-          : ERROR_MESSAGES.FAILED_TO_ISSUE_REFUND_UI,
+          : ERROR_MESSAGES.FAILED_TO_ISSUE_REFUND,
       );
       applyServerFieldErrors(setFieldError, caught);
     }
@@ -151,7 +151,6 @@ export function RefundModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Payment Summary */}
         <div className="flex items-center justify-between rounded-control border border-line bg-muted p-3 text-small">
           <div>
             <span className="text-caption text-muted-foreground">

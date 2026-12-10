@@ -36,7 +36,6 @@ export default async function CheckoutPage({
   const slug = get('room');
   const room = slug ? await getRoomDetail(slug) : null;
   const q = parseRoomQuery({ get });
-  // Missing or invalid params go back to Rooms with a message.
   if (!room || !slug || !q.checkIn || !q.checkOut || q.checkOut <= q.checkIn)
     redirect('/rooms?notice=checkout');
 
@@ -90,7 +89,6 @@ export default async function CheckoutPage({
 
   if (initialQuote.status === 'invalid') {
     if (initialQuote.reason === 'params') redirect('/rooms?notice=checkout');
-    // A rule (minimum nights and so on): the room page explains it and offers the fix.
     redirect(
       `/rooms/${slug}?checkIn=${q.checkIn}&checkOut=${q.checkOut}&adults=${q.adults}&children=${q.children}`,
     );

@@ -99,7 +99,6 @@ function formatValueForDisplay(key: string, val: unknown): string {
   }
 
   if (typeof val === 'string') {
-    // If it looks like an ISO date
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(val)) {
       try {
         const d = new Date(val);

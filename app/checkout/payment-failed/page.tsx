@@ -71,7 +71,6 @@ export default async function PaymentFailedPage({
       }).toString()}`
     : '/rooms';
 
-  /** The recovery move comes first; browsing is the fallback, never the headline. */
   const recoveryHref = retryHref
     ? retryHref
     : ref
@@ -88,7 +87,8 @@ export default async function PaymentFailedPage({
           </h1>
           <p className="text-body-lg text-ink/85">
             The payment was not completed or was cancelled. No completed charge
-            was recorded{ref ? ` for booking ${ref}` : ''}.
+            was recorded
+            {ref ? ` for booking ${ref}` : ''}.
           </p>
 
           {reservation && held && (

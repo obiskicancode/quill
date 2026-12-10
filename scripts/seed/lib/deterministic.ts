@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 
+import { seedConfig } from '@/config/seed';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
+
 export interface SeededRandom {
   next(): number;
   int(min: number, max: number): number;
@@ -30,7 +33,8 @@ export function createSeededRandom(seed: string | number): SeededRandom {
       return min + Math.floor(next() * (max - min + 1));
     },
     pick(items) {
-      if (items.length === 0) throw new Error('Cannot pick from an empty list');
+      if (items.length === 0)
+        throw new Error(ERROR_MESSAGES.CANNOT_PICK_FROM_AN_EMPTY_LIST);
       return items[Math.floor(next() * items.length)]!;
     },
     shuffle(items) {
@@ -60,17 +64,17 @@ export function deterministicUuid(seedName: string, key: string): string {
   ].join('-');
 }
 
-export function seedNow(env = process.env): Date {
+export function seedNow(env = seedConfig): Date {
   const raw = env.SEED_NOW?.trim();
   if (!raw) return new Date();
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) {
-    throw new Error(`SEED_NOW is not a valid date: ${raw}`);
+    throw new Error(ERROR_MESSAGES.SEED_DATE_INVALID(raw));
   }
   return parsed;
 }
 
-export function seedRandomSeed(env = process.env): string {
+export function seedRandomSeed(env = seedConfig): string {
   return env.SEED_RANDOM_SEED?.trim() || 'quill-demo-2026';
 }
 

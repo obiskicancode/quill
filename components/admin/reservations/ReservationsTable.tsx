@@ -28,6 +28,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -66,7 +67,6 @@ interface ReservationsTableProps {
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
-  /** Selection only makes sense when the role has a bulk action to run. */
   canSelect: boolean;
 }
 
@@ -92,7 +92,6 @@ const deserializeColumns = (raw: string): Record<ColumnKey, boolean> => {
   return { ...DEFAULT_COLUMNS, ...stored };
 };
 
-/** Configurable reservations table with column visibility and row actions. */
 export function ReservationsTable({
   rows,
   sort,
@@ -110,7 +109,6 @@ export function ReservationsTable({
     rows.length > 0 &&
     rows.every((row) => selectedIds.includes(row.id));
 
-  // Column visibility state persisted in localStorage
   const [visibleColumns, setVisibleColumns] = useWebStorage<
     Record<ColumnKey, boolean>
   >(
@@ -169,13 +167,11 @@ export function ReservationsTable({
 
   return (
     <div className="relative rounded-card border border-line bg-card shadow-raised">
-      {/* Table Toolbar Header */}
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <span className="text-caption font-semibold tracking-wider text-muted-foreground uppercase">
           Reservations inventory ({rows.length} records)
         </span>
 
-        {/* Column Visibility Menu Button */}
         <Popover>
           <PopoverTrigger
             aria-label="Customize visible columns"
@@ -213,12 +209,12 @@ export function ReservationsTable({
         </Popover>
       </div>
 
-      {/* Main Table Scroll Container */}
       <Table>
-        <caption className="sr-only">List of hotel reservations</caption>
+        <TableCaption className="sr-only">
+          List of hotel reservations
+        </TableCaption>
         <TableHeader className="sticky top-0 z-10 border-b border-line bg-paper/90 text-caption font-semibold tracking-wider text-muted-foreground uppercase backdrop-blur">
           <TableRow className="border-line hover:bg-transparent">
-            {/* Reference (Sticky Left on Scroll) */}
             <TableHead
               scope="col"
               className="sticky left-0 z-20 bg-paper py-3.5 pr-3 pl-4 text-muted-foreground shadow-[0.0625rem_0_0_0_var(--color-line)]"
@@ -370,7 +366,6 @@ export function ReservationsTable({
                   ),
                 )}
               >
-                {/* Reference Column (Sticky Left) */}
                 <TableCell
                   className={cn(
                     'sticky left-0 z-10 bg-card py-3 pr-3 pl-4 font-semibold text-ink shadow-[0.0625rem_0_0_0_var(--color-line)] group-hover:bg-paper/70 group-focus:bg-paper/70',

@@ -18,12 +18,6 @@ const badgeVariants = cva(
           'border-line text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground',
         link: 'text-brand-ink underline-offset-4 hover:underline',
-        /**
-         * Status tints. They read as outline badges painted with a semantic
-         * colour, so every status label in the admin UI can share one recipe.
-         * They carry `font-semibold` because a status label is read as data,
-         * not as decoration.
-         */
         success: 'border-success/20 bg-success/10 font-semibold text-success',
         brand: 'border-primary/30 bg-primary/15 font-semibold text-brand-ink',
         warning: 'border-warning/20 bg-warning/10 font-semibold text-warning',

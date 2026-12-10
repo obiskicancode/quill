@@ -1,5 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatMinor, unitLabels } from '@/lib/format';
 import type { ExtraItem } from '@/types/checkout.types';
 
@@ -11,7 +12,6 @@ interface ExtrasStepProps {
   catalog: ExtraItem[];
   quantities: Record<string, number>;
   onQuantity: (id: string, quantity: number) => void;
-  /** Per-line totals from the server breakdown. */
   lineTotals: Record<string, number>;
   extraBed: {
     needed: boolean;
@@ -24,7 +24,6 @@ interface ExtrasStepProps {
   disabled: boolean;
 }
 
-/** Step 2. Shown only when the hotel has active extras, or the extra bed applies. Totals come from the server. */
 export function ExtrasStep({
   catalog,
   quantities,
@@ -82,7 +81,8 @@ export function ExtrasStep({
                 hint={`${formatMinor(item.priceMinor)} ${unitLabels[item.unit]}. ${item.description}`}
                 value={qty}
                 min={0}
-                max={disabled ? qty : item.maxQuantity}
+                max={item.maxQuantity}
+                disabled={disabled}
                 onChange={(n) => onQuantity(item.id, n)}
               />
               <AnimatePresence initial={false}>

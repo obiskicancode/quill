@@ -7,10 +7,10 @@
   --radius: 0.75rem; /* controls: buttons, fields */
   --radius-card-size: 1.25rem; /* cards, panels */
 
-  --background: #f7f6f3; /* paper */
-  --foreground: #1c2126; /* ink */
+  --background: #f7f6f3;
+  --foreground: #1c2126;
 
-  --card: #ffffff; /* surface */
+  --card: #ffffff;
   --card-foreground: #1c2126;
   --popover: #ffffff;
   --popover-foreground: #1c2126;
@@ -19,7 +19,7 @@
   --primary-foreground: #1c2126;
 
   --secondary: #efede8;
-  --secondary-foreground: #2d353c; /* ink-soft */
+  --secondary-foreground: #2d353c;
 
   --muted: #efede8;
   --muted-foreground: #575f67;
@@ -34,7 +34,7 @@
      red is only legible on paper. */
   --destructive-on-dark: #eaa09b;
 
-  --border: #dddad3; /* line */
+  --border: #dddad3;
   --input: #dddad3;
   --ring: #1c2126; /* focus ring on light surfaces */
 
@@ -44,7 +44,6 @@
   --scrollbar-thumb-hover: var(--brand);
   --scrollbar-thumb-active: var(--brand-pressed);
 
-  /* Brand extras (formerly accent / accent-hover / accent-pressed / accent-ink) */
   --brand: #e8a317;
   --brand-hover: #db9a12;
   --brand-pressed: #c48310;
@@ -57,6 +56,7 @@
 
   --whatsapp: #0f7a3e;
   --whatsapp-hover: #0c6433;
+  --whatsapp-foreground: #ffffff;
   --success: #1b7a46;
   --success-foreground: #ffffff;
 
@@ -100,12 +100,8 @@
 
   --sticky-top: calc(var(--header-h-lg) + 1rem);
 
-  /* The height the bottom action bar occupies, so the cookie banner can sit
-     above it instead of underneath. Zero unless a bar is actually on screen —
-     the rules below set it from the bar's own data attributes, because a bar
-     that is display:none at this width or slid out of view must not hold the
-     banner up off the bottom edge. pt-3 + the 44px content row + 1px border,
-     plus whatever the home indicator adds beyond the 0.75rem base pad. */
+  /* Bottom action bar height, including its border and safe-area padding.
+     Reserve it only while the bar is visible. */
   --bottom-bar-h: 0rem;
   --bottom-bar-full-h: calc(
     0.75rem + 2.75rem + 0.0625rem +
@@ -115,9 +111,6 @@
   --booking-rail: 26rem;
   --rooms-rail: 17rem;
 }
-
-/* --bottom-bar-h is switched to the bar's height only when one is genuinely on
-   screen at this width, and not slid out of the way. */
 
 @media (max-width: 1023.98px) {
   body:has(
@@ -237,6 +230,7 @@
   --color-line: var(--line);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-hover: var(--whatsapp-hover);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -260,9 +254,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* The 12px calendar legend swatch. Below this a radius is not visible, so
-     nothing smaller exists; declaring it here is what makes `rounded-xs` a
-     project token rather than Tailwind's built-in scale. */
+  /* Radius for calendar legend swatches. */
   --radius-xs: 0.125rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -276,7 +268,6 @@
 }
 
 @theme {
-  /* Replace default breakpoints with yours */
   --breakpoint-*: initial;
   --breakpoint-sm: 390px;
   --breakpoint-md: 768px;
@@ -317,7 +308,6 @@
   --shadow-float:
     0 2px 4px rgb(28 33 38 / 0.08), 0 20px 48px -16px rgb(28 33 38 / 0.35);
 
-  /* Entrance for native <dialog> sheets and the photo viewer */
   --animate-sheet-rise: sheet-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-overlay-zoom: overlay-zoom 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -421,33 +411,6 @@
     top: var(--sticky-top);
     max-height: calc(100dvh - var(--sticky-top) - 1rem);
     overflow-y: auto;
-  }
-}
-
-/**
- * One cell of a chosen date range. The day circles are nearly as wide as their
- * cells, so a tinted cell background is invisible between them: the band is
- * drawn as a stripe behind the circle instead, cut back at the two ends so the
- * run reads as one span rather than a row of highlighted squares.
- * `DatePicker` sets data-range-start, data-range-end and data-in-range.
- */
-@utility range-cell {
-  position: relative;
-  isolation: isolate;
-  &::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset-block: 25%;
-    inset-inline: 0;
-    background-color: var(--color-primary);
-    opacity: 0.2;
-  }
-  &[data-range-start]::before {
-    inset-inline-start: 50%;
-  }
-  &[data-range-end]::before {
-    inset-inline-end: 50%;
   }
 }
 

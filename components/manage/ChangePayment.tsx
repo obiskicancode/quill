@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -16,6 +16,7 @@ import {
   useInitChangePayment,
   useUploadChangeProof,
 } from '@/hooks/services/guest/use-manage';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatCountdown, formatMinor } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { checkProofFile } from '@/schemas/checkout.schema';
@@ -29,7 +30,6 @@ interface ChangePaymentProps {
   reference: string;
   change: PendingChangeView;
   csrf: string;
-  /** Reloads the booking so the new status shows. */
   onRefresh: () => Promise<void>;
   onSessionExpired: () => void;
 }

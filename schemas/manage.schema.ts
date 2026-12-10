@@ -5,9 +5,7 @@ import { CANCEL_REASONS } from '@/constants/manage';
 import { detailsPatchSchema } from '@/schemas/checkout.schema';
 
 const key = z.string().min(16).max(64);
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.INVALID_DATE);
+const isoDate = z.iso.date(ERROR_MESSAGES.INVALID_DATE);
 
 export const cancelRequestSchema = z.object({
   idempotencyKey: key,

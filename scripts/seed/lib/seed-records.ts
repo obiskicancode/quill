@@ -5,7 +5,7 @@ import { seedRecords } from '@/db/schema';
 
 export type SeedExecutor = Pick<
   typeof db,
-  'insert' | 'select' | 'execute' | 'delete'
+  'insert' | 'select' | 'execute' | 'delete' | 'update'
 >;
 export type SeedName = 'bootstrap' | 'demo' | 'e2e';
 

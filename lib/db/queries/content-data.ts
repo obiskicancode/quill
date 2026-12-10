@@ -73,12 +73,29 @@ export async function getTestimonialRows(): Promise<Testimonial[]> {
  * Loads amenities, gallery images, testimonials, and room-amenity links, then
  * groups them by room type id. Rows without a room type id are skipped.
  */
-export async function getRoomRelations(): Promise<RoomRelations> {
+export async function getRoomRelations(
+  roomTypeId?: string,
+): Promise<RoomRelations> {
   const [amenityRows, galleryRows, testimonialRows, links] = await Promise.all([
     getAmenityRows(),
-    getGalleryRows(),
-    getTestimonialRows(),
-    db.select().from(roomTypeAmenities),
+    roomTypeId
+      ? db
+          .select()
+          .from(galleryImages)
+          .where(eq(galleryImages.roomTypeId, roomTypeId))
+      : getGalleryRows(),
+    roomTypeId
+      ? db
+          .select()
+          .from(testimonials)
+          .where(eq(testimonials.roomTypeId, roomTypeId))
+      : getTestimonialRows(),
+    roomTypeId
+      ? db
+          .select()
+          .from(roomTypeAmenities)
+          .where(eq(roomTypeAmenities.roomTypeId, roomTypeId))
+      : db.select().from(roomTypeAmenities),
   ]);
   const amenityById = new Map(amenityRows.map((a) => [a.id, a]));
   const amenitiesByRoom = new Map<string, Amenity[]>();
@@ -91,7 +108,7 @@ export async function getRoomRelations(): Promise<RoomRelations> {
   }
   const imagesByRoom = new Map<string, GalleryImage[]>();
   for (const image of galleryRows) {
-    if (!image.roomTypeId) continue;
+    if (!image.roomTypeId || !image.isActive) continue;
     const list = imagesByRoom.get(image.roomTypeId) ?? [];
     list.push(image);
     imagesByRoom.set(image.roomTypeId, list);

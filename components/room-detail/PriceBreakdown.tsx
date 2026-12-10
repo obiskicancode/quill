@@ -1,3 +1,10 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Skeleton } from '@/components/ui/skeleton';
 import { textLinkRecipe } from '@/components/ui/text-link';
 import { formatShort } from '@/lib/dates';
 import { formatMinor } from '@/lib/format';
@@ -25,33 +32,37 @@ export function PriceBreakdown({ quote }: { quote: PriceBreakdownQuote }) {
             </dd>
           </div>
           {varies && (
-            <details className="mt-1">
-              <summary
-                className={cn(
-                  textLinkRecipe,
-                  'inline-flex min-h-11 cursor-pointer items-center',
-                )}
-              >
-                See the rate for each night
-              </summary>
-              <ul className="mb-1 space-y-1 border-l-2 border-line pl-3">
-                {lines.map((l) => (
-                  <li key={l.date} className={row}>
-                    <span>
-                      {formatShort(l.date)}
-                      {l.note && (
-                        <span className="text-muted-foreground">
-                          , {l.note}
+            <Accordion className="mt-1">
+              <AccordionItem value="breakdown">
+                <AccordionTrigger
+                  className={cn(
+                    textLinkRecipe,
+                    'inline-flex min-h-11 cursor-pointer items-center',
+                  )}
+                >
+                  See the rate for each night
+                </AccordionTrigger>
+                <AccordionContent>
+                  <ul className="mb-1 space-y-1 border-l-2 border-line pl-3">
+                    {lines.map((l) => (
+                      <li key={l.date} className={row}>
+                        <span>
+                          {formatShort(l.date)}
+                          {l.note && (
+                            <span className="text-muted-foreground">
+                              , {l.note}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                    <span className="tabular-nums">
-                      {formatMinor(l.rateMinor)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
+                        <span className="tabular-nums">
+                          {formatMinor(l.rateMinor)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           )}
         </div>
 
@@ -134,18 +145,17 @@ export function PriceBreakdown({ quote }: { quote: PriceBreakdownQuote }) {
 }
 
 export function BreakdownSkeleton() {
-  const bar = 'rounded-sm bg-ink/10 motion-safe:animate-pulse';
   return (
     <div aria-hidden className="min-h-52 space-y-4">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex justify-between gap-4">
-          <div className={`${bar} h-4 w-1/2`} />
-          <div className={`${bar} h-4 w-1/5`} />
+          <Skeleton className="h-4 w-1/2 rounded-sm" />
+          <Skeleton className="h-4 w-1/5 rounded-sm" />
         </div>
       ))}
       <div className="flex justify-between gap-4 border-t border-line pt-4">
-        <div className={`${bar} h-6 w-1/4`} />
-        <div className={`${bar} h-6 w-1/3`} />
+        <Skeleton className="h-6 w-1/4 rounded-sm" />
+        <Skeleton className="h-6 w-1/3 rounded-sm" />
       </div>
     </div>
   );

@@ -9,7 +9,6 @@ import type { AdminContext } from '@/lib/auth/session';
 import { apiFail } from '@/lib/http/envelope';
 import { isStepUpRequired } from '@/lib/staff/guard-rails';
 
-/** Result of a step-up check: success or a ready-to-return error response. */
 export type StepUpCheckResult =
   { ok: true } | { ok: false; response: ReturnType<typeof apiFail> };
 

@@ -5,7 +5,6 @@ import type { AmenityKey } from '@/types/site.types';
 
 import { AmenityIcon } from '../AmenityIcon';
 
-/** Wraps the existing AmenityIcon and adds the two listing-only amenities. */
 export function RoomAmenityIcon({
   name,
   className = 'size-4',

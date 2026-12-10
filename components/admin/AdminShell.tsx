@@ -9,6 +9,7 @@ import {
   ClipboardList,
   ConciergeBell,
   CreditCard,
+  ExternalLink,
   FileText,
   History,
   LayoutDashboard,
@@ -24,7 +25,7 @@ import {
 import { useEffect, type ReactNode } from 'react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import {
   Sidebar,
@@ -62,14 +63,6 @@ const icons = {
   '/admin/audit': History,
 };
 
-// Sections wired to the "next build phase" stub in app/admin/(shell)/[section].
-// Hidden from the sidebar so staff are not sent to a page with no live records.
-const UNBUILT_ADMIN_SECTIONS = new Set([
-  '/admin/enquiries',
-  '/admin/content',
-  '/admin/settings',
-]);
-
 interface AdminSidebarProps {
   user: AdminIdentity;
   role: AdminRole;
@@ -95,10 +88,8 @@ function AdminSidebar({
     ? []
     : ADMIN_NAV.map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) =>
-            permissions.includes(item.permission) &&
-            !UNBUILT_ADMIN_SECTIONS.has(item.href),
+        items: group.items.filter((item) =>
+          permissions.includes(item.permission),
         ),
       })).filter((group) => group.items.length > 0);
 
@@ -117,7 +108,9 @@ function AdminSidebar({
       <div className="on-dark flex h-full min-h-0 flex-col bg-ink text-paper">
         <SidebarHeader className="h-(--header-h) flex-row items-center justify-between border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1">
           {collapsed ? (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               onClick={toggleSidebar}
               aria-label="Expand sidebar"
@@ -132,7 +125,7 @@ function AdminSidebar({
                 className="hidden size-4 group-hover/brand-toggle:block"
               />
               <span className="sr-only">Expand sidebar</span>
-            </button>
+            </Button>
           ) : (
             <>
               <Link
@@ -196,7 +189,8 @@ function AdminSidebar({
                     const active =
                       item.href === '/admin'
                         ? pathname === '/admin'
-                        : pathname.startsWith(item.href);
+                        : pathname === item.href ||
+                          pathname.startsWith(`${item.href}/`);
                     return (
                       <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
@@ -263,10 +257,6 @@ function AdminSidebar({
   );
 }
 
-/**
- * Admin chrome and navigation. It filters nav entries by the signed-in role's
- * permissions, keeps the mobile sidebar state, and exposes the logout action.
- */
 export function AdminShell({
   user,
   role,
@@ -281,6 +271,14 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const currentSection = ADMIN_NAV.flatMap((group) => group.items)
+    .filter((item) =>
+      item.href === '/admin'
+        ? pathname === '/admin'
+        : pathname === item.href || pathname.startsWith(`${item.href}/`),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
   const logout = useAdminLogout();
   const signingOut = logout.isPending;
 
@@ -314,22 +312,44 @@ export function AdminShell({
       <SidebarInset className="min-w-0 bg-paper">
         <header className="sticky top-0 z-(--z-sticky) flex h-(--header-h) items-center gap-3 border-b border-line bg-card/95 px-4 backdrop-blur md:px-6">
           <SidebarTrigger className="md:hidden" />
-          <div className="flex-1" />
-          <Button
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-small font-semibold">
+              {currentSection?.label ?? 'Your account'}
+            </p>
+            <p className="hidden text-caption text-muted-foreground md:block">
+              Property workspace
+            </p>
+          </div>
+          <ButtonLink
+            href="/"
+            external
             variant="ghost"
             size="sm"
-            render={<Link href="/admin/account" />}
+            className="min-h-11 text-small"
+            aria-label="View website (opens in a new tab)"
+          >
+            <ExternalLink className="size-4" aria-hidden />
+            <span className="hidden sm:inline">View website</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </ButtonLink>
+          <ButtonLink
+            href="/admin/account"
+            variant="ghost"
+            size="sm"
             className="hidden font-semibold sm:inline-flex"
           >
             Account
-          </Button>
+          </ButtonLink>
         </header>
 
-        <main id="main" className="flex-1 px-4 py-5 md:px-6 md:py-7 xl:px-8">
+        <section
+          aria-label="Workspace content"
+          className="flex-1 px-4 py-5 md:px-6 md:py-7 xl:px-8"
+        >
           <ConfirmProvider>
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </ConfirmProvider>
-        </main>
+        </section>
       </SidebarInset>
     </SidebarProvider>
   );

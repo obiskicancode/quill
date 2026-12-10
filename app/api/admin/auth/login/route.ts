@@ -46,8 +46,8 @@ export async function POST(request: Request) {
   const { email, password, next } = parsed.data;
   const ip = clientIp(request);
   if (
-    !(await rateLimit(`admin-login:ip:${ip ?? 'local'}`, 10, 60_000)) ||
-    !(await rateLimit(`admin-login:email:${email}`, 5, 60_000))
+    !(await rateLimit(`admin-login:ip:${ip ?? 'local'}`, 10, 60_000)).allowed ||
+    !(await rateLimit(`admin-login:email:${email}`, 5, 60_000)).allowed
   ) {
     return tooManyRequests();
   }

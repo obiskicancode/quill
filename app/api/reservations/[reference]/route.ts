@@ -8,6 +8,7 @@ import {
 import { buildGuestReservation, loadReservation } from '@/lib/booking/view';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { manageOpts } from '@/lib/manage/auth';
 import { fieldErrorsFrom, holdUpdateSchema } from '@/schemas/checkout.schema';
 import type { BookingApiError } from '@/types/booking.types';
@@ -31,7 +32,6 @@ export async function GET(
   const { reference } = await ctx.params;
   const level = await getAccess(reference);
   if (!level) return deny();
-  // A manage session adds the allowed actions, activity timeline and CSRF token.
   const manage = await manageOpts(reference);
   try {
     const reservation = await loadReservation(reference);
@@ -39,7 +39,13 @@ export async function GET(
     return apiOk(await buildGuestReservation(reservation, level, { manage }), {
       noCache: true,
     });
-  } catch {
+  } catch (cause) {
+    logger.error('api.request_failed', {
+      error: cause,
+      route: '/api/reservations/[reference]',
+      operation: 'GET',
+    });
+
     const error: BookingApiError = {
       code: ERROR_CODES.SERVER,
       message: ERROR_MESSAGES.BOOKING_LOAD_FAILED,
@@ -51,7 +57,6 @@ export async function GET(
 const fail = (status: number, error: ApiError) =>
   apiFail(status, error.message, error, { noCache: true });
 
-/** Edits a live checkout hold: guest details, extras and the extra bed. */
 export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ reference: string }> },

@@ -1,5 +1,5 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { fromISO, nightsBetween, toISO } from '@/lib/dates';
+import { cancellationDeadline, clockInstant, zonedInstant } from '@/lib/dates';
 import type { ActionGate } from '@/types/base.types';
 import type { PolicySnapshot } from '@/types/booking.types';
 import type { PolicySummary } from '@/types/checkout.types';
@@ -46,10 +46,11 @@ export function minutesUntilCheckIn(
   clock: Clock,
   checkIn: ISODate,
   time24: string,
+  timeZone = clock.timeZone ?? 'Africa/Lagos',
 ): number {
-  const [h, m] = time24.split(':').map(Number);
   return (
-    nightsBetween(clock.today, checkIn) * 1440 + h * 60 + m - clock.minutes
+    (zonedInstant(checkIn, time24, timeZone) - clockInstant(clock, timeZone)) /
+    60_000
   );
 }
 
@@ -59,6 +60,7 @@ export function freeDeadline(
   checkIn: ISODate,
   checkIn24: string,
   clock: Clock,
+  timeZone = clock.timeZone ?? 'Africa/Lagos',
 ): PolicySummary {
   if (policy.cancellation.nonRefundable)
     return {
@@ -67,20 +69,17 @@ export function freeDeadline(
       note: 'Non-refundable',
     };
   if (policy.freeCancellationHours !== null) {
-    const [h, m] = checkIn24.split(':').map(Number);
-    const d = fromISO(checkIn);
-    d.setHours(h, m, 0, 0);
-    d.setTime(d.getTime() - policy.freeCancellationHours * 3_600_000);
-    const date = toISO(d);
-    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const passed =
-      date < clock.today ||
-      (date === clock.today &&
-        d.getHours() * 60 + d.getMinutes() < clock.minutes);
+    const deadline = cancellationDeadline(
+      checkIn,
+      checkIn24,
+      policy.freeCancellationHours,
+      timeZone,
+    );
+    const passed = Date.parse(deadline.instant) < clockInstant(clock, timeZone);
     if (!passed)
       return {
         nonRefundable: false,
-        freeCancellationUntil: { date, time },
+        freeCancellationUntil: deadline,
         note: 'Free cancellation',
       };
   }
@@ -102,7 +101,12 @@ export function allowedActions(
 ): GuestAllowedActions {
   const checkIn24 = r.snapshot.times.checkIn24;
   const until = r.stay.checkIn
-    ? minutesUntilCheckIn(clock, r.stay.checkIn, checkIn24)
+    ? minutesUntilCheckIn(
+        clock,
+        r.stay.checkIn,
+        checkIn24,
+        r.snapshot.times.timeZone,
+      )
     : -1;
 
   const cancelReasons: Record<string, string> = {
@@ -178,6 +182,10 @@ export function previewCancellation(
   });
   return {
     ...result,
+    refundMinor: Math.max(
+      0,
+      result.refundMinor - r.refundedMinor - (r.pendingRefundMinor ?? 0),
+    ),
     paidMinor: r.paidMinor,
     totalMinor: r.totals.totalMinor,
     evaluatedAt: new Date().toISOString(),

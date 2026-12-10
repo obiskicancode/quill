@@ -19,6 +19,6 @@ export function SiteProvider({
 
 export function useSite() {
   const site = useContext(SiteContext);
-  if (!site) throw new Error(ERROR_MESSAGES.SITE_PROVIDER_MISSING);
+  if (!site) throw new Error(ERROR_MESSAGES.CONSENT_PROVIDER_MISSING);
   return site;
 }

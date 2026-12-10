@@ -57,7 +57,6 @@ export async function PATCH(
     );
   }
 
-  // Role change requires step-up authentication
   const stepUp = requireStepUp(context);
   if (!stepUp.ok) {
     return stepUp.response;
@@ -75,7 +74,9 @@ export async function PATCH(
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_UPDATE_STAFF,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

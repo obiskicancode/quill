@@ -7,9 +7,12 @@ import {
   markWebhookProcessed,
 } from '@/lib/db/repositories/payment-webhooks.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
 import { tryGetPaymentProvider } from './factory';
+import { ProviderRefund } from './provider';
+import { settleProviderRefund } from './refunds';
 
 /** Shared webhook pipeline. Provider adapters own signature verification and event parsing. */
 export async function handlePaymentWebhook(
@@ -28,7 +31,11 @@ export async function handlePaymentWebhook(
     rawBody: raw,
     headers: req.headers,
   });
-  if (!verification.ok)
+  if (!verification.ok) {
+    logger.warn('payment.webhook_rejected', {
+      provider: providerId,
+      reason: verification.reason,
+    });
     return verification.reason === ERROR_CODES.WEBHOOK_INVALID_SIGNATURE
       ? apiFail(401, ERROR_MESSAGES.INVALID_SIGNATURE, {
           code: ERROR_CODES.UNAUTHORIZED,
@@ -38,10 +45,17 @@ export async function handlePaymentWebhook(
           code: ERROR_CODES.VALIDATION,
           message: ERROR_MESSAGES.INVALID_EVENT,
         });
+  }
 
   const event = verification.event;
   const existing = await findWebhookEvent(provider.id, event.eventId);
-  if (existing?.processed) return apiOk({ received: true });
+  if (existing?.processed) {
+    logger.debug('payment.webhook_duplicate', {
+      provider: providerId,
+      eventId: event.eventId,
+    });
+    return apiOk({ received: true });
+  }
 
   const stored =
     existing ??
@@ -54,11 +68,15 @@ export async function handlePaymentWebhook(
     }));
 
   try {
-    if (event.status === 'paid') {
+    if (event.status === 'refund' && event.refund) {
+      if (!(await settleProviderRefund(provider.id, event.refund)))
+        throw new Error(ERROR_MESSAGES.UNKNOWN_REFUND_OBLIGATION);
+    } else if (event.status === 'paid') {
       const result = await completeOnlinePayment({
         provider: provider.id,
         reference: event.reference,
         amountMinor: event.amountMinor,
+        currency: event.currency,
         payload: event.payload,
       });
       if (!result.ok)
@@ -71,15 +89,25 @@ export async function handlePaymentWebhook(
       });
     }
     await markWebhookProcessed(stored.id);
+    logger.info('payment.webhook_processed', {
+      provider: providerId,
+      eventId: event.eventId,
+      status: event.status,
+    });
     return apiOk({ received: true });
   } catch (error) {
+    logger.error('payment.webhook_failed', {
+      error,
+      provider: providerId,
+      eventId: event.eventId,
+    });
     await markWebhookProcessed(
       stored.id,
       error instanceof Error ? error.message : ERROR_MESSAGES.WEBHOOK_FAILED,
     );
-    return apiFail(500, ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED, {
+    return apiFail(500, ERROR_MESSAGES.WEBHOOK_FAILED, {
       code: ERROR_CODES.SERVER,
-      message: ERROR_MESSAGES.WEBHOOK_PROCESSING_FAILED,
+      message: ERROR_MESSAGES.WEBHOOK_FAILED,
     });
   }
 }
@@ -101,6 +129,20 @@ export async function applyStoredWebhookEvent(
     status === 'success' || status === 'successful' || status === 'paid';
   const failed =
     status === 'failed' || status === 'abandoned' || status === 'reversed';
+  if (eventType.startsWith('refund.')) {
+    return {
+      applied: await settleProviderRefund(provider, {
+        id: String(data.id ?? ''),
+        reference: String(data.refund_reference ?? data.reference ?? ''),
+        amountMinor,
+        currency: String(data.currency ?? ''),
+        status: String(data.status ?? '').replace(
+          '-',
+          '_',
+        ) as ProviderRefund['status'],
+      }),
+    };
+  }
   if (!reference) return { applied: false };
 
   if (failed) {
@@ -118,6 +160,7 @@ export async function applyStoredWebhookEvent(
     provider,
     reference,
     amountMinor,
+    currency: String(data.currency ?? ''),
     payload: { ...payload, source: 'webhook_reprocess', eventType },
   });
   if (!result.ok)

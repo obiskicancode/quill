@@ -4,12 +4,9 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { requireStepUp } from '@/lib/auth/step-up';
-import {
-  getIdempotencyRecord,
-  setIdempotency,
-} from '@/lib/db/repositories/idempotency.repo';
-import { issueRefundAdmin } from '@/lib/db/repositories/reservations.repo';
+import { reservationCommand } from '@/lib/db/transaction';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { issueRefundAdmin } from '@/lib/reservations/admin-commands';
 import { refundSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';
@@ -40,25 +37,18 @@ export async function POST(
   }
 
   const idKey = `admin:refund:${parsed.data.idempotencyKey}`;
-  const previous = await getIdempotencyRecord(idKey);
-  if (previous?.response) {
-    return apiOk(previous.response, { status: 200, noCache: true });
-  }
 
   try {
-    const updated = await issueRefundAdmin(
-      id,
-      parsed.data.version,
-      parsed.data,
-      guard.context.user.id,
-      guard.context.role,
+    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
+      issueRefundAdmin(
+        id,
+        parsed.data.version,
+        parsed.data,
+        guard.context.user.id,
+        guard.context.role,
+        tx,
+      ),
     );
-
-    await setIdempotency(idKey, updated, 201, 60, {
-      reservationId: id,
-      method: 'POST',
-      path: `/api/admin/reservations/${id}/refunds`,
-    });
 
     return apiOk(updated, { status: 201, noCache: true });
   } catch (error) {

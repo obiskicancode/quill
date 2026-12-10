@@ -88,7 +88,6 @@ export function serializeRoomQuery(q: RoomQuery): string {
   return p.toString();
 }
 
-/** True when any room filter is active. */
 export const hasFilters = (q: RoomQuery) =>
   JSON.stringify(q.filters) !== JSON.stringify(emptyFilters);
 
@@ -106,7 +105,6 @@ export function stayProblem(q: RoomQuery, today: ISODate): string | null {
   return null;
 }
 
-/** Combined adult and child guest count for a search. */
 export const totalGuests = (q: Pick<RoomQuery, 'adults' | 'children'>) =>
   q.adults + q.children;
 
@@ -119,7 +117,6 @@ export function formatRange(a: ISODate, b: ISODate): string {
   return `${formatDayMonth(a)} to ${formatDayMonth(b)}`;
 }
 
-/** Builds a link that carries the current stay (dates and guests) to another page. */
 export function stayHref(
   base: string,
   q: RoomQuery,

@@ -1,19 +1,24 @@
 import { db } from '@/db';
 
+import { flushLogger, logger } from '../../lib/logger';
 import { runBootstrap } from './lib/bootstrap';
 
 async function main(): Promise<void> {
   const result = await db.transaction((tx) =>
     runBootstrap({ executor: tx, now: new Date() }),
   );
-  console.log(
+  logger.info(
     `Bootstrap complete. Settings ${result.settingsCreated ? 'created' : 'already present'}; owner ${result.ownerCreated ? 'created' : 'already present'}.`,
   );
 }
 
 main()
-  .then(() => process.exit(0))
-  .catch((error) => {
-    console.error(error);
+  .then(async () => {
+    await flushLogger();
+    process.exit(0);
+  })
+  .catch(async (error) => {
+    logger.error('scripts.seed.bootstrap.failed', { error: error });
+    await flushLogger();
     process.exit(1);
   });

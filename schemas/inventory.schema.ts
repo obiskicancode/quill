@@ -20,7 +20,6 @@ export const ExtraPricingUnitSchema = z.enum([
 ]);
 export type ExtraPricingUnit = z.infer<typeof ExtraPricingUnitSchema>;
 
-// Room Type Schema
 export const RoomTypeInputSchema = z.object({
   name: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO).max(150),
   slug: z
@@ -36,7 +35,7 @@ export const RoomTypeInputSchema = z.object({
   maxAdults: z.coerce
     .number()
     .int()
-    .min(1, ERROR_MESSAGES.AT_LEAST_ONE_ADULT_REQUIRED_SHORT)
+    .min(1, ERROR_MESSAGES.ADULT_REQUIRED)
     .default(2),
   maxChildren: z.coerce.number().int().min(0).default(0),
   extraBedAvailable: z.boolean().default(false),
@@ -66,7 +65,6 @@ export const RoomTypeInputSchema = z.object({
 });
 export type RoomTypeInput = z.infer<typeof RoomTypeInputSchema>;
 
-// Room Unit Schema
 export const RoomUnitInputSchema = z.object({
   roomNumber: z
     .string()
@@ -80,7 +78,6 @@ export const RoomUnitInputSchema = z.object({
 });
 export type RoomUnitInput = z.infer<typeof RoomUnitInputSchema>;
 
-// Image Update Schema
 export const ImageUpdateSchema = z.object({
   altText: z.string().trim().min(1, ERROR_MESSAGES.ALT_TEXT_REQUIRED).max(255),
   caption: z.string().trim().max(500).nullable().optional(),
@@ -89,16 +86,11 @@ export const ImageUpdateSchema = z.object({
 });
 export type ImageUpdate = z.infer<typeof ImageUpdateSchema>;
 
-// Rate Rule Schema
 export const RateRuleFieldsSchema = z.object({
   name: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO).max(150),
   roomTypeId: z.string().uuid().nullable().optional(),
-  startDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
-  endDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
+  startDate: z.iso.date(ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
+  endDate: z.iso.date(ERROR_MESSAGES.DATE_FORMAT_REQUIRED),
   daysOfWeek: z
     .array(z.coerce.number().int().min(0).max(6))
     .nullable()
@@ -120,7 +112,6 @@ export const RateRuleInputSchema = RateRuleFieldsSchema.refine(
 );
 export type RateRuleInput = z.infer<typeof RateRuleInputSchema>;
 
-// Extra Schema
 export const ExtraInputSchema = z.object({
   name: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO).max(150),
   slug: z
@@ -142,7 +133,6 @@ export const ExtraInputSchema = z.object({
 });
 export type ExtraInput = z.infer<typeof ExtraInputSchema>;
 
-// Amenity Schema
 export const AmenityInputSchema = z.object({
   key: z
     .string()
@@ -158,7 +148,6 @@ export const AmenityInputSchema = z.object({
 });
 export type AmenityInput = z.infer<typeof AmenityInputSchema>;
 
-// Reorder Schema
 export const ReorderItemsInputSchema = z.object({
   items: z.array(
     z.object({
@@ -169,7 +158,6 @@ export const ReorderItemsInputSchema = z.object({
 });
 export type ReorderItemsInput = z.infer<typeof ReorderItemsInputSchema>;
 
-// Room Type Amenities Update Schema
 export const UpdateRoomTypeAmenitiesSchema = z.object({
   amenityIds: z.array(z.string().uuid()),
 });

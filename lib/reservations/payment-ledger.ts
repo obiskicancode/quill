@@ -22,7 +22,6 @@ export type LedgerExecutor = Pick<
 export { balanceFromLedger, ledgerFromPayments } from './ledger';
 export type { LedgerEntry } from './ledger';
 
-/** Derived financial totals for a reservation. */
 export interface ReservationLedger {
   paidMinor: number;
   refundedMinor: number;

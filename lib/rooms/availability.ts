@@ -3,7 +3,7 @@
  * rules (capacity, hidden prices, minimum stay) and, when a room is sold out,
  * offers nearby dates that have capacity.
  */
-import { addDays, nightsBetween, todayISO } from '@/lib/dates';
+import { addDays, nightsBetween, zonedClock } from '@/lib/dates';
 import type { ISODate } from '@/types/dates.types';
 import type {
   AvailabilityMap,
@@ -42,17 +42,25 @@ export async function fetchAvailability(
   );
   const result: AvailabilityMap = {};
 
-  const suggestionDates = rooms.flatMap(() =>
-    [-2, -1, 1, 2, 3].map((offset) => addDays(stay.checkIn, offset)),
+  const soldOut = rooms.filter(
+    (r) =>
+      r.showPrice &&
+      nights >= r.minStayNights &&
+      (availability.get(r.id)?.available ?? 0) === 0,
   );
+  const suggestionDates = soldOut.length
+    ? [0].flatMap(() =>
+        [-2, -1, 1, 2, 3].map((offset) => addDays(stay.checkIn, offset)),
+      )
+    : [];
   const uniqueDates = [...new Set(suggestionDates)].filter(
-    (date) => date >= todayISO() && date !== stay.checkIn,
+    (date) => date >= zonedClock().today && date !== stay.checkIn,
   );
   const suggestionsByDate = await Promise.all(
     uniqueDates.map(async (date) => ({
       date,
       availability: await countAvailableRoomsByType(
-        rooms.map((r) => r.id),
+        soldOut.map((r) => r.id),
         date,
         addDays(date, nights),
         excludeReservationId,

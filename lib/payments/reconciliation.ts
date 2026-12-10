@@ -9,9 +9,9 @@ import type {
   PaymentSummaryResponse,
 } from '@/types/payments.types';
 
-/** Minimal payment shape needed to calculate reconciliation metrics. */
 export interface RawPaymentRecord {
   id: string;
+  count?: number;
   type: 'deposit' | 'balance' | 'full' | 'refund';
   status: 'pending' | 'paid' | 'failed' | 'refunded';
   method: 'card' | 'ussd' | 'bank_transfer' | 'cash';
@@ -59,14 +59,14 @@ export function computePaymentSummary(params: {
           !p.reconciled &&
           (p.method === 'cash' || p.method === 'bank_transfer')
         ) {
-          awaitingReconciledCount += 1;
+          awaitingReconciledCount += p.count ?? 1;
           awaitingReconciledMinor += p.amountMinor;
         }
       } else if (p.status === 'pending' && p.method === 'bank_transfer') {
-        pendingTransfersCount += 1;
+        pendingTransfersCount += p.count ?? 1;
         pendingTransfersMinor += p.amountMinor;
       } else if (p.status === 'failed') {
-        failedCount += 1;
+        failedCount += p.count ?? 1;
       }
     }
 
@@ -154,9 +154,6 @@ export function validateManualRefundPayout(params: {
   return { ok: true };
 }
 
-/**
- * Checks idempotency for manual refund payout execution.
- */
 export function checkPayoutIdempotency(params: {
   idempotencyKey: string;
   recordedIdempotencyKeys: Map<
@@ -175,9 +172,6 @@ export function checkPayoutIdempotency(params: {
   return { isDuplicate: false };
 }
 
-/**
- * Reconciles a payment with an optional staff note.
- */
 export function reconcilePayment(params: {
   payment: RawPaymentRecord;
   staffUserId: string;
@@ -207,7 +201,7 @@ export function unreconcilePayment(params: {
   if (params.actorRole !== 'owner') {
     return {
       ok: false,
-      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE_BARE,
+      error: ERROR_MESSAGES.OWNERS_ONLY_UNRECONCILE,
     };
   }
 

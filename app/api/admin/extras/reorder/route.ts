@@ -5,6 +5,7 @@ import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { reorderExtras } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { ReorderItemsInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return apiFail(
       422,
-      ERROR_MESSAGES.INVALID_REORDER_DATA,
+      ERROR_MESSAGES.FAILED_TO_UPDATE_SORT_ORDER,
       parsed.error.flatten(),
     );
   }
@@ -27,6 +28,12 @@ export async function POST(request: NextRequest) {
     await reorderExtras(parsed.data.items);
     return apiOk({ success: true, message: SUCCESS_MESSAGES.EXTRAS_REORDERED });
   } catch (error) {
+    logger.error('api.request_failed', {
+      error: error,
+      route: '/api/admin/extras/reorder',
+      operation: 'POST',
+    });
+
     const message =
       error instanceof Error
         ? error.message

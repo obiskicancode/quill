@@ -15,6 +15,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -30,7 +31,6 @@ interface DeparturesTableProps {
   onCheckOut: (id: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-/** Today's departures with balance and checkout status. */
 export function DeparturesTable({
   rows,
   canManage,
@@ -68,11 +68,10 @@ export function DeparturesTable({
           </AdminEmpty>
         ) : (
           <div>
-            {/* Desktop Table View */}
             <Table className="hidden w-full text-left text-small md:table">
-              <caption className="sr-only">
+              <TableCaption className="sr-only">
                 List of guests departing today
-              </caption>
+              </TableCaption>
               <TableHeader className="border-b border-line text-caption font-semibold tracking-wider text-muted-foreground uppercase">
                 <TableRow className="hover:bg-transparent">
                   <TableHead
@@ -190,7 +189,6 @@ export function DeparturesTable({
               </TableBody>
             </Table>
 
-            {/* Mobile Card List View */}
             <div className="space-y-3 md:hidden">
               {rows.map((row) => (
                 <div

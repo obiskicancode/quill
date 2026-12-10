@@ -25,7 +25,6 @@ function mfaKey(): Buffer {
   return createHash('sha256').update(value).digest();
 }
 
-/** Everything the setup screen needs to enrol an authenticator app. */
 export interface MfaSetup {
   secret: string;
   uri: string;
@@ -33,7 +32,6 @@ export interface MfaSetup {
   manualKey: string;
 }
 
-/** Generates a TOTP secret, provisioning URI and QR code for an admin. */
 export async function createMfaSetup(email: string): Promise<MfaSetup> {
   const secret = generateSecret();
   const uri = generateURI({
@@ -84,7 +82,6 @@ export function encryptMfaSecret(secret: string): string {
     .join('.');
 }
 
-/** Decrypts a stored MFA secret, throwing when the value is malformed. */
 export function decryptMfaSecret(value: string): string {
   const [ivPart, tagPart, dataPart] = value.split('.');
   if (!ivPart || !tagPart || !dataPart)
@@ -114,7 +111,6 @@ export function generateRecoveryCodes(count = 8): string[] {
   });
 }
 
-/** Hashes a normalised recovery code for storage and lookup. */
 export function recoveryCodeHash(code: string): string {
   return hashToken(normalizeRecoveryCode(code));
 }

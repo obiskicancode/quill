@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import {
   getReservationsAdminList,
   logExportAudit,
 } from '@/lib/db/repositories/reservations.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, NO_STORE_HEADERS } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { reservationsListQuerySchema } from '@/schemas/reservation.schema';
 
@@ -35,7 +36,6 @@ export async function GET(request: NextRequest) {
   const guard = await guardAdminApi(request, { permission: 'payments.view' });
   if (!guard.ok) return guard.response;
 
-  // Rate limiting: 5 exports per minute per user
   const rl = await rateLimit(
     `export-reservations:${guard.context.user.id}`,
     5,
@@ -76,13 +76,13 @@ export async function GET(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   try {
     const { rows, total } = await getReservationsAdminList(
       parsed.data,
       clock.today,
-      true, // manager/owner can view guest contact
+      true,
     );
 
     await logExportAudit(guard.context.user.id, rows.length, parsed.data);
@@ -156,7 +156,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Failed to export reservations CSV:', error);
+    logger.error(ERROR_MESSAGES.FAILED_TO_EXPORT_RESERVATIONS_CSV, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_GENERATE_CSV);
   }
 }

@@ -22,7 +22,9 @@ export async function POST(
       400,
       result.error || ERROR_MESSAGES.FAILED_TO_RESEND_INVITATION,
       undefined,
-      { noCache: true },
+      {
+        noCache: true,
+      },
     );
   }
 

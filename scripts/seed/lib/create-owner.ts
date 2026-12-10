@@ -1,15 +1,20 @@
 import { pathToFileURL } from 'node:url';
 import { eq } from 'drizzle-orm';
 
+import { seedConfig } from '@/config/seed';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { staffUsers } from '@/db/schema';
 import { hashPassword, validatePassword } from '@/lib/auth/password';
 
+import { flushLogger, logger } from '../../../lib/logger';
+
 type OwnerExecutor = Pick<typeof db, 'select' | 'insert'>;
 
 function required(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} must be set`);
+  const value = seedConfig[name as keyof typeof seedConfig]?.trim();
+  if (!value)
+    throw new Error(ERROR_MESSAGES.ENVIRONMENT_VARIABLE_REQUIRED(name));
   return value;
 }
 
@@ -32,7 +37,7 @@ export async function runOwnerSeed(
     .limit(1);
 
   if (existing) {
-    console.log(
+    logger.info(
       `Owner already exists (${existing.email}); leaving it unchanged.`,
     );
     return { created: false, email: existing.email };
@@ -40,11 +45,11 @@ export async function runOwnerSeed(
 
   const email = required('OWNER_EMAIL').toLowerCase();
   const password = required('OWNER_PASSWORD');
-  const firstName = process.env.OWNER_FIRST_NAME?.trim() || 'Owner';
-  const lastName = process.env.OWNER_LAST_NAME?.trim() || 'Account';
+  const firstName = seedConfig.OWNER_FIRST_NAME?.trim() || 'Owner';
+  const lastName = seedConfig.OWNER_LAST_NAME?.trim() || 'Account';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('OWNER_EMAIL is not a valid email address');
+    throw new Error(ERROR_MESSAGES.OWNER_EMAIL_IS_NOT_A_VALID_EMAIL_ADDRESS);
   }
   const passwordError = validatePassword(password);
   if (passwordError) throw new Error(passwordError);
@@ -62,8 +67,8 @@ export async function runOwnerSeed(
     })
     .returning({ id: staffUsers.id, email: staffUsers.email });
 
-  console.log(`Owner created: ${row!.email}`);
-  console.log('Two-factor remains unchanged. Set it up after signing in.');
+  logger.info(`Owner created: ${row!.email}`);
+  logger.info('Two-factor remains unchanged. Set it up after signing in.');
   return { created: true, email: row!.email };
 }
 
@@ -76,9 +81,13 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   main()
-    .then(() => process.exit(0))
-    .catch((error) => {
-      console.error(error);
+    .then(async () => {
+      await flushLogger();
+      process.exit(0);
+    })
+    .catch(async (error) => {
+      logger.error('scripts.seed.lib.create-owner.failed', { error: error });
+      await flushLogger();
       process.exit(1);
     });
 }

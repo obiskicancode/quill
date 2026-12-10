@@ -1,9 +1,10 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 
 import { TextLink } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useSite } from '@/providers/site.provider';
 import type { Testimonial } from '@/types/site.types';
 

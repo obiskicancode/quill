@@ -1,5 +1,3 @@
-/** Maps staff and session database records into the auth-facing types. */
-
 import type { StaffSession, StaffUser } from '@/db/types';
 import type { Session } from '@/types/auth.types';
 import type { Staff } from '@/types/staff.types';

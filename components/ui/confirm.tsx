@@ -21,20 +21,15 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 
 interface ConfirmOptions {
   title: string;
   description: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Destructive asks say so on the button, not only in the sentence. */
   tone?: 'primary' | 'danger';
-  /**
-   * The work to do if the operator confirms. While it runs the dialog stays open
-   * with the button in its loading state, and a thrown message is shown inside
-   * the dialog so the operator can retry or back out without losing context —
-   * which is the whole reason this exists instead of a native confirm().
-   */
+  /** Keeps the dialog open while running; failures remain visible for retry. */
   run?: () => Promise<void>;
 }
 
@@ -82,7 +77,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       setBusy(false);
       setError(
-        cause instanceof Error ? cause.message : 'The action could not be run.',
+        cause instanceof Error
+          ? cause.message
+          : ERROR_MESSAGES.THE_ACTION_COULD_NOT_BE_RUN,
       );
     }
   }
@@ -139,17 +136,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * Ask before an action that cannot be undone.
- *
- * Resolves true only when the operator confirms, and never on dismissal — the
- * native confirm() these replaced blocked the main thread, ignored the design
- * system, and returned true for a bare Enter on a destructive label.
- */
 export function useConfirm(): Ask {
   const ask = useContext(ConfirmContext);
   if (!ask) {
-    throw new Error('useConfirm must be used inside <ConfirmProvider>.');
+    throw new Error(
+      ERROR_MESSAGES.USECONFIRM_MUST_BE_USED_INSIDE_CONFIRMPROVIDER,
+    );
   }
   return ask;
 }

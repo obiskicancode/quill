@@ -5,7 +5,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BedDouble,
-  Loader2,
   ShieldAlert,
   Users,
 } from 'lucide-react';
@@ -24,6 +23,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useCalendarDay } from '@/hooks/services/admin/use-calendar';
 import { formatLong, formatShort } from '@/lib/dates';
@@ -33,7 +33,6 @@ interface CalendarDayPanelProps {
   onClose: () => void;
 }
 
-/** Day detail panel with arrivals, departures, in-house guests and free rooms. */
 export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
   const dayQuery = useCalendarDay(date);
   const data = dayQuery.data ?? null;
@@ -61,11 +60,10 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
           </SheetDescription>
         </SheetHeader>
 
-        {/* Content */}
         <SheetBody className="space-y-6">
           {loading ? (
             <div className="flex h-48 items-center justify-center">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
+              <Spinner className="size-6 animate-spin text-muted-foreground" />
             </div>
           ) : error ? (
             <Alert variant="destructive" size="panel">
@@ -73,7 +71,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
             </Alert>
           ) : data ? (
             <>
-              {/* Free Rooms by Room Type */}
               <section>
                 <div className="mb-2.5 flex items-center gap-2">
                   <BedDouble className="size-4 text-muted-foreground" />
@@ -122,7 +119,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                 </div>
               </section>
 
-              {/* Arrivals */}
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -166,7 +162,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                 )}
               </section>
 
-              {/* Departures */}
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -211,7 +206,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                 )}
               </section>
 
-              {/* In-House Guests */}
               <section>
                 <div className="mb-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -256,7 +250,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                 )}
               </section>
 
-              {/* Active Blocks */}
               {data.blocks.length > 0 && (
                 <section>
                   <div className="mb-2.5 flex items-center gap-2">

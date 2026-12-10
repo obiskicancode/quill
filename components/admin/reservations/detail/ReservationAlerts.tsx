@@ -12,6 +12,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { ReservationAlertFlags } from '@/types/reservation.types';
 
 interface ReservationAlertsProps {
@@ -44,7 +45,6 @@ interface AlertItem {
 /** The work that has to happen beats the note that merely explains the state. */
 const MAX_VISIBLE_ALERTS = 3;
 
-/** Operational warnings for a reservation: unpaid balance, pending proof, dates. */
 export function ReservationAlerts({
   alerts,
   cancellationReason,
@@ -158,9 +158,9 @@ export function ReservationAlerts({
       priority: 6,
       variant: 'warning',
       icon: <MailWarning className="shrink-0" aria-hidden="true" />,
-      title: 'Confirmation notification failed to deliver.',
+      title: ERROR_MESSAGES.CONFIRMATION_NOTIFICATION_FAILED_TO_DELIVER,
       body: 'One or more outgoing messages could not be sent. Check the Notifications panel.',
-      summary: 'A confirmation notification failed to deliver.',
+      summary: ERROR_MESSAGES.A_CONFIRMATION_NOTIFICATION_FAILED_TO_DELIVER,
     });
   }
 
@@ -182,9 +182,9 @@ export function ReservationAlerts({
       priority: 8,
       variant: 'neutral',
       icon: <Clock className="shrink-0" aria-hidden="true" />,
-      title: 'Hold expired.',
+      title: ERROR_MESSAGES.HOLD_EXPIRED_3,
       body: 'The payment deadline for this booking hold has passed.',
-      summary: 'The payment hold has expired.',
+      summary: ERROR_MESSAGES.THE_PAYMENT_HOLD_HAS_EXPIRED,
     });
   }
 

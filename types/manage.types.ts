@@ -1,3 +1,4 @@
+import type { ERROR_CODES } from '@/constants/error-codes';
 import type { ActionGate, ApiErrorBody } from '@/types/base.types';
 import type {
   BankDetails,
@@ -10,7 +11,6 @@ import type { Violation } from '@/types/stay.types';
 
 /** Manage-booking contract. Money is integer minor units (kobo). The server decides every policy, refund, price and availability. */
 
-// ---------- refunds ----------
 export type RefundKind =
   | 'free'
   | 'partial'
@@ -25,7 +25,6 @@ export interface RefundResult {
   kind: RefundKind;
   refundMinor: number;
   retainedMinor: number;
-  /** The policy reason, in plain language. */
   rule: string;
   refundMethod: RefundMethod;
   /** Expected wait, from hotel settings. Null when nothing is refunded. */
@@ -38,12 +37,9 @@ export interface CancellationPreview extends RefundResult {
   evaluatedAt: string;
 }
 
-// ---------- allowed actions ----------
-/** Hotel rules for managing a booking, read from hotel settings. */
 export interface ManageSettings {
   /** Dates can be changed online until this many hours before check-in. */
   minNoticeHours: number;
-  /** How many times a guest may change dates online. */
   maxChanges: number;
   refundTimeline: string;
   manualRefundTimeline: string;
@@ -59,7 +55,6 @@ export interface GuestAllowedActions {
   changesRemaining: number;
 }
 
-// ---------- activity ----------
 export type HistoryType =
   | 'created'
   | 'payment_received'
@@ -93,7 +88,6 @@ export interface TimelineEntry {
   detail?: string;
 }
 
-// ---------- stored on the reservation ----------
 export type RefundStatus = 'initiated' | 'pending_manual' | 'none';
 
 export interface StoredCancellation {
@@ -119,6 +113,7 @@ export type PendingChangeStatus =
   | 'payment_failed';
 
 export interface PendingChange {
+  roomId?: string;
   changeId: string;
   checkIn: ISODate;
   checkOut: ISODate;
@@ -146,7 +141,6 @@ export interface PendingChangeView {
   providerName: string;
 }
 
-// ---------- what the manage page receives ----------
 export interface ManageData {
   /** Send back as the X-CSRF-Token header on every change. */
   csrfToken: string;
@@ -167,17 +161,16 @@ export interface ManageData {
   };
 }
 
-// ---------- requests and responses ----------
 export type ManageErrorCode =
-  | 'session_expired'
-  | 'csrf'
-  | 'not_allowed'
-  | 'preview_changed'
-  | 'quote_stale'
-  | 'validation'
-  | 'rate_limited'
-  | 'server'
-  | 'not_found';
+  | typeof ERROR_CODES.SESSION_EXPIRED
+  | typeof ERROR_CODES.CSRF
+  | typeof ERROR_CODES.NOT_ALLOWED
+  | typeof ERROR_CODES.PREVIEW_CHANGED
+  | typeof ERROR_CODES.QUOTE_STALE
+  | typeof ERROR_CODES.VALIDATION
+  | typeof ERROR_CODES.RATE_LIMITED
+  | typeof ERROR_CODES.SERVER
+  | typeof ERROR_CODES.NOT_FOUND;
 
 export interface ManageApiError extends ApiErrorBody {
   code: ManageErrorCode;

@@ -7,7 +7,6 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { AdminRole } from '@/types/auth.types';
 
-/** Success, or a stable error code and user-facing message. */
 export interface GuardRailResult {
   ok: boolean;
   code?: string;
@@ -110,9 +109,6 @@ export function validateStaffMfaReset(params: {
   return { ok: true };
 }
 
-/**
- * Validates staff invitation email uniqueness.
- */
 export function validateStaffInvite(params: {
   email: string;
   existingStaffEmails: string[];

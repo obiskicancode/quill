@@ -51,7 +51,6 @@ describe('Payments & Reconciliation Helpers', () => {
     >();
     const idempotencyKey = 'idem-key-unique-12345';
 
-    // First attempt
     const firstCheck = checkPayoutIdempotency({
       idempotencyKey,
       recordedIdempotencyKeys: recordedKeys,
@@ -59,13 +58,11 @@ describe('Payments & Reconciliation Helpers', () => {
     });
     assert.strictEqual(firstCheck.isDuplicate, false);
 
-    // Save record
     recordedKeys.set(idempotencyKey, {
       paymentId: 'pay-001',
       amountMinor: 25_000_00,
     });
 
-    // Second duplicate attempt
     const secondCheck = checkPayoutIdempotency({
       idempotencyKey,
       recordedIdempotencyKeys: recordedKeys,
@@ -91,7 +88,6 @@ describe('Payments & Reconciliation Helpers', () => {
       createdAt: new Date().toISOString(),
     };
 
-    // Reconcile
     const reconciled = reconcilePayment({
       payment: originalPayment,
       staffUserId: 'staff-manager-1',
@@ -102,7 +98,6 @@ describe('Payments & Reconciliation Helpers', () => {
     assert.ok(reconciled.reconciledAt);
     assert.match(reconciled.note!, /Matched cash ledger #44/);
 
-    // Manager attempts to unreconcile -> forbidden
     const managerUnreconcile = unreconcilePayment({
       payment: reconciled,
       actorRole: 'manager',
@@ -111,7 +106,6 @@ describe('Payments & Reconciliation Helpers', () => {
     assert.strictEqual(managerUnreconcile.ok, false);
     assert.match(managerUnreconcile.error!, /Only owners/);
 
-    // Owner unreconciles without sufficient reason -> rejected
     const ownerNoReason = unreconcilePayment({
       payment: reconciled,
       actorRole: 'owner',
@@ -119,7 +113,6 @@ describe('Payments & Reconciliation Helpers', () => {
     });
     assert.strictEqual(ownerNoReason.ok, false);
 
-    // Owner unreconciles with reason -> succeeded
     const ownerSuccess = unreconcilePayment({
       payment: reconciled,
       actorRole: 'owner',

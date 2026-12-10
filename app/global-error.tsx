@@ -1,25 +1,15 @@
 'use client';
 
+import { reportClientError } from '@/lib/client-logger';
+
 import './globals.css';
 
-import { Figtree, Young_Serif } from 'next/font/google';
 import { useEffect } from 'react';
 
 import { ButtonLink } from '@/components/ui/button';
 import { PageHeading } from '@/components/ui/page-heading';
 
-const display = Young_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const bodyFont = Figtree({
-  subsets: ['latin'],
-  variable: '--font-body',
-  display: 'swap',
-});
+import { bodyFont, displayFont as display } from './fonts';
 
 export default function GlobalError({
   error,
@@ -27,7 +17,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
 }) {
   useEffect(() => {
-    console.error(error);
+    reportClientError(error, 'global');
   }, [error]);
 
   return (

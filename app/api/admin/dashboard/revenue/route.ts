@@ -2,10 +2,11 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { hotelClock } from '@/lib/dates';
+import { zonedClock } from '@/lib/dates';
 import { getDashboardRevenue } from '@/lib/db/repositories/dashboard.repo';
 import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { logger } from '@/lib/logger';
 import { dashboardRevenueQuerySchema } from '@/schemas/dashboard.schema';
 import type { DashboardRevenueResponse } from '@/types/dashboard.types';
 
@@ -31,14 +32,16 @@ export async function GET(request: NextRequest) {
 
   const settings = await getHotelSettings();
   const timezone = settings?.timezone ?? 'Africa/Lagos';
-  const clock = hotelClock(new Date(), timezone);
+  const clock = zonedClock(new Date(), timezone);
 
   try {
     const revenue = await getDashboardRevenue(parsed.data.range, clock.today);
     const response: DashboardRevenueResponse = { revenue };
     return apiOk(response, { noCache: true });
   } catch (error) {
-    console.error('Failed to load dashboard revenue:', error);
+    logger.error(ERROR_MESSAGES.FAILED_TO_LOAD_DASHBOARD_REVENUE, {
+      error: error,
+    });
     return apiFail(500, ERROR_MESSAGES.FAILED_TO_LOAD_REVENUE);
   }
 }

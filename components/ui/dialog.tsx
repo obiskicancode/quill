@@ -9,12 +9,7 @@ import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-/**
- * The shell owns the scroll split (header / body / footer) and the geometry, so
- * callers pass `size` and `surface` instead of re-declaring them. Padding lives
- * on the three regions, never on the root, so a full-bleed footer stays aligned
- * with the shell edge.
- */
+// Padding belongs to the header, body and footer so full-bleed regions stay aligned.
 const dialogSizeClass = {
   sm: 'sm:max-w-sm',
   md: 'sm:max-w-md',
@@ -24,10 +19,6 @@ const dialogSizeClass = {
   '3xl': 'sm:max-w-3xl',
 } as const;
 
-/**
- * The surface owns the whole material. `paper` is the guest-facing warm
- * surface, `popover` the card white, `bare` the chrome-less image lightbox.
- */
 const dialogSurfaceClass = {
   popover:
     'bg-popover text-popover-foreground border-line shadow-float rounded-card border',

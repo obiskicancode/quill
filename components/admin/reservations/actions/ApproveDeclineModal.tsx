@@ -12,6 +12,7 @@ import { Field, inputClass } from '@/components/ui/form-field';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useApproveDeclineReservation } from '@/hooks/services/admin/use-reservations';
@@ -30,9 +31,9 @@ const approveDeclineFormSchema = approveDeclineSchema
       (!value.reason || value.reason.trim().length < 3)
     ) {
       ctx.addIssue({
-        code: 'custom',
+        code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['reason'],
-        message: ERROR_MESSAGES.DECLINE_REASON_PROMPT,
+        message: ERROR_MESSAGES.DECLINE_REASON_REQUIRED,
       });
     }
   });
@@ -68,7 +69,6 @@ interface ApproveDeclineModalProps {
   onRefresh: () => void;
 }
 
-/** Approves or declines a booking awaiting staff review. */
 export function ApproveDeclineModal({
   open,
   onClose,
@@ -151,7 +151,6 @@ export function ApproveDeclineModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        {/* Decision */}
         <div className="space-y-2">
           <p id={DECISION_LABEL_ID} className="font-semibold">
             Decision
@@ -196,7 +195,6 @@ export function ApproveDeclineModal({
           </RadioGroup>
         </div>
 
-        {/* Stay Summary */}
         <div className="space-y-1 rounded-control border border-line bg-muted p-3 text-small">
           <p>
             <span className="text-muted-foreground">Room:</span>{' '}

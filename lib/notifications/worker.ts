@@ -1,108 +1,163 @@
-import { and, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { config } from '@/config';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
 import { notificationLogs } from '@/db/schema';
-import { logStructured } from '@/lib/observability';
+import { retryDelay, type TaskResult } from '@/lib/workers/tasks';
 
-const MAX_ATTEMPTS = 5;
-const RETRY_AFTER_MS = 5 * 60 * 1000;
+import {
+  getServiceNotification,
+  notificationServiceConfigured,
+  NotificationServiceError,
+  submitNotification,
+  type NotificationInput,
+} from './client';
+import { buildNotificationInput } from './payload';
+import { NotificationConfigurationError } from './registry';
+import { applyNotificationResult } from './results';
 
-/**
- * Sends queued email notifications through the configured delivery webhook.
- * Without a webhook the queue is left untouched so nothing is silently dropped.
- */
-export async function processQueuedNotifications(): Promise<number> {
-  const url = config.NOTIFICATIONS.WEBHOOK_URL?.trim();
-  if (!url) return 0;
+const POLL_INTERVAL_MS = 60_000;
 
-  const retryBefore = new Date(Date.now() - RETRY_AFTER_MS);
-  const rows = await db
+/** Quill retries submission; the service owns SMTP retries. Accepted jobs are only polled. */
+export async function prepareNotification(id: string): Promise<TaskResult> {
+  let [log] = await db
     .select()
     .from(notificationLogs)
-    .where(
-      and(
-        eq(notificationLogs.status, 'queued'),
-        eq(notificationLogs.channel, 'email'),
-        lte(notificationLogs.attempts, MAX_ATTEMPTS - 1),
-        or(
-          isNull(notificationLogs.lastAttemptAt),
-          lt(notificationLogs.lastAttemptAt, retryBefore),
-        ),
-      ),
-    )
-    .orderBy(notificationLogs.createdAt)
-    .limit(25);
-
-  let sent = 0;
-  for (const notification of rows) {
-    const [claimed] = await db
-      .update(notificationLogs)
-      .set({
-        attempts: sql`${notificationLogs.attempts} + 1`,
-        lastAttemptAt: new Date(),
-      })
-      .where(
-        and(
-          eq(notificationLogs.id, notification.id),
-          eq(notificationLogs.status, 'queued'),
-          eq(notificationLogs.attempts, notification.attempts),
-        ),
-      )
-      .returning({ id: notificationLogs.id });
-    if (!claimed) continue;
-
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: notification.id,
-          reservationId: notification.reservationId,
-          templateKey: notification.templateKey,
-          to: notification.recipient,
-          subject: notification.subject,
-          body: notification.body,
-          dedupeKey: notification.dedupeKey,
-          createdAt: notification.createdAt.toISOString(),
-        }),
-      });
-      if (!response.ok)
-        throw new Error(`notification webhook returned ${response.status}`);
-
+    .where(eq(notificationLogs.id, id));
+  if (!log || log.channel !== 'email' || log.status === 'sent')
+    return { state: 'succeeded' };
+  if (log.status === 'failed')
+    return {
+      state: 'dead',
+      error: log.error ?? ERROR_MESSAGES.NOTIFICATION_FAILED,
+    };
+  if (!notificationServiceConfigured())
+    return {
+      state: 'blocked',
+      error:
+        ERROR_MESSAGES.NOTIFICATION_SERVICE_CONFIGURATION_IS_MISSING_OR_CONTAINS_PLACEHOLDERS,
+    };
+  const accepted = Boolean(log.serviceNotificationId);
+  const from = config.NOTIFICATIONS.FROM;
+  try {
+    if (!accepted && !log.submissionPayload) {
+      if (!from)
+        return {
+          state: 'blocked',
+          error: ERROR_MESSAGES.NOTIFICATION_FROM_IS_MISSING,
+        };
+      let payload: NotificationInput;
+      try {
+        payload = { ...(await buildNotificationInput(log)), from };
+      } catch (error) {
+        if (!(error instanceof NotificationConfigurationError)) throw error;
+        return {
+          state: 'blocked',
+          error:
+            ERROR_MESSAGES.NOTIFICATION_CODE_OR_REQUIRED_VARIABLES_ARE_MISSING_INSPECT_THE_NOTIFICATION_RECORD,
+        };
+      }
       await db
         .update(notificationLogs)
-        .set({
-          status: 'sent',
-          sentAt: new Date(),
-          error: null,
-        })
-        .where(eq(notificationLogs.id, notification.id));
-      sent += 1;
-    } catch (error) {
-      const attempts = notification.attempts + 1;
-      await db
-        .update(notificationLogs)
-        .set({
-          status: attempts >= MAX_ATTEMPTS ? 'failed' : 'queued',
-          error: (error instanceof Error ? error.message : 'send failed').slice(
-            0,
-            500,
+        .set({ submissionPayload: payload })
+        .where(
+          and(
+            eq(notificationLogs.id, id),
+            isNull(notificationLogs.submissionPayload),
           ),
-        })
-        .where(eq(notificationLogs.id, notification.id));
-      logStructured(
-        'notification.send_failed',
-        {
-          id: notification.id,
-          attempts,
-          error: error instanceof Error ? error.message : 'unknown',
-        },
-        'warn',
-      );
+        );
+      [log] = await db
+        .select()
+        .from(notificationLogs)
+        .where(eq(notificationLogs.id, id));
     }
+    if (!accepted)
+      await db
+        .update(notificationLogs)
+        .set({
+          attempts: sql`${notificationLogs.attempts}+1`,
+          lastAttemptAt: new Date(),
+        })
+        .where(eq(notificationLogs.id, id));
+    const record = log.serviceNotificationId
+      ? await getServiceNotification(log.serviceNotificationId)
+      : await submitNotification(log.submissionPayload!);
+    return {
+      state:
+        record.status === 'sent'
+          ? 'succeeded'
+          : record.status === 'failed'
+            ? 'dead'
+            : 'pending',
+      delayMs: POLL_INTERVAL_MS,
+      error: record.error ?? undefined,
+      apply: (tx) => applyNotificationResult(tx, record),
+    };
+  } catch (error) {
+    const payload = log.submissionPayload;
+    // Replay the old payload first: the gateway checks its fingerprint before requiring a sender.
+    if (
+      !accepted &&
+      payload &&
+      payload.from === undefined &&
+      error instanceof NotificationServiceError &&
+      error.senderRequired
+    ) {
+      if (!from)
+        return {
+          state: 'blocked',
+          error: ERROR_MESSAGES.NOTIFICATION_FROM_IS_MISSING,
+        };
+      await db
+        .update(notificationLogs)
+        .set({ submissionPayload: { ...payload, from } })
+        .where(
+          and(
+            eq(notificationLogs.id, id),
+            isNull(notificationLogs.serviceNotificationId),
+            sql`${notificationLogs.submissionPayload}->>'from' is null`,
+          ),
+        );
+      return { state: 'pending' };
+    }
+    // Never create a new request to work around an ambiguous outcome or a 409.
+    const permanent =
+      error instanceof NotificationServiceError &&
+      [400, 409].includes(error.status) &&
+      !accepted;
+    const message =
+      error instanceof NotificationServiceError
+        ? error.message
+        : ERROR_MESSAGES.NOTIFICATION_SERVICE_REQUEST_FAILED;
+    return {
+      state: permanent
+        ? 'dead'
+        : error instanceof NotificationServiceError &&
+            [401, 403, 404, 422].includes(error.status)
+          ? 'blocked'
+          : 'pending',
+      delayMs: Math.max(
+        POLL_INTERVAL_MS,
+        retryDelay(log.attempts + 1),
+        error instanceof NotificationServiceError ? error.retryAfterMs : 0,
+      ),
+      error: message,
+      apply: async (tx) => {
+        await tx
+          .update(notificationLogs)
+          .set({
+            ...(permanent ? { status: 'failed' as const } : {}),
+            error: message,
+          })
+          .where(
+            and(
+              eq(notificationLogs.id, id),
+              isNull(notificationLogs.serviceNotificationId),
+              eq(notificationLogs.status, 'queued'),
+            ),
+          );
+      },
+    };
   }
-
-  if (sent > 0) logStructured('notification.sent', { count: sent });
-  return sent;
 }

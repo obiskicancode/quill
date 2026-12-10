@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 import { TextLink } from '@/components/ui/text-link';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
 import { EASE_OUT, viewportOnce } from './motion/variants';
@@ -37,7 +38,6 @@ const MOSAIC: Record<number, string[]> = {
   ],
 };
 
-/** Masonry-style gallery grid with lazy images and lightbox entry points. */
 export function GalleryGrid({ images }: { images: Tile[] }) {
   const reduced = useReducedMotion();
   const tiles = images.slice(0, 6);

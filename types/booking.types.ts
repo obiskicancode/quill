@@ -1,3 +1,5 @@
+import type { ERROR_CODES } from '@/constants/error-codes';
+import { AfterDeadlineRuleSchema } from '@/schemas/settings-admin.schema';
 import type {
   BankDetails,
   CheckoutBreakdown,
@@ -28,10 +30,9 @@ export interface HotelInfo {
   howToFindUs: string;
 }
 
-export type AfterDeadlineRule =
-  | { kind: 'first_night' }
-  | { kind: 'percent'; percent: number }
-  | { kind: 'full' };
+export type AfterDeadlineRule = import('zod').z.infer<
+  typeof AfterDeadlineRuleSchema
+>;
 
 /** Copied onto the reservation when it is created. The page always shows this, never the current hotel settings. */
 export interface PolicySnapshot {
@@ -41,7 +42,7 @@ export interface PolicySnapshot {
   houseRules: string[];
   idRequired: boolean;
   idText: string;
-  /** What the hotel keeps once the free window has ended. */
+  /** The retention or refund rule applied once the free window has ended. */
   afterDeadline: AfterDeadlineRule;
   /** Hours before check-in that free cancellation ends. Null when there is none. */
   freeCancellationHours: number | null;
@@ -90,7 +91,6 @@ export type PaymentLabel =
   | 'Refund pending'
   | 'Cancelled';
 
-/** Set once a guest has cancelled. */
 export interface GuestCancellation {
   at: string;
   refundMinor: number;
@@ -175,7 +175,11 @@ export type HeaderKind =
 
 export interface BookingApiError {
   code:
-    'unauthorized' | 'not_verified' | 'rate_limited' | 'validation' | 'server';
+    | typeof ERROR_CODES.UNAUTHORIZED
+    | typeof ERROR_CODES.NOT_VERIFIED
+    | typeof ERROR_CODES.RATE_LIMITED
+    | typeof ERROR_CODES.VALIDATION
+    | typeof ERROR_CODES.SERVER;
   message: string;
   retryAfterSeconds?: number;
 }
