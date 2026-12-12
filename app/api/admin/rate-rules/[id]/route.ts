@@ -8,6 +8,7 @@ import {
   updateAdminRateRule,
 } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { clientIp } from '@/lib/http/request';
 import { RateRuleInputSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,7 @@ export async function PATCH(
       input: parsed.data,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     return apiOk({
       success: true,
@@ -64,7 +65,7 @@ export async function DELETE(
       id,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     return apiOk({
       success: true,

@@ -9,6 +9,7 @@ import {
   updateAdminRoomTypeDetails,
 } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { RoomTypeInputSchema } from '@/schemas/inventory.schema';
 
@@ -67,7 +68,7 @@ export async function PATCH(
       input: parsed.data,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     const updated = await getAdminRoomTypeById(id);
     return apiOk(updated);
@@ -93,7 +94,7 @@ export async function DELETE(
       id,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     return apiOk({
       success: true,

@@ -410,6 +410,33 @@ test(
               },
             );
             assert.equal(rejected.status(), 400);
+
+            const headers = {
+              origin: base,
+              'x-csrf-token': csrf,
+              'x-forwarded-for': '192.0.2.10, 192.0.2.20',
+            };
+            const inventory = await page.request.post(
+              base + '/api/admin/room-types',
+              {
+                headers,
+                data: {
+                  name: 'Audit example room',
+                  slug: 'audit-example-room',
+                  basePriceMinor: 4000000,
+                  isActive: false,
+                },
+              },
+            );
+            assert.equal(inventory.status(), 200, await inventory.text());
+            const roomTypeId = (await inventory.json()).data.id;
+            const {
+              rows: [audit],
+            } = await pool.query(
+              'SELECT host(ip_address) AS ip FROM audit_logs WHERE entity_id = $1',
+              [roomTypeId],
+            );
+            assert.equal(audit.ip, '192.0.2.10');
           } finally {
             await browser.close();
           }

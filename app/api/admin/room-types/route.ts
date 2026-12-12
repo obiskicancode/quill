@@ -8,6 +8,7 @@ import {
   listAdminRoomTypes,
 } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { RoomTypeInputSchema } from '@/schemas/inventory.schema';
 
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
       input: parsed.data,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     return apiOk(created);
   } catch (error) {

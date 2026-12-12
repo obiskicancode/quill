@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAdminRoom } from '@/lib/db/repositories/inventory.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { clientIp } from '@/lib/http/request';
 import { createRoomPayloadSchema } from '@/schemas/inventory.schema';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
       input: unitInput,
       actorId: guard.context.user.id,
       actorRole: guard.context.role,
-      ipAddress: request.headers.get('x-forwarded-for') || undefined,
+      ipAddress: clientIp(request) ?? undefined,
     });
     return apiOk(created);
   } catch (error) {
