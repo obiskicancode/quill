@@ -92,6 +92,23 @@ export async function getDnsEmailTemplate(code: string) {
   }
 }
 
+export async function listDnsEmailTemplates() {
+  const { templates } = z
+    .object({ templates: z.array(dnsTemplate) })
+    .parse(await templateRequest('/templates'));
+  const latestByCode = new Map<string, DnsTemplate>();
+  for (const template of templates) {
+    if (
+      template.type === 'EMAIL' &&
+      template.application_id === config.NOTIFICATIONS.APPLICATION_ID &&
+      template.version > (latestByCode.get(template.name)?.version ?? 0)
+    ) {
+      latestByCode.set(template.name, template);
+    }
+  }
+  return latestByCode;
+}
+
 export async function saveDnsEmailTemplate(
   code: string,
   input: { subject: string; body: string; expectedId: string },

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { config } from '@/config';
 import {
   getDnsEmailTemplate,
+  listDnsEmailTemplates,
   saveDnsEmailTemplate,
   TemplateVariablesChangedError,
 } from '@/lib/notifications/templates';
@@ -42,6 +43,18 @@ test('Quill can edit DNS template content with the management key while preservi
     }
     if (init.method === 'GET') {
       assert.equal(key, 'test-delivery');
+      if (path === '/api/v1/templates') {
+        return Response.json({
+          data: {
+            templates: [
+              current,
+              template,
+              { ...template, type: 'PUSH', version: 10 },
+              { ...template, application_id: updatedId, version: 20 },
+            ],
+          },
+        });
+      }
       assert.ok(path.endsWith('/templates/' + code));
     } else {
       assert.equal(key, 'test-management');
@@ -75,6 +88,7 @@ test('Quill can edit DNS template content with the management key while preservi
   }
   assert.equal(writes, 0);
   assert.equal((await saveDnsEmailTemplate(code, draft)).version, 2);
+  assert.deepEqual([...(await listDnsEmailTemplates()).values()], [current]);
   await assert.rejects(saveDnsEmailTemplate(code, draft), { status: 409 });
   await saveDnsEmailTemplate(code, { ...draft, expectedId: updatedId });
   assert.equal(writes, 1);
