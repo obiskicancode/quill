@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { apiClient } from '@/app/api/axiosInstance';
 import { ServiceError } from '@/app/api/services/base.service';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import type { DnsTemplate } from '@/lib/notifications/templates';
 import type {
   BankAccountInputSchema,
   BankAccountUpdateSchema,
@@ -140,6 +141,17 @@ export const settingsService = {
       apiClient.post<ApiResponse<{ code?: string; recipient?: string }>>(
         `/admin/notifications/recipients/${id}/test`,
         {},
+        { validateStatus: () => true },
+      ),
+    ),
+  saveNotificationTemplate: (
+    key: string,
+    input: { subject: string; body: string; expectedId: string },
+  ) =>
+    requireSuccess(
+      apiClient.patch<ApiResponse<DnsTemplate>>(
+        `/admin/notifications/templates/${encodeURIComponent(key)}/email`,
+        input,
         { validateStatus: () => true },
       ),
     ),

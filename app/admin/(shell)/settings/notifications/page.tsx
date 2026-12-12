@@ -14,7 +14,7 @@ export default async function NotificationTemplatesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Notifications"
-        description="Email templates and delivery are managed by the notification service."
+        description="Edit the email templates Quill sends through DNS."
       />
       <SettingsNav />
       <p>

@@ -47,6 +47,8 @@ services:
       start_period: 10s
 
   worker:
+    environment:
+      NOTIFICATION_MANAGEMENT_API_KEY: ''
     healthcheck:
       test:
         [

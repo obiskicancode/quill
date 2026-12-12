@@ -40,29 +40,43 @@ export class NotificationServiceError extends Error {
     super(ERROR_MESSAGES.NOTIFICATION_SERVICE_STATUS(status));
   }
 }
-export function notificationServiceConfigured(): boolean {
-  const { API_URL, API_KEY, APPLICATION_ID, WEBHOOK_SECRET } =
-    config.NOTIFICATIONS;
-  if (!API_URL || !API_KEY || !APPLICATION_ID || !WEBHOOK_SECRET) return false;
+export function notificationApiBase(): string | null {
+  const { API_URL, APPLICATION_ID } = config.NOTIFICATIONS;
+  if (
+    !API_URL ||
+    !APPLICATION_ID ||
+    !z.uuid().safeParse(APPLICATION_ID).success ||
+    /^0{8}-/.test(APPLICATION_ID)
+  )
+    return null;
   try {
     const url = new URL(API_URL);
-    return (
-      ['http:', 'https:'].includes(url.protocol) &&
-      (!config.isProd || url.protocol === 'https:') &&
-      !url.username &&
-      !url.password &&
-      !url.search &&
-      !url.hash &&
-      !url.hostname.endsWith('.invalid') &&
-      !API_KEY.startsWith('replace-') &&
-      !WEBHOOK_SECRET.startsWith('replace-') &&
-      WEBHOOK_SECRET.length >= 32 &&
-      z.uuid().safeParse(APPLICATION_ID).success &&
-      !/^0{8}-/.test(APPLICATION_ID)
-    );
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      (config.isProd && url.protocol !== 'https:') ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.hostname.endsWith('.invalid')
+    )
+      return null;
+    return url.href.replace(/\/+$/, '');
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function notificationServiceConfigured(): boolean {
+  const { API_KEY, WEBHOOK_SECRET } = config.NOTIFICATIONS;
+  return Boolean(
+    notificationApiBase() &&
+    API_KEY &&
+    !API_KEY.startsWith('replace-') &&
+    WEBHOOK_SECRET &&
+    !WEBHOOK_SECRET.startsWith('replace-') &&
+    WEBHOOK_SECRET.length >= 32,
+  );
 }
 export async function notificationRequest(
   path: string,

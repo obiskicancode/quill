@@ -1,13 +1,15 @@
 import { notFound } from 'next/navigation';
-import { z } from 'zod';
 
 import { PageHeader } from '@/components/admin/PageHeader';
-import { NotificationTestButton } from '@/components/admin/settings/NotificationTestButton';
+import { NotificationTemplateEditor } from '@/components/admin/settings/NotificationTemplateEditor';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
-import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { requireAdminPage } from '@/lib/auth/guards';
-import { notificationRequest } from '@/lib/notifications/client';
 import { getTemplateRegistryEntry } from '@/lib/notifications/registry';
+import {
+  canManageDnsTemplates,
+  getDnsEmailTemplate,
+  type DnsTemplate,
+} from '@/lib/notifications/templates';
 
 export const dynamic = 'force-dynamic';
 export default async function NotificationTemplatePage({
@@ -19,46 +21,43 @@ export default async function NotificationTemplatePage({
   const { key, channel } = await params;
   const definition = getTemplateRegistryEntry(key);
   if (!definition || channel !== 'email') notFound();
-  let remote: { subject: string; body: string; version: number } | undefined;
+
+  let template: DnsTemplate | null | undefined;
   try {
-    const response = await notificationRequest(
-      `/templates/${encodeURIComponent(definition.templateCode)}?type=EMAIL`,
-    );
-    remote = z
-      .object({
-        data: z.object({
-          subject: z.string(),
-          body: z.string(),
-          version: z.number(),
-        }),
-      })
-      .parse(response).data;
+    template = await getDnsEmailTemplate(definition.templateCode);
   } catch {
-    /* Setup errors are displayed without substituting local content. */
+    template = undefined;
   }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={definition.name}
-        description="Edit this template in the notification service. Changes apply to newly accepted messages."
+        description="Edit the email wording and HTML. Keep the existing variables unchanged."
       />
       <SettingsNav />
       <p>
         Template code: <code>{definition.templateCode}</code>
       </p>
-      <p>Available variables: {definition.allowedPlaceholders.join(', ')}</p>
-      {remote ? (
-        <>
-          <p>Version: {remote.version}</p>
-          <p>{remote.subject}</p>
-          <pre className="overflow-auto rounded-card border border-line p-4 whitespace-pre-wrap">
-            {remote.body}
-          </pre>
-        </>
+      <p>
+        Available variables:{' '}
+        {definition.allowedPlaceholders
+          .map((value) => `{{${value}}}`)
+          .join(', ')}
+      </p>
+      {template === undefined ? (
+        <p role="alert">
+          Could not load this template from DNS. Reload to try again.
+        </p>
+      ) : template === null ? (
+        <p>This template has not been provisioned in DNS.</p>
       ) : (
-        <p>{ERROR_MESSAGES.TEMPLATE_SETUP_REQUIRED}</p>
+        <NotificationTemplateEditor
+          templateKey={key}
+          initialTemplate={template}
+          editable={canManageDnsTemplates()}
+        />
       )}
-      <NotificationTestButton templateKey={key} />
     </div>
   );
 }

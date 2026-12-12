@@ -41,6 +41,8 @@ services:
     logging: *logging
 
   worker:
+    environment:
+      NOTIFICATION_MANAGEMENT_API_KEY: ''
     healthcheck:
       test:
         [
@@ -71,6 +73,8 @@ services:
     logging: *logging
 
   migrate:
+    environment:
+      NOTIFICATION_MANAGEMENT_API_KEY: ''
     command: ['pnpm', 'db:migrate']
     build:
       context: .
