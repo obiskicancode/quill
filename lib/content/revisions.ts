@@ -1,5 +1,8 @@
+import { z } from 'zod';
+
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { db as database } from '@/db';
+import { checkPageUnpublishDependencies } from '@/lib/content/delete-dependencies';
 import {
   parseMarkdownToRichBlocks,
   richBlocksToMarkdown,
@@ -7,6 +10,22 @@ import {
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import type { SitePageRevisionItem } from '@/types/content-admin.types';
 import type { RichBlock } from '@/types/content.types';
+
+const revisionFields = z.object({
+  intro: z.string().nullable(),
+  metaTitle: z.string().nullable(),
+  metaDescription: z.string().nullable(),
+  ogImageUrl: z.string().nullable(),
+  heroImageUrl: z.string().nullable(),
+  heroImageAlt: z.string().nullable(),
+});
+
+function snapshotContent(
+  content: Record<string, unknown>,
+  fields: z.infer<typeof revisionFields>,
+) {
+  return { ...content, editorFields: revisionFields.parse(fields) };
+}
 
 type RevisionExecutor = Pick<
   typeof database,
@@ -154,21 +173,27 @@ export async function restorePageRevision(params: {
       );
     }
 
-    await tx
+    const snapshot = (revision.content ?? {}) as Record<string, unknown>;
+    const { editorFields, ...bodyContent } = snapshot;
+    const fields = revisionFields.safeParse(editorFields);
+    const restored = fields.success ? bodyContent : snapshot;
+    const [page] = await tx
       .update(sitePages)
       .set({
+        ...(fields.success ? fields.data : {}),
         title: revision.title || undefined,
-        content: revision.content,
+        content: restored,
         updatedAt: new Date(),
       })
-      .where(eq(sitePages.id, pageId));
+      .where(eq(sitePages.id, pageId))
+      .returning();
 
     const newRevId = await recordPageRevision(
       {
         pageId,
         title: revision.title || 'Untitled',
         body: revision.body || '',
-        content: (revision.content as Record<string, unknown>) ?? {},
+        content: snapshotContent(restored, page),
         editedBy: staffUserId,
         note: `Restored from revision ${revision.id.slice(0, 8)}`,
       },
@@ -187,6 +212,9 @@ export async function updateAdminSitePage(params: {
   metaTitle?: string | null;
   metaDescription?: string | null;
   ogImageUrl?: string | null;
+  intro?: string | null;
+  heroImageUrl?: string | null;
+  heroImageAlt?: string | null;
   status: 'draft' | 'published';
   bodyMarkdown: string;
   structuredContent: Record<string, unknown>;
@@ -196,6 +224,7 @@ export async function updateAdminSitePage(params: {
 }): Promise<
   | { kind: 'missing' }
   | { kind: 'conflict' }
+  | { kind: 'blocked'; reason: string }
   | {
       kind: 'updated';
       page: {
@@ -226,6 +255,18 @@ export async function updateAdminSitePage(params: {
       return { kind: 'conflict' };
     }
 
+    if (existing.status === 'published' && params.status === 'draft') {
+      const dependency = checkPageUnpublishDependencies(params.slug);
+      if (!dependency.canUnpublish) {
+        return {
+          kind: 'blocked',
+          reason:
+            dependency.reason ??
+            ERROR_MESSAGES.UNPUBLISHING_THIS_PAGE_IS_BLOCKED,
+        };
+      }
+    }
+
     const previous = (existing.content ?? {}) as Record<string, unknown>;
     const parsedBlocks = parseMarkdownToRichBlocks(params.bodyMarkdown);
     const content = {
@@ -248,7 +289,7 @@ export async function updateAdminSitePage(params: {
             typeof previous.bodyMarkdown === 'string'
               ? previous.bodyMarkdown
               : richBlocksToMarkdown((previous.body ?? []) as RichBlock[]),
-          content: previous,
+          content: snapshotContent(previous, existing),
           editedBy: params.staffUserId,
           note: 'Snapshot before save',
         },
@@ -262,7 +303,22 @@ export async function updateAdminSitePage(params: {
         title: params.title,
         metaTitle: params.metaTitle ?? null,
         metaDescription: params.metaDescription ?? null,
-        ogImageUrl: params.ogImageUrl ?? null,
+        ogImageUrl:
+          params.ogImageUrl === undefined
+            ? existing.ogImageUrl
+            : params.ogImageUrl || null,
+        intro:
+          params.intro === undefined ? existing.intro : params.intro || null,
+        heroImageUrl:
+          params.heroImageUrl === undefined
+            ? existing.heroImageUrl
+            : params.heroImageUrl || null,
+        heroImageAlt:
+          params.heroImageUrl === null || params.heroImageUrl === ''
+            ? null
+            : params.heroImageAlt === undefined
+              ? existing.heroImageAlt
+              : params.heroImageAlt || null,
         status: params.status,
         content,
         publishedAt:
@@ -276,7 +332,7 @@ export async function updateAdminSitePage(params: {
         pageId: existing.id,
         title: params.title,
         body: params.bodyMarkdown,
-        content,
+        content: snapshotContent(content, updated),
         editedBy: params.staffUserId,
         note: `Updated via admin page editor (${params.status})`,
       },

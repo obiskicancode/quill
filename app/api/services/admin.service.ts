@@ -442,11 +442,13 @@ class AdminService extends BaseService {
       },
     );
   }
-  uploadBrandAsset(formData: FormData) {
+  uploadBrandAsset(formData: FormData, scope?: 'page') {
     return this.httpPost<
       FormData,
       { url: string; width: number; height: number }
-    >('/uploads/brand', formData, { headers: { 'Content-Type': undefined } });
+    >(`/uploads/brand${scope ? '?scope=page' : ''}`, formData, {
+      headers: { 'Content-Type': undefined },
+    });
   }
   testPaymentConnection(provider: PaymentProvider) {
     return this.httpPost<{ provider: string }, { message: string }>(

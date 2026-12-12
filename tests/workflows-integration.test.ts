@@ -118,6 +118,7 @@ test(
       NOTIFICATION_WEBHOOK_SECRET:
         'test-webhook-signing-secret-longer-than-32-characters',
       NOTIFICATION_FROM: 'Quill Apartments <notifications@example.test>',
+      STORAGE_PROVIDER: 'local',
       OWNER_EMAIL: 'owner@example.test',
       OWNER_PASSWORD: 'Synthetic-Owner-Password42!',
     };
@@ -289,6 +290,184 @@ test(
         ).rows;
       }
       let main: Awaited<ReturnType<typeof booking>>;
+      await t.test(
+        'admin can publish a protected draft and manage its images',
+        async () => {
+          const { chromium, expect } = await import('@playwright/test');
+          const { createAccessToken } = await import('../lib/auth/tokens');
+          const { createCsrfToken } = await import('../lib/http/csrf');
+          const { COOKIE_NAMES } = await import('../lib/cookies/constants');
+          const { createSession } =
+            await import('../lib/db/repositories/staff.repo');
+          const { default: sharp } = await import('sharp');
+          const owner = (
+            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
+          ).rows[0].id;
+          const session = await createSession({
+            staffUserId: owner,
+            sessionTokenHash: randomUUID(),
+            expiresAt: new Date(Date.now() + 600_000),
+            stepUpVerifiedAt: new Date(),
+          });
+          const csrf = createCsrfToken();
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const page = await browser.newPage();
+            await page.context().addCookies([
+              {
+                name: COOKIE_NAMES.ADMIN_ACCESS,
+                value: createAccessToken(
+                  { sub: owner, sid: session.id, role: 'owner' },
+                  600,
+                ),
+                url: base,
+              },
+              { name: COOKIE_NAMES.ADMIN_CSRF, value: csrf, url: base },
+            ]);
+            await page.goto(base + '/admin/content/pages/home', {
+              waitUntil: 'domcontentloaded',
+              timeout: 120_000,
+            });
+            const publish = page.getByRole('switch', {
+              name: 'Publish Status',
+            });
+            await expect(publish).toBeEnabled({ timeout: 25_000 });
+            await expect(publish).not.toBeChecked();
+            await expect(
+              page.getByText(
+                'The homepage uses default content until you publish these edits.',
+              ),
+            ).toBeVisible();
+
+            const photo = await sharp({
+              create: {
+                width: 1200,
+                height: 600,
+                channels: 3,
+                background: '#234234',
+              },
+            })
+              .png()
+              .toBuffer();
+            const uploaded = page.waitForResponse(
+              (response) =>
+                response
+                  .url()
+                  .endsWith('/api/admin/uploads/brand?scope=page') &&
+                response.request().method() === 'POST',
+            );
+            await page.locator('input[type=file]').first().setInputFiles({
+              name: 'hero.png',
+              mimeType: 'image/png',
+              buffer: photo,
+            });
+            const response = await uploaded;
+            assert.equal(response.status(), 200, await response.text());
+            const photoUrl = (await response.json()).data.url as string;
+            assert.match(photoUrl, /^\/uploads\/brand\/page-.*\.webp$/);
+            assert.equal((await fetch(base + photoUrl)).status, 200);
+            await expect(
+              page.getByLabel('Hero image', { exact: true }),
+            ).toHaveValue(photoUrl);
+            await page
+              .getByLabel('Hero image alt text', { exact: true })
+              .fill('Courtyard at dusk');
+            await page
+              .getByLabel('Social sharing image', { exact: true })
+              .fill(photoUrl);
+            await publish.click();
+            const saved = page.waitForResponse(
+              (response) =>
+                response.url().endsWith('/api/admin/content/pages/home') &&
+                response.request().method() === 'PATCH',
+            );
+            await page
+              .getByRole('button', { name: 'Save changes' })
+              .last()
+              .click();
+            assert.equal((await saved).status(), 200);
+            await expect(publish).toBeChecked();
+            await expect(publish).toBeDisabled();
+            const live = await fetch(base).then((response) => response.text());
+            assert.match(live, /Courtyard at dusk/);
+            assert.ok(live.includes(photoUrl));
+
+            const current = (
+              await pool.query(
+                "SELECT updated_at FROM site_pages WHERE slug='home'",
+              )
+            ).rows[0];
+            const rejected = await page.request.patch(
+              base + '/api/admin/content/pages/home',
+              {
+                headers: { origin: base, 'x-csrf-token': csrf },
+                data: {
+                  title: 'Home',
+                  status: 'draft',
+                  bodyMarkdown: '',
+                  expectedVersion: current.updated_at.toISOString(),
+                },
+              },
+            );
+            assert.equal(rejected.status(), 400);
+          } finally {
+            await browser.close();
+          }
+        },
+      );
+
+      await t.test('Meta Pixel loads only after guest consent', async () => {
+        const { chromium, expect } = await import('@playwright/test');
+        const initial = await pool.query(
+          'SELECT analytics FROM hotel_settings',
+        );
+        await pool.query('UPDATE hotel_settings SET analytics = $1', [
+          { provider: 'none', measurementId: null, metaPixelId: '123456789' },
+        ]);
+        const browser = await chromium.launch({ headless: true });
+        try {
+          const page = await browser.newPage();
+          let loads = 0;
+          await page.route('https://connect.facebook.net/**', async (route) => {
+            loads++;
+            await route.fulfill({
+              body: '',
+              contentType: 'application/javascript',
+            });
+          });
+          await page.goto(base, {
+            waitUntil: 'domcontentloaded',
+            timeout: 120_000,
+          });
+          const accept = page.getByRole('button', {
+            name: 'Accept',
+            exact: true,
+          });
+          await expect(accept).toBeVisible();
+          assert.equal(loads, 0);
+          await expect(async () => {
+            const consent = await page.evaluate(() =>
+              localStorage.getItem('quill-consent'),
+            );
+            if (consent !== 'granted') {
+              await accept.click({ timeout: 2000 });
+              assert.equal(
+                await page.evaluate(() =>
+                  localStorage.getItem('quill-consent'),
+                ),
+                'granted',
+              );
+            }
+          }).toPass({ timeout: 20_000 });
+          await expect.poll(() => loads, { timeout: 15_000 }).toBe(1);
+        } finally {
+          await browser.close();
+          await pool.query('UPDATE hotel_settings SET analytics = $1', [
+            initial.rows[0].analytics,
+          ]);
+        }
+      });
+
       await t.test(
         'successful booking creation and immutable server pricing',
         async () => {

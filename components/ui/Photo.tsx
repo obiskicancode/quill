@@ -11,6 +11,7 @@ interface PhotoProps {
   alt: string;
   sizes: string;
   priority?: boolean;
+  unoptimized?: boolean;
   /** Load straight away without a preload hint (first row of a grid). */
   eager?: boolean;
   blurDataURL?: string | null;
@@ -28,6 +29,7 @@ export function Photo({
   alt,
   sizes,
   priority = false,
+  unoptimized = false,
   eager = false,
   blurDataURL = null,
   placeholderColor = null,
@@ -62,6 +64,7 @@ export function Photo({
             />
           )}
           <Image
+            unoptimized={unoptimized}
             ref={(el) => {
               // Handles images that finished (or failed) before hydration, when onLoad/onError would be missed.
               if (el?.complete)

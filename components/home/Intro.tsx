@@ -44,18 +44,21 @@ export function Intro() {
             </div>
           </Reveal>
         </div>
-        <div className="md:col-span-5">
-          <Parallax amount={8} className="md:ml-auto md:max-w-md">
-            <Reveal variants={scaleIn}>
-              <Photo
-                src={image.src}
-                alt={image.alt}
-                sizes="(min-width: 768px) 40vw, 100vw"
-                className="aspect-[4/5] w-full rounded-card"
-              />
-            </Reveal>
-          </Parallax>
-        </div>
+        {image.src && (
+          <div className="md:col-span-5">
+            <Parallax amount={8} className="md:ml-auto md:max-w-md">
+              <Reveal variants={scaleIn}>
+                <Photo
+                  src={image.src}
+                  unoptimized={image.src.startsWith('https://')}
+                  alt={image.alt}
+                  sizes="(min-width: 768px) 40vw, 100vw"
+                  className="aspect-[4/5] w-full rounded-card"
+                />
+              </Reveal>
+            </Parallax>
+          </div>
+        )}
       </div>
     </section>
   );

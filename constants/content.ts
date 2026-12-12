@@ -19,6 +19,13 @@ export const POLICY_SLUGS = [
   'house-rules',
 ] as const;
 
+export function sitePagePublicPath(slug: string): string {
+  if (slug === 'home') return '/';
+  return POLICY_SLUGS.some((policy) => policy === slug)
+    ? `/policies/${slug}`
+    : `/${slug}`;
+}
+
 export const GALLERY_CATEGORIES = [
   'rooms',
   'facilities',

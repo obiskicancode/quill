@@ -16,21 +16,24 @@ import type { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
 import { MarkdownEditor } from '@/components/admin/content/MarkdownEditor';
+import { PageImageField } from '@/components/admin/content/PageImageField';
 import { RevisionDrawer } from '@/components/admin/content/RevisionDrawer';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
+import { POLICY_SLUGS, sitePagePublicPath } from '@/constants/content';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useRestorePageRevision,
   useSaveSitePage,
   useSitePage,
 } from '@/hooks/services/admin/use-content';
+import { useUploadBrandAsset } from '@/hooks/services/admin/use-settings';
 import { formatGuestTime } from '@/lib/format';
 import { useSite } from '@/providers/site.provider';
 import { PageEditorFormSchema } from '@/schemas/content-admin.schema';
@@ -98,6 +101,7 @@ function PageEditor({
 }) {
   const saveSitePageMutation = useSaveSitePage();
   const restorePageRevisionMutation = useRestorePageRevision();
+  const uploadImage = useUploadBrandAsset();
 
   const site = useSite();
 
@@ -113,6 +117,9 @@ function PageEditor({
       metaTitle: initialPage.metaTitle || '',
       metaDescription: initialPage.metaDescription || '',
       ogImageUrl: initialPage.ogImageUrl || '',
+      intro: initialPage.intro || '',
+      heroImageUrl: initialPage.heroImageUrl || '',
+      heroImageAlt: initialPage.heroImageAlt || '',
       bodyMarkdown: initialPage.bodyMarkdown || '',
       structured: initialPage.structuredContent,
     },
@@ -125,6 +132,9 @@ function PageEditor({
 
   const isSaving =
     form.formState.isSubmitting || saveSitePageMutation.isPending;
+  const heroImageUrl =
+    useWatch({ control: form.control, name: 'heroImageUrl' }) ?? '';
+  const busy = isSaving || uploadImage.isPending;
   const { isDirty } = form.formState;
   const [staleError, setStaleError] = useState<string | null>(null);
 
@@ -152,10 +162,26 @@ function PageEditor({
   }
   const ogImageUrl =
     useWatch({ control: form.control, name: 'ogImageUrl' }) ?? '';
-  function setOgImageUrl(
-    value: z.input<typeof PageEditorFormSchema>['ogImageUrl'],
+  async function uploadPageImage(
+    file: File,
+    onUploaded: (url: string) => void,
   ) {
-    form.setValue('ogImageUrl', value, { shouldDirty: true });
+    const data = new FormData();
+    data.append('file', file);
+    try {
+      const response = await uploadImage.mutateAsync([data, 'page']);
+      onUploaded(response.data.url);
+      toast.add({
+        title: 'Image uploaded. Save to apply it.',
+        type: 'success',
+      });
+    } catch (error) {
+      toast.add({
+        title: ERROR_MESSAGES.FAILED_TO_UPLOAD_IMAGE,
+        description: error instanceof Error ? error.message : undefined,
+        type: 'error',
+      });
+    }
   }
   const bodyMarkdown =
     useWatch({ control: form.control, name: 'bodyMarkdown' }) ?? '';
@@ -179,10 +205,16 @@ function PageEditor({
       { shouldDirty: true },
     );
   }
+  const [savedStatus, setSavedStatus] = useState(initialPage.status);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   async function submitPage(values: z.output<typeof PageEditorFormSchema>) {
-    if (!initialVersion || saveSitePageMutation.isPending) return;
+    if (
+      !initialVersion ||
+      saveSitePageMutation.isPending ||
+      uploadImage.isPending
+    )
+      return;
     setStaleError(null);
     const { structured, ...fields } = values;
     const payload = {
@@ -206,6 +238,7 @@ function PageEditor({
 
       form.reset(form.getValues());
       setInitialVersion(data.data.updatedAt);
+      setSavedStatus(data.data.status);
     } catch (err) {
       if (err instanceof ServiceError && err.status === 409)
         setStaleError(err.message);
@@ -270,14 +303,12 @@ function PageEditor({
     );
   }
 
-  const isLegalPage = [
-    'terms',
-    'privacy',
-    'cancellation-policy',
-    'house-rules',
-  ].includes(slug);
+  const isLegalPage = POLICY_SLUGS.some((policy) => policy === slug);
   const isHome = slug === 'home';
   const isAbout = slug === 'about';
+  const publicPath = sitePagePublicPath(slug);
+  const publishLocked = (isHome || isLegalPage) && savedStatus === 'published';
+  const showBody = isAbout || isLegalPage;
 
   return (
     <div className="space-y-6 pb-24">
@@ -294,7 +325,7 @@ function PageEditor({
               Edit Page: {title || slug}
             </h1>
             <p className="font-mono text-caption text-muted-foreground">
-              Public URL: /{slug === 'home' ? '' : slug}
+              Public URL: {publicPath}
             </p>
           </div>
         </div>
@@ -311,22 +342,15 @@ function PageEditor({
             Revision History
           </Button>
 
-          <Link href={slug === 'home' ? '/' : `/${slug}`} target="_blank">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-9 gap-1 text-caption text-muted-foreground hover:text-ink"
-            >
-              <ExternalLink className="size-3.5" />
-              View Live Page
-            </Button>
-          </Link>
+          <ButtonLink href={publicPath} external variant="ghost" size="sm">
+            <ExternalLink className="size-3.5" />
+            View Public Page
+          </ButtonLink>
         </div>
       </div>
 
       <form id="page-editor-form" noValidate onSubmit={handleSave}>
-        <fieldset disabled={isSaving} className="contents">
+        <fieldset disabled={busy} className="contents">
           {isLegalPage && (
             <Card className="space-y-3 rounded-card border-line bg-muted/70 p-4">
               <div className="flex items-start gap-2.5">
@@ -445,18 +469,24 @@ function PageEditor({
 
                 <div className="flex items-center justify-between rounded-lg border border-line p-3">
                   <div>
-                    <p className="text-caption font-semibold text-ink">
+                    <p
+                      id="page-publish-status"
+                      className="text-caption font-semibold text-ink"
+                    >
                       Publish Status
                     </p>
                     <p className="text-caption text-muted-foreground">
                       {status === 'published'
                         ? 'Published changes go live immediately.'
-                        : 'Draft state hides page from public.'}
+                        : isHome
+                          ? 'The homepage uses default content until you publish these edits.'
+                          : 'Draft content stays private until you publish it.'}
                     </p>
                   </div>
                   <Switch
+                    aria-labelledby="page-publish-status"
                     checked={status === 'published'}
-                    disabled={isHome || isLegalPage}
+                    disabled={publishLocked}
                     onCheckedChange={(checked) => {
                       setStatus(checked ? 'published' : 'draft');
                     }}
@@ -466,9 +496,55 @@ function PageEditor({
 
               {(isHome || isLegalPage) && (
                 <p className="text-caption text-muted-foreground italic">
-                  Note: The Home page and core legal policy pages cannot be
-                  unpublished as checkout, contact, and the footer require them.
+                  Home and core legal pages stay published after their first
+                  publication.
                 </p>
+              )}
+            </Card>
+
+            <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
+              <h2 className="text-small font-semibold">Page appearance</h2>
+              {!isHome && (
+                <>
+                  <Label htmlFor="page-intro">
+                    {isLegalPage ? 'Policy summary' : 'Page introduction'}
+                  </Label>
+                  <Textarea
+                    id="page-intro"
+                    maxLength={1000}
+                    {...form.register('intro')}
+                  />
+                </>
+              )}
+              {!isLegalPage && (
+                <>
+                  <PageImageField
+                    id="page-hero-image"
+                    label="Hero image"
+                    url={heroImageUrl}
+                    error={form.formState.errors.heroImageUrl?.message}
+                    onChange={(url) => {
+                      form.setValue('heroImageUrl', url, { shouldDirty: true });
+                      if (!url)
+                        form.setValue('heroImageAlt', '', {
+                          shouldDirty: true,
+                        });
+                    }}
+                    onUpload={(file) =>
+                      void uploadPageImage(file, (url) =>
+                        form.setValue('heroImageUrl', url, {
+                          shouldDirty: true,
+                        }),
+                      )
+                    }
+                  />
+                  <Label htmlFor="page-hero-alt">Hero image alt text</Label>
+                  <Input
+                    id="page-hero-alt"
+                    maxLength={255}
+                    {...form.register('heroImageAlt')}
+                  />
+                </>
               )}
             </Card>
 
@@ -477,6 +553,80 @@ function PageEditor({
                 <h2 className="text-small font-semibold text-ink">
                   Home Page Structured Sections
                 </h2>
+
+                <Label htmlFor="home-video-url">Hero video URL</Label>
+                <Input
+                  id="home-video-url"
+                  value={structured.heroVideoUrl ?? site.hero.video?.src ?? ''}
+                  onChange={(event) =>
+                    setStructured((previous) => ({
+                      ...previous,
+                      heroVideoUrl: event.target.value,
+                    }))
+                  }
+                  placeholder="Optional MP4 or WebM URL"
+                />
+                {form.getFieldState('structured.heroVideoUrl', form.formState)
+                  .error && (
+                  <p role="alert" className="text-caption text-destructive">
+                    {
+                      form.getFieldState(
+                        'structured.heroVideoUrl',
+                        form.formState,
+                      ).error?.message
+                    }
+                  </p>
+                )}
+                <p className="text-caption text-muted-foreground">
+                  Clear the URL to show only the hero image.
+                </p>
+                <Label htmlFor="home-cta-heading">Call to action heading</Label>
+                <Input
+                  id="home-cta-heading"
+                  maxLength={200}
+                  {...form.register('structured.ctaHeading')}
+                />
+                <PageImageField
+                  id="home-intro-image"
+                  label="Introduction image"
+                  url={structured.introImageUrl ?? site.intro.image.src}
+                  error={
+                    form.getFieldState(
+                      'structured.introImageUrl',
+                      form.formState,
+                    ).error?.message
+                  }
+                  onChange={(url) =>
+                    setStructured((prev) => ({
+                      ...prev,
+                      introImageUrl: url,
+                      ...(url ? {} : { introImageAlt: '' }),
+                    }))
+                  }
+                  onUpload={(file) =>
+                    void uploadPageImage(file, (url) =>
+                      setStructured((prev) => ({
+                        ...prev,
+                        introImageUrl: url,
+                      })),
+                    )
+                  }
+                />
+                <Label htmlFor="home-intro-image-alt">
+                  Introduction image alt text
+                </Label>
+                <Input
+                  id="home-intro-image-alt"
+                  maxLength={255}
+                  value={structured.introImageAlt ?? site.intro.image.alt}
+                  onChange={(event) =>
+                    setStructured((prev) => ({
+                      ...prev,
+                      introImageUrl: prev.introImageUrl ?? site.intro.image.src,
+                      introImageAlt: event.target.value,
+                    }))
+                  }
+                />
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -645,12 +795,7 @@ function PageEditor({
                   of the About page.
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {[0, 1, 2, 3].map((index) => {
-                    const card = structured.valueCards?.[index] || {
-                      icon: 'power',
-                      title: '',
-                      text: '',
-                    };
+                  {(structured.valueCards ?? []).map((card, index) => {
                     const titleError = form.getFieldState(
                       `structured.valueCards.${index}.title`,
                       form.formState,
@@ -667,6 +812,21 @@ function PageEditor({
                         <div className="flex items-center justify-between text-caption font-semibold">
                           <span>Value Card #{index + 1}</span>
                         </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setStructured((previous) => ({
+                              ...previous,
+                              valueCards: previous.valueCards?.filter(
+                                (_, position) => position !== index,
+                              ),
+                            }))
+                          }
+                        >
+                          Remove value card {index + 1}
+                        </Button>
                         <Label htmlFor={`value-card-${index}-title`}>
                           Title
                         </Label>
@@ -735,46 +895,169 @@ function PageEditor({
                     );
                   })}
                 </div>
+                {(structured.valueCards?.length ?? 0) < 4 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setStructured((previous) => ({
+                        ...previous,
+                        valueCards: [
+                          ...(previous.valueCards ?? []),
+                          { icon: 'sparkles', title: '', text: '' },
+                        ],
+                      }))
+                    }
+                  >
+                    Add value card
+                  </Button>
+                )}
               </Card>
             )}
 
-            <>
-              <Controller
-                control={form.control}
-                name="bodyMarkdown"
-                render={({ field }) => (
-                  <MarkdownEditor
-                    inputRef={field.ref}
-                    invalid={Boolean(form.formState.errors.bodyMarkdown)}
-                    describedBy={
-                      form.formState.errors.bodyMarkdown
-                        ? 'page-bodyMarkdown-validation-error'
-                        : undefined
+            {isAbout && (
+              <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
+                <h2 className="text-small font-semibold">
+                  About page story and surroundings
+                </h2>
+                {(structured.supportingImages ?? []).map((image, index) => {
+                  const urlError = form.getFieldState(
+                    `structured.supportingImages.${index}.url`,
+                    form.formState,
+                  ).error;
+                  const altError = form.getFieldState(
+                    `structured.supportingImages.${index}.alt`,
+                    form.formState,
+                  ).error;
+                  const updateImage = (change: Partial<typeof image>) => {
+                    setStructured((previous) => ({
+                      ...previous,
+                      supportingImages: previous.supportingImages?.map(
+                        (item, position) =>
+                          position === index ? { ...item, ...change } : item,
+                      ),
+                    }));
+                  };
+                  return (
+                    <div key={index} className="space-y-2">
+                      <PageImageField
+                        id={`page-supporting-image-${index}`}
+                        label={`Story image ${index + 1}`}
+                        url={image.url}
+                        error={urlError?.message}
+                        onChange={(url) => updateImage({ url })}
+                        onUpload={(file) =>
+                          void uploadPageImage(file, (url) =>
+                            updateImage({ url }),
+                          )
+                        }
+                      />
+                      <Label htmlFor={`page-supporting-alt-${index}`}>
+                        Image alt text
+                      </Label>
+                      <Input
+                        id={`page-supporting-alt-${index}`}
+                        value={image.alt}
+                        maxLength={255}
+                        onChange={(event) =>
+                          updateImage({ alt: event.target.value })
+                        }
+                      />
+                      {altError && (
+                        <p
+                          role="alert"
+                          className="text-caption text-destructive"
+                        >
+                          {altError.message}
+                        </p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setStructured((previous) => ({
+                            ...previous,
+                            supportingImages: previous.supportingImages?.filter(
+                              (_, position) => position !== index,
+                            ),
+                          }))
+                        }
+                      >
+                        Remove story image {index + 1}
+                      </Button>
+                    </div>
+                  );
+                })}
+                {(structured.supportingImages?.length ?? 0) < 2 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setStructured((previous) => ({
+                        ...previous,
+                        supportingImages: [
+                          ...(previous.supportingImages ?? []),
+                          { url: '', alt: '' },
+                        ],
+                      }))
                     }
-                    onBlur={field.onBlur}
-                    value={bodyMarkdown}
-                    onChange={(val) => {
-                      setBodyMarkdown(val);
-                    }}
-                    label="Main Article / Body Content"
-                    placeholder="Write the full page content using headings, lists, tables, and links..."
-                    minHeight="min-h-[420px]"
-                  />
+                  >
+                    Add story image
+                  </Button>
                 )}
-              />
-              {form.getFieldState('bodyMarkdown', form.formState).error && (
-                <p
-                  id="page-bodyMarkdown-validation-error"
-                  role="alert"
-                  className="text-caption text-destructive"
-                >
-                  {
-                    form.getFieldState('bodyMarkdown', form.formState).error
-                      ?.message
-                  }
-                </p>
-              )}
-            </>
+                <Label htmlFor="about-surroundings">
+                  Location and surroundings
+                </Label>
+                <Textarea
+                  id="about-surroundings"
+                  maxLength={1000}
+                  {...form.register('structured.surroundingsText')}
+                />
+              </Card>
+            )}
+
+            {showBody && (
+              <>
+                <Controller
+                  control={form.control}
+                  name="bodyMarkdown"
+                  render={({ field }) => (
+                    <MarkdownEditor
+                      inputRef={field.ref}
+                      invalid={Boolean(form.formState.errors.bodyMarkdown)}
+                      describedBy={
+                        form.formState.errors.bodyMarkdown
+                          ? 'page-bodyMarkdown-validation-error'
+                          : undefined
+                      }
+                      onBlur={field.onBlur}
+                      value={bodyMarkdown}
+                      onChange={(val) => {
+                        setBodyMarkdown(val);
+                      }}
+                      label="Main Article / Body Content"
+                      placeholder="Write the full page content using headings, lists, tables, and links..."
+                      minHeight="min-h-[420px]"
+                    />
+                  )}
+                />
+                {form.getFieldState('bodyMarkdown', form.formState).error && (
+                  <p
+                    id="page-bodyMarkdown-validation-error"
+                    role="alert"
+                    className="text-caption text-destructive"
+                  >
+                    {
+                      form.getFieldState('bodyMarkdown', form.formState).error
+                        ?.message
+                    }
+                  </p>
+                )}
+              </>
+            )}
 
             <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
               <div className="flex items-center gap-2 text-small font-semibold text-ink">
@@ -808,8 +1091,8 @@ function PageEditor({
                       }}
                       placeholder={
                         title
-                          ? `${title} | Quill Apartments`
-                          : 'Page Title | Quill Apartments'
+                          ? `${title} | ${site.name}`
+                          : `Page Title | ${site.name}`
                       }
                       className="mt-1 text-caption"
                     />
@@ -828,41 +1111,20 @@ function PageEditor({
                   </>
                 </div>
 
-                <div>
-                  <Label htmlFor="og-image-url">Open Graph Image URL</Label>
-                  <>
-                    <Input
-                      {...form.register('ogImageUrl')}
-                      aria-invalid={Boolean(
-                        form.getFieldState('ogImageUrl', form.formState).error,
-                      )}
-                      aria-describedby={
-                        form.getFieldState('ogImageUrl', form.formState).error
-                          ? 'og-image-url-validation-error'
-                          : undefined
-                      }
-                      id="og-image-url"
-                      value={ogImageUrl}
-                      onChange={(e) => {
-                        setOgImageUrl(e.target.value);
-                      }}
-                      placeholder="https://... or /images/..."
-                      className="mt-1 font-mono text-caption"
-                    />
-                    {form.getFieldState('ogImageUrl', form.formState).error && (
-                      <p
-                        id="og-image-url-validation-error"
-                        role="alert"
-                        className="text-caption text-destructive"
-                      >
-                        {
-                          form.getFieldState('ogImageUrl', form.formState).error
-                            ?.message
-                        }
-                      </p>
-                    )}
-                  </>
-                </div>
+                <PageImageField
+                  id="og-image-url"
+                  label="Social sharing image"
+                  url={ogImageUrl}
+                  error={form.formState.errors.ogImageUrl?.message}
+                  onChange={(url) =>
+                    form.setValue('ogImageUrl', url, { shouldDirty: true })
+                  }
+                  onUpload={(file) =>
+                    void uploadPageImage(file, (url) =>
+                      form.setValue('ogImageUrl', url, { shouldDirty: true }),
+                    )
+                  }
+                />
               </div>
 
               <div>
@@ -915,14 +1177,13 @@ function PageEditor({
                   Google Snippet Preview
                 </p>
                 <div className="truncate text-small font-medium text-departures">
-                  {metaTitle || `${title || 'Page'} | Quill Apartments`}
+                  {metaTitle || `${title || 'Page'} | ${site.name}`}
                 </div>
                 <div className="text-caption text-success">
-                  https://quillapartments.com/{slug === 'home' ? '' : slug}
+                  {new URL(publicPath, site.url).href}
                 </div>
                 <div className="line-clamp-2 text-caption text-muted-foreground">
-                  {metaDescription ||
-                    'Book your luxury stay at Quill Apartments. Clean, secure apartments with reliable power, superfast internet, and friendly service.'}
+                  {metaDescription || site.description}
                 </div>
               </div>
             </Card>
@@ -948,11 +1209,11 @@ function PageEditor({
 
       <SaveBar
         isDirty={isDirty}
-        isSaving={isSaving}
+        isSaving={busy}
         staleError={staleError}
         onSave={handleSave}
         onReviewStale={() => window.location.reload()}
-        scopeNote="Published changes immediately update public routes and clear cached tags."
+        scopeNote="Published edits go live when you save."
       />
     </div>
   );

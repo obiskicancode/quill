@@ -30,13 +30,16 @@ export function Hero() {
         animate={reduced ? undefined : { scale: 1 }}
         transition={{ duration: 7, ease: EASE_OUT }}
       >
-        <Photo
-          src={image.src}
-          alt={image.alt}
-          sizes="100vw"
-          priority
-          className="h-full w-full"
-        />
+        {image.src && (
+          <Photo
+            src={image.src}
+            unoptimized={image.src.startsWith('https://')}
+            alt={image.alt}
+            sizes="100vw"
+            priority
+            className="h-full w-full"
+          />
+        )}
       </motion.div>
       {video && <HeroVideo src={video.src} type={video.type} />}
       <motion.div

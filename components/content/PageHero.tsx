@@ -42,13 +42,16 @@ export function PageHero({
         animate={reduced ? undefined : { scale: 1 }}
         transition={{ duration: 7, ease: EASE_OUT }}
       >
-        <Photo
-          src={image.src}
-          alt=""
-          sizes="100vw"
-          priority
-          className="h-full w-full"
-        />
+        {image.src && (
+          <Photo
+            src={image.src}
+            unoptimized={image.src.startsWith('https://')}
+            alt={image.alt}
+            sizes="100vw"
+            priority
+            className="h-full w-full"
+          />
+        )}
       </motion.div>
       <motion.div
         aria-hidden

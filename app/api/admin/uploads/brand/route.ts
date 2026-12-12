@@ -14,8 +14,10 @@ export async function POST(request: Request) {
   const csrfError = checkCsrf(request);
   if (csrfError) return csrfError;
 
+  const isPageUpload =
+    new URL(request.url).searchParams.get('scope') === 'page';
   const guard = await guardAdminApi(request, {
-    permission: 'settings.hotel.manage',
+    permission: isPageUpload ? 'content.manage' : 'settings.hotel.manage',
   });
   if (!guard.ok) return guard.response;
 
@@ -25,9 +27,11 @@ export async function POST(request: Request) {
       noCache: true,
     });
   const file = formData.get('file');
-  const assetType = (formData.get('assetType') as string) || 'logo';
+  const assetType = isPageUpload
+    ? 'page'
+    : (formData.get('assetType') as string) || 'logo';
 
-  if (!['logo', 'favicon', 'hero'].includes(assetType))
+  if (!isPageUpload && !['logo', 'favicon', 'hero'].includes(assetType))
     return apiFail(400, ERROR_MESSAGES.INVALID_BRAND_ASSET_TYPE, undefined, {
       noCache: true,
     });
@@ -38,7 +42,8 @@ export async function POST(request: Request) {
     });
   }
 
-  const maxFileBytes = assetType === 'hero' ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
+  const maxFileBytes =
+    assetType === 'hero' || isPageUpload ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
   if (!file.size || file.size > maxFileBytes)
     return apiFail(
       400,
@@ -59,16 +64,6 @@ export async function POST(request: Request) {
       400,
       magicCheck.error ||
         ERROR_MESSAGES.ONLY_PNG_JPEG_AND_WEBP_IMAGES_ARE_ALLOWED_SVGS_ARE_NOT_ACCEPTED,
-      undefined,
-      { noCache: true },
-    );
-  }
-
-  const maxBytes = assetType === 'hero' ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
-  if (buffer.length > maxBytes) {
-    return apiFail(
-      400,
-      ERROR_MESSAGES.FILE_SIZE_LIMIT(Math.round(maxBytes / (1024 * 1024))),
       undefined,
       { noCache: true },
     );
@@ -133,6 +128,11 @@ export async function POST(request: Request) {
   const filename = `${assetType}-${randomHash}.${assetType === 'favicon' ? 'png' : 'webp'}`;
 
   const normalized = sharp(buffer).rotate();
+  if (isPageUpload)
+    normalized.resize(1920, 1440, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    });
   const output = await (
     assetType === 'favicon'
       ? normalized.png()

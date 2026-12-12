@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
 import { usePageRevisions } from '@/hooks/services/admin/use-content';
 import { cn } from '@/lib/utils';
 import type { SitePageRevisionItem } from '@/types/content-admin.types';
@@ -52,7 +53,7 @@ export function RevisionDrawer({
       !(await confirm({
         title: 'Restore revision?',
         description:
-          'Replace the saved page and current editor content with this revision?',
+          'Restore this revision’s content and discard unsaved edits? The page keeps its current publish status.',
         confirmLabel: 'Restore revision',
       }))
     )
@@ -61,6 +62,12 @@ export function RevisionDrawer({
     try {
       await onRestore(selectedRevision.id);
       onClose();
+    } catch (error) {
+      toast.add({
+        title: 'Could not restore the revision',
+        description: error instanceof Error ? error.message : undefined,
+        type: 'error',
+      });
     } finally {
       setIsRestoring(false);
     }
