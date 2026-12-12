@@ -6,11 +6,13 @@
 import sharp from 'sharp';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/constants/images';
 import { publicAssetStorage, uploadPublicAsset } from '@/lib/storage/assets';
 
-export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MIN_IMAGE_WIDTH = 800;
 export const MIN_IMAGE_HEIGHT = 600;
+
+export class InvalidImageError extends Error {}
 
 export interface ProcessedRoomImage {
   fullBuffer: Buffer;
@@ -30,8 +32,11 @@ export function validateImageMagicBytes(buffer: Buffer): {
   mimeType?: string;
   error?: string;
 } {
-  if (!buffer || buffer.length < 12) {
-    return { valid: false, error: ERROR_MESSAGES.IMAGE_TOO_SMALL };
+  if (!buffer?.length) {
+    return { valid: false, error: ERROR_MESSAGES.IMAGE_EMPTY };
+  }
+  if (buffer.length < 12) {
+    return { valid: false, error: ERROR_MESSAGES.IMAGE_INVALID };
   }
 
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
@@ -75,24 +80,29 @@ export function validateImageMagicBytes(buffer: Buffer): {
 export async function processRoomImage(
   buffer: Buffer,
 ): Promise<ProcessedRoomImage> {
-  if (buffer.length > MAX_IMAGE_FILE_SIZE) {
-    throw new Error(ERROR_MESSAGES.IMAGE_TOO_LARGE);
+  if (buffer.length > MAX_PHOTO_BYTES) {
+    throw new InvalidImageError(ERROR_MESSAGES.IMAGE_TOO_LARGE(MAX_PHOTO_MB));
   }
 
   const magicCheck = validateImageMagicBytes(buffer);
   if (!magicCheck.valid) {
-    throw new Error(magicCheck.error || ERROR_MESSAGES.IMAGE_INVALID);
+    throw new InvalidImageError(
+      magicCheck.error || ERROR_MESSAGES.IMAGE_INVALID,
+    );
   }
 
-  const image = sharp(buffer);
-  const metadata = await image.metadata();
+  const metadata = await sharp(buffer)
+    .metadata()
+    .catch((cause: unknown) => {
+      throw new InvalidImageError(ERROR_MESSAGES.IMAGE_INVALID, { cause });
+    });
 
   if (!metadata.width || !metadata.height) {
-    throw new Error(ERROR_MESSAGES.IMAGE_DIMENSIONS_UNREADABLE);
+    throw new InvalidImageError(ERROR_MESSAGES.IMAGE_DIMENSIONS_UNREADABLE);
   }
 
   if (metadata.width < MIN_IMAGE_WIDTH || metadata.height < MIN_IMAGE_HEIGHT) {
-    throw new Error(
+    throw new InvalidImageError(
       ERROR_MESSAGES.IMAGE_DIMENSIONS_BELOW_MIN(
         metadata.width,
         metadata.height,
@@ -112,7 +122,9 @@ export async function processRoomImage(
     })
     .webp({ quality: 82 });
 
-  const fullBuffer = await fullSharp.toBuffer();
+  const fullBuffer = await fullSharp.toBuffer().catch((cause: unknown) => {
+    throw new InvalidImageError(ERROR_MESSAGES.IMAGE_INVALID, { cause });
+  });
   const fullMeta = await sharp(fullBuffer).metadata();
 
   // Thumbnail WebP (400x300 cover)

@@ -31,11 +31,7 @@ export async function POST(request: NextRequest) {
   const { ids } = parsed.data;
 
   const reordered = await reorderAdminGallerySubset(ids);
-  if (!reordered)
-    return apiFail(
-      422,
-      ERROR_MESSAGES.SOME_SELECTED_PHOTOS_NO_LONGER_EXIST_REFRESH_THE_GALLERY,
-    );
+  if (!reordered) return apiFail(422, ERROR_MESSAGES.GALLERY_SELECTION_STALE);
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';

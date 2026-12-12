@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/constants/images';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
   useDeleteImage,
@@ -96,8 +97,13 @@ export function TabPhotos({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMessage(ERROR_MESSAGES.FILE_TOO_LARGE);
+    if (!file.size || file.size > MAX_PHOTO_BYTES) {
+      setErrorMessage(
+        file.size
+          ? ERROR_MESSAGES.IMAGE_TOO_LARGE(MAX_PHOTO_MB)
+          : ERROR_MESSAGES.IMAGE_EMPTY,
+      );
+      event.target.value = '';
       onChange(null);
       return;
     }
@@ -235,11 +241,10 @@ export function TabPhotos({
         <div className="rounded-card border-2 border-dashed border-line bg-card p-6 text-center">
           <UploadCloud className="mx-auto size-10 text-muted-foreground" />
           <p className="mt-2 text-small font-medium text-foreground">
-            Upload Room Photos (Up to 8 images, JPEG, PNG, or WebP)
+            Upload room photos
           </p>
           <p className="mt-1 text-caption text-muted-foreground">
-            Max 10 MB per image. Processed automatically into responsive WebP
-            formats with EXIF stripped.
+            Up to 8 photos. JPEG, PNG or WebP, up to {MAX_PHOTO_MB} MB each.
           </p>
 
           <Controller

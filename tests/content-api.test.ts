@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   FacilitySchema,
   GalleryBulkSchema,
@@ -22,8 +23,10 @@ describe('Content Admin Zod Validation Schemas', () => {
     assert.strictEqual(res.success, false);
     if (!res.success) {
       assert.ok(
-        res.error.issues.some((i) =>
-          i.message.includes('Alt text is required'),
+        res.error.issues.some(
+          (i) =>
+            i.path.join('.') === 'imageAlt' &&
+            i.message === ERROR_MESSAGES.FACILITY_ALT_REQUIRED,
         ),
       );
     }

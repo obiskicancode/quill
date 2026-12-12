@@ -13,10 +13,7 @@ export default async function AdminAmenitiesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Amenities catalogue"
-        description="Maintain room facilities, visual icons, and guest features across room types."
-      />
+      <PageHeader title="Amenities catalogue" />
       <AmenitiesClient initialAmenities={initialAmenities} />
     </div>
   );

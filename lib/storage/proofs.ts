@@ -36,9 +36,7 @@ export async function validateProofContents(
     try {
       await sharp(body, { limitInputPixels: 40_000_000 }).stats();
     } catch {
-      throw new InvalidProofError(
-        ERROR_MESSAGES.THE_RECEIPT_IMAGE_IS_INVALID_OR_CORRUPTED,
-      );
+      throw new InvalidProofError(ERROR_MESSAGES.RECEIPT_IMAGE_UNREADABLE);
     }
   }
 }

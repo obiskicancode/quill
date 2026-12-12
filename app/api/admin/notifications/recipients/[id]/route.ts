@@ -89,12 +89,9 @@ export async function PATCH(
     (!nextIsActive || !nextReceivesBookings || nextChannel !== 'email')
   ) {
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
-      return apiFail(
-        400,
-        ERROR_MESSAGES.CANNOT_DEACTIVATE_OR_CHANGE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO,
-        undefined,
-        { noCache: true },
-      );
+      return apiFail(400, ERROR_MESSAGES.LAST_EMAIL_RECIPIENT_EDIT, undefined, {
+        noCache: true,
+      });
     }
   }
 
@@ -176,7 +173,7 @@ export async function DELETE(
     if (!(await hasOtherActiveBookingEmailRecipient(id))) {
       return apiFail(
         400,
-        ERROR_MESSAGES.CANNOT_REMOVE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO_RECEIVE_NEW,
+        ERROR_MESSAGES.LAST_EMAIL_RECIPIENT_DELETE,
         undefined,
         { noCache: true },
       );

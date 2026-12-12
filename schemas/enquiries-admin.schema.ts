@@ -91,7 +91,7 @@ export const EnquiryNoteSchema = z.object({
   body: z
     .string()
     .min(1, ERROR_MESSAGES.INTERNAL_NOTE_CANNOT_BE_EMPTY)
-    .max(2000, ERROR_MESSAGES.NOTE_IS_TOO_LONG_MAX_2000_CHARACTERS),
+    .max(2000, ERROR_MESSAGES.INTERNAL_NOTE_TOO_LONG),
 });
 
 export type EnquiryNoteInput = z.infer<typeof EnquiryNoteSchema>;
@@ -113,7 +113,7 @@ export type EnquiryBulkActionInput = z.infer<typeof EnquiryBulkActionSchema>;
 export const EnquiryAnonymiseSchema = z.object({
   reason: z
     .string()
-    .min(3, ERROR_MESSAGES.A_REASON_IS_REQUIRED_FOR_GUEST_DATA_ANONYMISATION)
+    .min(3, ERROR_MESSAGES.ANONYMISATION_REASON_REQUIRED)
     .max(255),
   version: z.iso.datetime(),
 });
@@ -125,7 +125,7 @@ export const EnquiryNoteFormSchema = z.object({
     .string()
     .trim()
     .min(1, ERROR_MESSAGES.INTERNAL_NOTE_CANNOT_BE_EMPTY)
-    .max(2000, ERROR_MESSAGES.NOTE_IS_TOO_LONG_MAX_2000_CHARACTERS),
+    .max(2000, ERROR_MESSAGES.INTERNAL_NOTE_TOO_LONG),
 });
 
 export const EnquiryReplyFormSchema = EnquiryReplySchema.omit({
@@ -139,5 +139,5 @@ export const EnquiryAnonymiseFormSchema = EnquiryAnonymiseSchema.omit({
 }).extend({
   reason: EnquiryAnonymiseSchema.shape.reason
     .trim()
-    .min(3, ERROR_MESSAGES.A_REASON_IS_REQUIRED_FOR_GUEST_DATA_ANONYMISATION),
+    .min(3, ERROR_MESSAGES.ANONYMISATION_REASON_REQUIRED),
 });

@@ -107,10 +107,7 @@ export default function TeamAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Team Members"
-        description="Hotel leadership and hospitality staff featured on the public About page."
-      />
+      <PageHeader title="Team Members" />
 
       <ContentNav />
       {error && (
@@ -129,8 +126,7 @@ export default function TeamAdminPage() {
             Team Profiles ({team.length})
           </h2>
           <p className="text-caption text-muted-foreground">
-            {publishedCount} published on the About page. Note: If no members
-            are published, the About page automatically omits the section.
+            {publishedCount} published on the About page
           </p>
         </div>
 
@@ -176,8 +172,7 @@ export default function TeamAdminPage() {
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
-                    No team members added yet. Click &quot;Add Member&quot; to
-                    introduce your team.
+                    No team members yet.
                   </TableCell>
                 </TableRow>
               ) : (

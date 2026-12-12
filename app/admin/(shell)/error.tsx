@@ -23,7 +23,7 @@ export default function AdminErrorBoundary({
     <div className="space-y-5">
       <PageHeader
         title="This page could not be loaded"
-        description="Nothing was saved or changed. Retry, or go back to the dashboard and open the record again."
+        description="Retry or reopen the record from the dashboard."
       />
       <AdminError
         message={error.message || ERROR_MESSAGES.UNEXPECTED_SERVER_ERROR}

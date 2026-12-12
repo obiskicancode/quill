@@ -13,10 +13,7 @@ export default async function AdminExtrasPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Extras & add-ons"
-        description="Configure guest services, airport transfers, dining packages, and pricing units."
-      />
+      <PageHeader title="Extras & add-ons" />
       <ExtrasClient initialExtras={initialExtras} />
     </div>
   );

@@ -147,9 +147,8 @@ export function RoomTypesListClient({
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-small text-muted-foreground">
-          Showing {roomTypes.length}{' '}
-          {roomTypes.length === 1 ? 'room type' : 'room types'}. Order matches
-          guest display on public website.
+          {roomTypes.length}{' '}
+          {roomTypes.length === 1 ? 'room type' : 'room types'}
         </p>
         <div className="flex items-center gap-2">
           <Button

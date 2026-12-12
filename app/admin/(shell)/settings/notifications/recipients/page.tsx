@@ -18,10 +18,7 @@ export default async function NotificationRecipientsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Notification Recipients"
-        description="Configure staff recipients for booking alerts, enquiries and system notices."
-      />
+      <PageHeader title="Notification Recipients" />
 
       <SettingsNav />
 

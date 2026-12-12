@@ -428,9 +428,7 @@ export function ReservationsClient({ permissions }: ReservationsClientProps) {
             </div>
           </AdminEmpty>
         ) : (
-          <AdminEmpty title="No reservations booked yet">
-            <p>Your hotel has no reservations recorded yet.</p>
-          </AdminEmpty>
+          <AdminEmpty title="No reservations yet" />
         )
       ) : data ? (
         <div className="space-y-4">

@@ -688,7 +688,6 @@ export function ReservationsFilterBar({
         onOpenChange={setMobileSheetOpen}
         hiddenBelow="sm:hidden"
         title="Filter reservations"
-        description="Narrow the register by status, dates, inventory, payment state or booking source."
         resultNoun="reservation"
         resultCount={resultCount}
         onClearAll={handleClearAll}

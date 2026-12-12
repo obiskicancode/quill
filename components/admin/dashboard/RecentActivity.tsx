@@ -29,15 +29,9 @@ const iconMap: Record<ActivityEventType, typeof CalendarCheck> = {
 export function RecentActivity({ events }: { events: ActivityEvent[] }) {
   return (
     <section aria-label="Recent activity stream">
-      <AdminCard
-        title="Recent activity"
-        description="The latest 10 operational events across bookings, payments and enquiries."
-      >
+      <AdminCard title="Recent activity">
         {events.length === 0 ? (
-          <AdminEmpty title="No recent activity">
-            Recent booking movements and enquiries will appear here as they
-            occur.
-          </AdminEmpty>
+          <AdminEmpty title="No recent activity" />
         ) : (
           <AnimatedList className="divide-y divide-line">
             {events.map((event) => {

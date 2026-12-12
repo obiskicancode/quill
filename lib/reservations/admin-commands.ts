@@ -977,9 +977,7 @@ export async function issueRefundAdmin(
     const refundRef = data.reference || createReference();
     const isManual = data.method.startsWith('manual');
     if (!isManual && !isPaymentProviderId(targetPayment.provider))
-      throw new Error(
-        ERROR_MESSAGES.PROVIDER_REFUNDS_ARE_ONLY_AVAILABLE_FOR_ONLINE_PAYMENTS_USE_A_MANUAL_REFUND_METHOD,
-      );
+      throw new Error(ERROR_MESSAGES.MANUAL_REFUND_REQUIRED);
     const refundProvider = isManual
       ? data.method === 'manual_bank'
         ? 'bank_transfer'

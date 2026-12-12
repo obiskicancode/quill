@@ -41,7 +41,7 @@ export async function POST(
     if (!result.success) {
       return apiFail(
         409,
-        ERROR_MESSAGES.THIS_ENQUIRY_WAS_UPDATED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_AND_TRY_AGAIN,
+        ERROR_MESSAGES.ENQUIRY_CHANGED,
         { stale: true },
         { noCache: true },
       );

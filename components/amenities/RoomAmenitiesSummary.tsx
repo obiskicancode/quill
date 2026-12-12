@@ -19,12 +19,9 @@ export async function RoomAmenitiesSummary() {
             <TextReveal
               as="h2"
               id="room-amenities-title"
-              text="In every room"
+              text="In most rooms"
               className="font-display text-h2"
             />
-            <p className="mt-3 text-body-lg text-ink/85">
-              What most of our rooms and apartments include.
-            </p>
           </div>
           <TextLink href="/rooms">See all rooms</TextLink>
         </div>

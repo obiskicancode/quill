@@ -106,10 +106,7 @@ export default function AttractionsAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Nearby Attractions"
-        description="Local attractions, shopping destinations, beaches, and landmarks displayed in the surroundings section."
-      />
+      <PageHeader title="Nearby Attractions" />
 
       <ContentNav />
       {error && (
@@ -131,8 +128,7 @@ export default function AttractionsAdminPage() {
             Nearby Attractions ({attractions.length})
           </h2>
           <p className="text-caption text-muted-foreground">
-            Attractions have no draft toggle and are automatically displayed on
-            the public About and Surroundings sections.
+            Saved attractions appear immediately on the public site.
           </p>
         </div>
 
@@ -178,8 +174,7 @@ export default function AttractionsAdminPage() {
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
-                    No attractions added yet. Click &quot;Add Attraction&quot;
-                    to guide guests to local spots.
+                    No attractions yet.
                   </TableCell>
                 </TableRow>
               ) : (

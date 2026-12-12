@@ -150,10 +150,7 @@ function PricingSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Pricing & Tax Settings"
-        description="Currency standards, VAT basis, service charges and worked stay simulations."
-      />
+      <PageHeader title="Pricing & Tax Settings" />
 
       <SettingsNav />
       <div role="alert">

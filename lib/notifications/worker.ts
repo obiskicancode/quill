@@ -54,8 +54,7 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
         if (!(error instanceof NotificationConfigurationError)) throw error;
         return {
           state: 'blocked',
-          error:
-            ERROR_MESSAGES.NOTIFICATION_CODE_OR_REQUIRED_VARIABLES_ARE_MISSING_INSPECT_THE_NOTIFICATION_RECORD,
+          error: ERROR_MESSAGES.NOTIFICATION_DETAILS_MISSING,
         };
       }
       await db

@@ -143,9 +143,7 @@ export async function checkGalleryImageDeleteDependencies(
       ),
   ]);
   if (references.some((rows) => rows.length > 0))
-    blockingReasons.push(
-      ERROR_MESSAGES.THIS_IMAGE_IS_USED_BY_SITE_CONTENT_OR_BRANDING_CHOOSE_A_REPLACEMENT_BEFORE_DELETING_IT,
-    );
+    blockingReasons.push(ERROR_MESSAGES.IMAGE_IN_USE);
 
   return {
     canDelete: blockingReasons.length === 0,
@@ -170,8 +168,7 @@ export function checkPageUnpublishDependencies(
   if (protectedLegalSlugs.includes(slug)) {
     return {
       canUnpublish: false,
-      reason:
-        ERROR_MESSAGES.UNPUBLISHING_THIS_LEGAL_PAGE_IS_BLOCKED_BECAUSE_THE_PUBLIC_CHECKOUT_FLOW_CONTACT_FORM_AND_FOOTER_REQUIRE_IT,
+      reason: ERROR_MESSAGES.LEGAL_PAGE_REQUIRED,
     };
   }
 

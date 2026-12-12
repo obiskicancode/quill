@@ -38,7 +38,7 @@ export async function POST(
   if (channel !== 'email') {
     return apiFail(
       400,
-      ERROR_MESSAGES.WHATSAPP_AND_SMS_DIRECT_SENDING_IS_NOT_CONNECTED_TEST_ALERTS_CAN_ONLY_BE_SENT_TO_EMAIL_CHANNELS,
+      ERROR_MESSAGES.TEST_ALERT_EMAIL_ONLY,
       { channel, connected: false },
       { noCache: true },
     );
@@ -51,14 +51,9 @@ export async function POST(
   });
 
   if (recent) {
-    return apiFail(
-      429,
-      ERROR_MESSAGES.PLEASE_WAIT_30_SECONDS_BEFORE_SENDING_ANOTHER_TEST_ALERT_TO_THIS_RECIPIENT,
-      undefined,
-      {
-        noCache: true,
-      },
-    );
+    return apiFail(429, ERROR_MESSAGES.TEST_ALERT_RATE_LIMIT, undefined, {
+      noCache: true,
+    });
   }
 
   const log = await createNotificationLog({

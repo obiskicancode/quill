@@ -13,10 +13,7 @@ export default async function AdminRoomsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Room types"
-        description="Manage accommodation categories, nightly pricing, photos, amenities, and room units."
-      />
+      <PageHeader title="Room types" />
       <RoomTypesListClient
         initialRoomTypes={initialRoomTypes}
         currentRole={context.role}

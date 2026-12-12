@@ -1210,7 +1210,6 @@ function PageEditor({
         staleError={staleError}
         onSave={handleSave}
         onReviewStale={() => window.location.reload()}
-        scopeNote="Published edits go live when you save."
       />
     </div>
   );

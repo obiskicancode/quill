@@ -17,7 +17,6 @@ export async function GallerySection() {
           </h2>
           <EmptyState
             title="Our photos are on the way"
-            text="We are putting the gallery together. In the meantime, see our rooms or message us and we will send pictures."
             action={<ButtonLink href="/rooms">See our rooms</ButtonLink>}
           />
         </div>
@@ -39,18 +38,10 @@ export async function GallerySection() {
           roomTypes={await getRoomTypeOptions()}
         />
         <Reveal>
-          <div className="mt-16 flex flex-col items-start justify-between gap-6 rounded-card bg-card p-8 shadow-raised md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <h3 className="font-display text-h3">Like what you see?</h3>
-              <p className="mt-2 text-ink/85">
-                Look at the rooms in detail, then book direct.
-              </p>
-            </div>
-            <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
-              <ButtonLink href="/rooms" size="lg">
-                See rooms and book
-              </ButtonLink>
-            </div>
+          <div className="mt-12 flex justify-center">
+            <ButtonLink href="/rooms" size="lg">
+              See rooms and book
+            </ButtonLink>
           </div>
         </Reveal>
       </div>

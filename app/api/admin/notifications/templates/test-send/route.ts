@@ -31,10 +31,7 @@ export async function POST(request: Request) {
       after: new Date(Date.now() - 30_000),
     })
   )
-    return apiFail(
-      429,
-      ERROR_MESSAGES.PLEASE_WAIT_30_SECONDS_BEFORE_SENDING_ANOTHER_TEST_EMAIL,
-    );
+    return apiFail(429, ERROR_MESSAGES.TEST_EMAIL_RATE_LIMIT);
   const log = await createNotificationLog({
     templateKey: definition.key,
     channel: 'email',

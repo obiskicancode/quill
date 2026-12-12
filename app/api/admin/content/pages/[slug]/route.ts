@@ -167,10 +167,7 @@ export async function PATCH(
     return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
   if (result.kind === 'blocked') return apiFail(400, result.reason);
   if (result.kind === 'conflict') {
-    return apiFail(
-      409,
-      ERROR_MESSAGES.THIS_PAGE_WAS_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING,
-    );
+    return apiFail(409, ERROR_MESSAGES.PAGE_CHANGED);
   }
 
   await revalidatePublicSettings();

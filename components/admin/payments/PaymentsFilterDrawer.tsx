@@ -372,7 +372,6 @@ export function PaymentsFilterDrawer({
         onOpenChange={setMobileOpen}
         hiddenBelow="lg:hidden"
         title="Payment filters"
-        description="Narrow the payment ledger by status, type, provider, method or reconciliation state."
         resultNoun="payment"
         resultCount={resultCount}
         onClearAll={onReset}

@@ -2,7 +2,7 @@ import { formatMinor } from '@/lib/format';
 
 export const ERROR_MESSAGES = {
   // General errors and UI fallbacks
-  CHANGES_NOT_SAVED: "Your changes weren't saved.",
+  CHANGES_NOT_SAVED: "Your changes weren't saved. Try again.",
   COULD_NOT_COMPLETE_ACTION: "We couldn't complete that action. Try again.",
   COULD_NOT_SAVE_CHANGES: 'We could not save your changes. Please try again.',
   COULD_NOT_SEND_REQUEST: "We couldn't send the request. Try again.",
@@ -11,9 +11,9 @@ export const ERROR_MESSAGES = {
   DELETE_FAILED_2: 'Delete failed.',
   ERROR: 'Error',
   FAILED_TO_COMPLETE_ACTION: 'Action failed. Please try again.',
-  FAILED_TO_PERSIST_ORDER: 'Failed to persist order.',
+  FAILED_TO_PERSIST_ORDER: "We couldn't save the new order. Try again.",
   FAILED_TO_SAVE: "We couldn't save. Please try again.",
-  FAILED_TO_UPDATE_STATUS: 'Failed to update status.',
+  FAILED_TO_UPDATE_STATUS: "We couldn't update the status. Try again.",
   PROCESSING_FAILED: 'Processing failed',
   REORDER_ERROR: 'Reorder error',
   SAVE_FAILED: 'Save Failed',
@@ -22,7 +22,7 @@ export const ERROR_MESSAGES = {
   SOMETHING_WENT_WRONG: 'Something went wrong. Please try again.',
   SOMETHING_WENT_WRONG_SHORT: 'Something went wrong.',
   SOMETHING_WENT_WRONG_TITLE: 'Something went wrong',
-  THE_ACTION_COULD_NOT_BE_RUN: 'The action could not be run.',
+  THE_ACTION_COULD_NOT_BE_RUN: "We couldn't complete that action. Try again.",
   UNEXPECTED_ERROR: 'Something unexpected happened. Please try again.',
   UNEXPECTED_SERVER_ERROR: 'Unexpected server error',
   UPDATE_FAILED: 'Update failed',
@@ -41,8 +41,7 @@ export const ERROR_MESSAGES = {
   AT_LEAST_ONE_ADULT_REQUIRED: 'Add at least one adult to the booking.',
   CHILDREN_INVALID: 'Enter the number of children as a whole number.',
   COUNTRY_REQUIRED: 'Choose your country.',
-  EMAIL_ADDRESS_CANNOT_CONTAIN_CARRIAGE_RETURN_OR_NEWLINE_CHARACTERS:
-    'Email address cannot contain carriage return or newline characters',
+  EMAIL_LINE_BREAK: 'Enter the email address on one line.',
   EMAIL_INVALID: 'Enter a valid email address, like name@example.com.',
   EMAIL_REQUIRED: 'Enter your email address.',
   END_DATE_AFTER_START: 'The end date must be after the start date.',
@@ -52,7 +51,7 @@ export const ERROR_MESSAGES = {
   FIRST_LAST_NAME_REQUIRED: 'Enter your first and last name.',
   FIRST_NAME_REQUIRED: 'Enter the first name.',
   FULL_NAME_REQUIRED: 'Enter your full name.',
-  GUEST_NAME_IS_REQUIRED: 'Guest name is required',
+  GUEST_NAME_IS_REQUIRED: "Enter the guest's name.",
   GUEST_REQUIRED: 'Add at least one guest.',
   GUESTS_INVALID: 'Enter the number of guests as a whole number.',
   INVALID_EMAIL_ADDRESS: 'Enter a valid email address.',
@@ -61,27 +60,26 @@ export const ERROR_MESSAGES = {
   INVALID_PERCENTAGE: 'Enter a valid percentage.',
   INVALID_PHONE:
     "Enter a valid phone number. Include the country code if it isn't from your selected country.",
-  INVALID_WHATSAPP_NUMBER: 'Invalid WhatsApp Number',
+  INVALID_WHATSAPP_NUMBER: 'Enter a valid WhatsApp number.',
   LAST_NAME_REQUIRED: 'Enter the last name.',
-  MUST_BE_A_VALID_E_164_PHONE_NUMBER_E_G_2348012345678:
-    'Must be a valid E.164 phone number (e.g. +2348012345678)',
-  MUST_BE_A_VALID_EMAIL_ADDRESS_WITHOUT_NEWLINE_CHARACTERS:
-    'Must be a valid email address without newline characters',
-  NAME_IS_REQUIRED: 'Name is required',
+  PHONE_COUNTRY_CODE_REQUIRED:
+    'Enter a phone number with its country code, for example +2348012345678.',
+  EMAIL_SINGLE_LINE: 'Enter a valid email address on one line.',
+  NAME_IS_REQUIRED: 'Enter a name.',
   NAME_MIN_TWO: 'Enter a name of at least 2 characters.',
   NAME_REQUIRED: 'Enter your name.',
-  NAME_TOO_LONG: 'Keep your name under 100 characters.',
-  NOTE_TOO_LONG: 'Keep your note under 300 characters.',
-  NOTES_TOO_LONG: 'Keep notes under 1,000 characters.',
+  NAME_TOO_LONG: 'Use 100 characters or fewer for your name.',
+  NOTE_TOO_LONG: 'Use 300 characters or fewer for your note.',
+  NOTES_TOO_LONG: 'Use 1,000 characters or fewer for your notes.',
   PHONE_INVALID: 'Enter a valid phone number.',
   PHONE_REQUIRED: 'Enter a phone number we can reach you on WhatsApp.',
-  PHONE_TOO_LONG: 'That phone number is too long.',
+  PHONE_TOO_LONG: 'Use 30 characters or fewer for the phone number.',
   PLEASE_ENTER_A_VALID_EMAIL_ADDRESS: 'Please enter a valid email address',
   REASON_REQUIRED: 'Add a reason.',
   SELECT_AT_LEAST_ONE_ROOM: 'Select at least one room.',
   SELECT_AT_LEAST_ONE_ROOM_PLEASE: 'Please select at least one room.',
   START_END_DATES_REQUIRED: 'Choose a start and end date.',
-  SUBJECT_CANNOT_CONTAIN_NEWLINES: 'Subject cannot contain newlines',
+  SUBJECT_CANNOT_CONTAIN_NEWLINES: 'Enter the subject on one line.',
   TERMS_ACCEPTANCE_REQUIRED:
     'Accept the Terms, Privacy Policy, and Cancellation Policy to continue.',
   VALID_POSITIVE_VERIFIED_AMOUNT:
@@ -90,10 +88,10 @@ export const ERROR_MESSAGES = {
   // Notifications, templates and recipients
   A_CONFIRMATION_NOTIFICATION_FAILED_TO_DELIVER:
     'A confirmation notification failed to deliver.',
-  CANNOT_DEACTIVATE_OR_CHANGE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO:
-    'Cannot deactivate or change this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
-  CANNOT_REMOVE_THIS_RECIPIENT_QUILL_APARTMENTS_REQUIRES_AT_LEAST_ONE_ACTIVE_EMAIL_RECIPIENT_TO_RECEIVE_NEW:
-    'Cannot remove this recipient. Quill Apartments requires at least one active email recipient to receive new booking alerts.',
+  LAST_EMAIL_RECIPIENT_EDIT:
+    'Add another active email recipient for new booking alerts before changing this one.',
+  LAST_EMAIL_RECIPIENT_DELETE:
+    'Add another active email recipient for new booking alerts before removing this one.',
   CONFIRMATION_NOTIFICATION_FAILED_TO_DELIVER:
     'Confirmation notification failed to deliver.',
   COULD_NOT_QUEUE_REFUND_ISSUED_EMAIL: 'Could not queue refund issued email',
@@ -106,7 +104,8 @@ export const ERROR_MESSAGES = {
   DESTINATION_IS_REQUIRED: 'Destination is required',
   EVENT_TYPE_AND_STATUS_MISMATCH: 'Event type and status mismatch',
   FAILED_TO_DELETE_RECIPIENT: 'Failed to delete recipient.',
-  FAILED_TO_PROCESS_BULK_RETRY: 'Failed to process bulk retry.',
+  FAILED_TO_PROCESS_BULK_RETRY:
+    "We couldn't retry the selected notifications. Try again.",
   FAILED_TO_RESEND_CONFIRMATION:
     "We couldn't resend confirmation email. Please try again.",
   FAILED_TO_RESEND_NOTIFICATION:
@@ -115,13 +114,13 @@ export const ERROR_MESSAGES = {
   FAILED_TO_TRIGGER_TEST_ALERT: 'Failed to trigger test alert.',
   MISSING_NOTIFICATION_VARIABLE: (name: string) =>
     `Missing notification variable: ${name}`,
-  NO_RETRY_ELIGIBLE_FAILED_NOTIFICATIONS_FOUND_MATCHING_CURRENT_FILTERS:
-    'No retry-eligible failed notifications found matching current filters.',
+  NO_NOTIFICATIONS_TO_RETRY:
+    'No failed notifications match these filters and can be retried. Try changing the filters.',
   NOTIFICATION_BOOKING_IS_UNAVAILABLE: 'Notification booking is unavailable',
-  NOTIFICATION_CODE_OR_REQUIRED_VARIABLES_ARE_MISSING_INSPECT_THE_NOTIFICATION_RECORD:
+  NOTIFICATION_DETAILS_MISSING:
     'Notification code or required variables are missing; inspect the notification record',
   NOTIFICATION_COULD_NOT_BE_QUEUED_FOR_RETRY:
-    'Notification could not be queued for retry.',
+    "We couldn't schedule that notification to be sent again. Try again.",
   NOTIFICATION_FAILED: 'Notification failed',
   NOTIFICATION_FROM_IS_MISSING:
     'Set NOTIFICATION_FROM to an authorized email sender',
@@ -136,29 +135,28 @@ export const ERROR_MESSAGES = {
   NOTIFICATION_SERVICE_IDENTITY_MISMATCH:
     'Notification service identity mismatch',
   NOTIFICATION_SERVICE_REQUEST_FAILED: 'Notification service request failed',
-  NOTIFICATION_SERVICE_SETUP_IS_REQUIRED_CONTACT_YOUR_DEPLOYMENT_ADMINISTRATOR:
-    'Notification service setup is required. Contact your deployment administrator.',
+  NOTIFICATION_SETUP_REQUIRED:
+    'Ask your administrator to set up the notification service.',
   NOTIFICATION_SERVICE_STATUS: (status: number) =>
     `Notification service returned ${status}`,
   NOTIFICATION_TEMPLATE_CODE_IS_NOT_REGISTERED:
     'Notification template code is not registered',
   NOTIFICATION_VARIABLES_ARE_MISSING: 'Notification variables are missing',
-  PLEASE_WAIT_30_SECONDS_BEFORE_SENDING_ANOTHER_TEST_ALERT_TO_THIS_RECIPIENT:
+  TEST_ALERT_RATE_LIMIT:
     'Please wait 30 seconds before sending another test alert to this recipient.',
-  PLEASE_WAIT_30_SECONDS_BEFORE_SENDING_ANOTHER_TEST_EMAIL:
+  TEST_EMAIL_RATE_LIMIT:
     'Please wait 30 seconds before sending another test email.',
   RECIPIENT_NOT_FOUND: 'Recipient not found',
-  TEMPLATE_UNAVAILABLE_COMPLETE_THE_NOTIFICATION_SERVICE_SETUP_AND_CREATE_THIS_TEMPLATE:
-    'Template unavailable. Complete the notification service setup and create this template.',
+  TEMPLATE_SETUP_REQUIRED:
+    'Set up the notification service and create this template before using it.',
   TEMPLATE_UNAVAILABLE_FROM_THE_NOTIFICATION_SERVICE:
     'Template unavailable from the notification service',
-  TEST_COULD_NOT_BE_QUEUED: 'Test could not be queued',
+  TEST_COULD_NOT_BE_QUEUED: "We couldn't schedule the test email. Try again.",
   UNKNOWN_NOTIFICATION_REQUEST: 'Unknown notification request',
   UNKNOWN_NOTIFICATION_TEMPLATE: 'Unknown notification template',
   VALID_RECIPIENT_EMAIL: 'Enter a valid email address for the recipient.',
   VALID_RECIPIENT_EMAIL_REQUIRED: 'Enter a valid recipient email address.',
-  WHATSAPP_AND_SMS_DIRECT_SENDING_IS_NOT_CONNECTED_TEST_ALERTS_CAN_ONLY_BE_SENT_TO_EMAIL_CHANNELS:
-    'WhatsApp and SMS direct sending is not connected. Test alerts can only be sent to email channels.',
+  TEST_ALERT_EMAIL_ONLY: 'Choose an email recipient to send a test alert.',
   WORKER_QUEUES_MUST_CONTAIN_UNIQUE_QUEUE_KEYS_NOTIFICATIONS_REFUNDS_PAYMENTS_LIFECYCLE:
     'WORKER_QUEUES must contain unique queue keys: notifications,refunds,payments,lifecycle',
 
@@ -169,19 +167,21 @@ export const ERROR_MESSAGES = {
     'Too many attempts. Please wait a minute and try again.',
   CONTACT_RATE_LIMITED:
     'Please wait a few minutes before sending another message.',
-  COULD_NOT_CONNECT_TO_SERVER: 'Could not connect to server.',
-  COULD_NOT_CONTACT_SERVER: 'Could not contact server.',
+  COULD_NOT_CONNECT_TO_SERVER:
+    "We couldn't connect. Check your internet connection and try again.",
+  COULD_NOT_CONTACT_SERVER:
+    "We couldn't connect. Check your internet connection and try again.",
   COULD_NOT_REACH_GATEWAY:
     "We couldn't check the payment gateway. Please try again.",
   COULD_NOT_REACH_SERVER: "We couldn't reach the server. Please try again.",
   COULD_NOT_REACH_SERVER_CANCEL_UNKNOWN:
-    "We couldn't reach the server, so we don't know if the cancellation went through. Trying again is safe: it will not cancel twice or refund twice. Please try again.",
+    "We couldn't confirm the cancellation. You can try again safely.",
   COULD_NOT_REACH_SERVER_CHANGE_UNKNOWN:
-    "We couldn't reach the server, so we don't know if the change went through. Trying again is safe: it will not change your dates twice. Please try again.",
+    "We couldn't confirm the date change. You can try again safely.",
   COULD_NOT_REACH_SERVER_CONNECTION:
     "We couldn't reach the server. Check your connection and try again.",
   COULD_NOT_REACH_SERVER_SAVE_UNKNOWN:
-    "We couldn't reach the server, so we don't know if your changes were saved. Trying again is safe. Please try again.",
+    "We couldn't confirm your changes were saved. You can try again safely.",
   COULD_NOT_REACH_SERVER_UNKNOWN_OUTCOME:
     "We couldn't reach the server, so we don't know if that went through. Please try again.",
   DUPLICATE_IDS_ARE_NOT_ALLOWED: 'Duplicate IDs are not allowed',
@@ -190,22 +190,24 @@ export const ERROR_MESSAGES = {
   INVALID_CANCELLATION_DATA: 'Check the cancellation details and try again.',
   INVALID_DETAILS: 'Check the details and try again.',
   INVALID_ERROR_REPORT: 'Invalid error report.',
-  INVALID_FILTER_QUERY: 'Invalid filter query',
+  INVALID_FILTER_QUERY: 'Check your filters and try again.',
   INVALID_INPUT: "Some details aren't valid. Please check them and try again.",
   INVALID_JSON_BODY: "We couldn't read that request. Please try again.",
-  INVALID_JSON_INPUT: 'Invalid JSON input',
-  INVALID_JSON_PAYLOAD: 'Invalid JSON payload',
+  INVALID_JSON_INPUT:
+    "We couldn't read that request. Refresh the page and try again.",
+  INVALID_JSON_PAYLOAD:
+    "We couldn't read that request. Refresh the page and try again.",
   INVALID_ORIGIN: 'Invalid origin.',
   INVALID_PARAMETERS:
     "Some request details aren't valid. Please check them and try again.",
   INVALID_QUERY_PARAMETERS:
     "Some filters aren't valid. Please adjust them and try again.",
-  INVALID_QUERY_PARAMETERS_2: 'Invalid query parameters',
+  INVALID_QUERY_PARAMETERS_2: 'Check your filters and try again.',
   INVALID_REJECTION_PAYLOAD: 'Check the rejection details and try again.',
-  INVALID_REORDER_PAYLOAD: 'Invalid reorder payload',
+  INVALID_REORDER_PAYLOAD: 'Refresh the list before changing the order again.',
   INVALID_RESEND_PARAMETERS: 'Check the email address and try again.',
   INVALID_ROOM_DATA: 'Check the room details and try again.',
-  INVALID_UPDATE_DATA: 'Invalid update data',
+  INVALID_UPDATE_DATA: 'Check your changes and try again.',
   INVALID_VERIFICATION_PAYLOAD: 'Check the verification details and try again.',
   NETWORK_ERROR: 'Network error',
   RATE_LIMITED: 'Too many requests. Please wait a moment.',
@@ -219,72 +221,73 @@ export const ERROR_MESSAGES = {
     `Keep requests under ${max.toLocaleString('en-NG')} characters.`,
   THE_REQUEST_COULD_NOT_BE_COMPLETED: 'The request could not be completed.',
   THIS_REQUEST_KEY_WAS_ALREADY_USED_FOR_DIFFERENT_DETAILS:
-    'This request key was already used for different details.',
-  TOO_MANY_REQUESTS: 'Too many requests.',
+    'Refresh the page before submitting different details.',
+  TOO_MANY_REQUESTS: 'Please wait a moment before trying again.',
   VALIDATION_ERROR: 'Validation error',
-  VALIDATION_FAILED: 'Validation failed',
-  VERSION_CONFLICT_IDEMPOTENCY_KEY_WAS_USED_FOR_ANOTHER_REQUEST:
+  VALIDATION_FAILED: 'Check the form and try again.',
+  REQUEST_KEY_CONFLICT:
     'VERSION_CONFLICT: Idempotency key was used for another request.',
   VERSION_CONFLICT_REQUEST_IS_IN_PROGRESS:
     'VERSION_CONFLICT: Request is in progress.',
   VERSION_REQUIRED: 'Refresh the page and try again.',
 
   // Uploads, receipts and storage
-  BRAND_UPLOAD_STORAGE_IS_UNAVAILABLE: 'Brand upload storage is unavailable.',
+  BRAND_UPLOAD_STORAGE_IS_UNAVAILABLE:
+    'Image uploads are unavailable right now. Try again later.',
   CHOOSE_RECEIPT: 'Choose a receipt to upload.',
   CHOOSE_TRANSFER_RECEIPT: 'Choose your transfer receipt to upload.',
   COULD_NOT_UPLOAD_RECEIPT: "We couldn't upload the receipt. Please try again.",
   EACH_UPLOAD_PURPOSE_MUST_USE_A_SEPARATE_ORACLE_BUCKET:
     'Each upload purpose must use a separate Oracle bucket.',
-  EVERY_UPLOAD_MUST_BE_A_FILE: 'Every upload must be a file.',
-  FILE_SIZE_LIMIT: (maxMb: number) => `File exceeds size limit of ${maxMb} MB`,
-  INVALID_MULTIPART_UPLOAD: 'Invalid multipart upload',
+  EVERY_UPLOAD_MUST_BE_A_FILE: 'Choose image files to upload.',
+  INVALID_MULTIPART_UPLOAD:
+    "We couldn't read the upload. Choose the file again and retry.",
   INVALID_UPLOAD_KEY: 'Invalid upload key.',
   LOCAL_UPLOADS_ARE_ONLY_AVAILABLE_IN_DEVELOPMENT:
     'Local uploads are only available in development.',
-  NO_FILE_UPLOADED: 'No file uploaded',
-  NO_FILES_WERE_UPLOADED: 'No files were uploaded.',
+  NO_FILES_WERE_UPLOADED: 'Choose at least one photo to upload.',
   ORACLE_STORAGE_IS_NOT_CONFIGURED: 'Oracle storage is not configured.',
   ORACLE_STORAGE_IS_NOT_CONFIGURED_FOR_THIS_UPLOAD:
     'Oracle storage is not configured for this upload.',
   PRIVATE_RECEIPTS_HAVE_NO_PUBLIC_URL: 'Private receipts have no public URL.',
-  PROOF_EMPTY: 'That file is empty. Choose another.',
+  PROOF_EMPTY: 'That file is empty. Choose another file.',
   PROOF_STORAGE_NOT_CONFIGURED:
     "Receipt uploads aren't available right now. Please email the receipt to us.",
   PROOF_TOO_LARGE: (maxMb: number) =>
-    `The file is too large. Keep it under ${maxMb} MB.`,
-  PROOF_TYPE_INVALID: 'Upload a JPG, PNG, WebP or PDF file.',
+    `That file is too large. Choose one that's ${maxMb} MB or smaller.`,
+  PROOF_TYPE_INVALID: 'Choose a JPEG, PNG, WebP or PDF for your receipt.',
   PUBLIC_STORAGE_IS_NOT_CONFIGURED: 'Public storage is not configured.',
   RECEIPT_NOT_FOUND: 'Receipt not found.',
   RECEIPT_STORAGE_FAILED: "We couldn't store the receipt. Please try again.",
   RECEIPT_STORAGE_IS_UNAVAILABLE: 'Receipt storage is unavailable.',
   RECEIPT_UPLOADS_UNAVAILABLE:
-    'Receipt uploads are temporarily unavailable. Please email it to us.',
+    'Receipt uploads are unavailable right now. Please email us your receipt.',
   STORAGE_OBJECT_IS_EMPTY: 'Storage object is empty.',
   STORAGE_PROVIDER_ADAPTER_MISSING: (_id: string) =>
     "Receipt uploads aren't available right now. Please email the receipt to us.",
-  THE_RECEIPT_IMAGE_IS_INVALID_OR_CORRUPTED:
-    'The receipt image is invalid or corrupted.',
+  RECEIPT_IMAGE_UNREADABLE:
+    "We couldn't open that receipt image. Choose a different file.",
   UPLOAD_ERROR: 'Upload error',
   UPLOAD_FAILED: 'Upload failed',
   UPLOAD_STORAGE_UNCONFIGURED: (purpose: string) =>
     `Upload storage is not configured for ${purpose}.`,
 
   // Stay dates, availability and pricing
-  A_PRICING_QUOTE_IS_REQUIRED: 'A pricing quote is required.',
+  A_PRICING_QUOTE_IS_REQUIRED: 'Check the price for your stay first.',
   A_ROOM_TYPE_AND_STAY_DATES_ARE_REQUIRED:
-    'A room type and stay dates are required.',
+    'Choose a room type and your stay dates.',
   A_STAY_IS_REQUIRED_TO_CHECK_AVAILABILITY:
-    'A stay is required to check availability.',
+    'Choose your dates to check availability.',
   A_VALID_STAY_IS_REQUIRED_TO_LOAD_A_QUOTE:
-    'A valid stay is required to load a quote.',
-  AVAILABILITY_SERVICE_UNAVAILABLE: 'Availability service unavailable',
+    'Choose your check-in and check-out dates to see the price.',
+  AVAILABILITY_SERVICE_UNAVAILABLE:
+    "We couldn't check availability. Try again in a moment.",
   AVAILABILITY_UNAVAILABLE:
     "We couldn't check availability right now. Please try again.",
   BOOKING_WINDOW: (days: number) =>
     `We take bookings up to ${days} days ahead. Choose an earlier date.`,
   CALCULATION_ERROR: "We couldn't calculate that. Please check the details.",
-  CHECK_GUEST_COUNT: 'Choose the right number of guests.',
+  CHECK_GUEST_COUNT: 'Check how many adults and children are staying.',
   CHECK_PRICE_AVAILABILITY_FIRST: 'Check the price and availability first.',
   CHECK_STAY_DETAILS: 'Please check the stay details and try again.',
   CHECKIN_IN_PAST: "Check-in can't be in the past.",
@@ -307,11 +310,9 @@ export const ERROR_MESSAGES = {
   DATE_FORMAT_REQUIRED: 'Enter a valid date in YYYY-MM-DD format.',
   EXTRA_BED_REQUIRED: (guests: number, bedPrice: string) =>
     `${guests} guests need the extra bed (${bedPrice}). Add it, or reduce the number of guests.`,
-  FAILED_TO_QUERY_AVAILABILITY:
-    "We couldn't query room availability. Please try again.",
+  FAILED_TO_QUERY_AVAILABILITY: "We couldn't check availability. Try again.",
   FAILED_TO_QUOTE_DATES: "We couldn't quote stay dates. Please try again.",
-  FAILED_TO_QUOTE_STAY_CHANGE:
-    "We couldn't quote stay change. Please try again.",
+  FAILED_TO_QUOTE_STAY_CHANGE: "We couldn't price the new dates. Try again.",
   GROUP_UNAVAILABLE: "This room can't take your group for these dates.",
   HOTEL_TIME_CANNOT_BE_RESOLVED: 'Hotel time cannot be resolved',
   INVALID_CALENDAR_DATE: 'Invalid calendar date.',
@@ -321,7 +322,8 @@ export const ERROR_MESSAGES = {
   INVALID_DATE_FORMAT: 'Enter the date as YYYY-MM-DD.',
   INVALID_END_DATE_FORMAT: 'Choose a valid end date.',
   INVALID_HOTEL_DATE_TIME: 'Invalid hotel date/time',
-  INVALID_OR_UNSUPPORTED_STAY_DATES: 'Invalid or unsupported stay dates.',
+  INVALID_OR_UNSUPPORTED_STAY_DATES:
+    'Choose valid check-in and check-out dates.',
   INVALID_QUOTE_OR_PARAMS:
     "We couldn't calculate the quote. Please check the details.",
   INVALID_QUOTE_PARAMETERS: 'Check the dates and guests, then try again.',
@@ -331,7 +333,8 @@ export const ERROR_MESSAGES = {
   MIN_NIGHTS: (minNights: number) =>
     `This room needs a stay of at least ${minNights} ${minNights === 1 ? 'night' : 'nights'}.`,
   MISSING_AVAILABILITY_PARAMETERS: 'Choose a room type and your dates.',
-  NO_ROOMS_FOR_DATES: 'No rooms matched those dates.',
+  NO_ROOMS_FOR_DATES:
+    'No rooms are available for those dates. Try different dates.',
   NOT_AVAILABLE_FOR_DATES: "That room isn't available for these dates.",
   PRICE_CALCULATION_FAILED: "We couldn't calculate your price.",
   PRICE_CHANGED: 'The price has changed. Please review the new total.',
@@ -352,7 +355,7 @@ export const ERROR_MESSAGES = {
   ROOM_CAPACITY: (adults: number, children: number) =>
     `This room sleeps up to ${adults} adults and ${children} children.`,
   ROOM_CATEGORY_IS_UNAVAILABLE_FOR_THE_SELECTED_DATES:
-    'Room category is unavailable for the selected dates.',
+    'Choose a different room type or different dates.',
   ROOM_NOT_AVAILABLE_NEW_DATES:
     "That room isn't available for the new dates. Choose another room.",
   ROOM_UNAVAILABLE: "That room isn't available.",
@@ -363,7 +366,8 @@ export const ERROR_MESSAGES = {
   SELECT_VALID_STAY_AND_ROOM: 'Choose valid stay dates and an available room.',
   SELECTED_ROOM_NOT_AVAILABLE:
     "That room isn't available for the requested dates.",
-  UNABLE_TO_COMPLETE_LIVE_RATE_CHECK: 'Unable to complete live rate check',
+  UNABLE_TO_COMPLETE_LIVE_RATE_CHECK:
+    "We couldn't check the current price. Try again.",
 
   // Checkout and reservation holds
   CONFIRMATION_EXPIRED_HOLD:
@@ -387,7 +391,8 @@ export const ERROR_MESSAGES = {
   YOUR_HOLD_ON_THIS_ROOM_EXPIRED: 'Your hold on this room expired',
 
   // Guest booking access and changes
-  A_BOOKING_REFERENCE_IS_REQUIRED: 'A booking reference is required.',
+  A_BOOKING_REFERENCE_IS_REQUIRED:
+    'Enter the booking reference from your confirmation email.',
   BOOKING_CANNOT_CANCEL_ONLINE:
     "This booking can't be cancelled online anymore.",
   BOOKING_EMAIL_REQUIRED: 'Enter the email you booked with.',
@@ -408,7 +413,7 @@ export const ERROR_MESSAGES = {
   CHECK_FORM: 'Please check the highlighted details and try again.',
   CSRF_FAILED:
     'This request could not be verified. Reload the page and try again.',
-  DATES_CANNOT_BE_USED: "Those dates can't be used.",
+  DATES_CANNOT_BE_USED: 'Choose different dates for your stay.',
   DATES_CANNOT_CHANGE_ONLINE: "Dates can't be changed online.",
   DATES_CANNOT_CHANGE_ONLINE_TITLE: "Dates can't be changed online",
   DATES_NOT_CHANGED_YET: "Your dates haven't been changed yet.",
@@ -430,15 +435,16 @@ export const ERROR_MESSAGES = {
     'Some details need fixing. Please check the highlighted fields.',
   STAY_COMPLETE_NOTHING_TO_CANCEL:
     "This stay is already complete, so there's nothing to cancel.",
-  THE_BOOKING_CHANGED_OR_IS_NO_LONGER_AVAILABLE_REFRESH_AND_TRY_AGAIN:
-    'The booking changed or is no longer available. Refresh and try again.',
-  VERIFY_BOOKING_FIRST: 'Verify your booking first.',
+  BOOKING_CHANGED:
+    'The booking may have changed. Refresh and review the latest details.',
+  VERIFY_BOOKING_FIRST: 'Verify your booking to continue.',
   VERIFY_BOOKING_TO_VIEW: 'Verify your booking to see it.',
   VERIFY_NOT_FOUND:
     "We couldn't find a booking with those details. Check the reference and email and try again.",
   VERIFY_TOO_MANY_ATTEMPTS:
     'Too many attempts. Please wait before trying again.',
-  WAIT_FOR_EMAIL: 'Please wait before asking for another email.',
+  WAIT_FOR_EMAIL:
+    'Give the email a moment to arrive before requesting another.',
 
   // Reservations, arrivals and departures
   ALREADY_CHECKED_IN_EARLY_LEAVE:
@@ -485,7 +491,7 @@ export const ERROR_MESSAGES = {
     "We couldn't read the check-in response. Please try again.",
   CHECKOUT_FAILED: "We couldn't check the guest out.",
   CHECKOUT_REQUIRED: 'Choose your check-out date.',
-  CHECKOUT_REQUIRES_CHECKIN: 'The guest must be checked in before check-out.',
+  CHECKOUT_REQUIRES_CHECKIN: 'Check the guest in before checking them out.',
   CHECKOUT_RESPONSE_INVALID:
     "We couldn't read the check-out response. Please try again.",
   DATES_ONLY_PENDING_CONFIRMED:
@@ -534,7 +540,8 @@ export const ERROR_MESSAGES = {
   INVALID_DECLINE_DATA: 'Check the decline reason and try again.',
   INVALID_NO_SHOW_DATA: 'Check the no-show details and try again.',
   INVALID_RESERVATION_DATA: 'Check the reservation details and try again.',
-  INVALID_RESERVATION_OR_PAYMENT_ID: 'Invalid reservation or payment ID.',
+  INVALID_RESERVATION_OR_PAYMENT_ID:
+    'Refresh the reservation and select the payment again.',
   INVALID_RESERVATION_QUERY_FILTERS:
     "Some reservation filters aren't valid. Please adjust them and try again.",
   INVALID_ROOM_REASSIGNMENT: 'Choose a valid room and try again.',
@@ -552,7 +559,7 @@ export const ERROR_MESSAGES = {
   ONLY_CONFIRMED_RESERVATIONS_NO_SHOW:
     'Only confirmed reservations can be marked as no-show.',
   ONLY_PENDING_APPROVAL:
-    'Only pending reservations in manual approval mode can be approved or declined.',
+    'You can approve or decline bookings that are waiting for manual review.',
   ONLY_PENDING_CONFIRMED_CANCEL:
     'Only pending or confirmed bookings can be cancelled.',
   ONLY_PENDING_CONFIRMED_RESERVATIONS_CANCEL:
@@ -565,14 +572,14 @@ export const ERROR_MESSAGES = {
   RESERVATION_COMPLETED_OR_CANCELLED:
     'This reservation is already completed or cancelled.',
   RESERVATION_CREATION_RETRIES_EXHAUSTED:
-    'Reservation creation ran out of retries.',
+    "We couldn't create the reservation. Try again.",
   RESERVATION_FULLY_PAID: 'This reservation is already fully paid.',
   RESERVATION_IS_NOT_CHECKED_IN: 'Reservation is not checked in.',
   RESERVATION_NOT_AWAITING_APPROVAL:
     "This reservation isn't waiting for approval.",
   RESERVATION_NOT_FOUND: "We couldn't find that reservation.",
   RESERVATION_VERSION_CONFLICT:
-    'This reservation was changed somewhere else. Reload the page and review the latest details.',
+    'This reservation has changed. Reload the page and review the latest details.',
   ROOM_ALREADY_RESERVED: 'That room is already reserved for these dates.',
   ROOM_REASSIGN_INACTIVE: 'Rooms can only be reassigned on active bookings.',
   ROOM_REASSIGN_NOT_FOUND: "That room doesn't exist or is inactive.",
@@ -593,15 +600,15 @@ export const ERROR_MESSAGES = {
     "You can't record payments for cancelled or expired bookings.",
   CHANGE_NOT_AWAITING_TRANSFER:
     'This date change is not waiting for a transfer.',
-  CONNECTION_TESTING_IS_UNAVAILABLE_FOR_THIS_PAYMENT_ADAPTER:
-    'Connection testing is unavailable for this payment adapter.',
+  PAYMENT_TEST_UNAVAILABLE:
+    "You can't test the connection for this payment provider.",
   COULD_NOT_CANCEL_BOOKING:
     'We could not cancel this booking. Please try again.',
   COULD_NOT_CHANGE_DATES: 'We could not change your dates. Please try again.',
   COULD_NOT_CHECK_DATES: "We couldn't check those dates. Please try again.",
   COULD_NOT_FIND_BOOKING: "We couldn't find that booking. Please try again.",
   COULD_NOT_REACH_SERVER_PAYMENT_UNKNOWN:
-    "We couldn't reach the server. Trying again is safe: it will not take the payment twice. Please try again.",
+    "We couldn't confirm the payment. You can try again without being charged twice.",
   COULD_NOT_REFRESH_BOOKING:
     "We couldn't refresh your booking. Please try again.",
   COULD_NOT_VERIFY_BOOKING:
@@ -618,7 +625,6 @@ export const ERROR_MESSAGES = {
   FAILED_TO_RECORD_PAYMENT: "We couldn't record payment. Please try again.",
   FAILED_TO_REJECT_TRANSFER: "We couldn't reject transfer. Please try again.",
   FAILED_TO_VERIFY_TRANSFER: "We couldn't verify transfer. Please try again.",
-  FILE_TOO_LARGE: 'That file is too large. Choose one under 10 MB.',
   INVALID_EVENT: "We couldn't process that payment update.",
   INVALID_PAYMENT_DATA: 'Check the payment details and try again.',
   INVALID_PAYMENT_REQUEST:
@@ -662,14 +668,15 @@ export const ERROR_MESSAGES = {
     'Payment unresolved for seven days; reconcile with provider',
   PAYMENT_VERIFICATION_PROVIDER_IS_NOT_CONFIGURED:
     'Payment verification provider is not configured',
-  PAYMENT_VERIFICATION_UNAVAILABLE: 'Payment verification unavailable',
+  PAYMENT_VERIFICATION_UNAVAILABLE:
+    "We couldn't verify the payment right now. Try again later.",
   PAYMENTS_NOT_CONFIGURED:
     "Payments aren't available right now. Please try again later.",
-  PAYSTACK_IS_NOT_CONFIGURED_ENVIRONMENT_VARIABLE_PAYMENT_PAYSTACK_SECRET_KEY_IS_MISSING:
+  PAYSTACK_KEY_MISSING:
     'Paystack is not configured. Environment variable PAYMENT_PAYSTACK_SECRET_KEY is missing.',
   PAYSTACK_NOT_CONFIGURED:
     "Card payments aren't available right now. Please try again later.",
-  PAYSTACK_REJECTED_CREDENTIALS_UNAUTHORIZED_CHECK_PAYMENT_PAYSTACK_SECRET_KEY:
+  PAYSTACK_KEY_REJECTED:
     'Paystack rejected credentials (unauthorized). Check PAYMENT_PAYSTACK_SECRET_KEY.',
   POSITIVE_PAYMENT_AMOUNT: 'Enter a payment amount greater than zero.',
   REJECTION_REASON_DETAILED:
@@ -685,11 +692,11 @@ export const ERROR_MESSAGES = {
     'Your session ended. Verify again to continue. The dates you picked are kept.',
   SESSION_ENDED_VERIFY_SAVE:
     'Your session ended. Verify again to save. What you typed is kept.',
-  THE_CONFIGURED_PAYMENT_ADAPTER_IS_UNAVAILABLE_OR_MISSING_CREDENTIALS:
-    'The configured payment adapter is unavailable or missing credentials.',
+  PAYMENT_SETUP_INCOMPLETE:
+    'Ask your administrator to check the payment provider setup.',
   THE_PAYMENT_HOLD_HAS_EXPIRED: 'The payment hold has expired.',
-  THE_PROVIDER_DID_NOT_RETURN_THE_EXPECTED_VERIFICATION_RESPONSE:
-    'The provider did not return the expected verification response.',
+  PAYMENT_RESPONSE_UNEXPECTED:
+    "We couldn't confirm the payment with the provider. Check its status before trying again.",
   UNKNOWN_PAYMENT_PROVIDER: "That payment method isn't available right now.",
   UNSUPPORTED_PAYMENT_PROVIDER_2: 'Unsupported payment provider.',
   VALID_PAYMENT_AMOUNT: 'Enter a valid payment amount.',
@@ -723,20 +730,20 @@ export const ERROR_MESSAGES = {
     "There's no refundable balance left on this reservation.",
   ONLY_MANAGERS_ISSUE_REFUNDS: 'Only managers and owners can issue refunds.',
   OWNERS_ONLY_UNRECONCILE: 'Only owners can unreconcile payments.',
-  PAYOUT_AMOUNT_POSITIVE: 'Payout amount must be greater than zero.',
+  PAYOUT_AMOUNT_POSITIVE: 'Enter a payout amount greater than zero.',
   PAYOUT_EXCEEDS_REFUND_DUE: (amountMinor: number, dueMinor: number) =>
     `The payout (${formatMinor(amountMinor)}) cannot exceed the refund amount due (${formatMinor(dueMinor)}).`,
   PAYOUT_EXCEEDS_REFUND_DUE_SIMPLE: (dueMinor: number) =>
     `The payout can't be more than the refund due (${formatMinor(dueMinor)}).`,
   PAYOUT_EXCEEDS_REMAINING: (amountMinor: number) =>
     `The payout exceeds remaining un-refunded payments (${formatMinor(amountMinor)}).`,
-  PREVIOUS_REFUND_OUTCOME_UNKNOWN_PROVIDER_RECONCILIATION_REQUIRED_BEFORE_RESUBMISSION:
-    'Previous refund outcome unknown; provider reconciliation required before resubmission',
+  REFUND_CHECK_BEFORE_RETRY:
+    'Check the previous refund with the payment provider before trying again.',
   PROVIDER_RECHECK_FAILED:
     "We couldn't recheck this payment with the provider.",
   PROVIDER_REFUND_STATUS: (status: string) => `Provider refund ${status}`,
-  PROVIDER_REFUNDS_ARE_ONLY_AVAILABLE_FOR_ONLINE_PAYMENTS_USE_A_MANUAL_REFUND_METHOD:
-    'Provider refunds are only available for online payments. Use a manual refund method.',
+  MANUAL_REFUND_REQUIRED:
+    'Use a manual refund for payments made outside online checkout.',
   REFUND_ALREADY_PROCESSED: 'This refund has already been processed.',
   REFUND_AMOUNT_BETWEEN: (maxMinor: number) =>
     `Enter a refund between ${formatMinor(0)} and ${formatMinor(maxMinor)}.`,
@@ -748,7 +755,7 @@ export const ERROR_MESSAGES = {
   ) =>
     `The refund (${formatMinor(amountMinor)}) is more than the refundable amount (${formatMinor(refundableMinor)}).`,
   REFUND_AMOUNT_MUST_BE_A_POSITIVE_INTEGER:
-    'Refund amount must be a positive integer.',
+    'Enter a refund of at least ₦0.01, with up to two decimal places.',
   REFUND_AMOUNT_POSITIVE: 'Enter a refund amount greater than zero.',
   REFUND_EXCEEDS_AVAILABLE_BALANCE: (
     amountMinor: number,
@@ -780,53 +787,50 @@ export const ERROR_MESSAGES = {
   VALID_PAYOUT_AMOUNT: 'Enter a valid payout amount.',
 
   // Bank accounts
-  ACCOUNT_NAME_IS_REQUIRED: 'Account name is required',
-  ACCOUNT_NUMBER_MUST_BE_EXACTLY_10_DIGITS:
-    'Account number must be exactly 10 digits',
+  ACCOUNT_NAME_IS_REQUIRED: 'Enter the account name.',
+  ACCOUNT_NUMBER_MUST_BE_EXACTLY_10_DIGITS: 'Enter a 10-digit account number.',
   BANK_ACCOUNT_IS_NOT_CONFIGURED: 'Bank account is not configured',
   BANK_ACCOUNT_NOT_FOUND: 'Bank account not found',
-  BANK_NAME_IS_REQUIRED: 'Bank name is required',
-  BANK_TRANSFER_REQUIRES_AN_ACTIVE_RECEIVING_BANK_ACCOUNT:
-    'Bank transfer requires an active receiving bank account.',
-  CANNOT_DEACTIVATE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN:
-    'Cannot deactivate this account. At least one active bank account is required while bank transfer is an accepted payment method.',
-  CANNOT_DELETE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED:
-    'Cannot delete this account. At least one active bank account is required while bank transfer is an accepted payment method.',
+  BANK_NAME_IS_REQUIRED: 'Enter the bank name.',
+  TRANSFER_ACCOUNT_REQUIRED: 'Add an active bank account to accept transfers.',
+  LAST_TRANSFER_ACCOUNT_DEACTIVATE:
+    'Activate another bank account before turning this one off.',
+  LAST_TRANSFER_ACCOUNT_DELETE:
+    'Activate another bank account before deleting this one.',
   EXPECTED_UNIQUE_BANK_ACCOUNT_IDS: 'Expected unique bank account IDs',
-  FAILED_TO_DELETE_ACCOUNT: 'Failed to delete account.',
+  FAILED_TO_DELETE_ACCOUNT: "We couldn't delete the bank account. Try again.",
   FAILED_TO_NOTIFY_OWNERS_OF_BANK_ACCOUNT_MODIFICATION:
     'Failed to notify owners of bank account modification:',
   FAILED_TO_REORDER_ACCOUNTS: 'Failed to reorder accounts.',
-  FAILED_TO_SAVE_ACCOUNT: 'Failed to save account.',
+  FAILED_TO_SAVE_ACCOUNT: "We couldn't save the bank account. Try again.",
   FAILED_TO_TOGGLE_ACCOUNT_STATUS: 'Failed to toggle account status.',
-  YOU_MUST_HAVE_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED_METHOD:
-    'You must have at least one active bank account while bank transfer is an accepted method.',
+  ACTIVE_TRANSFER_ACCOUNT_REQUIRED:
+    'Keep at least one bank account active while accepting transfers.',
 
   // Contact, enquiries and replies
-  A_CONVERTED_ENQUIRY_CANNOT_BE_REOPENED_OR_CHANGED_TO_ANOTHER_STATUS:
-    'A converted enquiry cannot be reopened or changed to another status.',
-  A_REASON_IS_REQUIRED_FOR_GUEST_DATA_ANONYMISATION:
-    'A reason is required for guest data anonymisation',
+  CONVERTED_ENQUIRY_LOCKED:
+    'This enquiry already has a booking. Manage it from Reservations.',
+  ANONYMISATION_REASON_REQUIRED:
+    "Add a reason for removing the guest's personal details.",
   AN_ERROR_OCCURRED_DURING_BULK_UPDATE: 'An error occurred during bulk update.',
   ANONYMISATION_FAILED: 'Anonymisation failed',
   ASSIGNMENT_FAILED: 'Assignment failed',
   BULK_ACTION_FAILED: 'Bulk action failed',
   CANNOT_CONVERT: 'Cannot convert',
-  CANNOT_OPEN_WHATSAPP_GUEST_PHONE_NUMBER_IS_MISSING:
-    'Cannot open WhatsApp: guest phone number is missing.',
+  WHATSAPP_GUEST_PHONE_REQUIRED:
+    'Add the guest’s phone number before opening WhatsApp.',
   CHOOSE_AN_ACTIVE_STAFF_MEMBER: 'Choose an active staff member.',
   CONSENT_REQUIRED: 'Agree to the Privacy Policy so we can reply to you.',
   CONVERSION_BLOCKED: 'Conversion blocked',
   COULD_NOT_SEND_ENQUIRY: "We couldn't send your enquiry. Please try again.",
   COULD_NOT_SEND_MESSAGE: "We couldn't send your message. Please try again.",
-  CREATE_A_RESERVATION_BEFORE_MARKING_AN_ENQUIRY_CONVERTED:
-    'Create a reservation before marking an enquiry converted.',
-  ENQUIRY_DOES_NOT_SPECIFY_CHECK_IN_AND_CHECK_OUT_DATES:
-    'Enquiry does not specify check-in and check-out dates.',
-  ENQUIRY_IS_MISSING_OR_HAS_NO_USABLE_CONTACT_DETAILS:
+  CONVERSION_BOOKING_REQUIRED:
+    'Create a reservation before marking this enquiry as converted.',
+  ENQUIRY_DATES_REQUIRED: "Add the guest's check-in and check-out dates.",
+  ENQUIRY_CONTACT_UNAVAILABLE:
     'Enquiry is missing or has no usable contact details.',
-  ENQUIRY_LACKS_USABLE_CONTACT_DETAILS_FOR_GUEST_BOOKING:
-    'Enquiry lacks usable contact details for guest booking.',
+  ENQUIRY_CONTACT_REQUIRED:
+    "Add the guest's name and a valid email address or phone number before creating a booking.",
   ENQUIRY_MESSAGE_TOO_LONG: (max: number) =>
     `Keep your message under ${max.toLocaleString('en-NG')} characters.`,
   ENQUIRY_MESSAGE_TOO_SHORT: 'Tell us a little more, at least 10 characters.',
@@ -845,26 +849,25 @@ export const ERROR_MESSAGES = {
   FAILED_TO_RECORD_REPLY: 'Failed to record reply',
   FAILED_TO_SEND_REPLY: 'Failed to send reply',
   FAILED_TO_UPDATE_ENQUIRY: 'Failed to update enquiry',
-  INTERNAL_NOTE_CANNOT_BE_EMPTY: 'Internal note cannot be empty',
+  INTERNAL_NOTE_CANNOT_BE_EMPTY: 'Enter a note.',
   INVALID_ANONYMISATION_REQUEST: 'Invalid anonymisation request',
   INVALID_BULK_ACTION_PAYLOAD: 'Invalid bulk action payload',
   INVALID_ENQUIRY_ID: 'Invalid enquiry ID',
-  INVALID_NOTE_CONTENT: 'Invalid note content',
-  INVALID_REPLY_PAYLOAD: 'Invalid reply payload',
+  INVALID_NOTE_CONTENT: 'Check the note and try again.',
+  INVALID_REPLY_PAYLOAD: 'Check your reply and try again.',
   MESSAGE_NOT_SENT: "Your message wasn't sent.",
-  NOTE_IS_TOO_LONG_MAX_2000_CHARACTERS:
-    'Note is too long (max 2000 characters)',
+  INTERNAL_NOTE_TOO_LONG: 'Use 2,000 characters or fewer for the note.',
   PLEASE_REPLACE_ALL_TEMPLATE_FIELDS_BEFORE_SENDING:
     'Please replace all template fields before sending.',
   PLEASE_SELECT_AT_LEAST_ONE_ENQUIRY: 'Please select at least one enquiry',
   RATE_LIMITED_ENQUIRY:
     'You have sent a few messages already. Please wait a few minutes, or message us on WhatsApp.',
-  REPLY_MESSAGE_CANNOT_BE_EMPTY: 'Reply message cannot be empty',
+  REPLY_MESSAGE_CANNOT_BE_EMPTY: 'Enter a reply.',
   SPAM_ENQUIRIES_CANNOT_BE_CONVERTED_TO_BOOKINGS:
     'Spam enquiries cannot be converted to bookings.',
   SUBJECT_TOO_LONG: 'Keep the subject under 120 characters.',
-  THIS_ENQUIRY_WAS_UPDATED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_AND_TRY_AGAIN:
-    'This enquiry was updated by someone else. Review their changes and try again.',
+  ENQUIRY_CHANGED:
+    'This enquiry has changed. Refresh and review the latest details.',
   THIS_REPLY_IS_ALREADY_BEING_PROCESSED:
     'This reply is already being processed.',
   THIS_RETRY_KEY_BELONGS_TO_A_DIFFERENT_REPLY:
@@ -883,7 +886,7 @@ export const ERROR_MESSAGES = {
   ADMIN_MFA_ALREADY_ENABLED:
     'Two-factor authentication is already on. Turn it off first to set it up again.',
   ADMIN_MFA_EXPIRED: 'Your sign-in attempt expired. Start again.',
-  ADMIN_MFA_INVALID: 'That code is not valid. Try again.',
+  ADMIN_MFA_INVALID: "That code didn't work. Check it and try again.",
   ADMIN_MFA_NOT_ENABLED: "Two-factor authentication isn't enabled.",
   ADMIN_MFA_SETUP_REQUIRED:
     'Owners must set up two-factor authentication before continuing.',
@@ -896,7 +899,8 @@ export const ERROR_MESSAGES = {
   ADMIN_PASSWORD_TOO_SHORT: 'Use at least 10 characters for your password.',
   ADMIN_PASSWORD_UNCHANGED: "Choose a password you haven't used here before.",
   ADMIN_PHONE_TOO_LONG: 'Keep the phone number under 30 characters.',
-  ADMIN_RESET_INVALID: 'This reset link is invalid or has expired.',
+  ADMIN_RESET_INVALID:
+    'This reset link has expired or is invalid. Request a new one.',
   ADMIN_SESSION_EXPIRED: 'Your session expired. Sign in again to continue.',
   ADMIN_STEP_UP_REQUIRED:
     'For your security, enter your password or 2FA code to continue.',
@@ -925,7 +929,7 @@ export const ERROR_MESSAGES = {
   MFA_SECRET_INVALID:
     "We couldn't set up two-factor authentication. Please start again.",
   PASSWORD_IS_REQUIRED_TO_CONFIRM_SENSITIVE_CHANGES:
-    'Password is required to confirm sensitive changes',
+    'Enter your password to confirm this change.',
   PASSWORD_REQUIRED: 'Enter your password.',
   SECURITY_VERIFICATION_REQUIRED: "Verify it's you",
   SIX_DIGIT_CODE_REQUIRED: 'Enter the 6-digit verification code.',
@@ -969,7 +973,8 @@ export const ERROR_MESSAGES = {
   FAILED_TO_UPDATE_STAFF_PROFILE: "We couldn't update. Please try again.",
   INVALID_STAFF_INVITE_INPUT:
     'Check the staff invitation details and try again.',
-  INVALID_STAFF_USER_ID: 'Invalid staff user ID',
+  INVALID_STAFF_USER_ID:
+    'Refresh the staff list and select the staff member again.',
   INVALID_STEP_UP_INPUT: 'Check your password or 2FA code and try again.',
   MANAGERS_ONLY_BACKDATE:
     'Only managers and owners can change a room block to start in the past.',
@@ -996,7 +1001,7 @@ export const ERROR_MESSAGES = {
   STAFF_MEMBER_NOT_FOUND: "We couldn't find that staff member.",
   STAFF_USER_NOT_FOUND: "We couldn't find that staff account.",
   YOUR_ROLE_DOES_NOT_INCLUDE_THIS_PERMISSION:
-    'Your role does not include this permission.',
+    "Your account doesn't have access to this page.",
 
   // Room types and inventory
   A_ROOM_TYPE_ID_IS_REQUIRED: 'A room type ID is required.',
@@ -1169,8 +1174,8 @@ export const ERROR_MESSAGES = {
   ROOMS_HAVE_CONFLICTS: 'Some rooms overlap with other reservations or blocks.',
   SCHEDULING_CONFLICT:
     'That change conflicts with another reservation or block.',
-  UNPUBLISHING_THIS_LEGAL_PAGE_IS_BLOCKED_BECAUSE_THE_PUBLIC_CHECKOUT_FLOW_CONTACT_FORM_AND_FOOTER_REQUIRE_IT:
-    'Unpublishing this legal page is blocked because the public checkout flow, contact form, and footer require it for compliance.',
+  LEGAL_PAGE_REQUIRED:
+    'Keep this page published so guests can access it from checkout, the contact form and the footer.',
   UNPUBLISHING_THIS_PAGE_IS_BLOCKED: 'Unpublishing this page is blocked.',
 
   // Dashboard and reporting
@@ -1205,10 +1210,10 @@ export const ERROR_MESSAGES = {
 
   // Site pages and content management
   ANSWER_IS_REQUIRED: 'Answer is required',
-  BIO_CANNOT_EXCEED_500_CHARACTERS: 'Bio cannot exceed 500 characters',
+  BIO_CANNOT_EXCEED_500_CHARACTERS: 'Use 500 characters or fewer for the bio.',
   COULD_NOT_LOAD_PAGE: "We couldn't load this page. Please try again.",
   DESCRIPTION_CANNOT_EXCEED_1_000_CHARACTERS:
-    'Description cannot exceed 1,000 characters',
+    'Use 1,000 characters or fewer for the description.',
   ERROR_DELETING_ATTRACTION: 'Error deleting attraction.',
   ERROR_DELETING_FACILITY: 'Error deleting facility.',
   ERROR_DELETING_FAQ: 'Error deleting FAQ.',
@@ -1227,59 +1232,52 @@ export const ERROR_MESSAGES = {
   FAQ_NOT_FOUND: 'FAQ not found.',
   FEATURED_TESTIMONIAL_LIMIT: (limit: number) =>
     `A maximum of ${limit} testimonials can be featured on the home page. Remove one before featuring another.`,
-  INVALID_PAGE_SECTIONS: 'Invalid page sections',
+  INVALID_PAGE_SECTIONS: 'Check the page sections before saving.',
   INVALID_REVISION_ID: 'Invalid revision ID',
-  META_DESCRIPTION_MUST_BE_UNDER_320_CHARACTERS:
-    'Meta description must be under 320 characters',
-  META_DESCRIPTION_TOO_LONG: 'Keep the meta description under 320 characters.',
-  META_TITLE_MUST_BE_UNDER_160_CHARACTERS:
-    'Meta title must be under 160 characters',
-  META_TITLE_TOO_LONG: 'Keep the meta title under 160 characters.',
+  META_DESCRIPTION_TOO_LONG:
+    'Use 320 characters or fewer for the meta description.',
+  META_TITLE_TOO_LONG: 'Use 160 characters or fewer for the meta title.',
   NEARBY_ATTRACTION_NOT_FOUND: 'Nearby attraction not found.',
   OPENING_HOURS_CANNOT_EXCEED_255_CHARACTERS:
-    'Opening hours cannot exceed 255 characters',
+    'Use 255 characters or fewer for opening hours.',
   PAGE_BODY_CANNOT_EXCEED_50_000_CHARACTERS:
-    'Page body cannot exceed 50,000 characters',
+    'Use 50,000 characters or fewer for the page body.',
   PAGE_NOT_PUBLISHED: (_slug: string) => "That page isn't available right now.",
   QUESTION_IS_REQUIRED: 'Question is required',
-  QUOTE_CANNOT_EXCEED_600_CHARACTERS: 'Quote cannot exceed 600 characters',
+  QUOTE_CANNOT_EXCEED_600_CHARACTERS:
+    'Use 600 characters or fewer for the quote.',
   QUOTE_IS_REQUIRED: 'Quote is required',
   SITE_PAGE_NOT_FOUND: (slug: string) => `Site page '${slug}' not found.`,
   SLUG_CANNOT_BE_MODIFIED_WITHOUT_CONFIRMATION:
     'Slug cannot be modified without confirmation.',
   SLUG_MIN_TWO: 'Use at least 2 characters for the slug.',
-  SLUG_MUST_BE_LOWERCASE_ALPHANUMERIC_WITH_HYPHENS:
-    'Slug must be lowercase alphanumeric with hyphens',
   SLUG_PATTERN_INVALID:
-    'Use lowercase letters, numbers, and hyphens for the slug.',
-  TARGET_REVISION_NOT_FOUND_OR_DOES_NOT_BELONG_TO_THIS_PAGE:
-    'Target revision not found or does not belong to this page.',
+    'Use lowercase letters and numbers, with hyphens between words.',
+  PAGE_REVISION_NOT_FOUND:
+    'Refresh the page history and choose another version.',
   TEAM_MEMBER_NOT_FOUND: 'Team member not found.',
   TESTIMONIAL_NOT_FOUND: 'Testimonial not found.',
-  THIS_PAGE_WAS_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING:
-    'This page was changed by someone else. Review their changes before saving.',
+  PAGE_CHANGED:
+    'This page has changed. Refresh and review the latest version before saving.',
   TITLE_IS_REQUIRED: 'Title is required',
 
   // Images, gallery and branding
-  ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_FACILITY_WITH_AN_IMAGE:
-    'Alt text is required before publishing a facility with an image',
-  ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_GALLERY_PHOTO:
-    'Alt text is required before publishing a gallery photo',
-  ALT_TEXT_IS_REQUIRED_WHEN_A_GUEST_PHOTO_IS_PROVIDED:
-    'Alt text is required when a guest photo is provided',
-  ALT_TEXT_IS_REQUIRED_WHEN_A_PHOTO_IS_PROVIDED:
-    'Alt text is required when a photo is provided',
+  FACILITY_ALT_REQUIRED:
+    'Add alt text to the facility image before publishing.',
+  GALLERY_ALT_REQUIRED: 'Add alt text to this photo before publishing.',
+  GUEST_PHOTO_ALT_REQUIRED: 'Add alt text for the guest photo.',
+  PHOTO_ALT_REQUIRED: 'Add alt text for the photo.',
   ALT_TEXT_REQUIRED: 'Add alt text for this image.',
   ALT_TEXT_REQUIRED_FOR_ACCESSIBILITY:
     'Add alt text so everyone can understand this image.',
   ALT_TEXT_REQUIRED_PUBLISHING: 'Add alt text before publishing this image.',
-  CANNOT_DELETE_FACILITY_BECAUSE_GALLERY_IMAGES_ARE_LINKED:
-    'Cannot delete facility because gallery images are linked',
+  FACILITY_HAS_PHOTOS:
+    'Remove the links to this facility in the gallery before deleting it.',
   CATEGORY_IS_REQUIRED_FOR_CATEGORIZE_ACTION:
-    'Category is required for categorize action.',
+    'Choose a category for the selected photos.',
   FAILED_TO_DELETE_IMAGE: "We couldn't delete image. Please try again.",
   FAILED_TO_DELETE_PHOTO: "We couldn't delete photo. Please try again.",
-  FAILED_TO_PROCESS_GALLERY_UPLOAD: 'Failed to process gallery upload.',
+  FAILED_TO_PROCESS_GALLERY_UPLOAD: "We couldn't upload the photos. Try again.",
   FAILED_TO_REORDER_PHOTOS: "We couldn't reorder photos. Please try again.",
   FAILED_TO_SET_COVER_PHOTO: "We couldn't set cover photo. Please try again.",
   FAILED_TO_UPDATE_IMAGE: "We couldn't update image. Please try again.",
@@ -1287,13 +1285,12 @@ export const ERROR_MESSAGES = {
     "We couldn't update photo details. Please try again.",
   FAILED_TO_UPLOAD_IMAGE: 'Failed to upload image.',
   FAILED_TO_UPLOAD_PHOTO: "We couldn't upload photo. Please try again.",
-  FAVICON_MUST_BE_A_SQUARE_PNG_IMAGE_OF_AT_LEAST_512X512_PIXELS:
-    'Favicon must be a square PNG image of at least 512x512 pixels.',
+  FAVICON_DIMENSIONS:
+    'Choose a square image at least 512 × 512 pixels for the favicon.',
   GALLERY_PHOTO_NOT_FOUND: 'Gallery photo not found.',
   GALLERY_UPLOAD_FILE_LIMIT: (limit: number) =>
-    `You can upload at most ${limit} files at once.`,
-  HERO_IMAGE_MUST_BE_AT_LEAST_1200PX_WIDE_AND_600PX_HIGH:
-    'Hero image must be at least 1200px wide and 600px high.',
+    `Choose up to ${limit} photos at a time.`,
+  HERO_DIMENSIONS: 'Choose an image at least 1,200 × 600 pixels for the hero.',
   IMAGE_DIMENSIONS_BELOW_MIN: (
     width: number,
     height: number,
@@ -1303,47 +1300,39 @@ export const ERROR_MESSAGES = {
     `This image is ${width}x${height} pixels. Use at least ${minWidth}x${minHeight} pixels.`,
   IMAGE_DIMENSIONS_UNREADABLE:
     "We couldn't read that image. Try uploading it again.",
-  IMAGE_EXCEEDS_THE_PERMITTED_SIZE: 'Image exceeds the permitted size.',
+  IMAGE_EMPTY: 'That file is empty. Choose another image.',
   IMAGE_FILE_REQUIRED: 'Choose an image to upload.',
   IMAGE_FORMAT_UNSUPPORTED: 'Choose a JPEG, PNG, or WebP image.',
-  IMAGE_INVALID: "That image can't be used. Choose a different file.",
+  IMAGE_INVALID: "We couldn't open that image. Choose a different file.",
   IMAGE_IS_REQUIRED: 'Image is required',
   IMAGE_NOT_FOUND: "We couldn't find that image.",
-  IMAGE_TOO_LARGE: 'That image is too large. Choose one under 10 MB.',
-  IMAGE_TOO_SMALL: 'That file is empty or too small. Choose another image.',
+  IMAGE_TOO_LARGE: (maxMb: number) =>
+    `That image is too large. Choose one that's ${maxMb} MB or smaller.`,
   IMAGE_UPLOAD_FAILED: 'Image upload failed.',
-  IMAGES_MUST_BE_BETWEEN_1_BYTE_AND_10_MB:
-    'Images must be between 1 byte and 10 MB.',
   INVALID_BRAND_ASSET_TYPE: 'Invalid brand asset type',
-  INVALID_GALLERY_CATEGORY: 'Invalid gallery category',
+  INVALID_GALLERY_CATEGORY: 'Choose a valid gallery category.',
   INVALID_GALLERY_LIMIT: 'Invalid gallery limit',
-  INVALID_GALLERY_METADATA: 'Invalid gallery metadata',
+  INVALID_GALLERY_METADATA:
+    'Check the category and the linked room type or facility.',
   INVALID_GALLERY_PAGE: 'Invalid gallery page',
-  INVALID_GALLERY_STATUS: 'Invalid gallery status',
-  INVALID_IMAGE_FORMAT: 'Invalid image format.',
+  INVALID_GALLERY_STATUS: 'Choose a valid photo status.',
   INVALID_IMAGE_UPDATE_DATA: 'Check the image details and try again.',
-  INVALID_OR_CORRUPTED_IMAGE: 'Invalid or corrupted image',
-  LOGO_MUST_BE_AT_LEAST_120PX_WIDE_AND_40PX_HIGH:
-    'Logo must be at least 120px wide and 40px high.',
-  MISSING_ALT_TEXT_ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING:
-    'Missing alt text. Alt text is required before publishing.',
+  LOGO_DIMENSIONS: 'Choose an image at least 120 × 40 pixels for the logo.',
   NO_MATCHING_IMAGES_FOUND_FOR_BULK_ACTION:
-    'No matching images found for bulk action.',
-  ONLY_PNG_JPEG_AND_WEBP_IMAGES_ARE_ALLOWED_SVGS_ARE_NOT_ACCEPTED:
-    'Only PNG, JPEG, and WebP images are allowed. SVGs are not accepted.',
+    'Refresh the gallery and select the photos again.',
   PHOTO_USED_BY_PAGE_PREVIEWS: (pages: string) =>
-    `This photo is configured as the Open Graph share preview image for page(s): ${pages}. Select a replacement image on those pages first.`,
+    `Replace the share preview image on ${pages} before deleting this photo.`,
   PHOTO_USED_BY_ROOM_TYPES: (roomTypes: string) =>
-    `This photo is currently set as the primary cover photo for active room type(s): ${roomTypes}. Change their cover photo before deleting.`,
+    `Replace the cover photo for ${roomTypes} before deleting this photo.`,
   ROOM_TYPE_ALT_TEXT_REQUIRED:
     'Add alt text to every photo before publishing this room type.',
-  ROOM_TYPE_MAX_PHOTOS: 'You can add up to 8 photos.',
+  ROOM_TYPE_MAX_PHOTOS:
+    'This room type can have up to 8 photos. Remove one before adding another.',
   SELECT_AT_LEAST_ONE_PHOTO: 'Select at least one photo',
-  SOME_SELECTED_PHOTOS_NO_LONGER_EXIST_REFRESH_THE_GALLERY:
-    'Some selected photos no longer exist. Refresh the gallery.',
-  THIS_IMAGE_IS_USED_BY_SITE_CONTENT_OR_BRANDING_CHOOSE_A_REPLACEMENT_BEFORE_DELETING_IT:
-    'This image is used by site content or branding. Choose a replacement before deleting it.',
-  UNABLE_TO_READ_IMAGE_DIMENSIONS: 'Unable to read image dimensions',
+  GALLERY_SELECTION_STALE:
+    'Some selected photos are gone. Refresh the gallery and select them again.',
+  IMAGE_IN_USE:
+    'Choose a replacement in site content or branding before deleting this image.',
   USE_A_LOCAL_IMAGE_PATH_OR_AN_HTTPS_URL:
     'Use a local image path or an HTTPS URL',
 
@@ -1366,25 +1355,26 @@ export const ERROR_MESSAGES = {
     'Script tags (<script>) are not permitted.',
 
   // Hotel settings and configuration
-  A_VALID_SETTINGS_VERSION_IS_REQUIRED: 'A valid settings version is required',
+  A_VALID_SETTINGS_VERSION_IS_REQUIRED:
+    'Refresh the settings page before saving.',
   ALL_PHONE_NUMBERS_MUST_BE_VALID_E_164_NUMBERS:
-    'All phone numbers must be valid E.164 numbers',
+    'Include the country code in each phone number, for example +2348012345678.',
   BOOKING_COOKIE_SECRET_MISSING:
     "We couldn't start your booking session. Please try again later.",
   CITY_IS_REQUIRED: 'City is required',
   CONSENT_PROVIDER_MISSING:
     "We couldn't load this page. Please try again later.",
   COUNTRY_CODE_MUST_BE_2_CHARACTERS_E_G_NG:
-    'Country code must be 2 characters (e.g. NG)',
+    'Enter a two-letter country code, for example NG.',
   DEPOSIT_CANNOT_EXCEED_99: 'Deposit cannot exceed 99%',
   DEPOSIT_MUST_BE_AT_LEAST_1: 'Deposit must be at least 1%',
   DESCRIPTION_CANNOT_EXCEED_500_CHARACTERS:
-    'Description cannot exceed 500 characters',
+    'Use 500 characters or fewer for the description.',
   DISPLAY_NAME_IS_REQUIRED: 'Display name is required',
   ENGLISH_MUST_REMAIN_ENABLED: 'English must remain enabled',
   FAILED_TO_CREATE_SOCIAL_LINK: 'Failed to create social link.',
   GOOGLE_ANALYTICS_ID_MUST_MATCH_PATTERN_G_XXXXXXXX:
-    'Google Analytics ID must match pattern G-XXXXXXXX',
+    'Enter a Google Analytics measurement ID that starts with G-.',
   HOTEL_POLICY_SETTINGS_ARE_NOT_CONFIGURED:
     'Hotel policy settings are not configured',
   HOTEL_PRICING_SETTINGS_MISSING:
@@ -1394,37 +1384,35 @@ export const ERROR_MESSAGES = {
   HOTEL_SETTINGS_NOT_FOUND: 'Hotel settings not found',
   HOTEL_SETTINGS_NOT_INITIALIZED: 'Hotel settings not initialized',
   HOTEL_SETTINGS_RECORD_NOT_FOUND: 'Hotel settings record not found',
-  INVALID_SETTINGS: 'Invalid settings',
-  MAP_EMBED_URL_MUST_BE_HTTPS_AND_HOSTED_ON_GOOGLE_MAPS_OR_OPENSTREETMAP:
-    'Map embed URL must be HTTPS and hosted on Google Maps or OpenStreetMap',
+  INVALID_SETTINGS: 'Check the settings and try again.',
+  INVALID_MAP_EMBED_URL:
+    'Use an HTTPS embed link from Google Maps or OpenStreetMap.',
   MESSAGE_CANNOT_EXCEED_300_CHARACTERS: 'Message cannot exceed 300 characters',
   META_PIXEL_ID_MUST_BE_NUMERIC_8_TO_20_DIGITS:
     'Meta Pixel ID must be numeric (8 to 20 digits)',
   MINIMUM_NIGHTS_CANNOT_BE_GREATER_THAN_MAXIMUM_NIGHTS:
-    'Minimum nights cannot be greater than maximum nights',
-  MUST_BE_A_VALID_HEX_COLOR_CODE_E_G_0D5C3A:
-    'Must be a valid hex color code (e.g. #0D5C3A)',
-  MUST_BE_A_VALID_IANA_TIMEZONE_E_G_AFRICA_LAGOS:
-    'Must be a valid IANA timezone (e.g. Africa/Lagos)',
+    'Set the minimum stay to no more than the maximum stay.',
+  MUST_BE_A_VALID_HEX_COLOR_CODE_E_G_0D5C3A: 'Enter a color code like #0D5C3A.',
+  INVALID_TIME_ZONE: 'Enter a time zone like Africa/Lagos.',
   MUST_BE_A_VALID_URL: 'Must be a valid URL',
-  MUST_BE_HH_MM_FORMAT: 'Must be HH:MM format',
-  PAY_AT_HOTEL_MODE_REQUIRES_PAY_AT_HOTEL_TO_BE_AN_ACCEPTED_METHOD:
-    'Pay at hotel mode requires "Pay at hotel" to be an accepted method',
+  MUST_BE_HH_MM_FORMAT: 'Enter a time in 24-hour format, for example 14:30.',
+  PAY_AT_HOTEL_REQUIRED:
+    'Enable Pay at hotel as a payment method to use this mode.',
   SERVICE_CHARGE_CANNOT_EXCEED_100: 'Service charge cannot exceed 100%',
   SOCIAL_LINK_ALREADY_EXISTS: (platform: string) =>
     `A link for ${platform} already exists. Please edit the existing entry.`,
   SOCIAL_LINK_NOT_FOUND: 'Social link not found',
   STREET_ADDRESS_IS_REQUIRED: 'Street address is required',
   TAX_PERCENTAGE_CANNOT_EXCEED_100: 'Tax percentage cannot exceed 100%',
-  THESE_SETTINGS_WERE_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING:
-    'These settings were changed by someone else. Review their changes before saving.',
+  SETTINGS_CHANGED:
+    'These settings have changed. Refresh and review the latest settings before saving.',
   TIMEZONE_IS_REQUIRED: 'Timezone is required',
   UNKNOWN_SETTINGS_SECTION: (section: string) =>
     `Unknown settings section: ${section}`,
   URL_IS_REQUIRED: 'URL is required',
-  URL_MUST_USE_HTTPS_PROTOCOL: 'URL must use HTTPS protocol',
-  WHATSAPP_NUMBER_MUST_BE_A_VALID_E_164_PHONE_NUMBER:
-    'WhatsApp number must be a valid E.164 phone number',
+  URL_MUST_USE_HTTPS_PROTOCOL: 'Enter a link that starts with https://.',
+  INVALID_WHATSAPP_FORMAT:
+    'Include the country code, for example +2348012345678.',
 
   // Workers and background tasks
   BACKGROUND_WORKER_IS_NOT_READY: 'Background worker is not ready',

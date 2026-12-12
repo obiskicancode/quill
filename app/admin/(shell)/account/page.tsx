@@ -18,7 +18,6 @@ export default async function AdminAccountPage() {
     <div className="space-y-5">
       <PageHeader
         title="Account"
-        description="Manage your profile, password, two-factor authentication and signed-in devices."
         actions={
           !pending ? (
             <Link

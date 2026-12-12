@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { checkPageUnpublishDependencies } from '@/lib/content/delete-dependencies';
 import { slugify, validateFacilitySlugLock } from '@/lib/content/slug';
 
@@ -13,13 +14,13 @@ describe('Content Delete & Unpublish Dependencies', () => {
   it('2. Blocks unpublishing Terms & Conditions required by checkout and footer', () => {
     const res = checkPageUnpublishDependencies('terms');
     assert.strictEqual(res.canUnpublish, false);
-    assert.ok(res.reason?.includes('checkout flow'));
+    assert.strictEqual(res.reason, ERROR_MESSAGES.LEGAL_PAGE_REQUIRED);
   });
 
   it('3. Blocks unpublishing Privacy Policy required by NDPA and contact form', () => {
     const res = checkPageUnpublishDependencies('privacy');
     assert.strictEqual(res.canUnpublish, false);
-    assert.ok(res.reason?.includes('checkout flow'));
+    assert.strictEqual(res.reason, ERROR_MESSAGES.LEGAL_PAGE_REQUIRED);
   });
 
   it('4. Blocks unpublishing Cancellation Policy and House Rules', () => {

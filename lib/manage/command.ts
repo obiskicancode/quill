@@ -36,7 +36,7 @@ export async function guestReservationCommand(
     logger.error('booking.command_failed', { reference, error });
     return apiFail(
       409,
-      ERROR_MESSAGES.THE_BOOKING_CHANGED_OR_IS_NO_LONGER_AVAILABLE_REFRESH_AND_TRY_AGAIN,
+      ERROR_MESSAGES.BOOKING_CHANGED,
       { code: ERROR_CODES.VERSION_CONFLICT },
       { noCache: true },
     );

@@ -50,7 +50,7 @@ export function GalleryGrid({ images }: { images: Tile[] }) {
       <div className="container-page">
         <SectionHeading
           id="gallery-heading"
-          title="A look around"
+          title="Photo gallery"
           action={<TextLink href="/gallery">View full gallery</TextLink>}
         />
         <div

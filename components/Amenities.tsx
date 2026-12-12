@@ -16,8 +16,7 @@ export function Amenities({ amenities }: { amenities: Amenity[] }) {
       <div className="container-page">
         <SectionHeading
           id="amenities-heading"
-          title="Everything you need for the stay"
-          intro="The practical things, done properly."
+          title="Amenities"
           action={<TextLink href="/amenities">See all amenities</TextLink>}
         />
         <StaggerGroup

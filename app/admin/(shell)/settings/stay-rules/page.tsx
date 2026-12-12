@@ -179,10 +179,7 @@ function StayRulesEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Stay Rules & Policies"
-        description="Check-in/out windows, booking limits, property timezone and guest house rules."
-      />
+      <PageHeader title="Stay Rules & Policies" />
 
       <SettingsNav />
       <div role="alert">

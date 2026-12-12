@@ -316,9 +316,6 @@ export function AdminShell({
             <p className="truncate text-small font-semibold">
               {currentSection?.label ?? 'Your account'}
             </p>
-            <p className="hidden text-caption text-muted-foreground md:block">
-              Property workspace
-            </p>
           </div>
           <ButtonLink
             href="/"

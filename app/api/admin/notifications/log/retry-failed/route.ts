@@ -43,8 +43,7 @@ export async function POST(request: Request) {
       {
         retriedCount: 0,
         skippedCount: 0,
-        message:
-          ERROR_MESSAGES.NO_RETRY_ELIGIBLE_FAILED_NOTIFICATIONS_FOUND_MATCHING_CURRENT_FILTERS,
+        message: ERROR_MESSAGES.NO_NOTIFICATIONS_TO_RETRY,
       },
       { noCache: true },
     );

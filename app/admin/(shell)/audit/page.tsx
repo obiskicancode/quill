@@ -11,10 +11,7 @@ export default async function AdminAuditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Audit Log"
-        description="Review operational events, price adjustments, staff modifications, and security actions."
-      />
+      <PageHeader title="Audit Log" />
       <AuditClient isOwner={context.role === 'owner'} />
     </div>
   );

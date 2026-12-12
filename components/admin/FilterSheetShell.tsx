@@ -7,7 +7,6 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
-  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -20,7 +19,6 @@ interface FilterSheetShellProps {
   /** Tailwind visibility class matching the breakpoint the inline bar hides at. */
   hiddenBelow: 'sm:hidden' | 'lg:hidden';
   title: string;
-  description: ReactNode;
   resultNoun: string;
   /** Omitted while the count is still arriving. */
   resultCount?: number;
@@ -38,7 +36,6 @@ export function FilterSheetShell({
   onOpenChange,
   hiddenBelow,
   title,
-  description,
   resultNoun,
   resultCount,
   onClearAll,
@@ -52,7 +49,6 @@ export function FilterSheetShell({
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
           <p
             role="status"
             className="text-caption font-semibold text-muted-foreground"

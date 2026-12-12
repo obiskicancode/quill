@@ -11,10 +11,7 @@ export default async function AdminPaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Payments"
-        description="Review transactions, verify bank transfers, manage manual refund payouts, and reconcile accounts."
-      />
+      <PageHeader title="Payments" />
       <PaymentsClient isOwner={context.role === 'owner'} />
     </div>
   );

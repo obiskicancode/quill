@@ -59,9 +59,7 @@ export function reservationCommand<T>(
     );
     if (!claim.claimed) {
       if (claim.record?.requestHash !== requestHash)
-        throw new Error(
-          ERROR_MESSAGES.VERSION_CONFLICT_IDEMPOTENCY_KEY_WAS_USED_FOR_ANOTHER_REQUEST,
-        );
+        throw new Error(ERROR_MESSAGES.REQUEST_KEY_CONFLICT);
       if (claim.record?.response) return claim.record.response as T;
       throw new Error(ERROR_MESSAGES.VERSION_CONFLICT_REQUEST_IS_IN_PROGRESS);
     }

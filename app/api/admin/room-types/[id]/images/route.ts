@@ -2,15 +2,20 @@ import crypto from 'crypto';
 import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/constants/images';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { addRoomTypeImage } from '@/lib/db/repositories/inventory.repo';
+import {
+  addRoomTypeImage,
+  RoomPhotoLimitError,
+} from '@/lib/db/repositories/inventory.repo';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import {
-  MAX_IMAGE_FILE_SIZE,
+  InvalidImageError,
   processRoomImage,
   saveProcessedImage,
 } from '@/lib/images/processor';
+import { logger } from '@/lib/logger';
 import { deletePublicAsset } from '@/lib/storage/assets';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +33,8 @@ export async function POST(
 
   let uploaded: { imageUrl: string; thumbnailUrl: string } | undefined;
   try {
-    const formData = await request.formData();
+    const formData = await request.formData().catch(() => null);
+    if (!formData) return apiFail(400, ERROR_MESSAGES.INVALID_MULTIPART_UPLOAD);
     const file = formData.get('file');
     const altText = (formData.get('altText') as string) || '';
     const caption = (formData.get('caption') as string) || '';
@@ -42,8 +48,9 @@ export async function POST(
       return apiFail(422, ERROR_MESSAGES.ALT_TEXT_REQUIRED_FOR_ACCESSIBILITY);
     }
 
-    if (!file.size || file.size > MAX_IMAGE_FILE_SIZE)
-      return apiFail(400, ERROR_MESSAGES.IMAGE_TOO_LARGE);
+    if (!file.size) return apiFail(400, ERROR_MESSAGES.IMAGE_EMPTY);
+    if (file.size > MAX_PHOTO_BYTES)
+      return apiFail(400, ERROR_MESSAGES.IMAGE_TOO_LARGE(MAX_PHOTO_MB));
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
@@ -75,10 +82,16 @@ export async function POST(
         deletePublicAsset(uploaded.imageUrl),
         deletePublicAsset(uploaded.thumbnailUrl),
       ]);
-    const message =
-      error instanceof Error
-        ? error.message
-        : ERROR_MESSAGES.FAILED_TO_UPLOAD_PHOTO;
-    return apiFail(400, message);
+    if (
+      error instanceof InvalidImageError ||
+      error instanceof RoomPhotoLimitError
+    )
+      return apiFail(400, error.message);
+    logger.error('api.request_failed', {
+      error,
+      route: '/api/admin/room-types/[id]/images',
+      operation: 'POST',
+    });
+    return apiFail(500, ERROR_MESSAGES.FAILED_TO_UPLOAD_PHOTO);
   }
 }

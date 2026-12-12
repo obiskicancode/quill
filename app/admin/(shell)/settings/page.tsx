@@ -91,10 +91,7 @@ export default async function SettingsOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Hotel Settings"
-        description="Configure property rules, pricing, payments, policies and automated notifications."
-      />
+      <PageHeader title="Hotel Settings" />
 
       <SettingsNav />
 

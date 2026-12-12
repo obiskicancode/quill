@@ -37,22 +37,20 @@ export async function POST(request: Request) {
     });
 
   if (!(file instanceof File)) {
-    return apiFail(400, ERROR_MESSAGES.NO_FILE_UPLOADED, undefined, {
+    return apiFail(400, ERROR_MESSAGES.IMAGE_FILE_REQUIRED, undefined, {
       noCache: true,
     });
   }
 
-  const maxFileBytes =
-    assetType === 'hero' || isPageUpload ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
-  if (!file.size || file.size > maxFileBytes)
-    return apiFail(
-      400,
-      ERROR_MESSAGES.IMAGE_EXCEEDS_THE_PERMITTED_SIZE,
-      undefined,
-      {
-        noCache: true,
-      },
-    );
+  const maxFileMb = assetType === 'hero' || isPageUpload ? 5 : 2;
+  if (!file.size)
+    return apiFail(400, ERROR_MESSAGES.IMAGE_EMPTY, undefined, {
+      noCache: true,
+    });
+  if (file.size > maxFileMb * 1024 * 1024)
+    return apiFail(400, ERROR_MESSAGES.IMAGE_TOO_LARGE(maxFileMb), undefined, {
+      noCache: true,
+    });
 
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -62,8 +60,7 @@ export async function POST(request: Request) {
   if (!magicCheck.valid) {
     return apiFail(
       400,
-      magicCheck.error ||
-        ERROR_MESSAGES.ONLY_PNG_JPEG_AND_WEBP_IMAGES_ARE_ALLOWED_SVGS_ARE_NOT_ACCEPTED,
+      magicCheck.error || ERROR_MESSAGES.IMAGE_FORMAT_UNSUPPORTED,
       undefined,
       { noCache: true },
     );
@@ -73,18 +70,13 @@ export async function POST(request: Request) {
     .metadata()
     .catch(() => null);
   if (!metadata)
-    return apiFail(400, ERROR_MESSAGES.INVALID_OR_CORRUPTED_IMAGE, undefined, {
+    return apiFail(400, ERROR_MESSAGES.IMAGE_INVALID, undefined, {
       noCache: true,
     });
   if (!metadata.width || !metadata.height) {
-    return apiFail(
-      400,
-      ERROR_MESSAGES.UNABLE_TO_READ_IMAGE_DIMENSIONS,
-      undefined,
-      {
-        noCache: true,
-      },
-    );
+    return apiFail(400, ERROR_MESSAGES.IMAGE_DIMENSIONS_UNREADABLE, undefined, {
+      noCache: true,
+    });
   }
 
   if (assetType === 'favicon') {
@@ -93,34 +85,21 @@ export async function POST(request: Request) {
       metadata.height < 512 ||
       metadata.width !== metadata.height
     ) {
-      return apiFail(
-        400,
-        ERROR_MESSAGES.FAVICON_MUST_BE_A_SQUARE_PNG_IMAGE_OF_AT_LEAST_512X512_PIXELS,
-        undefined,
-        { noCache: true },
-      );
+      return apiFail(400, ERROR_MESSAGES.FAVICON_DIMENSIONS, undefined, {
+        noCache: true,
+      });
     }
   } else if (assetType === 'logo') {
     if (metadata.width < 120 || metadata.height < 40) {
-      return apiFail(
-        400,
-        ERROR_MESSAGES.LOGO_MUST_BE_AT_LEAST_120PX_WIDE_AND_40PX_HIGH,
-        undefined,
-        {
-          noCache: true,
-        },
-      );
+      return apiFail(400, ERROR_MESSAGES.LOGO_DIMENSIONS, undefined, {
+        noCache: true,
+      });
     }
   } else if (assetType === 'hero') {
     if (metadata.width < 1200 || metadata.height < 600) {
-      return apiFail(
-        400,
-        ERROR_MESSAGES.HERO_IMAGE_MUST_BE_AT_LEAST_1200PX_WIDE_AND_600PX_HIGH,
-        undefined,
-        {
-          noCache: true,
-        },
-      );
+      return apiFail(400, ERROR_MESSAGES.HERO_DIMENSIONS, undefined, {
+        noCache: true,
+      });
     }
   }
 
@@ -141,7 +120,7 @@ export async function POST(request: Request) {
     .toBuffer({ resolveWithObject: true })
     .catch(() => null);
   if (!output)
-    return apiFail(400, ERROR_MESSAGES.INVALID_OR_CORRUPTED_IMAGE, undefined, {
+    return apiFail(400, ERROR_MESSAGES.IMAGE_INVALID, undefined, {
       noCache: true,
     });
   let publicUrl: string;

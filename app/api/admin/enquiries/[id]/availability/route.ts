@@ -44,8 +44,7 @@ export async function GET(
         }),
         alternatives: [],
         dateSuggestions: [],
-        errorMessage:
-          ERROR_MESSAGES.ENQUIRY_DOES_NOT_SPECIFY_CHECK_IN_AND_CHECK_OUT_DATES,
+        errorMessage: ERROR_MESSAGES.ENQUIRY_DATES_REQUIRED,
       },
       { noCache: true },
     );

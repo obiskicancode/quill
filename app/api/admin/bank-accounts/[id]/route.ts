@@ -57,7 +57,7 @@ export async function PATCH(
   if (result.kind === 'last-active')
     return apiFail(
       400,
-      ERROR_MESSAGES.CANNOT_DEACTIVATE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN,
+      ERROR_MESSAGES.LAST_TRANSFER_ACCOUNT_DEACTIVATE,
       undefined,
       { noCache: true },
     );
@@ -92,7 +92,7 @@ export async function DELETE(
   if (result.kind === 'last-active')
     return apiFail(
       400,
-      ERROR_MESSAGES.CANNOT_DELETE_THIS_ACCOUNT_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_IS_REQUIRED_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED,
+      ERROR_MESSAGES.LAST_TRANSFER_ACCOUNT_DELETE,
       undefined,
       { noCache: true },
     );

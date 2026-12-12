@@ -56,8 +56,8 @@ export default async function RoomsPage() {
         />
         <Reveal delay={0.15}>
           <p className="mt-4 max-w-2xl text-body-lg text-ink/85">
-            Compare our rooms and apartments side by side. Add your dates to see
-            the total for your stay, with taxes and fees shown up front.
+            Add your dates to see the total for your stay, including taxes and
+            fees.
           </p>
         </Reveal>
       </section>

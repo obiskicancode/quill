@@ -211,10 +211,7 @@ export default async function ContentHubPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Content Management"
-        description="Edit public website pages, photo library, hotel facilities, guest testimonials, and team profiles."
-      />
+      <PageHeader title="Content Management" />
 
       <ContentNav />
 

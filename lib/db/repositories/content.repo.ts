@@ -647,8 +647,7 @@ export async function applyAdminGalleryBulkAction(params: {
         if (!image.altText?.trim())
           blocked.push({
             id: image.id,
-            reason:
-              ERROR_MESSAGES.MISSING_ALT_TEXT_ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING,
+            reason: ERROR_MESSAGES.ALT_TEXT_REQUIRED_PUBLISHING,
           });
       }
       if (eligible.length)

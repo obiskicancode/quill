@@ -179,10 +179,7 @@ function ContactSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Contact & Location Settings"
-        description="Public guest contact methods, map coordinates, WhatsApp links and social handles."
-      />
+      <PageHeader title="Contact & Location Settings" />
 
       <SettingsNav />
       <div role="alert">

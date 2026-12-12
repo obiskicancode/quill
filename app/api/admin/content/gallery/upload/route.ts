@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/constants/images';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import {
@@ -12,9 +13,9 @@ import {
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import {
+  InvalidImageError,
   processRoomImage,
   saveProcessedImage,
-  validateImageMagicBytes,
 } from '@/lib/images/processor';
 import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
@@ -32,7 +33,8 @@ export async function POST(request: NextRequest) {
   if (!guard.ok) return guard.response;
 
   try {
-    const formData = await request.formData();
+    const formData = await request.formData().catch(() => null);
+    if (!formData) return apiFail(400, ERROR_MESSAGES.INVALID_MULTIPART_UPLOAD);
     const entries = formData.getAll('files');
     if (entries.some((entry) => !(entry instanceof File)))
       return apiFail(400, ERROR_MESSAGES.EVERY_UPLOAD_MUST_BE_A_FILE);
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest) {
       );
     const { category, roomTypeId, facilityId } = metadata.data;
 
-    if (!files || files.length === 0) {
+    if (files.length === 0) {
       return apiFail(400, ERROR_MESSAGES.NO_FILES_WERE_UPLOADED);
     }
 
@@ -77,22 +79,13 @@ export async function POST(request: NextRequest) {
     for (const [fileIndex, file] of files.entries()) {
       const writtenPaths: string[] = [];
       try {
-        if (!file.size || file.size > 10 * 1024 * 1024)
-          throw new Error(
-            ERROR_MESSAGES.IMAGES_MUST_BE_BETWEEN_1_BYTE_AND_10_MB,
+        if (!file.size) throw new InvalidImageError(ERROR_MESSAGES.IMAGE_EMPTY);
+        if (file.size > MAX_PHOTO_BYTES)
+          throw new InvalidImageError(
+            ERROR_MESSAGES.IMAGE_TOO_LARGE(MAX_PHOTO_MB),
           );
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
-
-        const magic = validateImageMagicBytes(buffer);
-        if (!magic.valid) {
-          errors.push({
-            filename: file.name,
-            fileIndex,
-            error: magic.error || ERROR_MESSAGES.INVALID_IMAGE_FORMAT,
-          });
-          continue;
-        }
 
         const processed = await processRoomImage(buffer);
         const randomId = crypto.randomUUID();
@@ -131,13 +124,20 @@ export async function POST(request: NextRequest) {
             publicAssetStorage('gallery').deleteObject(key),
           ),
         );
+        if (!(fileErr instanceof InvalidImageError)) {
+          logger.error('api.request_failed', {
+            error: fileErr,
+            route: '/api/admin/content/gallery/upload',
+            operation: 'upload_photo',
+          });
+        }
         errors.push({
           filename: file.name,
           fileIndex,
           error:
-            fileErr instanceof Error
+            fileErr instanceof InvalidImageError
               ? fileErr.message
-              : ERROR_MESSAGES.PROCESSING_FAILED,
+              : ERROR_MESSAGES.FAILED_TO_UPLOAD_PHOTO,
         });
       }
     }
@@ -172,11 +172,6 @@ export async function POST(request: NextRequest) {
       operation: 'POST',
     });
 
-    return apiFail(
-      500,
-      err instanceof Error
-        ? err.message
-        : ERROR_MESSAGES.FAILED_TO_PROCESS_GALLERY_UPLOAD,
-    );
+    return apiFail(500, ERROR_MESSAGES.FAILED_TO_PROCESS_GALLERY_UPLOAD);
   }
 }

@@ -56,11 +56,7 @@ export default async function NotificationTemplatePage({
           </pre>
         </>
       ) : (
-        <p>
-          {
-            ERROR_MESSAGES.TEMPLATE_UNAVAILABLE_COMPLETE_THE_NOTIFICATION_SERVICE_SETUP_AND_CREATE_THIS_TEMPLATE
-          }
-        </p>
+        <p>{ERROR_MESSAGES.TEMPLATE_SETUP_REQUIRED}</p>
       )}
       <NotificationTestButton templateKey={key} />
     </div>

@@ -451,6 +451,8 @@ export async function reorderRoomTypes(
   });
 }
 
+export class RoomPhotoLimitError extends Error {}
+
 /** Adds a gallery image to a room type and returns the admin image row. */
 export async function addRoomTypeImage(params: {
   roomTypeId: string;
@@ -481,7 +483,7 @@ export async function addRoomTypeImage(params: {
     .where(eq(galleryImages.roomTypeId, roomTypeId));
 
   if (Number(imgCount?.count ?? 0) >= 8) {
-    throw new Error(ERROR_MESSAGES.ROOM_TYPE_MAX_PHOTOS);
+    throw new RoomPhotoLimitError(ERROR_MESSAGES.ROOM_TYPE_MAX_PHOTOS);
   }
 
   const [maxOrder] = await db

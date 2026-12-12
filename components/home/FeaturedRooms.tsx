@@ -20,7 +20,7 @@ export async function FeaturedRooms({ rooms }: { rooms: Room[] }) {
         <SectionHeading
           id="rooms-heading"
           title="Rooms and apartments"
-          intro="Pick the space that suits your stay. Prices are per night."
+          intro="Prices are per night."
           action={<TextLink href="/rooms">See all rooms</TextLink>}
         />
         {visible.length > 0 ? (

@@ -27,7 +27,7 @@ export function OccupancyStrip({ days }: { days: OccupancyDay[] }) {
     <Reveal as="section">
       <AdminCard
         title="Next 14 days occupancy"
-        description="Daily occupancy percentage and scheduled movements. Click any day to view in calendar."
+        description="Select a day to open it in the calendar."
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-muted-foreground">
             <div className="flex flex-wrap items-center gap-3">

@@ -222,9 +222,7 @@ export function ReplyModal({
 
   function openWhatsApp() {
     if (!enquiry.phone) {
-      setError(
-        ERROR_MESSAGES.CANNOT_OPEN_WHATSAPP_GUEST_PHONE_NUMBER_IS_MISSING,
-      );
+      setError(ERROR_MESSAGES.WHATSAPP_GUEST_PHONE_REQUIRED);
       return;
     }
 

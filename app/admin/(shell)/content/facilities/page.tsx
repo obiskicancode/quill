@@ -133,10 +133,7 @@ export default function FacilitiesAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Facilities & Amenities"
-        description="Manage hotel facilities, swimming pool, wellness lounge, opening hours, and booking enquiry topics."
-      />
+      <PageHeader title="Facilities & Amenities" />
 
       <ContentNav />
       {error && (
@@ -153,15 +150,9 @@ export default function FacilitiesAdminPage() {
       </div>
 
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-small font-semibold text-ink">
-            Hotel Facilities ({facilities.length})
-          </h2>
-          <p className="text-caption text-muted-foreground">
-            Use the Move Up and Move Down buttons to control the public display
-            order.
-          </p>
-        </div>
+        <h2 className="text-small font-semibold text-ink">
+          Hotel Facilities ({facilities.length})
+        </h2>
 
         <Button
           type="button"
@@ -206,8 +197,7 @@ export default function FacilitiesAdminPage() {
                     colSpan={6}
                     className="py-12 text-center text-muted-foreground"
                   >
-                    No facilities created yet. Click &quot;Add Facility&quot; to
-                    add your first.
+                    No facilities yet.
                   </TableCell>
                 </TableRow>
               ) : (

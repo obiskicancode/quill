@@ -100,10 +100,7 @@ export default function FaqsAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Frequently Asked Questions"
-        description="Help guests find immediate answers to arrival, payment, amenities, and policy questions on the Contact page."
-      />
+      <PageHeader title="Frequently Asked Questions" />
 
       <ContentNav />
       {error && (
@@ -125,8 +122,7 @@ export default function FaqsAdminPage() {
             Frequently Asked Questions ({faqs.length})
           </h2>
           <p className="text-caption text-muted-foreground">
-            {publishedCount} published on the public Contact page. Reorder using
-            Move Up and Down.
+            {publishedCount} published on the Contact page
           </p>
         </div>
 
@@ -174,8 +170,7 @@ export default function FaqsAdminPage() {
                     colSpan={5}
                     className="py-12 text-center text-muted-foreground"
                   >
-                    No FAQs added yet. Click &quot;Add FAQ&quot; to answer
-                    common guest questions.
+                    No FAQs yet.
                   </TableCell>
                 </TableRow>
               ) : (

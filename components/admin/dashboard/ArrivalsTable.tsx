@@ -59,9 +59,7 @@ export function ArrivalsTable({
         description={`${rows.length} ${rows.length === 1 ? 'guest' : 'guests'} arriving today`}
       >
         {rows.length === 0 ? (
-          <AdminEmpty title="No arrivals today">
-            There are no guests scheduled to check in today.
-          </AdminEmpty>
+          <AdminEmpty title="No arrivals today" />
         ) : (
           <div>
             <Table className="hidden w-full text-left text-small md:table">

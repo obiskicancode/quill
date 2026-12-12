@@ -203,10 +203,7 @@ function PaymentsSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Payments & Confirmation"
-        description="Online payment providers, booking confirmation modes, checkout hold timer, and bank accounts."
-      />
+      <PageHeader title="Payments & Confirmation" />
 
       <SettingsNav />
       <div role="alert">

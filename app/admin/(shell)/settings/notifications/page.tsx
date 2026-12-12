@@ -20,7 +20,7 @@ export default async function NotificationTemplatesPage() {
       <p>
         {notificationServiceConfigured()
           ? 'Notification service configured. Use a test email to verify delivery.'
-          : ERROR_MESSAGES.NOTIFICATION_SERVICE_SETUP_IS_REQUIRED_CONTACT_YOUR_DEPLOYMENT_ADMINISTRATOR}
+          : ERROR_MESSAGES.NOTIFICATION_SETUP_REQUIRED}
       </p>
       <p>
         Email is supported. WhatsApp messages are composed and sent manually;

@@ -530,7 +530,7 @@ export function MarkdownEditor({
               </div>
               {richBlocks.length === 0 ? (
                 <p className="py-8 text-center text-small text-muted-foreground/60 italic">
-                  Preview will appear here as you type...
+                  Nothing to preview yet.
                 </p>
               ) : (
                 <div className="prose prose-neutral max-w-none">

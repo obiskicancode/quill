@@ -42,19 +42,16 @@ export async function POST(request: Request) {
   }
   const provider = body?.provider || activeProvider;
   if (provider !== activeProvider || !isPaymentProviderAvailable())
-    return apiFail(
-      400,
-      ERROR_MESSAGES.THE_CONFIGURED_PAYMENT_ADAPTER_IS_UNAVAILABLE_OR_MISSING_CREDENTIALS,
-      undefined,
-      { noCache: true },
-    );
+    return apiFail(400, ERROR_MESSAGES.PAYMENT_SETUP_INCOMPLETE, undefined, {
+      noCache: true,
+    });
 
   if (provider === 'paystack') {
     const secretKey = config.PAYMENT.PAYSTACK.SECRET_KEY?.trim();
     if (!secretKey) {
       return apiFail(
         400,
-        ERROR_MESSAGES.PAYSTACK_IS_NOT_CONFIGURED_ENVIRONMENT_VARIABLE_PAYMENT_PAYSTACK_SECRET_KEY_IS_MISSING,
+        ERROR_MESSAGES.PAYSTACK_KEY_MISSING,
         { provider: 'paystack', connected: false },
         { noCache: true },
       );
@@ -70,7 +67,7 @@ export async function POST(request: Request) {
       if (res.status === 401) {
         return apiFail(
           400,
-          ERROR_MESSAGES.PAYSTACK_REJECTED_CREDENTIALS_UNAUTHORIZED_CHECK_PAYMENT_PAYSTACK_SECRET_KEY,
+          ERROR_MESSAGES.PAYSTACK_KEY_REJECTED,
           {
             provider: 'paystack',
             connected: false,
@@ -82,7 +79,7 @@ export async function POST(request: Request) {
       if (!res.ok || !(await res.json().catch(() => null))?.status)
         return apiFail(
           502,
-          ERROR_MESSAGES.THE_PROVIDER_DID_NOT_RETURN_THE_EXPECTED_VERIFICATION_RESPONSE,
+          ERROR_MESSAGES.PAYMENT_RESPONSE_UNEXPECTED,
           undefined,
           { noCache: true },
         );
@@ -116,12 +113,7 @@ export async function POST(request: Request) {
     }
   }
 
-  return apiFail(
-    400,
-    ERROR_MESSAGES.CONNECTION_TESTING_IS_UNAVAILABLE_FOR_THIS_PAYMENT_ADAPTER,
-    undefined,
-    {
-      noCache: true,
-    },
-  );
+  return apiFail(400, ERROR_MESSAGES.PAYMENT_TEST_UNAVAILABLE, undefined, {
+    noCache: true,
+  });
 }

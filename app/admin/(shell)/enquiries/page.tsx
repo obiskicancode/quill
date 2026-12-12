@@ -292,11 +292,6 @@ export default function EnquiriesInboxPage() {
                   ? 'No enquiries match your filters'
                   : 'No enquiries found'}
               </h3>
-              <p className="mx-auto max-w-sm text-caption text-muted-foreground">
-                {isFiltered
-                  ? 'Try adjusting or clearing your active filters to view other enquiries.'
-                  : 'Enquiries from your website booking and contact forms will appear here.'}
-              </p>
               {isFiltered && (
                 <Button
                   variant="secondary"

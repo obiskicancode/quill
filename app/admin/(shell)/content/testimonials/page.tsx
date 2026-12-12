@@ -112,10 +112,7 @@ export default function TestimonialsAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Guest Testimonials"
-        description="Curate verified guest reviews, ratings, room associations, and the home page featured carousel."
-      />
+      <PageHeader title="Guest Testimonials" />
 
       <ContentNav />
       {error && (
@@ -137,8 +134,7 @@ export default function TestimonialsAdminPage() {
             Guest Testimonials ({testimonials.length})
           </h2>
           <p className="text-caption text-muted-foreground">
-            {featuredCount} of 6 featured on the home page. Reorder using Move
-            Up and Down.
+            {featuredCount} of 6 featured on the home page
           </p>
         </div>
 
@@ -186,8 +182,7 @@ export default function TestimonialsAdminPage() {
                     colSpan={7}
                     className="py-12 text-center text-muted-foreground"
                   >
-                    No testimonials added yet. Click &quot;Add Testimonial&quot;
-                    to add verified guest reviews.
+                    No testimonials yet.
                   </TableCell>
                 </TableRow>
               ) : (

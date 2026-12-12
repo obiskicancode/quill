@@ -237,12 +237,8 @@ export function CalendarClient({ initialData, role }: CalendarClientProps) {
         <div className="flex h-96 flex-col items-center justify-center rounded-card border border-line bg-paper p-6 text-center">
           <BedDouble className="size-10 text-muted-foreground" />
           <h2 className="mt-2 text-h3 font-semibold text-ink">
-            No Rooms Configured
+            No rooms to show
           </h2>
-          <p className="mt-1 max-w-md text-small text-muted-foreground">
-            There are no rooms found in the property inventory matching this
-            filter.
-          </p>
           <Link
             href="/admin/rooms"
             className="mt-4 inline-flex items-center gap-1.5 rounded-control bg-ink px-4 py-2 text-small font-semibold text-paper hover:opacity-90 focus:outline-hidden"

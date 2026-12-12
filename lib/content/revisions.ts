@@ -168,9 +168,7 @@ export async function restorePageRevision(params: {
       .limit(1);
 
     if (!revision || revision.pageId !== pageId) {
-      throw new Error(
-        ERROR_MESSAGES.TARGET_REVISION_NOT_FOUND_OR_DOES_NOT_BELONG_TO_THIS_PAGE,
-      );
+      throw new Error(ERROR_MESSAGES.PAGE_REVISION_NOT_FOUND);
     }
 
     const snapshot = (revision.content ?? {}) as Record<string, unknown>;

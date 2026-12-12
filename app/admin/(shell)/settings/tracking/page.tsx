@@ -134,10 +134,7 @@ function TrackingSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Tracking & Language Settings"
-        description="Analytics tags, Meta pixel IDs, cookie consent behavior and language intent."
-      />
+      <PageHeader title="Tracking & Language Settings" />
 
       <SettingsNav />
       <div role="alert">

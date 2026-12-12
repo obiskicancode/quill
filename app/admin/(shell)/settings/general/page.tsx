@@ -105,7 +105,6 @@ function GeneralSettingsEditor({
 
       toast.add({
         title: 'Image uploaded',
-        description: 'Asset processed and optimized.',
         type: 'success',
       });
     } catch (error) {
@@ -160,10 +159,7 @@ function GeneralSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="General Settings"
-        description="Brand identity, visual assets, legal information and hero presentation."
-      />
+      <PageHeader title="General Settings" />
 
       <SettingsNav />
       <div role="alert">

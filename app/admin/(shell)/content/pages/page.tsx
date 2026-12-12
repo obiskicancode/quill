@@ -22,20 +22,6 @@ export const metadata = {
   title: 'Site Pages | Admin',
 };
 
-const FIXED_PAGE_DESCRIPTIONS: Record<string, string> = {
-  home: 'Main landing page, hero intro, why choose us highlights, and reservation search.',
-  about:
-    'Hotel background, core hospitality values, expectations, and staff leadership.',
-  terms:
-    'Guest booking terms, reservation conditions, payment schedules and liability.',
-  privacy:
-    'Data protection policy aligned with the Nigeria Data Protection Act (NDPA 2023).',
-  'cancellation-policy':
-    'Cancellation windows, refund tiers, no-show rules, and processing timelines.',
-  'house-rules':
-    'Check-in/out clock times, noise regulations, pet rules, and smoking policy.',
-};
-
 async function getSitePagesList() {
   const pages = await db
     .select({
@@ -68,7 +54,6 @@ async function getSitePagesList() {
 
     list.push({
       ...page,
-      description: FIXED_PAGE_DESCRIPTIONS[page.slug] || 'Site page content.',
       editorName,
     });
   }
@@ -83,10 +68,7 @@ export default async function SitePagesListPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Site Pages"
-        description="Edit public pages, structured section cards, SEO meta descriptions, and legal policies."
-      />
+      <PageHeader title="Site Pages" />
 
       <ContentNav />
 
@@ -94,12 +76,8 @@ export default async function SitePagesListPage() {
         <div className="flex items-center justify-between border-b border-line bg-muted/40 px-5 py-3.5">
           <div>
             <h2 className="text-small font-semibold text-ink">
-              Fixed Site Pages ({pages.length})
+              {pages.length} pages
             </h2>
-            <p className="text-caption text-muted-foreground">
-              Page URLs are fixed to ensure routing consistency with public
-              guest links.
-            </p>
           </div>
         </div>
 
@@ -108,7 +86,6 @@ export default async function SitePagesListPage() {
             <TableHeader className="border-b border-line bg-muted font-semibold text-muted-foreground">
               <TableRow>
                 <TableHead className="px-5 py-3">Page Title & Slug</TableHead>
-                <TableHead className="px-5 py-3">Summary</TableHead>
                 <TableHead className="px-5 py-3">Status</TableHead>
                 <TableHead className="px-5 py-3">Last Updated</TableHead>
                 <TableHead className="px-5 py-3 text-right">Actions</TableHead>
@@ -127,10 +104,6 @@ export default async function SitePagesListPage() {
                       <div className="mt-0.5 font-mono text-caption text-muted-foreground">
                         {sitePagePublicPath(p.slug)}
                       </div>
-                    </TableCell>
-
-                    <TableCell className="line-clamp-2 max-w-xs px-5 py-3.5 text-muted-foreground">
-                      {p.description}
                     </TableCell>
 
                     <TableCell className="px-5 py-3.5">

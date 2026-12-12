@@ -332,10 +332,7 @@ export default function GalleryAdminPage() {
 
   return (
     <div className="space-y-6 pb-24">
-      <PageHeader
-        title="Photo Gallery"
-        description="Manage the hotel image library, responsive WebP photos, accessibility alt texts, and categorization."
-      />
+      <PageHeader title="Photo Gallery" />
 
       <ContentNav />
       {error && (
@@ -497,12 +494,10 @@ export default function GalleryAdminPage() {
               : 'Select All on Page'}
           </Button>
           <span>•</span>
-          <span>Showing {images.length} photo(s)</span>
+          <span>
+            {images.length} {images.length === 1 ? 'photo' : 'photos'}
+          </span>
         </div>
-
-        <span className="text-caption italic">
-          Ordering applies within each category.
-        </span>
       </div>
 
       {isLoading ? (
@@ -515,12 +510,10 @@ export default function GalleryAdminPage() {
             <ImageIcon className="size-6" />
           </div>
           <h3 className="text-small font-semibold text-ink">
-            Upload your first photos
+            {stats.overallTotal > 0
+              ? 'No photos match your filters'
+              : 'No photos yet'}
           </h3>
-          <p className="mx-auto max-w-sm text-caption text-muted-foreground">
-            Build Quill Apartments&apos; photo library. Upload room photos,
-            amenities, exterior views, and local surroundings.
-          </p>
           <Button
             type="button"
             size="sm"

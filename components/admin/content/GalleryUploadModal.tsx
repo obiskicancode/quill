@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_PHOTO_MB } from '@/constants/images';
 import { useUploadGallery } from '@/hooks/services/admin/use-content';
 import { GalleryUploadFormSchema } from '@/schemas/content-admin.schema';
 import { MAX_GALLERY_BATCH_SIZE } from '@/types/content-admin.types';
@@ -78,7 +79,9 @@ export function GalleryUploadModal({
     if (queuedFiles.length + files.length > MAX_GALLERY_BATCH_SIZE) {
       toast.add({
         title: 'Batch limit',
-        description: `You can upload up to ${MAX_GALLERY_BATCH_SIZE} photos per batch.`,
+        description: ERROR_MESSAGES.GALLERY_UPLOAD_FILE_LIMIT(
+          MAX_GALLERY_BATCH_SIZE,
+        ),
         type: 'warning',
       });
       return;
@@ -173,7 +176,7 @@ export function GalleryUploadModal({
                 Upload Gallery Photos
               </DialogTitle>
               <p className="text-caption text-muted-foreground">
-                Upload up to 20 images (JPEG, PNG or WebP up to 10 MB each).
+                Up to {MAX_GALLERY_BATCH_SIZE} photos at a time
               </p>
             </div>
           </div>
@@ -360,11 +363,10 @@ export function GalleryUploadModal({
             >
               <UploadCloud className="mb-2 size-8 text-brand/80" />
               <span className="text-caption font-semibold text-ink">
-                Click to select files or drag and drop
+                Choose photos
               </span>
               <span className="mt-0.5 text-caption text-muted-foreground">
-                JPEG, PNG, WebP up to 10 MB per photo (Responsive sizes,
-                thumbnail & blur placeholder generated automatically)
+                JPEG, PNG or WebP, up to {MAX_PHOTO_MB} MB each
               </span>
               <input
                 ref={fileInputRef}

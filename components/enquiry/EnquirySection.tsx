@@ -15,10 +15,7 @@ export function EnquirySection({ whatsappHref, refCode }: EnquirySectionProps) {
     <section aria-labelledby="enquiry-intro-title" className="section-y">
       <div className="container-page max-w-3xl">
         <div>
-          <p className="text-small font-semibold tracking-wide text-brand-ink uppercase">
-            Booking enquiries
-          </p>
-          <h2 id="enquiry-intro-title" className="mt-2 font-display text-h2">
+          <h2 id="enquiry-intro-title" className="font-display text-h2">
             Need help with a booking?
           </h2>
           <p className="mt-3 max-w-3xl text-body-lg text-ink/85">

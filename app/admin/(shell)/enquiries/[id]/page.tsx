@@ -226,8 +226,7 @@ export default function EnquiryDetailPage() {
     ) {
       toast.add({
         title: ERROR_MESSAGES.CANNOT_CONVERT,
-        description:
-          ERROR_MESSAGES.ENQUIRY_LACKS_USABLE_CONTACT_DETAILS_FOR_GUEST_BOOKING,
+        description: ERROR_MESSAGES.ENQUIRY_CONTACT_REQUIRED,
         type: 'error',
       });
       return;

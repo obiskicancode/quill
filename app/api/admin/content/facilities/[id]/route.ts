@@ -148,8 +148,7 @@ export async function DELETE(
     } else {
       return apiFail(
         400,
-        depCheck.blockingMessage ||
-          ERROR_MESSAGES.CANNOT_DELETE_FACILITY_BECAUSE_GALLERY_IMAGES_ARE_LINKED,
+        depCheck.blockingMessage || ERROR_MESSAGES.FACILITY_HAS_PHOTOS,
         {
           linkedImageCount: depCheck.linkedImageCount,
           linkedImages: depCheck.linkedImages,

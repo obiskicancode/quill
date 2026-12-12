@@ -106,10 +106,7 @@ export default async function NotificationDeliveryLogPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Notification Delivery Log"
-        description="Audit log of message attempts, delivery statuses, errors and retries."
-      />
+      <PageHeader title="Notification Delivery Log" />
 
       <SettingsNav />
 

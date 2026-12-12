@@ -63,9 +63,7 @@ export function DeparturesTable({
         description={`${rows.length} ${rows.length === 1 ? 'room' : 'rooms'} scheduled for check out`}
       >
         {rows.length === 0 ? (
-          <AdminEmpty title="No departures today">
-            There are no guests scheduled to depart today.
-          </AdminEmpty>
+          <AdminEmpty title="No departures today" />
         ) : (
           <div>
             <Table className="hidden w-full text-left text-small md:table">

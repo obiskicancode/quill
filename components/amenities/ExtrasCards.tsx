@@ -16,7 +16,7 @@ export async function ExtrasCards() {
           className="font-display text-h2"
         />
         <p className="mt-3 max-w-2xl text-body-lg text-ink/85">
-          Add these while you book. Prices are shown before you pay.
+          Add these when you book.
         </p>
         <StaggerGroup
           as="ul"

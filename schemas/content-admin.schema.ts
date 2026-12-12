@@ -50,12 +50,12 @@ export const SitePageUpdateSchema = z.object({
   title: z.string().min(1, ERROR_MESSAGES.TITLE_IS_REQUIRED).max(200),
   metaTitle: z
     .string()
-    .max(160, ERROR_MESSAGES.META_TITLE_MUST_BE_UNDER_160_CHARACTERS)
+    .max(160, ERROR_MESSAGES.META_TITLE_TOO_LONG)
     .nullable()
     .optional(),
   metaDescription: z
     .string()
-    .max(320, ERROR_MESSAGES.META_DESCRIPTION_MUST_BE_UNDER_320_CHARACTERS)
+    .max(320, ERROR_MESSAGES.META_DESCRIPTION_TOO_LONG)
     .nullable()
     .optional(),
   ogImageUrl: ImageUrlSchema.nullable().optional(),
@@ -77,10 +77,7 @@ export const FacilitySchema = z
       .string()
       .min(1)
       .max(150)
-      .regex(
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        ERROR_MESSAGES.SLUG_MUST_BE_LOWERCASE_ALPHANUMERIC_WITH_HYPHENS,
-      )
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, ERROR_MESSAGES.SLUG_PATTERN_INVALID)
       .optional(),
     description: z
       .string()
@@ -124,8 +121,7 @@ export const FacilitySchema = z
       return true;
     },
     {
-      message:
-        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_FACILITY_WITH_AN_IMAGE,
+      message: ERROR_MESSAGES.FACILITY_ALT_REQUIRED,
       path: ['imageAlt'],
     },
   );
@@ -159,8 +155,7 @@ export const GalleryUpdateSchema = z
       return true;
     },
     {
-      message:
-        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_BEFORE_PUBLISHING_A_GALLERY_PHOTO,
+      message: ERROR_MESSAGES.GALLERY_ALT_REQUIRED,
       path: ['altText'],
     },
   );
@@ -210,8 +205,7 @@ export const TestimonialSchema = z
       return true;
     },
     {
-      message:
-        ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_WHEN_A_GUEST_PHOTO_IS_PROVIDED,
+      message: ERROR_MESSAGES.GUEST_PHOTO_ALT_REQUIRED,
       path: ['imageAlt'],
     },
   );
@@ -256,7 +250,7 @@ export const TeamMemberSchema = z
       return true;
     },
     {
-      message: ERROR_MESSAGES.ALT_TEXT_IS_REQUIRED_WHEN_A_PHOTO_IS_PROVIDED,
+      message: ERROR_MESSAGES.PHOTO_ALT_REQUIRED,
       path: ['imageAlt'],
     },
   );

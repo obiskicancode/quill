@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 interface SaveBarProps {
   isDirty: boolean;
   isSaving: boolean;
-  scopeNote: string;
+  scopeNote?: string;
   staleError?: string | null;
   onSave: () => void;
   onReviewStale?: () => void;
@@ -72,7 +72,9 @@ export function SaveBar({
               </span>
             </div>
           )}
-          <p className="text-caption text-muted-foreground">{scopeNote}</p>
+          {scopeNote && (
+            <p className="text-caption text-muted-foreground">{scopeNote}</p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-auto">

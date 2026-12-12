@@ -11,10 +11,7 @@ const safeEmail = z
   .trim()
   .toLowerCase()
   .email(ERROR_MESSAGES.PLEASE_ENTER_A_VALID_EMAIL_ADDRESS)
-  .refine(
-    (val) => !/[\r\n\t]/.test(val),
-    ERROR_MESSAGES.EMAIL_ADDRESS_CANNOT_CONTAIN_CARRIAGE_RETURN_OR_NEWLINE_CHARACTERS,
-  );
+  .refine((val) => !/[\r\n\t]/.test(val), ERROR_MESSAGES.EMAIL_LINE_BREAK);
 
 const safeHexColor = z
   .string()
@@ -47,7 +44,7 @@ const safeEmbedUrl = z
     } catch {
       return false;
     }
-  }, ERROR_MESSAGES.MAP_EMBED_URL_MUST_BE_HTTPS_AND_HOSTED_ON_GOOGLE_MAPS_OR_OPENSTREETMAP)
+  }, ERROR_MESSAGES.INVALID_MAP_EMBED_URL)
   .optional()
   .nullable()
   .or(z.literal(''));
@@ -122,7 +119,7 @@ export const ContactSettingsSchema = z.object({
     .refine((num) => {
       if (!num) return true;
       return normalizePhone(num, 'NG') !== null;
-    }, ERROR_MESSAGES.WHATSAPP_NUMBER_MUST_BE_A_VALID_E_164_PHONE_NUMBER),
+    }, ERROR_MESSAGES.INVALID_WHATSAPP_FORMAT),
   whatsappPrefillMessage: z
     .string()
     .trim()
@@ -148,7 +145,7 @@ export const StayRulesSettingsSchema = z
         } catch {
           return false;
         }
-      }, ERROR_MESSAGES.MUST_BE_A_VALID_IANA_TIMEZONE_E_G_AFRICA_LAGOS),
+      }, ERROR_MESSAGES.INVALID_TIME_ZONE),
     checkInTime: z
       .string()
       .regex(/^([01]\d|2[0-3]):[0-5]\d$/, ERROR_MESSAGES.MUST_BE_HH_MM_FORMAT),
@@ -232,8 +229,7 @@ export const PaymentsSettingsSchema = z
       return true;
     },
     {
-      message:
-        ERROR_MESSAGES.PAY_AT_HOTEL_MODE_REQUIRES_PAY_AT_HOTEL_TO_BE_AN_ACCEPTED_METHOD,
+      message: ERROR_MESSAGES.PAY_AT_HOTEL_REQUIRED,
       path: ['acceptedMethods'],
     },
   );
@@ -361,8 +357,7 @@ export const RecipientInputSchema = z
         ctx.addIssue({
           code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['destination'],
-          message:
-            ERROR_MESSAGES.MUST_BE_A_VALID_EMAIL_ADDRESS_WITHOUT_NEWLINE_CHARACTERS,
+          message: ERROR_MESSAGES.EMAIL_SINGLE_LINE,
         });
       }
     } else {
@@ -371,8 +366,7 @@ export const RecipientInputSchema = z
         ctx.addIssue({
           code: ERROR_CODES.VALIDATION_CUSTOM,
           path: ['destination'],
-          message:
-            ERROR_MESSAGES.MUST_BE_A_VALID_E_164_PHONE_NUMBER_E_G_2348012345678,
+          message: ERROR_MESSAGES.PHONE_COUNTRY_CODE_REQUIRED,
         });
       }
     }
@@ -652,8 +646,7 @@ export function paymentsSettingsFormSchema(hasActiveBankAccount: boolean) {
       ctx.addIssue({
         code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['allowTransfer'],
-        message:
-          ERROR_MESSAGES.YOU_MUST_HAVE_AT_LEAST_ONE_ACTIVE_BANK_ACCOUNT_WHILE_BANK_TRANSFER_IS_AN_ACCEPTED_METHOD,
+        message: ERROR_MESSAGES.ACTIVE_TRANSFER_ACCOUNT_REQUIRED,
       });
   });
 }

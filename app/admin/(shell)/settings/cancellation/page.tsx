@@ -164,10 +164,7 @@ function CancellationSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Cancellation Policy Settings"
-        description="Cancellation presets, refund windows, no-show rules and live simulation."
-      />
+      <PageHeader title="Cancellation Policy Settings" />
 
       <SettingsNav />
       <div role="alert">

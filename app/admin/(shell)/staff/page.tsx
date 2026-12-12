@@ -11,10 +11,7 @@ export default async function AdminStaffPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Staff Accounts"
-        description="Manage staff members, roles, permissions, invitations, and active sessions."
-      />
+      <PageHeader title="Staff Accounts" />
       <StaffClient />
     </div>
   );

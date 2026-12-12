@@ -621,17 +621,13 @@ export async function updateEnquiryStatusAndAssignee(
     if (input.status !== undefined) {
       // Validate status rule: a converted enquiry cannot be reopened
       if (current.status === 'converted' && input.status !== 'converted') {
-        throw new Error(
-          ERROR_MESSAGES.A_CONVERTED_ENQUIRY_CANNOT_BE_REOPENED_OR_CHANGED_TO_ANOTHER_STATUS,
-        );
+        throw new Error(ERROR_MESSAGES.CONVERTED_ENQUIRY_LOCKED);
       }
       updates.status = input.status;
     }
 
     if (input.status === 'converted' && !current.reservationId) {
-      throw new Error(
-        ERROR_MESSAGES.CREATE_A_RESERVATION_BEFORE_MARKING_AN_ENQUIRY_CONVERTED,
-      );
+      throw new Error(ERROR_MESSAGES.CONVERSION_BOOKING_REQUIRED);
     }
     if (input.assignedTo) {
       const [staff] = await tx

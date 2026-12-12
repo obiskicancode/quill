@@ -98,11 +98,7 @@ export async function prepareProviderRefund(id: string): Promise<TaskResult> {
             amountMinor: candidate.amountMinor,
             currency: candidate.currency,
           });
-    if (!result)
-      return failure(
-        ERROR_MESSAGES.PREVIOUS_REFUND_OUTCOME_UNKNOWN_PROVIDER_RECONCILIATION_REQUIRED_BEFORE_RESUBMISSION,
-        true,
-      );
+    if (!result) return failure(ERROR_MESSAGES.REFUND_CHECK_BEFORE_RETRY, true);
     if (
       result.reference !== candidate.reference ||
       result.currency !== candidate.currency ||

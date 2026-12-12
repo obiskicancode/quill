@@ -385,11 +385,13 @@ export function BlocksListClient({
           }
         />
       ) : !data || data.blocks.length === 0 ? (
-        <AdminEmpty title="No room blocks found">
-          {roomTypeId || roomId || reason || status !== 'all'
-            ? 'No room blocks match the selected filters. Clear them to see the full list.'
-            : 'No administrative room blocks exist on this property yet.'}
-        </AdminEmpty>
+        <AdminEmpty
+          title={
+            roomTypeId || roomId || reason || status !== 'all'
+              ? 'No room blocks match your filters'
+              : 'No room blocks yet'
+          }
+        />
       ) : (
         <div className="rounded-card border border-line bg-paper shadow-xs">
           <div className="overflow-x-auto">

@@ -85,7 +85,7 @@ export async function POST(
   if (result.kind === 'missing' || result.kind === 'invalid')
     return apiFail(
       result.kind === 'missing' ? 404 : 400,
-      ERROR_MESSAGES.ENQUIRY_IS_MISSING_OR_HAS_NO_USABLE_CONTACT_DETAILS,
+      ERROR_MESSAGES.ENQUIRY_CONTACT_UNAVAILABLE,
       undefined,
       { noCache: true },
     );

@@ -248,7 +248,7 @@ export async function PATCH(
   if (result.kind === 'conflict')
     return apiFail(
       409,
-      ERROR_MESSAGES.THESE_SETTINGS_WERE_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING,
+      ERROR_MESSAGES.SETTINGS_CHANGED,
       {
         conflict: true,
         serverVersion: result.serverVersion,
@@ -257,14 +257,9 @@ export async function PATCH(
       { noCache: true },
     );
   if (result.kind === 'bank-required')
-    return apiFail(
-      400,
-      ERROR_MESSAGES.BANK_TRANSFER_REQUIRES_AN_ACTIVE_RECEIVING_BANK_ACCOUNT,
-      undefined,
-      {
-        noCache: true,
-      },
-    );
+    return apiFail(400, ERROR_MESSAGES.TRANSFER_ACCOUNT_REQUIRED, undefined, {
+      noCache: true,
+    });
 
   await revalidatePublicSettings().catch((error: unknown) => {
     logger.warn('cache.revalidation_failed', {
