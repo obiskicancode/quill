@@ -141,11 +141,7 @@ export default async function SitePagesListPage() {
                             : 'bg-muted/10 text-muted-foreground'
                         }`}
                       >
-                        {isPublished
-                          ? 'Published'
-                          : p.slug === 'home'
-                            ? 'Draft content'
-                            : 'Draft'}
+                        {isPublished ? 'Published' : 'Draft'}
                       </span>
                     </TableCell>
 

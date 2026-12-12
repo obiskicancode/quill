@@ -307,7 +307,7 @@ function PageEditor({
   const isHome = slug === 'home';
   const isAbout = slug === 'about';
   const publicPath = sitePagePublicPath(slug);
-  const publishLocked = (isHome || isLegalPage) && savedStatus === 'published';
+  const publishLocked = isLegalPage && savedStatus === 'published';
   const showBody = isAbout || isLegalPage;
 
   return (
@@ -478,9 +478,7 @@ function PageEditor({
                     <p className="text-caption text-muted-foreground">
                       {status === 'published'
                         ? 'Published changes go live immediately.'
-                        : isHome
-                          ? 'The homepage uses default content until you publish these edits.'
-                          : 'Draft content stays private until you publish it.'}
+                        : 'Draft content stays private until you publish it.'}
                     </p>
                   </div>
                   <Switch
@@ -494,10 +492,9 @@ function PageEditor({
                 </div>
               </div>
 
-              {(isHome || isLegalPage) && (
+              {isLegalPage && (
                 <p className="text-caption text-muted-foreground italic">
-                  Home and core legal pages stay published after their first
-                  publication.
+                  Core legal pages stay published after their first publication.
                 </p>
               )}
             </Card>

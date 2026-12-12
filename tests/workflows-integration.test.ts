@@ -291,7 +291,7 @@ test(
       }
       let main: Awaited<ReturnType<typeof booking>>;
       await t.test(
-        'admin can publish a protected draft and manage its images',
+        'Home reflects publication status in server-rendered HTML and accepts image edits',
         async () => {
           const { chromium, expect } = await import('@playwright/test');
           const { createAccessToken } = await import('../lib/auth/tokens');
@@ -335,7 +335,7 @@ test(
             await expect(publish).not.toBeChecked();
             await expect(
               page.getByText(
-                'The homepage uses default content until you publish these edits.',
+                'Draft content stays private until you publish it.',
               ),
             ).toBeVisible();
 
@@ -387,29 +387,45 @@ test(
               .click();
             assert.equal((await saved).status(), 200);
             await expect(publish).toBeChecked();
-            await expect(publish).toBeDisabled();
+            await expect(publish).toBeEnabled();
             const live = await fetch(base).then((response) => response.text());
             assert.match(live, /Courtyard at dusk/);
             assert.ok(live.includes(photoUrl));
 
-            const current = (
-              await pool.query(
-                "SELECT updated_at FROM site_pages WHERE slug='home'",
-              )
-            ).rows[0];
-            const rejected = await page.request.patch(
-              base + '/api/admin/content/pages/home',
-              {
+            const version = (
+              await (
+                await page.request.get(base + '/api/admin/content/pages/home')
+              ).json()
+            ).data.updatedAt;
+            const setPublication = (
+              status: 'draft' | 'published',
+              expectedVersion: string,
+            ) =>
+              page.request.patch(base + '/api/admin/content/pages/home', {
                 headers: { origin: base, 'x-csrf-token': csrf },
                 data: {
                   title: 'Home',
-                  status: 'draft',
+                  status,
                   bodyMarkdown: '',
-                  expectedVersion: current.updated_at.toISOString(),
+                  expectedVersion,
                 },
-              },
+              });
+            const unpublished = await setPublication('draft', version);
+            assert.equal(unpublished.status(), 200, await unpublished.text());
+            const draft = await fetch(base).then((response) => response.text());
+            assert.match(draft, /isn.t published yet/);
+            assert.match(draft, /noindex/);
+            assert.doesNotMatch(draft, /Courtyard at dusk/);
+            const republished = await setPublication(
+              'published',
+              (await unpublished.json()).data.updatedAt,
             );
-            assert.equal(rejected.status(), 400);
+            assert.equal(republished.status(), 200, await republished.text());
+            const restored = await fetch(base).then((response) =>
+              response.text(),
+            );
+            assert.match(restored, /Courtyard at dusk/);
+            assert.doesNotMatch(restored, /isn.t published yet/);
 
             const headers = {
               origin: base,

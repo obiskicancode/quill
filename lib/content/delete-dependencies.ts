@@ -155,19 +155,11 @@ export async function checkGalleryImageDeleteDependencies(
 
 /**
  * Checks if a site page is allowed to be unpublished.
- * Home can never be unpublished; checkout/contact/footer legal pages cannot be unpublished.
+ * Core legal pages must remain available to checkout, contact and the footer.
  */
 export function checkPageUnpublishDependencies(
   slug: string,
 ): PageUnpublishDependencyResult {
-  if (slug === 'home') {
-    return {
-      canUnpublish: false,
-      reason:
-        ERROR_MESSAGES.THE_HOME_PAGE_CANNOT_BE_UNPUBLISHED_BECAUSE_IT_SERVES_AS_THE_ROOT_OF_THE_HOTEL_WEBSITE,
-    };
-  }
-
   const protectedLegalSlugs = [
     'terms',
     'privacy',

@@ -5,10 +5,9 @@ import { checkPageUnpublishDependencies } from '@/lib/content/delete-dependencie
 import { slugify, validateFacilitySlugLock } from '@/lib/content/slug';
 
 describe('Content Delete & Unpublish Dependencies', () => {
-  it('1. Blocks unpublishing the Home page', () => {
+  it('1. Allows unpublishing the Home page', () => {
     const res = checkPageUnpublishDependencies('home');
-    assert.strictEqual(res.canUnpublish, false);
-    assert.ok(res.reason?.includes('home page cannot be unpublished'));
+    assert.strictEqual(res.canUnpublish, true);
   });
 
   it('2. Blocks unpublishing Terms & Conditions required by checkout and footer', () => {

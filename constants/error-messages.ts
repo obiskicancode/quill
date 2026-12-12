@@ -1256,8 +1256,6 @@ export const ERROR_MESSAGES = {
     'Target revision not found or does not belong to this page.',
   TEAM_MEMBER_NOT_FOUND: 'Team member not found.',
   TESTIMONIAL_NOT_FOUND: 'Testimonial not found.',
-  THE_HOME_PAGE_CANNOT_BE_UNPUBLISHED_BECAUSE_IT_SERVES_AS_THE_ROOT_OF_THE_HOTEL_WEBSITE:
-    'The home page cannot be unpublished because it serves as the root of the hotel website.',
   THIS_PAGE_WAS_CHANGED_BY_SOMEONE_ELSE_REVIEW_THEIR_CHANGES_BEFORE_SAVING:
     'This page was changed by someone else. Review their changes before saving.',
   TITLE_IS_REQUIRED: 'Title is required',

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { Amenities } from '@/components/Amenities';
+import { PageNotPublished } from '@/components/content/PageNotPublished';
 import { Section } from '@/components/content/Section';
 import { SectionSkeleton } from '@/components/content/Skeletons';
 import { CtaBand } from '@/components/CtaBand';
@@ -20,9 +21,16 @@ import {
   getPublishedSitePage,
 } from '@/lib/content/data';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedSitePage('home');
-  if (!page) return {};
+  if (!page) {
+    return {
+      title: 'Page not published',
+      robots: { index: false, follow: false },
+    };
+  }
 
   const site = await getPublicSite();
   const title = page.metaTitle || page.title;
@@ -72,7 +80,11 @@ async function TestimonialsSection() {
   return <TestimonialCarousel testimonials={await getHomeTestimonials()} />;
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  if (!(await getPublishedSitePage('home'))) {
+    return <PageNotPublished showHomeLink={false} />;
+  }
+
   return (
     <>
       <Hero />

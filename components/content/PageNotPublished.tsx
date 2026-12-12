@@ -2,7 +2,9 @@ import { ButtonLink } from '@/components/ui/button';
 import { PageHeading } from '@/components/ui/page-heading';
 import { TextLink } from '@/components/ui/text-link';
 
-export function PageNotPublished() {
+export function PageNotPublished({
+  showHomeLink = true,
+}: { showHomeLink?: boolean } = {}) {
   return (
     <section
       aria-labelledby="page-unpublished-title"
@@ -19,7 +21,7 @@ export function PageNotPublished() {
           We&rsquo;re still preparing this page. Please check back soon.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink href="/">Back to home</ButtonLink>
+          {showHomeLink && <ButtonLink href="/">Back to home</ButtonLink>}
           <ButtonLink href="/rooms" variant="secondary">
             Browse rooms
           </ButtonLink>
