@@ -75,6 +75,8 @@ export interface AnalyticsSettings {
   measurementId: string | null;
   /** Set true only when the hotel also runs marketing tags, so the consent banner can offer it. */
   marketingEnabled: boolean;
+  googleAnalyticsId?: string | null;
+  metaPixelId?: string | null;
 }
 
 export interface ConsentSettings {
@@ -95,7 +97,7 @@ export interface ValueCard {
 }
 
 export interface SitePage {
-  slug: 'about' | 'amenities' | 'gallery' | 'contact';
+  slug: 'home' | 'about' | 'amenities' | 'gallery' | 'contact';
   title: string;
   intro: string;
   heroImage: ImageAsset;
@@ -121,6 +123,7 @@ export interface PolicyHeading {
 }
 
 export interface PolicyPage {
+  ogImage?: SitePage['ogImage'];
   slug: PolicySlug;
   title: string;
   summary: string;

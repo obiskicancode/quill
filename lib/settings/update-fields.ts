@@ -137,8 +137,12 @@ export function trackingSettingsFields(
       ...objectSettings(current.analytics),
       googleAnalyticsId: input.googleAnalyticsId || null,
       metaPixelId: input.metaPixelId || null,
-      provider: input.googleAnalyticsId ? 'ga4' : 'none',
-      measurementId: input.googleAnalyticsId || null,
+      provider: input.googleAnalyticsId
+        ? 'ga4'
+        : input.metaPixelId
+          ? 'meta_pixel'
+          : 'none',
+      measurementId: input.googleAnalyticsId || input.metaPixelId || null,
     },
     siteConfig: {
       ...objectSettings(current.siteConfig),

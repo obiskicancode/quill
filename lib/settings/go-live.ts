@@ -70,7 +70,7 @@ export function evaluateGoLiveChecklist(
       fixHref: '/admin/settings/payments',
       fixLabel: 'Configure payments',
       details:
-        'Online provider connected if online payment is enabled, and bank account active if transfer is accepted.',
+        'Online provider configured if online payment is enabled, and bank account active if transfer is accepted.',
     },
     {
       id: 'cancellation_policy',
@@ -85,7 +85,7 @@ export function evaluateGoLiveChecklist(
       id: 'legal_pages',
       label: 'Terms, privacy, and policy pages published',
       isReady: stats.policiesPublished,
-      fixHref: '/admin/content',
+      fixHref: '/admin/content/pages',
       fixLabel: 'Check policy pages',
       details:
         'Terms of service, privacy policy, and guest rules are published.',
@@ -97,7 +97,7 @@ export function evaluateGoLiveChecklist(
       fixHref: '/admin/settings/notifications/recipients',
       fixLabel: 'Add alert recipient',
       details:
-        'At least one active email recipient receiving booking and enquiry alerts.',
+        'At least one active email recipient subscribed to booking alerts.',
     },
     {
       id: 'test_email',

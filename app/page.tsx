@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 import { Amenities } from '@/components/Amenities';
 import { Section } from '@/components/content/Section';
 import { SectionSkeleton } from '@/components/content/Skeletons';
@@ -14,7 +16,30 @@ import {
   getFeaturedRooms,
   getGalleryPreview,
   getHomeTestimonials,
+  getPublicSite,
+  getPublishedSitePage,
 } from '@/lib/content/data';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublishedSitePage('home');
+  if (!page) return {};
+
+  const site = await getPublicSite();
+  const title = page.metaTitle || page.title;
+  const description = page.metaDescription || site.description;
+  const image = page.ogImage ?? site.hero.image;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      locale: 'en_NG',
+      images: image.src ? [{ url: image.src, alt: image.alt }] : [],
+    },
+  };
+}
 
 /**
  * Each block loads its own data below its own boundary, so a slow or failing

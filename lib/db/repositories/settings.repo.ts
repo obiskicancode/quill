@@ -4,14 +4,16 @@
  * include inactive rows.
  */
 
-import { and, eq, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
 
+import { POLICY_SLUGS } from '@/constants/content';
 import { db } from '@/db';
 import {
   bankAccounts,
   hotelSettings,
   notificationLogs,
   notificationRecipients,
+  rooms,
   roomTypes,
   sitePages,
   socialLinks,
@@ -25,6 +27,7 @@ import type {
   SocialLink,
 } from '@/db/types';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
+import { toRecipientDTO } from '@/lib/notifications/recipients';
 
 /** Returns the singleton hotel settings row, or null if not yet created. */
 export async function getHotelSettings(): Promise<HotelSettings | null> {
@@ -43,14 +46,30 @@ export async function getAdminSettingsChecklistStats(since: Date) {
         .select({ count: sql<number>`count(*)` })
         .from(roomTypes)
         .where(
-          and(eq(roomTypes.isActive, true), isNotNull(roomTypes.coverImageUrl)),
+          and(
+            eq(roomTypes.isActive, true),
+            sql`nullif(trim(${roomTypes.coverImageUrl}), '') is not null`,
+            sql`nullif(trim(${roomTypes.coverImageAlt}), '') is not null`,
+            exists(
+              db
+                .select({ id: rooms.id })
+                .from(rooms)
+                .where(
+                  and(
+                    eq(rooms.roomTypeId, roomTypes.id),
+                    eq(rooms.isActive, true),
+                    eq(rooms.status, 'active'),
+                  ),
+                ),
+            ),
+          ),
         ),
       db
         .select({ count: sql<number>`count(*)` })
         .from(bankAccounts)
         .where(eq(bankAccounts.isActive, true)),
       db
-        .select({ count: sql<number>`count(*)` })
+        .select()
         .from(notificationRecipients)
         .where(
           and(
@@ -69,7 +88,7 @@ export async function getAdminSettingsChecklistStats(since: Date) {
               eq(notificationLogs.templateKey, 'recipient_test_alert'),
               sql`${notificationLogs.providerResponse}->>'mode' = 'test_send'`,
             ),
-            gte(notificationLogs.createdAt, since),
+            gte(notificationLogs.sentAt, since),
           ),
         ),
       db
@@ -77,23 +96,25 @@ export async function getAdminSettingsChecklistStats(since: Date) {
         .from(sitePages)
         .where(
           and(
-            inArray(sitePages.slug, [
-              'terms',
-              'privacy',
-              'cancellation-policy',
-              'house-rules',
-            ]),
+            inArray(sitePages.slug, POLICY_SLUGS),
+            eq(sitePages.template, 'policy'),
             eq(sitePages.status, 'published'),
           ),
         ),
     ]);
 
+  const recipients = activeRecipients
+    .map(toRecipientDTO)
+    .filter((recipient) => recipient.destination.trim());
+  const bookingRecipientCount = recipients.filter(
+    (recipient) => recipient.receivesBookings,
+  ).length;
   return {
     activeRoomTypesWithCoverPhotoCount: Number(activeRooms[0]?.count ?? 0),
     activeBankAccountsCount: Number(activeBanks[0]?.count ?? 0),
-    activeAlertEmailRecipientsCount: Number(activeRecipients[0]?.count ?? 0),
+    activeAlertEmailRecipientsCount: bookingRecipientCount,
     lastTestEmailSentWithin30Days: Number(testEmails[0]?.count ?? 0) > 0,
-    policiesPublished: policies.length === 4,
+    policiesPublished: policies.length === POLICY_SLUGS.length,
   };
 }
 

@@ -247,6 +247,7 @@ export function mapPolicyPage(row: DbSitePage): PolicyPage | null {
     slug: row.slug as PolicySlug,
     title: row.title,
     summary: row.intro ?? '',
+    ogImage: image(row.ogImageUrl, row.title),
     body: (content.body ?? []) as PolicyPage['body'],
     updatedAt: row.updatedAt.toISOString().slice(0, 10),
     isPublished: row.status === 'published',

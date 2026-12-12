@@ -66,7 +66,7 @@ export async function checkGalleryImageDeleteDependencies(
     testimonials,
     hotelSettings,
   } = await import('@/db/schema');
-  const { and, eq } = await import('drizzle-orm');
+  const { and, eq, or, sql } = await import('drizzle-orm');
 
   const [image] = await db
     .select()
@@ -107,38 +107,40 @@ export async function checkGalleryImageDeleteDependencies(
     blockingReasons.push(ERROR_MESSAGES.PHOTO_USED_BY_ROOM_TYPES(roomNames));
   }
 
-  const [{ eq: equals, or }, { db: database }] = await Promise.all([
-    import('drizzle-orm'),
-    import('@/db'),
-  ]);
   const references = await Promise.all([
-    database
+    db
       .select({ id: facilities.id })
       .from(facilities)
-      .where(equals(facilities.imageUrl, image.imageUrl)),
-    database
+      .where(eq(facilities.imageUrl, image.imageUrl)),
+    db
       .select({ id: teamMembers.id })
       .from(teamMembers)
-      .where(equals(teamMembers.imageUrl, image.imageUrl)),
-    database
+      .where(eq(teamMembers.imageUrl, image.imageUrl)),
+    db
       .select({ id: testimonials.id })
       .from(testimonials)
-      .where(equals(testimonials.imageUrl, image.imageUrl)),
-    database
+      .where(eq(testimonials.imageUrl, image.imageUrl)),
+    db
       .select({ id: hotelSettings.id })
       .from(hotelSettings)
       .where(
         or(
-          equals(hotelSettings.heroImageUrl, image.imageUrl),
-          equals(hotelSettings.logoUrl, image.imageUrl),
-          equals(hotelSettings.faviconUrl, image.imageUrl),
-          equals(hotelSettings.defaultOgImageUrl, image.imageUrl),
+          eq(hotelSettings.heroImageUrl, image.imageUrl),
+          eq(hotelSettings.logoUrl, image.imageUrl),
+          eq(hotelSettings.faviconUrl, image.imageUrl),
+          eq(hotelSettings.defaultOgImageUrl, image.imageUrl),
         ),
       ),
-    database
+    db
       .select({ id: sitePages.id })
       .from(sitePages)
-      .where(equals(sitePages.heroImageUrl, image.imageUrl)),
+      .where(
+        or(
+          eq(sitePages.heroImageUrl, image.imageUrl),
+          sql`${sitePages.content}->'structured'->>'introImageUrl' = ${image.imageUrl}`,
+          sql`${sitePages.content}->'structured'->'supportingImages' @> ${JSON.stringify([{ url: image.imageUrl }])}::jsonb`,
+        ),
+      ),
   ]);
   if (references.some((rows) => rows.length > 0))
     blockingReasons.push(

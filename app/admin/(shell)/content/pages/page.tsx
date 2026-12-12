@@ -1,10 +1,9 @@
-import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
 import { Edit } from 'lucide-react';
 
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { PageHeader } from '@/components/admin/PageHeader';
-import { Button } from '@/components/ui/button';
+import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   Table,
@@ -14,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { sitePagePublicPath } from '@/constants/content';
 import { db } from '@/db';
 import { sitePageRevisions, sitePages, staffUsers } from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
@@ -125,7 +125,7 @@ export default async function SitePagesListPage() {
                     <TableCell className="px-5 py-3.5">
                       <div className="font-semibold text-ink">{p.title}</div>
                       <div className="mt-0.5 font-mono text-caption text-muted-foreground">
-                        /{p.slug === 'home' ? '' : p.slug}
+                        {sitePagePublicPath(p.slug)}
                       </div>
                     </TableCell>
 
@@ -141,7 +141,11 @@ export default async function SitePagesListPage() {
                             : 'bg-muted/10 text-muted-foreground'
                         }`}
                       >
-                        {isPublished ? 'Published' : 'Draft'}
+                        {isPublished
+                          ? 'Published'
+                          : p.slug === 'home'
+                            ? 'Draft content'
+                            : 'Draft'}
                       </span>
                     </TableCell>
 
@@ -157,16 +161,15 @@ export default async function SitePagesListPage() {
                     </TableCell>
 
                     <TableCell className="px-5 py-3.5 text-right">
-                      <Link href={`/admin/content/pages/${p.slug}`}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="h-8 gap-1.5 px-3 text-caption font-semibold text-ink hover:text-brand-ink"
-                        >
-                          <Edit className="size-3.5" />
-                          Edit Page
-                        </Button>
-                      </Link>
+                      <ButtonLink
+                        href={`/admin/content/pages/${p.slug}`}
+                        variant="secondary"
+                        size="sm"
+                        className="h-8 gap-1.5 px-3 text-caption font-semibold text-ink hover:text-brand-ink"
+                      >
+                        <Edit className="size-3.5" />
+                        Edit Page
+                      </ButtonLink>
                     </TableCell>
                   </TableRow>
                 );

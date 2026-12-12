@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { getAnalyticsTrackers } from '@/lib/settings/analytics';
+
 import type { HotelSettings } from '../db/types';
 import {
   cancellationSettingsFields,
@@ -91,6 +93,46 @@ describe('Admin settings contracts', () => {
       googleAnalyticsId: 'G-ABC123',
       metaPixelId: null,
     });
+  });
+
+  it('enables Meta Pixel on its own and alongside GA4', () => {
+    const current = { analytics: { marketingEnabled: true } } as HotelSettings;
+    const metaOnly = trackingSettingsFields(
+      {
+        googleAnalyticsId: null,
+        metaPixelId: '123456789',
+        targetLanguages: ['en'],
+      },
+      current,
+    );
+    const both = trackingSettingsFields(
+      {
+        googleAnalyticsId: 'G-ABC123',
+        metaPixelId: '123456789',
+        targetLanguages: ['en'],
+      },
+      current,
+    );
+    assert.deepEqual(
+      getAnalyticsTrackers(
+        metaOnly.analytics as Parameters<typeof getAnalyticsTrackers>[0],
+      ),
+      {
+        google: null,
+        meta: '123456789',
+        plausible: null,
+      },
+    );
+    assert.deepEqual(
+      getAnalyticsTrackers(
+        both.analytics as Parameters<typeof getAnalyticsTrackers>[0],
+      ),
+      {
+        google: 'G-ABC123',
+        meta: '123456789',
+        plausible: null,
+      },
+    );
   });
 
   it('updates canonical cancellation facts and preserves independent house rules', () => {

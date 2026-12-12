@@ -11,8 +11,12 @@ export const HomeWhyChooseUsItemSchema = z.object({
 });
 
 export const HomeStructuredContentSchema = z.object({
+  heroVideoUrl: ImageUrlSchema.optional(),
   introHeading: z.string().max(200).optional(),
   introText: z.string().max(1000).optional(),
+  introImageUrl: ImageUrlSchema.optional(),
+  introImageAlt: z.string().trim().max(255).optional(),
+  ctaHeading: z.string().max(200).optional(),
   whyChooseUs: z.array(HomeWhyChooseUsItemSchema).max(4).optional().default([]),
   ctaText: z.string().max(300).optional(),
   ctaButtonLabel: z.string().max(50).optional(),
@@ -55,6 +59,9 @@ export const SitePageUpdateSchema = z.object({
     .nullable()
     .optional(),
   ogImageUrl: ImageUrlSchema.nullable().optional(),
+  intro: z.string().max(1000).nullable().optional(),
+  heroImageUrl: ImageUrlSchema.nullable().optional(),
+  heroImageAlt: z.string().trim().max(255).nullable().optional(),
   status: z.enum(['draft', 'published']),
   bodyMarkdown: z
     .string()

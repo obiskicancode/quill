@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { checkPageUnpublishDependencies } from '@/lib/content/delete-dependencies';
 import {
   parseMarkdownToRichBlocks,
   richBlocksToMarkdown,
@@ -86,6 +85,7 @@ export async function GET(
     status: page.status as 'draft' | 'published',
     metaTitle: page.metaTitle,
     metaDescription: page.metaDescription,
+    intro: page.intro,
     ogImageUrl: page.ogImageUrl,
     heroImageUrl: page.heroImageUrl,
     heroImageAlt: page.heroImageAlt,
@@ -130,17 +130,6 @@ export async function PATCH(
     return apiFail(422, secCheck.errors.join(' '));
   }
 
-  if (payload.status === 'draft') {
-    const unpublishCheck = checkPageUnpublishDependencies(slug);
-    if (!unpublishCheck.canUnpublish) {
-      return apiFail(
-        400,
-        unpublishCheck.reason ||
-          ERROR_MESSAGES.UNPUBLISHING_THIS_PAGE_IS_BLOCKED,
-      );
-    }
-  }
-
   const structuredSchema =
     slug === 'home'
       ? HomeStructuredContentSchema
@@ -162,6 +151,9 @@ export async function PATCH(
     metaTitle: payload.metaTitle,
     metaDescription: payload.metaDescription,
     ogImageUrl: payload.ogImageUrl,
+    intro: payload.intro,
+    heroImageUrl: payload.heroImageUrl,
+    heroImageAlt: payload.heroImageAlt,
     status: payload.status,
     bodyMarkdown: payload.bodyMarkdown,
     structuredContent: structured?.data ?? payload.structuredContent,
@@ -173,6 +165,7 @@ export async function PATCH(
   });
   if (result.kind === 'missing')
     return apiFail(404, ERROR_MESSAGES.SITE_PAGE_NOT_FOUND(slug));
+  if (result.kind === 'blocked') return apiFail(400, result.reason);
   if (result.kind === 'conflict') {
     return apiFail(
       409,

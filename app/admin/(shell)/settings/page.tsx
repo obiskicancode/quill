@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { and, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import {
   ArrowRight,
   Building,
@@ -15,15 +14,11 @@ import { PageHeader } from '@/components/admin/PageHeader';
 import { GoLiveChecklist } from '@/components/admin/settings/GoLiveChecklist';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { Card } from '@/components/ui/card';
-import { db } from '@/db';
-import {
-  bankAccounts,
-  notificationLogs,
-  notificationRecipients,
-  roomTypes,
-} from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
-import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
+import {
+  getAdminSettingsChecklistStats,
+  getHotelSettings,
+} from '@/lib/db/repositories/settings.repo';
 import { isPaymentProviderAvailable } from '@/lib/payments';
 import { evaluateGoLiveChecklist } from '@/lib/settings/go-live';
 
@@ -34,50 +29,11 @@ export const metadata = {
 async function getGoLiveStats(
   settings: Awaited<ReturnType<typeof getHotelSettings>>,
 ) {
-  const [activeRooms] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(roomTypes)
-    .where(
-      and(eq(roomTypes.isActive, true), isNotNull(roomTypes.coverImageUrl)),
-    );
-
-  const [activeBanks] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(bankAccounts)
-    .where(eq(bankAccounts.isActive, true));
-
-  const [activeRecipients] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(notificationRecipients)
-    .where(
-      and(
-        eq(notificationRecipients.isActive, true),
-        isNotNull(notificationRecipients.email),
-      ),
-    );
-
-  const [testEmails] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(notificationLogs)
-    .where(
-      and(
-        eq(notificationLogs.channel, 'email'),
-        eq(notificationLogs.status, 'sent'),
-        gte(notificationLogs.createdAt, sql`NOW() - INTERVAL '30 days'`),
-      ),
-    );
-
-  const onlineProviderConnected = isPaymentProviderAvailable();
-
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const stats = await getAdminSettingsChecklistStats(since);
   return evaluateGoLiveChecklist(settings, {
-    activeRoomTypesWithCoverPhotoCount: Number(activeRooms?.count ?? 0),
-    onlineProviderConnected,
-    activeBankAccountsCount: Number(activeBanks?.count ?? 0),
-    policiesPublished: Boolean(
-      settings?.cancellationPolicyType && settings?.description,
-    ),
-    activeAlertEmailRecipientsCount: Number(activeRecipients?.count ?? 0),
-    lastTestEmailSentWithin30Days: Number(testEmails?.count ?? 0) > 0,
+    ...stats,
+    onlineProviderConnected: isPaymentProviderAvailable(),
   });
 }
 

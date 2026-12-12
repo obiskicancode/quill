@@ -118,10 +118,7 @@
         "src": "/images/hero.webp",
         "alt": "A guest room at Quill Apartments with a made bed and warm lighting"
       },
-      "video": {
-        "src": "/video/hero.mp4",
-        "type": "video/mp4"
-      }
+      "video": null
     },
     "intro": {
       "heading": "Rest well, whatever brings you here.",

@@ -41,7 +41,14 @@ export async function generateMetadata({
   return {
     title,
     description,
-    openGraph: { title, description, type: 'article' },
+    openGraph: {
+      title,
+      description,
+      type: 'article',
+      ...(page.ogImage && {
+        images: [{ url: page.ogImage.src, alt: page.ogImage.alt }],
+      }),
+    },
   };
 }
 

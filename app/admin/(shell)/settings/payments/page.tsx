@@ -226,7 +226,7 @@ function PaymentsSettingsEditor({
       )}
 
       <form noValidate onSubmit={handleSave} className="space-y-6">
-        <fieldset disabled={isSaving} className="contents">
+        <fieldset disabled={isSaving || isReadOnlyManager} className="contents">
           <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
             <h2 className="font-display text-body font-semibold">
               Payment Collection Mode

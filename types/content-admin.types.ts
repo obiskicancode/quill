@@ -44,8 +44,12 @@ export interface HomeWhyChooseUsItem {
 }
 
 export interface HomeStructuredContent {
+  heroVideoUrl?: string;
   introHeading?: string;
   introText?: string;
+  introImageUrl?: string;
+  introImageAlt?: string;
+  ctaHeading?: string;
   whyChooseUs?: HomeWhyChooseUsItem[];
   ctaText?: string;
   ctaButtonLabel?: string;
@@ -101,6 +105,7 @@ export interface SitePageDetail {
   status: 'draft' | 'published';
   metaTitle: string | null;
   metaDescription: string | null;
+  intro: string | null;
   ogImageUrl: string | null;
   heroImageUrl: string | null;
   heroImageAlt: string | null;

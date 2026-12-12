@@ -19,6 +19,7 @@ import {
   listTeamMembers,
 } from '@/lib/db/repositories/content.repo';
 import { listExtras } from '@/lib/db/repositories/extras.repo';
+import { getAnalyticsTrackers } from '@/lib/settings/analytics';
 import { HomeStructuredContentSchema } from '@/schemas/content-admin.schema';
 import type { ExtraItem } from '@/types/checkout.types';
 import type {
@@ -93,14 +94,21 @@ export const getPublicSite = cache(async (): Promise<SiteConfig> => {
     roomTypes(),
   ]);
   const site = mapPublicSite(row, links, rooms.length, config.SITE.URL);
-  const home = (await sitePages()).find(
-    (page) => page.slug === 'home' && page.status === 'published',
-  );
-  const structured = HomeStructuredContentSchema.safeParse(
-    (home?.content as { structured?: unknown } | null)?.structured,
-  );
+  const home = await getPublishedSitePage('home');
+  if (home?.heroImage.src) site.hero.image = home.heroImage;
+  const structured = HomeStructuredContentSchema.safeParse(home?.content);
   if (structured.success) {
     const content = structured.data;
+    if (content.heroVideoUrl !== undefined) {
+      site.hero.video = content.heroVideoUrl
+        ? {
+            src: content.heroVideoUrl,
+            type: /\.webm(?:[?#]|$)/i.test(content.heroVideoUrl)
+              ? 'video/webm'
+              : 'video/mp4',
+          }
+        : null;
+    }
     site.intro = {
       ...site.intro,
       ...(content.introHeading !== undefined
@@ -110,8 +118,17 @@ export const getPublicSite = cache(async (): Promise<SiteConfig> => {
         ? { body: content.introText.split(/\n\s*\n/).filter(Boolean) }
         : {}),
     };
+    if (content.introImageUrl !== undefined) {
+      site.intro.image = {
+        src: content.introImageUrl,
+        alt: content.introImageAlt ?? '',
+      };
+    }
     site.cta = {
       ...site.cta,
+      ...(content.ctaHeading !== undefined
+        ? { heading: content.ctaHeading }
+        : {}),
       ...(content.ctaText !== undefined ? { text: content.ctaText } : {}),
       ...(content.ctaButtonLabel !== undefined
         ? { buttonLabel: content.ctaButtonLabel }
@@ -130,7 +147,7 @@ export const getConsentSettings = cache(async (): Promise<ConsentSettings> => {
   const row = await requireHotel();
   const analytics = (row.analytics ?? {}) as AnalyticsSettings;
   return {
-    enabled: analytics.provider !== 'none' && Boolean(analytics.measurementId),
+    enabled: Object.values(getAnalyticsTrackers(analytics)).some(Boolean),
     privacyPolicyHref: '/policies/privacy',
     retentionDays: 180,
   };
