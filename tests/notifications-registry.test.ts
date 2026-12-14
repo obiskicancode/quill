@@ -10,7 +10,7 @@ import {
 test('each notification has its own service template code and matching provisioning example', () => {
   const definitions = listTemplateRegistry();
   const templates = JSON.parse(
-    readFileSync('docs/notifications/templates.json', 'utf8'),
+    readFileSync('tests/fixtures/notification-templates.json', 'utf8'),
   ) as { name: string; subject: string; body: string }[];
   assert.equal(
     new Set(definitions.map((d) => d.templateCode)).size,
