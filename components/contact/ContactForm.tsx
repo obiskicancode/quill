@@ -62,7 +62,7 @@ function formDefaults(
     adults: '',
     children: '',
     roomType,
-    source_page: '',
+    source_page: '/contact',
     consent: false,
   };
 }

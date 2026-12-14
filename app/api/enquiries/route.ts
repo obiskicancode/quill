@@ -1,17 +1,21 @@
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { db } from '@/db';
+import { enquiries } from '@/db/schema';
 import { getHotelSettings } from '@/lib/content/data';
-import { createEnquiry } from '@/lib/db/repositories/enquiries.repo';
 import {
+  claimIdempotency,
+  finishIdempotency,
   getIdempotencyRecord,
-  setIdempotency,
 } from '@/lib/db/repositories/idempotency.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
+import { queueStaffEnquiryAlert } from '@/lib/notifications/staff-alerts';
 import { rateLimit } from '@/lib/rate-limit';
 import { fieldErrorsFrom } from '@/schemas/checkout.schema';
 import {
   enquirySchema,
+  topicLabels,
   type EnquiryError,
   type EnquiryResponse,
 } from '@/schemas/content.schema';
@@ -75,29 +79,71 @@ export async function POST(req: Request) {
   if (!(await rateLimit(`enquiry:${client}`, 3, 10 * 60_000)).allowed)
     return tooMany();
 
-  const row = await createEnquiry({
-    type: data.topic === 'corporate_account' ? 'corporate' : data.topic,
-    name: data.name,
-    email: data.email,
-    phone: data.phone || null,
-    subject: data.subject || null,
-    message: data.message,
-    checkIn: data.checkIn || null,
-    checkOut: data.checkOut || null,
-    guests: data.guests ? Number(data.guests) : null,
-    roomTypeInterest: data.roomType || null,
-    status: 'new',
-    source: data.source_page ?? null,
-    ipAddress: client === 'local' ? null : client,
-    userAgent: req.headers.get('user-agent'),
+  const result = await db.transaction(async (tx) => {
+    const claim = await claimIdempotency(
+      idKey,
+      120,
+      {
+        method: 'POST',
+        path: '/api/enquiries',
+      },
+      tx,
+    );
+    if (!claim.claimed) {
+      return claim.record?.response
+        ? {
+            response: claim.record.response as EnquiryResponse,
+            status: 200 as const,
+          }
+        : null;
+    }
+
+    const [row] = await tx
+      .insert(enquiries)
+      .values({
+        type: data.topic === 'corporate_account' ? 'corporate' : data.topic,
+        name: data.name,
+        email: data.email,
+        phone: data.phone || null,
+        subject: data.subject || null,
+        message: data.message,
+        checkIn: data.checkIn || null,
+        checkOut: data.checkOut || null,
+        guests: data.guests ? Number(data.guests) : null,
+        roomTypeInterest: data.roomType || null,
+        status: 'new',
+        source: data.source_page ?? null,
+        ipAddress: client === 'local' ? null : client,
+        userAgent: req.headers.get('user-agent'),
+      })
+      .returning();
+
+    // Older versions of the contact form submit an empty source.
+    const contactForm = !data.source_page || data.source_page === '/contact';
+    await queueStaffEnquiryAlert(
+      tx,
+      {
+        id: row.id,
+        name: data.name,
+        email: data.email,
+        topic: topicLabels[data.topic],
+        message: data.message,
+      },
+      contactForm,
+    );
+
+    const response: EnquiryResponse = {
+      reference: referenceOf(row.id),
+      responseHours,
+    };
+    await finishIdempotency(idKey, response, 201, 60 * 24, undefined, tx);
+    return { response, status: 201 as const };
   });
-  const response: EnquiryResponse = {
-    reference: referenceOf(row.id),
-    responseHours,
-  };
-  await setIdempotency(idKey, response, 201, 60 * 24, {
-    method: 'POST',
-    path: '/api/enquiries',
-  });
-  return apiOk(response, { status: 201, noCache: true });
+
+  if (!result)
+    return fail(409, {
+      code: ERROR_CODES.SERVER,
+      message: ERROR_MESSAGES.COULD_NOT_SEND_MESSAGE,
+    });
+  return apiOk(result.response, { status: result.status, noCache: true });
 }
