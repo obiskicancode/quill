@@ -1,3 +1,9 @@
+import {
+  DEFAULT_BOOKING_LINK,
+  DEFAULT_NAVIGATION,
+  DEFAULT_POLICY_LINKS,
+  TRUST_BADGES,
+} from '@/constants/site-navigation';
 import { bpsToPercentage } from '@/lib/rate-resolution';
 import { objectSettings } from '@/lib/settings/update-fields';
 import { StayRulesSettingsSchema } from '@/schemas/settings-admin.schema';
@@ -11,17 +17,35 @@ import type {
   StayRulesFormInput,
   TrackingSettingsFormInput,
 } from '@/types/settings-admin.types';
+import type { SiteConfig } from '@/types/site.types';
 
 export function generalSettingsDefaults(
   data: AdminSettingsData,
 ): GeneralSettingsFormInput {
   const s = data.settings;
+  const stored = s.siteConfig as Partial<SiteConfig> | null;
   return {
     settings: {
       ...s,
       propertyType: s.propertyType ?? 'Hotel / Apartment',
       primaryColor: s.primaryColor ?? '#e8a317',
       secondaryColor: s.secondaryColor ?? '#efede8',
+      publicSite: {
+        bookingHref: stored?.bookingHref?.trim() || DEFAULT_BOOKING_LINK,
+        nav: stored?.nav ?? DEFAULT_NAVIGATION,
+        policies: stored?.policies ?? DEFAULT_POLICY_LINKS,
+        trust: TRUST_BADGES.map(
+          (badge) =>
+            stored?.trust?.find(({ id }) => id === badge.id) ?? {
+              ...badge,
+              enabled: false,
+            },
+        ),
+        reviews: {
+          rating: stored?.reviews?.rating ?? null,
+          count: stored?.reviews?.count ?? null,
+        },
+      },
     },
   };
 }

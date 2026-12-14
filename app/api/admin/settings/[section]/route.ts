@@ -16,6 +16,7 @@ import { revalidatePublicSettings } from '@/lib/revalidation';
 import {
   cancellationSettingsFields,
   contactSettingsFields,
+  generalSettingsFields,
   paymentSettingsFields,
   pricingSettingsFields,
   stayRulesSettingsFields,
@@ -106,7 +107,7 @@ export async function PATCH(
           { noCache: true },
         );
       }
-      validatedFields = res.data;
+      validatedFields = generalSettingsFields(res.data, currentSettings);
       break;
     }
     case 'contact': {

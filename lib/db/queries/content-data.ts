@@ -3,7 +3,7 @@
  * amenities, gallery, testimonials, room relations, and bank accounts.
  */
 
-import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, type SQL } from 'drizzle-orm';
 import { cache } from 'react';
 
 import { db } from '@/db';
@@ -45,20 +45,20 @@ export async function getSocialLinkRows() {
     .orderBy(asc(socialLinks.sortOrder));
 }
 
-/** Returns amenities shared by at least half of the active room types. */
-export async function getCommonRoomAmenityRows() {
-  const roomCount = count(roomTypeAmenities.roomTypeId);
+export function getActiveAmenityRows() {
   return db
-    .select({ key: amenities.key, label: amenities.label })
-    .from(roomTypeAmenities)
-    .innerJoin(roomTypes, eq(roomTypeAmenities.roomTypeId, roomTypes.id))
-    .innerJoin(amenities, eq(roomTypeAmenities.amenityId, amenities.id))
-    .where(and(activeRooms, eq(amenities.isActive, true)))
-    .groupBy(amenities.key, amenities.label, amenities.sortOrder)
-    .having(
-      sql`${roomCount} * 2 >= (select count(*) from room_types where is_active)`,
-    )
-    .orderBy(desc(roomCount), asc(amenities.sortOrder), asc(amenities.key));
+    .select({
+      key: amenities.key,
+      label: amenities.label,
+      description: amenities.description,
+    })
+    .from(amenities)
+    .where(eq(amenities.isActive, true))
+    .orderBy(
+      asc(amenities.sortOrder),
+      asc(amenities.label),
+      asc(amenities.key),
+    );
 }
 
 /** Returns published gallery images in display order. */

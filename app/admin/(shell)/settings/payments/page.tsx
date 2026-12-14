@@ -1,15 +1,16 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, Lock, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { ServiceError } from '@/app/api/services/base.service';
+import { AdminLoading } from '@/components/admin/AdminStates';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { BankAccountsManager } from '@/components/admin/settings/BankAccountsManager';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsLoadError } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import { useAdminAccount } from '@/hooks/services/admin/use-account';
 import {
   useAdminSettings,
   useBankAccounts,
-  useSaveAdminSettings,
+  useSettingsEditorSave,
   useTestPaymentConnection,
 } from '@/hooks/services/admin/use-settings';
 import { paymentsSettingsDefaults } from '@/lib/forms/settings-defaults';
@@ -63,14 +64,8 @@ function PaymentsSettingsEditor({
   });
 
   const testPaymentConnectionMutation = useTestPaymentConnection();
-  const saveAdminSettingsMutation = useSaveAdminSettings();
-
-  const router = useRouter();
 
   const bankAccounts = banksQuery.data?.data ?? [];
-  const [initialVersion, setInitialVersion] = useState<string | null>(
-    initialSettings.settings.updatedAt,
-  );
 
   const paymentMode =
     useWatch({ control: form.control, name: 'paymentMode' }) ?? 'full';
@@ -130,9 +125,14 @@ function PaymentsSettingsEditor({
   >(null);
 
   const { isDirty } = form.formState;
-  const isSaving =
-    form.formState.isSubmitting || saveAdminSettingsMutation.isPending;
-  const [staleError, setStaleError] = useState<string | null>(null);
+  const { submitSettings, isPending, staleError, setStaleError } =
+    useSettingsEditorSave({
+      section: 'payments',
+      initialVersion: initialSettings.settings.updatedAt,
+      successMessage: 'Payment settings saved',
+      onSaved: () => form.reset(form.getValues()),
+    });
+  const isSaving = form.formState.isSubmitting || isPending;
 
   async function refreshBanks() {
     await banksQuery.refetch();
@@ -164,36 +164,6 @@ function PaymentsSettingsEditor({
       );
     } finally {
       setTestingProvider(false);
-    }
-  }
-
-  async function submitSettings(values: PaymentsSettingsFormOutput) {
-    if (saveAdminSettingsMutation.isPending || !initialVersion) return;
-    setStaleError(null);
-    try {
-      const res = await saveAdminSettingsMutation.mutateAsync([
-        'payments',
-        values,
-        initialVersion,
-      ]);
-
-      const data = res;
-
-      toast.add({ title: 'Payment settings saved', type: 'success' });
-      form.reset(form.getValues());
-      setInitialVersion(data.data.settings.updatedAt);
-      router.refresh();
-    } catch (error) {
-      if (error instanceof ServiceError && error.status === 409)
-        setStaleError(error.message);
-      toast.add({
-        title: ERROR_MESSAGES.ERROR,
-        description:
-          error instanceof Error
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
-        type: 'error',
-      });
     }
   }
 
@@ -690,27 +660,15 @@ export default function PaymentsSettingsPage() {
   const settingsQuery = useAdminSettings();
   const accountQuery = useAdminAccount();
   if (settingsQuery.isPending || accountQuery.isPending)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading settings...
-      </div>
-    );
+    return <AdminLoading label="Loading settings…" />;
   if (settingsQuery.isError || accountQuery.isError)
     return (
-      <div role="alert">
-        Could not load settings.{' '}
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => {
-            void settingsQuery.refetch();
-            void accountQuery.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
+      <SettingsLoadError
+        retry={() => {
+          void settingsQuery.refetch();
+          void accountQuery.refetch();
+        }}
+      />
     );
   return (
     <PaymentsSettingsEditor

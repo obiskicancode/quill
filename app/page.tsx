@@ -15,10 +15,10 @@ import { MapCard } from '@/components/MapCard';
 import { TestimonialCarousel } from '@/components/TestimonialCarousel';
 import { HOME_COPY } from '@/constants/home';
 import {
-  getFeaturedAmenities,
   getFeaturedRooms,
   getGalleryPreview,
   getHomeTestimonials,
+  getPublicAmenities,
   getPublicSite,
   getPublishedSitePage,
 } from '@/lib/content/data';
@@ -77,7 +77,7 @@ async function AmenitiesSection({
 }) {
   return (
     <Amenities
-      amenities={await getFeaturedAmenities()}
+      amenities={await getPublicAmenities()}
       heading={content.amenitiesHeading ?? HOME_COPY.amenitiesHeading}
       linkLabel={content.amenitiesLinkLabel ?? HOME_COPY.amenitiesLinkLabel}
     />

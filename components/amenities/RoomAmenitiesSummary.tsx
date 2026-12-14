@@ -1,12 +1,11 @@
 import { StaggerGroup, TextReveal } from '@/components/motion';
 import { TextLink } from '@/components/ui/text-link';
-import { getRoomAmenities } from '@/lib/content/data';
+import { getPublicAmenities } from '@/lib/content/data';
 
 import { AmenityItem } from '../AmenityItem';
 
-/** The in-room amenities most room types share, worked out from the real room data. */
 export async function RoomAmenitiesSummary() {
-  const items = await getRoomAmenities();
+  const items = await getPublicAmenities();
   if (items.length === 0) return null;
   return (
     <section
@@ -19,7 +18,7 @@ export async function RoomAmenitiesSummary() {
             <TextReveal
               as="h2"
               id="room-amenities-title"
-              text="In most rooms"
+              text="Amenities"
               className="font-display text-h2"
             />
           </div>

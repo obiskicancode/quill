@@ -1,12 +1,12 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import NextImage from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AlertTriangle, Upload, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { ContentImagePicker } from '@/components/admin/content/ContentImagePicker';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ChoiceSelect } from '@/components/ui/choice-select';
@@ -26,7 +26,7 @@ import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useSaveFacility,
-  useUploadGallery,
+  useUploadContentImage,
 } from '@/hooks/services/admin/use-content';
 import { slugify } from '@/lib/content/slug';
 import {
@@ -58,7 +58,7 @@ export function FacilityDialog({
   isOpen,
   onClose,
 }: FacilityDialogProps) {
-  const uploadGalleryMutation = useUploadGallery();
+  const { uploadImage, isUploading } = useUploadContentImage();
   const saveFacilityMutation = useSaveFacility();
 
   const isEditing = Boolean(facility);
@@ -116,7 +116,6 @@ export function FacilityDialog({
   const setImageAlt = (value: FacilityFormInput['imageAlt']) =>
     setValue('imageAlt', value, { shouldDirty: true, shouldValidate: true });
   const isActive = useWatch({ control, name: 'isActive' }) ?? true;
-  const isUploading = uploadGalleryMutation.isPending;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -173,30 +172,12 @@ export function FacilityDialog({
     }
   }
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleFileUpload(file: File) {
     setError(null);
-
-    const formData = new FormData();
-    formData.append('files', file);
-    formData.append('category', 'facilities');
-
     try {
-      const res = await uploadGalleryMutation.mutateAsync([formData]);
-
-      const data = res;
-
-      const uploaded = data.data?.uploaded?.[0];
-      if (!uploaded)
-        throw new Error(
-          data.data?.errors?.[0]?.error || ERROR_MESSAGES.IMAGE_UPLOAD_FAILED,
-        );
-      if (uploaded) {
-        setImageUrl(uploaded.imageUrl);
-        if (!imageAlt)
-          setImageAlt(name ? `${name} at Quill Apartments` : 'Facility image');
-      }
+      setImageUrl(await uploadImage(file, 'facilities'));
+      if (!imageAlt)
+        setImageAlt(name ? `${name} at Quill Apartments` : 'Facility image');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : ERROR_MESSAGES.UPLOAD_FAILED,
@@ -657,45 +638,17 @@ export function FacilityDialog({
                 Facility Photo & Alt Text
               </Label>
               <div className="flex flex-wrap items-center gap-4">
-                {imageUrl ? (
-                  <div className="relative size-20 overflow-hidden rounded-md border border-line bg-muted">
-                    <NextImage
-                      unoptimized
-                      width={640}
-                      height={480}
-                      src={imageUrl}
-                      alt={imageAlt || 'Facility'}
-                      className="size-full object-cover"
-                    />
-                    <Button
-                      aria-label="Remove photo"
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      onClick={() => {
-                        setImageUrl('');
-                        setImageAlt('');
-                      }}
-                      className="absolute top-1 right-1 rounded-full bg-black/60 p-0.5 text-white hover:bg-black"
-                    >
-                      <X className="size-3" />
-                    </Button>
-                  </div>
-                ) : (
-                  <label className="flex size-20 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line bg-card text-muted-foreground hover:bg-muted hover:text-ink">
-                    <Upload className="mb-1 size-5" />
-                    <span className="text-caption">
-                      {isUploading ? 'Uploading...' : 'Upload'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      disabled={isUploading}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
+                <ContentImagePicker
+                  url={imageUrl}
+                  alt={imageAlt || 'Facility'}
+                  isUploading={isUploading}
+                  onUpload={handleFileUpload}
+                  onRemove={() => {
+                    setImageUrl('');
+                    setImageAlt('');
+                  }}
+                  className="size-20"
+                />
 
                 <div className="min-w-0 flex-1">
                   <Label htmlFor="facility-alt" className="text-caption">

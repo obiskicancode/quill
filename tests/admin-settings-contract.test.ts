@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { appendLinkParams, bookingHref } from '@/lib/booking/links';
 import { getAnalyticsTrackers } from '@/lib/settings/analytics';
 
 import type { HotelSettings } from '../db/types';
 import {
   cancellationSettingsFields,
   contactSettingsFields,
+  generalSettingsFields,
   paymentSettingsFields,
   pricingSettingsFields,
   trackingSettingsFields,
@@ -56,6 +58,65 @@ describe('Admin settings contracts', () => {
         'yearEstablished',
       ]);
     }
+  });
+
+  it('saves menus, reviews, and the booking destination without replacing unrelated site settings', () => {
+    const publicSite = {
+      bookingHref: 'https://booking.example.com/reserve?channel=direct#dates',
+      nav: [{ label: 'Suites', href: '/rooms' }],
+      policies: [],
+      trust: [{ id: 'reviews', label: 'Google reviews', enabled: true }],
+      reviews: { rating: 4.8, count: 32 },
+    };
+    const settings = {
+      displayName: 'Quill Apartments',
+      publicSite,
+      heroTitle: 'Existing homepage heading',
+      heroImageUrl: '/images/pages/contact-hero.webp',
+    };
+    const input = GeneralSettingsFormSchema.parse({ settings });
+    const update = generalSettingsFields(input, current);
+    assert.deepEqual(update.siteConfig, {
+      ...(current.siteConfig as object),
+      ...publicSite,
+    });
+    assert.equal(Object.hasOwn(update, 'heroTitle'), false);
+    assert.equal(Object.hasOwn(update, 'heroImageUrl'), false);
+    assert.equal(
+      GeneralSettingsSchema.parse(settings).heroTitle,
+      settings.heroTitle,
+    );
+    for (const bookingHref of [
+      'javascript:alert(1)',
+      '//booking.example.com',
+      'https:booking.example.com',
+      'https://user@booking.example.com',
+    ]) {
+      assert.equal(
+        GeneralSettingsSchema.safeParse({
+          displayName: 'Quill',
+          publicSite: { ...publicSite, bookingHref },
+        }).success,
+        false,
+      );
+    }
+    assert.equal(
+      bookingHref(publicSite.bookingHref, 'suite', {
+        checkIn: null,
+        checkOut: null,
+        adults: 2,
+        children: 0,
+        extraBed: false,
+      }),
+      'https://booking.example.com/reserve?channel=direct&adults=2&children=0&room=suite#dates',
+    );
+    assert.equal(
+      appendLinkParams(
+        '/checkout?room=old#book',
+        new URLSearchParams({ room: 'suite' }),
+      ),
+      '/checkout?room=suite#book',
+    );
   });
 
   it('saves full, deposit and pay-at-hotel modes without inventing a deposit or enabling unchecked card payments', () => {

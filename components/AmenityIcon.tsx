@@ -41,9 +41,11 @@ export function AmenityIcon({
   name,
   className = 'size-5',
 }: {
-  name: AmenityKey;
+  name: string;
   className?: string;
 }) {
-  const Icon = icons[name] ?? Briefcase;
+  const Icon = Object.hasOwn(icons, name)
+    ? icons[name as AmenityKey]
+    : Briefcase;
   return <Icon className={className} aria-hidden />;
 }

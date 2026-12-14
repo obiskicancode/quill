@@ -20,15 +20,14 @@ import {
 import type { AdminRole, Permission } from '@/types/auth.types';
 import type { RevenueRange } from '@/types/dashboard.types';
 
-import { ArrivalsTable } from './ArrivalsTable';
 import { DashboardSkeleton } from './DashboardSkeleton';
-import { DeparturesTable } from './DeparturesTable';
 import { KpiRow } from './KpiRow';
 import { NoRoomsState } from './NoRoomsState';
 import { OccupancyStrip } from './OccupancyStrip';
 import { RecentActivity } from './RecentActivity';
 import { REVENUE_RANGES, RevenueSummary } from './RevenueSummary';
 import { StaleBanner } from './StaleBanner';
+import { StayMovementTable } from './StayMovementTable';
 import { WorkQueue } from './WorkQueue';
 
 interface DashboardClientProps {
@@ -200,15 +199,17 @@ export function DashboardClient({
               <KpiRow kpi={summary.kpi} />
 
               <div className="grid gap-6 lg:grid-cols-2">
-                <ArrivalsTable
+                <StayMovementTable
+                  mode="arrivals"
                   rows={summary.arrivals}
                   canManage={canManageReservations}
-                  onCheckIn={handleCheckIn}
+                  onAction={handleCheckIn}
                 />
-                <DeparturesTable
+                <StayMovementTable
+                  mode="departures"
                   rows={summary.departures}
                   canManage={canManageReservations}
-                  onCheckOut={handleCheckOut}
+                  onAction={handleCheckOut}
                 />
               </div>
 

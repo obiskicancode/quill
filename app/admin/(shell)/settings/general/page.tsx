@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image as ImageIcon, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -12,9 +12,10 @@ import {
   BrandColorsLivePreview,
   ColorContrastChecker,
 } from '@/components/admin/settings/ColorContrastChecker';
+import { PublicSiteFields } from '@/components/admin/settings/PublicSiteFields';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsEditorLoader } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,8 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
-  useAdminSettings,
-  useSaveAdminSettings,
+  useSettingsEditorSave,
   useUploadBrandAsset,
 } from '@/hooks/services/admin/use-settings';
 import { generalSettingsDefaults } from '@/lib/forms/settings-defaults';
@@ -49,23 +49,22 @@ function GeneralSettingsEditor({
   });
 
   const uploadBrandAssetMutation = useUploadBrandAsset();
-  const saveAdminSettingsMutation = useSaveAdminSettings();
-
-  const router = useRouter();
 
   const settings = useWatch({ control: form.control, name: 'settings' });
 
-  const [initialVersion, setInitialVersion] = useState<string | null>(
-    initialSettings.settings.updatedAt,
-  );
   const { isDirty } = form.formState;
-  const isSaving =
-    form.formState.isSubmitting || saveAdminSettingsMutation.isPending;
-  const [staleError, setStaleError] = useState<string | null>(null);
+  const { submitSettings, isPending, staleError, setStaleError } =
+    useSettingsEditorSave({
+      section: 'general',
+      initialVersion: initialSettings.settings.updatedAt,
+      successMessage: 'General settings saved',
+      onSaved: () => form.reset(form.getValues()),
+    });
+  const isSaving = form.formState.isSubmitting || isPending;
 
-  const [isUploading, setIsUploading] = useState<
-    'logo' | 'favicon' | 'hero' | null
-  >(null);
+  const [isUploading, setIsUploading] = useState<'logo' | 'favicon' | null>(
+    null,
+  );
 
   function updateField<K extends keyof GeneralSettingsFormInput['settings']>(
     key: K,
@@ -81,7 +80,7 @@ function GeneralSettingsEditor({
 
   async function handleFileUpload(
     e: React.ChangeEvent<HTMLInputElement>,
-    assetType: 'logo' | 'favicon' | 'hero',
+    assetType: 'logo' | 'favicon',
   ) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -95,13 +94,10 @@ function GeneralSettingsEditor({
       const res = await uploadBrandAssetMutation.mutateAsync([formData]);
       const data = res;
 
-      if (assetType === 'logo') {
-        updateField('logoUrl', data.data.url);
-      } else if (assetType === 'favicon') {
-        updateField('faviconUrl', data.data.url);
-      } else if (assetType === 'hero') {
-        updateField('heroImageUrl', data.data.url);
-      }
+      updateField(
+        assetType === 'logo' ? 'logoUrl' : 'faviconUrl',
+        data.data.url,
+      );
 
       toast.add({
         title: 'Image uploaded',
@@ -123,36 +119,6 @@ function GeneralSettingsEditor({
     }
   }
 
-  async function submitSettings(values: GeneralSettingsFormOutput) {
-    if (saveAdminSettingsMutation.isPending || !initialVersion) return;
-    setStaleError(null);
-    try {
-      const res = await saveAdminSettingsMutation.mutateAsync([
-        'general',
-        values,
-        initialVersion,
-      ]);
-
-      const data = res;
-
-      toast.add({ title: 'General settings saved', type: 'success' });
-      form.reset(form.getValues());
-      setInitialVersion(data.data.settings.updatedAt);
-      router.refresh();
-    } catch (error) {
-      if (error instanceof ServiceError && error.status === 409)
-        setStaleError(error.message);
-      toast.add({
-        title: ERROR_MESSAGES.ERROR,
-        description:
-          error instanceof Error
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
-        type: 'error',
-      });
-    }
-  }
-
   const handleSave = form.handleSubmit(submitSettings);
 
   const descLength = settings.description?.length || 0;
@@ -162,6 +128,12 @@ function GeneralSettingsEditor({
       <PageHeader title="General Settings" />
 
       <SettingsNav />
+      <Link
+        href="/admin/content/pages/home"
+        className="inline-flex min-h-11 items-center text-small font-semibold text-brand-ink hover:underline"
+      >
+        Edit homepage content
+      </Link>
       <div role="alert">
         {Object.keys(form.formState.errors).length > 0 &&
           'Please check the highlighted fields below.'}
@@ -661,134 +633,7 @@ function GeneralSettingsEditor({
             />
           </div>
 
-          <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
-            <h2 className="font-display text-body font-semibold">
-              Homepage Hero Presentation
-            </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="heroTitle">Hero Headline</Label>
-                <>
-                  <Input
-                    {...form.register('settings.heroTitle')}
-                    aria-invalid={Boolean(
-                      form.getFieldState('settings.heroTitle', form.formState)
-                        .error,
-                    )}
-                    aria-describedby={
-                      form.getFieldState('settings.heroTitle', form.formState)
-                        .error
-                        ? 'heroTitle-validation-error'
-                        : undefined
-                    }
-                    id="heroTitle"
-                    value={settings.heroTitle || ''}
-                    onChange={(e) => updateField('heroTitle', e.target.value)}
-                    placeholder="Experience Quiet Luxury in Victoria Island"
-                    className="mt-1 min-h-11"
-                  />
-                  {form.getFieldState('settings.heroTitle', form.formState)
-                    .error && (
-                    <p
-                      id="heroTitle-validation-error"
-                      role="alert"
-                      className="text-caption text-destructive"
-                    >
-                      {
-                        form.getFieldState('settings.heroTitle', form.formState)
-                          .error?.message
-                      }
-                    </p>
-                  )}
-                </>
-              </div>
-
-              <div>
-                <Label htmlFor="heroSubtitle">Hero Subtitle</Label>
-                <>
-                  <Input
-                    {...form.register('settings.heroSubtitle')}
-                    aria-invalid={Boolean(
-                      form.getFieldState(
-                        'settings.heroSubtitle',
-                        form.formState,
-                      ).error,
-                    )}
-                    aria-describedby={
-                      form.getFieldState(
-                        'settings.heroSubtitle',
-                        form.formState,
-                      ).error
-                        ? 'heroSubtitle-validation-error'
-                        : undefined
-                    }
-                    id="heroSubtitle"
-                    value={settings.heroSubtitle || ''}
-                    onChange={(e) =>
-                      updateField('heroSubtitle', e.target.value)
-                    }
-                    placeholder="Boutique hospitality crafted for discerning travellers"
-                    className="mt-1 min-h-11"
-                  />
-                  {form.getFieldState('settings.heroSubtitle', form.formState)
-                    .error && (
-                    <p
-                      id="heroSubtitle-validation-error"
-                      role="alert"
-                      className="text-caption text-destructive"
-                    >
-                      {
-                        form.getFieldState(
-                          'settings.heroSubtitle',
-                          form.formState,
-                        ).error?.message
-                      }
-                    </p>
-                  )}
-                </>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <Label>Hero Background Image</Label>
-              <div className="flex items-center gap-4">
-                <div className="grid h-24 w-40 place-items-center overflow-hidden rounded-control border border-line bg-paper">
-                  {settings.heroImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={settings.heroImageUrl}
-                      alt={settings.heroImageAlt || 'Hero background'}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <ImageIcon className="size-8 text-muted-foreground/50" />
-                  )}
-                </div>
-
-                <div className="flex-1 space-y-1.5">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line px-3 text-small font-semibold hover:bg-ink/5">
-                    <Upload className="size-4" />
-                    <span>
-                      {isUploading === 'hero'
-                        ? 'Uploading...'
-                        : 'Upload Hero Image'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      onChange={(e) => handleFileUpload(e, 'hero')}
-                      disabled={isUploading !== null}
-                    />
-                  </label>
-                  <p className="text-caption text-muted-foreground">
-                    High-res WebP/JPEG (min 1200x600px, max 5 MB).
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Card>
+          <PublicSiteFields form={form} />
 
           <SaveBar
             isDirty={isDirty}
@@ -804,29 +649,5 @@ function GeneralSettingsEditor({
 }
 
 export default function GeneralSettingsPage() {
-  const settingsQuery = useAdminSettings();
-
-  if (settingsQuery.isPending)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading settings...
-      </div>
-    );
-  if (settingsQuery.isError)
-    return (
-      <div role="alert">
-        Could not load settings.{' '}
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => {
-            void settingsQuery.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    );
-  return <GeneralSettingsEditor initialSettings={settingsQuery.data.data} />;
+  return <SettingsEditorLoader editor={GeneralSettingsEditor} />;
 }

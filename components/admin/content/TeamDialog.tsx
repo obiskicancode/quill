@@ -1,12 +1,12 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import Image from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Upload, X } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { ContentImagePicker } from '@/components/admin/content/ContentImagePicker';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +25,7 @@ import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   useSaveTeamMember,
-  useUploadGallery,
+  useUploadContentImage,
 } from '@/hooks/services/admin/use-content';
 import { TeamFormSchema } from '@/schemas/content-admin.schema';
 import type {
@@ -41,7 +41,7 @@ interface TeamDialogProps {
 }
 
 export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
-  const uploadGalleryMutation = useUploadGallery();
+  const { uploadImage, isUploading } = useUploadContentImage();
   const saveTeamMemberMutation = useSaveTeamMember();
 
   const isEditing = Boolean(member);
@@ -77,7 +77,6 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
   const setImageAlt = (value: TeamFormInput['imageAlt']) =>
     setValue('imageAlt', value, { shouldDirty: true, shouldValidate: true });
 
-  const isUploading = uploadGalleryMutation.isPending;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,29 +113,11 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
 
   if (!isOpen) return null;
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function handleFileUpload(file: File) {
     setError(null);
-
-    const formData = new FormData();
-    formData.append('files', file);
-    formData.append('category', 'other');
-
     try {
-      const res = await uploadGalleryMutation.mutateAsync([formData]);
-
-      const data = res;
-
-      const uploaded = data.data?.uploaded?.[0];
-      if (!uploaded)
-        throw new Error(
-          data.data?.errors?.[0]?.error || ERROR_MESSAGES.IMAGE_UPLOAD_FAILED,
-        );
-      if (uploaded) {
-        setImageUrl(uploaded.imageUrl);
-        if (!imageAlt) setImageAlt(`Portrait of ${name || 'team member'}`);
-      }
+      setImageUrl(await uploadImage(file, 'other'));
+      if (!imageAlt) setImageAlt(`Portrait of ${name || 'team member'}`);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : ERROR_MESSAGES.UPLOAD_FAILED,
@@ -300,42 +281,17 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
                 Profile Photo (Optional)
               </Label>
               <div className="flex items-center gap-3">
-                {imageUrl ? (
-                  <div className="relative size-16 overflow-hidden rounded-full border border-line bg-muted">
-                    <Image
-                      src={imageUrl}
-                      alt={imageAlt || ''}
-                      className="size-full object-cover"
-                    />
-                    <Button
-                      aria-label="Remove photo"
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      onClick={() => {
-                        setImageUrl('');
-                        setImageAlt('');
-                      }}
-                      className="absolute inset-0 flex h-auto items-center justify-center bg-black/40 whitespace-normal text-white opacity-0 transition-opacity hover:opacity-100"
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <label className="flex size-16 cursor-pointer flex-col items-center justify-center rounded-full border border-dashed border-line bg-card text-muted-foreground hover:bg-muted hover:text-ink">
-                    <Upload className="mb-0.5 size-4" />
-                    <span className="text-caption">
-                      {isUploading ? '...' : 'Upload'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      disabled={isUploading}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
+                <ContentImagePicker
+                  url={imageUrl}
+                  alt={imageAlt || ''}
+                  isUploading={isUploading}
+                  onUpload={handleFileUpload}
+                  onRemove={() => {
+                    setImageUrl('');
+                    setImageAlt('');
+                  }}
+                  className="rounded-full"
+                />
 
                 <div className="flex-1">
                   <Input

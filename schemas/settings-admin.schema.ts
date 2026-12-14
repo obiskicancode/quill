@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { MAX_MENU_LINKS, TRUST_BADGES } from '@/constants/site-navigation';
 import { nairaToMinor, percentageToBps } from '@/lib/rate-resolution';
 import { normalizePhone } from '@/schemas/checkout.schema';
 import { ImageUrlSchema } from '@/schemas/image.schema';
@@ -61,6 +62,63 @@ const safeHttpsUrl = z
   .nullable()
   .or(z.literal(''));
 
+const siteLink = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    if (/[\\\x00-\x20\x7f]/.test(value)) return false;
+    if (value.startsWith('/')) return !value.startsWith('//');
+    if (!/^https:\/\//i.test(value)) return false;
+    try {
+      const url = new URL(value);
+      return (
+        url.protocol === 'https:' &&
+        Boolean(url.hostname) &&
+        !url.username &&
+        !url.password
+      );
+    } catch {
+      return false;
+    }
+  }, 'Enter a site path starting with / or a full HTTPS link.');
+
+const menuLinks = z
+  .array(
+    z.object({
+      label: z.string().trim().min(1, 'Enter a label.').max(40),
+      href: siteLink,
+    }),
+  )
+  .max(MAX_MENU_LINKS)
+  .refine(
+    (links) => new Set(links.map(({ href }) => href)).size === links.length,
+    'Use each destination once per menu.',
+  );
+
+const siteOptions = z.object({
+  bookingHref: siteLink,
+  nav: menuLinks,
+  policies: menuLinks,
+  trust: z
+    .array(
+      z.object({
+        id: z.enum(TRUST_BADGES.map(({ id }) => id)),
+        label: z.string().trim().min(1).max(80),
+        enabled: z.boolean(),
+      }),
+    )
+    .max(TRUST_BADGES.length)
+    .refine(
+      (badges) => new Set(badges.map(({ id }) => id)).size === badges.length,
+      'Use each trust badge once.',
+    ),
+  reviews: z.object({
+    rating: z.number().min(1).max(5).nullable(),
+    count: z.number().int().min(1).max(2147483647).nullable(),
+  }),
+});
+
 export const GeneralSettingsSchema = z.object({
   displayName: z
     .string()
@@ -100,6 +158,7 @@ export const GeneralSettingsSchema = z.object({
   heroSubtitle: z.string().trim().max(255).optional().nullable(),
   heroImageUrl: ImageUrlSchema.optional().nullable(),
   heroImageAlt: z.string().trim().max(255).optional().nullable(),
+  publicSite: siteOptions.optional(),
 });
 
 export const ContactSettingsSchema = z.object({
@@ -391,7 +450,14 @@ export const AfterDeadlineRuleSchema = z.discriminatedUnion('kind', [
 
 // Editor values keep display units separate from validated API units.
 export const GeneralSettingsFormSchema = z
-  .object({ settings: GeneralSettingsSchema })
+  .object({
+    settings: GeneralSettingsSchema.omit({
+      heroTitle: true,
+      heroSubtitle: true,
+      heroImageUrl: true,
+      heroImageAlt: true,
+    }),
+  })
   .transform(({ settings }) => settings);
 export const ContactSettingsFormSchema = z
   .object({

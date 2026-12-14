@@ -1,14 +1,13 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle, Info, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import { ServiceError } from '@/app/api/services/base.service';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsEditorLoader } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,12 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { toast } from '@/components/ui/toast';
-import { ERROR_MESSAGES } from '@/constants/error-messages';
-import {
-  useAdminSettings,
-  useSaveAdminSettings,
-} from '@/hooks/services/admin/use-settings';
+import { useSettingsEditorSave } from '@/hooks/services/admin/use-settings';
 import { stayRulesDefaults } from '@/lib/forms/settings-defaults';
 import { StayRulesFormSchema } from '@/schemas/settings-admin.schema';
 import type {
@@ -68,18 +62,10 @@ function StayRulesEditor({
     defaultValues: stayRulesDefaults(initialSettings),
   });
 
-  const saveAdminSettingsMutation = useSaveAdminSettings();
-
   const [originalTimezone, setOriginalTimezone] = useState(
     initialSettings.settings.timezone || 'Africa/Lagos',
   );
-  const router = useRouter();
-
   const settings = useWatch({ control: form.control, name: 'settings' });
-
-  const [initialVersion, setInitialVersion] = useState<string | null>(
-    initialSettings.settings.updatedAt,
-  );
 
   const houseRules =
     useWatch({ control: form.control, name: 'houseRules' }) ?? [];
@@ -99,9 +85,19 @@ function StayRulesEditor({
   const [newRule, setNewRule] = useState('');
 
   const { isDirty } = form.formState;
-  const isSaving =
-    form.formState.isSubmitting || saveAdminSettingsMutation.isPending;
-  const [staleError, setStaleError] = useState<string | null>(null);
+  const { submitSettings, isPending, staleError, setStaleError } =
+    useSettingsEditorSave({
+      section: 'stay-rules',
+      initialVersion: initialSettings.settings.updatedAt,
+      successMessage: 'Stay rules saved',
+      onSaved: () => {
+        form.reset(form.getValues());
+        setOriginalTimezone(
+          form.getValues('settings.timezone') || 'Africa/Lagos',
+        );
+      },
+    });
+  const isSaving = form.formState.isSubmitting || isPending;
 
   const [tzModalOpen, setTzModalOpen] = useState(false);
   const [pendingTz, setPendingTz] = useState<string | null>(null);
@@ -143,37 +139,6 @@ function StayRulesEditor({
 
   function removeHouseRule(index: number) {
     setHouseRules((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  async function submitSettings(values: StayRulesFormOutput) {
-    if (saveAdminSettingsMutation.isPending || !initialVersion) return;
-    setStaleError(null);
-    try {
-      const res = await saveAdminSettingsMutation.mutateAsync([
-        'stay-rules',
-        values,
-        initialVersion,
-      ]);
-
-      const data = res;
-
-      toast.add({ title: 'Stay rules saved', type: 'success' });
-      form.reset(form.getValues());
-      setOriginalTimezone(settings.timezone || 'Africa/Lagos');
-      setInitialVersion(data.data.settings.updatedAt);
-      router.refresh();
-    } catch (error) {
-      if (error instanceof ServiceError && error.status === 409)
-        setStaleError(error.message);
-      toast.add({
-        title: ERROR_MESSAGES.ERROR,
-        description:
-          error instanceof Error
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
-        type: 'error',
-      });
-    }
   }
 
   const handleSave = form.handleSubmit(submitSettings);
@@ -949,29 +914,5 @@ function StayRulesEditor({
 }
 
 export default function StayRulesPage() {
-  const settingsQuery = useAdminSettings();
-
-  if (settingsQuery.isPending)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading settings...
-      </div>
-    );
-  if (settingsQuery.isError)
-    return (
-      <div role="alert">
-        Could not load settings.{' '}
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => {
-            void settingsQuery.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    );
-  return <StayRulesEditor initialSettings={settingsQuery.data.data} />;
+  return <SettingsEditorLoader editor={StayRulesEditor} />;
 }

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { desc } from 'drizzle-orm';
 import {
   ArrowRight,
   FileText,
@@ -14,151 +13,32 @@ import {
 import { ContentNav } from '@/components/admin/content/ContentNav';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Card } from '@/components/ui/card';
-import { db } from '@/db';
-import {
-  facilities,
-  faqs,
-  galleryImages,
-  nearbyAttractions,
-  sitePages,
-  teamMembers,
-  testimonials,
-} from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
+import { getAdminContentHubSummary } from '@/lib/db/repositories/content.repo';
 
 export const metadata = {
   title: 'Content Management | Admin',
 };
 
-async function getContentHubStats() {
-  const [
-    pagesRows,
-    facRows,
-    galleryRows,
-    testRows,
-    faqRows,
-    teamRows,
-    attrRows,
-  ] = await Promise.all([
-    db
-      .select({ status: sitePages.status, updatedAt: sitePages.updatedAt })
-      .from(sitePages)
-      .orderBy(desc(sitePages.updatedAt)),
-    db
-      .select({
-        isActive: facilities.isActive,
-        updatedAt: facilities.updatedAt,
-      })
-      .from(facilities)
-      .orderBy(desc(facilities.updatedAt)),
-    db
-      .select({
-        isActive: galleryImages.isActive,
-        updatedAt: galleryImages.updatedAt,
-      })
-      .from(galleryImages)
-      .orderBy(desc(galleryImages.updatedAt)),
-    db
-      .select({
-        isActive: testimonials.isActive,
-        updatedAt: testimonials.updatedAt,
-      })
-      .from(testimonials)
-      .orderBy(desc(testimonials.updatedAt)),
-    db
-      .select({ isActive: faqs.isActive, updatedAt: faqs.updatedAt })
-      .from(faqs)
-      .orderBy(desc(faqs.updatedAt)),
-    db
-      .select({
-        isActive: teamMembers.isActive,
-        updatedAt: teamMembers.updatedAt,
-      })
-      .from(teamMembers)
-      .orderBy(desc(teamMembers.updatedAt)),
-    db
-      .select({
-        isActive: nearbyAttractions.isActive,
-        updatedAt: nearbyAttractions.updatedAt,
-      })
-      .from(nearbyAttractions)
-      .orderBy(desc(nearbyAttractions.updatedAt)),
-  ]);
-
-  return {
-    pages: {
-      published: pagesRows.filter((p) => p.status === 'published').length,
-      draft: pagesRows.filter((p) => p.status === 'draft').length,
-      lastUpdatedAt: pagesRows[0]?.updatedAt
-        ? new Date(pagesRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    facilities: {
-      published: facRows.filter((f) => f.isActive).length,
-      draft: facRows.filter((f) => !f.isActive).length,
-      lastUpdatedAt: facRows[0]?.updatedAt
-        ? new Date(facRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    gallery: {
-      published: galleryRows.filter((g) => g.isActive).length,
-      draft: galleryRows.filter((g) => !g.isActive).length,
-      total: galleryRows.length,
-      lastUpdatedAt: galleryRows[0]?.updatedAt
-        ? new Date(galleryRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    testimonials: {
-      published: testRows.filter((t) => t.isActive).length,
-      draft: testRows.filter((t) => !t.isActive).length,
-      lastUpdatedAt: testRows[0]?.updatedAt
-        ? new Date(testRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    faqs: {
-      published: faqRows.filter((f) => f.isActive).length,
-      draft: faqRows.filter((f) => !f.isActive).length,
-      lastUpdatedAt: faqRows[0]?.updatedAt
-        ? new Date(faqRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    team: {
-      published: teamRows.filter((t) => t.isActive).length,
-      draft: teamRows.filter((t) => !t.isActive).length,
-      lastUpdatedAt: teamRows[0]?.updatedAt
-        ? new Date(teamRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-    attractions: {
-      total: attrRows.length,
-      lastUpdatedAt: attrRows[0]?.updatedAt
-        ? new Date(attrRows[0].updatedAt).toLocaleDateString('en-GB')
-        : 'Never',
-    },
-  };
-}
-
 export default async function ContentHubPage() {
   await requireAdminPage('content.manage');
 
-  const stats = await getContentHubStats();
+  const stats = await getAdminContentHubSummary();
 
   const cards = [
     {
       title: 'Site Pages',
-      description:
-        'Fixed public pages: Home, About, Terms, Privacy, Cancellation, and House Rules.',
+      description: 'Page copy, images, search metadata, and publishing status.',
       counts: `${stats.pages.published} published • ${stats.pages.draft} draft`,
-      lastUpdated: `Updated ${stats.pages.lastUpdatedAt}`,
+      lastUpdated: stats.pages.lastUpdatedAt,
       href: '/admin/content/pages',
       icon: FileText,
     },
     {
-      title: 'Facilities & Amenities',
-      description:
-        'Hotel amenities: Swimming Pool, Fitness Centre, Dining Lounge, Conference Rooms.',
+      title: 'Facilities',
+      description: 'Property facilities featured on the public site.',
       counts: `${stats.facilities.published} published • ${stats.facilities.draft} draft`,
-      lastUpdated: `Updated ${stats.facilities.lastUpdatedAt}`,
+      lastUpdated: stats.facilities.lastUpdatedAt,
       href: '/admin/content/facilities',
       icon: Sparkles,
     },
@@ -167,7 +47,7 @@ export default async function ContentHubPage() {
       description:
         'Public photo library categorized by rooms, facilities, exterior, and surroundings.',
       counts: `${stats.gallery.published} published • ${stats.gallery.draft} draft (${stats.gallery.total} total)`,
-      lastUpdated: `Updated ${stats.gallery.lastUpdatedAt}`,
+      lastUpdated: stats.gallery.lastUpdatedAt,
       href: '/admin/content/gallery',
       icon: ImageIcon,
     },
@@ -176,7 +56,7 @@ export default async function ContentHubPage() {
       description:
         'Verified guest reviews, ratings, stay types and home page featured carousel.',
       counts: `${stats.testimonials.published} published • ${stats.testimonials.draft} draft`,
-      lastUpdated: `Updated ${stats.testimonials.lastUpdatedAt}`,
+      lastUpdated: stats.testimonials.lastUpdatedAt,
       href: '/admin/content/testimonials',
       icon: MessageSquare,
     },
@@ -185,7 +65,7 @@ export default async function ContentHubPage() {
       description:
         'Categorized arrival, payment, amenities, and policy answers for the Contact page.',
       counts: `${stats.faqs.published} published • ${stats.faqs.draft} draft`,
-      lastUpdated: `Updated ${stats.faqs.lastUpdatedAt}`,
+      lastUpdated: stats.faqs.lastUpdatedAt,
       href: '/admin/content/faqs',
       icon: HelpCircle,
     },
@@ -194,7 +74,7 @@ export default async function ContentHubPage() {
       description:
         'Key hotel leadership, management, and hospitality staff on the About page.',
       counts: `${stats.team.published} published • ${stats.team.draft} draft`,
-      lastUpdated: `Updated ${stats.team.lastUpdatedAt}`,
+      lastUpdated: stats.team.lastUpdatedAt,
       href: '/admin/content/team',
       icon: Users,
     },
@@ -203,7 +83,7 @@ export default async function ContentHubPage() {
       description:
         'Points of interest, business districts, and landmarks around the hotel.',
       counts: `${stats.attractions.total} attraction(s) listed`,
-      lastUpdated: `Updated ${stats.attractions.lastUpdatedAt}`,
+      lastUpdated: stats.attractions.lastUpdatedAt,
       href: '/admin/content/attractions',
       icon: MapPin,
     },
@@ -247,7 +127,12 @@ export default async function ContentHubPage() {
 
                 <div className="mt-4 flex items-center justify-between border-t border-line/60 pt-3 text-caption text-muted-foreground">
                   <span className="font-semibold text-ink">{c.counts}</span>
-                  <span>{c.lastUpdated}</span>
+                  {c.lastUpdated && (
+                    <span>
+                      Updated{' '}
+                      {new Date(c.lastUpdated).toLocaleDateString('en-GB')}
+                    </span>
+                  )}
                 </div>
               </Card>
             </Link>

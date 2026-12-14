@@ -2,10 +2,14 @@ import { CalendarClock, Lock, Undo2 } from 'lucide-react';
 
 import { IconBadge } from '@/components/ui/icon-badge';
 import { TextLink } from '@/components/ui/text-link';
+import { ROOMS_PAGE_COPY } from '@/constants/public-page-copy';
 import { getPolicySettings } from '@/lib/content/data';
 import { formatGuestTime } from '@/lib/format';
 
-export async function PolicyHighlights() {
+export async function PolicyHighlights({
+  heading,
+  linkLabel,
+}: { heading?: string; linkLabel?: string } = {}) {
   const policies = await getPolicySettings();
   const p = {
     checkIn: policies.houseRules.checkInTime,
@@ -34,9 +38,11 @@ export async function PolicyHighlights() {
       <div className="container-page">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <h2 id="policy-heading" className="font-display text-h2">
-            Good to know before you book
+            {heading || ROOMS_PAGE_COPY.policiesHeading}
           </h2>
-          <TextLink href={p.fullPoliciesHref}>Read the full policies</TextLink>
+          <TextLink href={p.fullPoliciesHref}>
+            {linkLabel || ROOMS_PAGE_COPY.policiesLinkLabel}
+          </TextLink>
         </div>
         <ul className="grid gap-6 md:grid-cols-3">
           {items.map(({ icon: Icon, title, text }) => (

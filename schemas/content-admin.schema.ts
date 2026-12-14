@@ -70,6 +70,26 @@ export const AboutStructuredContentSchema = z.object({
   surroundingsText: z.string().max(1000).optional(),
 });
 
+const publicHeading = z.string().trim().max(200).optional();
+const publicCopy = z.string().trim().max(1000).optional();
+const publicLabel = z.string().trim().max(80).optional();
+
+export const RoomsPageContentSchema = z.object({
+  groupHeading: publicHeading,
+  groupText: publicCopy,
+  groupButtonLabel: publicLabel,
+  policiesHeading: publicHeading,
+  policiesLinkLabel: publicLabel,
+});
+
+export const EnquiryPageContentSchema = z.object({
+  helpHeading: publicHeading,
+  helpText: publicCopy,
+  chatButtonLabel: publicLabel,
+  roomsButtonLabel: publicLabel,
+  contactLinkLabel: publicLabel,
+});
+
 export const SitePageUpdateSchema = z.object({
   title: z.string().min(1, ERROR_MESSAGES.TITLE_IS_REQUIRED).max(200),
   metaTitle: z
@@ -369,6 +389,8 @@ export const PageEditorFormSchema = SitePageUpdateSchema.omit({
     structured: z.looseObject({
       ...HomeStructuredContentSchema.shape,
       ...AboutStructuredContentSchema.shape,
+      ...RoomsPageContentSchema.shape,
+      ...EnquiryPageContentSchema.shape,
       whyChooseUs:
         HomeStructuredContentSchema.shape.whyChooseUs.removeDefault(),
       valueCards: AboutStructuredContentSchema.shape.valueCards.removeDefault(),

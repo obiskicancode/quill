@@ -1,24 +1,38 @@
 import type { Metadata } from 'next';
 
 import { PageHero } from '@/components/content/PageHero';
+import { PageNotPublished } from '@/components/content/PageNotPublished';
+import { RichText } from '@/components/content/RichText';
 import { Section } from '@/components/content/Section';
 import { SectionSkeleton } from '@/components/content/Skeletons';
 import { CtaBand } from '@/components/CtaBand';
 import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
 import { EnquirySection } from '@/components/enquiry/EnquirySection';
-import { getHotelSettings } from '@/lib/content/data';
+import { getHotelSettings, getPublishedSitePage } from '@/lib/content/data';
 import { getRoomTypeOptions } from '@/lib/db/queries/content-data';
+import { EnquiryPageContentSchema } from '@/schemas/content-admin.schema';
 
-export const metadata: Metadata = {
-  title: 'Booking enquiry',
-  description:
-    'Ask about dates and room availability before you book. We will get back to you quickly.',
-};
-
-const hero = {
-  src: '/images/pages/contact-hero.webp',
-  alt: 'A guest asking a question at reception',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPublishedSitePage('enquiry');
+  if (!page)
+    return {
+      title: 'Page not published',
+      robots: { index: false, follow: false },
+    };
+  const title = page.metaTitle ?? page.title;
+  const description = page.metaDescription ?? page.intro;
+  const image = page.ogImage ?? page.heroImage;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      images: image.src ? [{ url: image.src, alt: image.alt }] : [],
+    },
+  };
+}
 
 const safeRef = (ref: string | null) => {
   if (!ref) return null;
@@ -30,6 +44,9 @@ export default async function EnquiryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const page = await getPublishedSitePage('enquiry');
+  if (!page) return <PageNotPublished />;
+  const copy = EnquiryPageContentSchema.safeParse(page.content).data ?? {};
   const sp = await searchParams;
   const get = (name: string): string | null => {
     const v = sp[name];
@@ -50,12 +67,17 @@ export default async function EnquiryPage({
     <>
       <PageHero
         crumbs={[{ label: 'Home', href: '/' }, { label: 'Booking enquiry' }]}
-        title="Booking enquiry"
-        intro="Check dates, ask about a group stay or reserve a room by enquiry. We reply within a few hours."
-        image={hero}
+        title={page.title}
+        intro={page.intro}
+        image={page.heroImage}
       />
 
-      <EnquirySection whatsappHref={whatsapp} refCode={refCode} />
+      {page.body.length > 0 && (
+        <div className="container-page max-w-4xl py-6">
+          <RichText blocks={page.body} />
+        </div>
+      )}
+      <EnquirySection whatsappHref={whatsapp} refCode={refCode} copy={copy} />
 
       <Section
         label="enquiry form"

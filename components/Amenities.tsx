@@ -14,8 +14,7 @@ export function Amenities({
   heading: string;
   linkLabel: string;
 }) {
-  const items = amenities.slice(0, 8);
-  if (items.length === 0) return null;
+  if (amenities.length === 0) return null;
   return (
     <section
       aria-labelledby="amenities-heading"
@@ -32,7 +31,7 @@ export function Amenities({
           className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4"
           staggerChildren={0.07}
         >
-          {items.map((amenity) => (
+          {amenities.map((amenity) => (
             <AmenityItem key={amenity.key} amenity={amenity} />
           ))}
         </StaggerGroup>

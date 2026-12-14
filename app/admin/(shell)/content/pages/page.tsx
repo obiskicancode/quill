@@ -1,4 +1,3 @@
-import { desc, eq } from 'drizzle-orm';
 import { Edit } from 'lucide-react';
 
 import { ContentNav } from '@/components/admin/content/ContentNav';
@@ -14,57 +13,22 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { sitePagePublicPath } from '@/constants/content';
-import { db } from '@/db';
-import { sitePageRevisions, sitePages, staffUsers } from '@/db/schema';
 import { requireAdminPage } from '@/lib/auth/guards';
+import { listAdminSitePages } from '@/lib/db/repositories/content.repo';
 
 export const metadata = {
   title: 'Site Pages | Admin',
 };
 
-async function getSitePagesList() {
-  const pages = await db
-    .select({
-      id: sitePages.id,
-      slug: sitePages.slug,
-      title: sitePages.title,
-      status: sitePages.status,
-      updatedAt: sitePages.updatedAt,
-    })
-    .from(sitePages);
-
-  const list = [];
-  for (const page of pages) {
-    const [latestRev] = await db
-      .select({
-        staff: {
-          firstName: staffUsers.firstName,
-          lastName: staffUsers.lastName,
-        },
-      })
-      .from(sitePageRevisions)
-      .leftJoin(staffUsers, eq(sitePageRevisions.editedBy, staffUsers.id))
-      .where(eq(sitePageRevisions.pageId, page.id))
-      .orderBy(desc(sitePageRevisions.createdAt))
-      .limit(1);
-
-    const editorName = latestRev?.staff
-      ? `${latestRev.staff.firstName} ${latestRev.staff.lastName}`.trim()
-      : null;
-
-    list.push({
-      ...page,
-      editorName,
-    });
-  }
-
-  return list;
-}
-
 export default async function SitePagesListPage() {
   await requireAdminPage('content.manage');
 
-  const pages = await getSitePagesList();
+  const pages = (await listAdminSitePages()).map((page) => ({
+    ...page,
+    editorName: [page.editorFirstName, page.editorLastName]
+      .filter(Boolean)
+      .join(' '),
+  }));
 
   return (
     <div className="space-y-6">

@@ -135,9 +135,6 @@ export function TabAmenities({
             <h2 className="text-h3 font-semibold text-foreground">
               Room Amenities Checklist
             </h2>
-            <p className="text-small text-muted-foreground">
-              Select the amenities and facilities included in this room type.
-            </p>
           </div>
 
           <Link

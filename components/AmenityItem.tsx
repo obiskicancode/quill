@@ -1,11 +1,11 @@
-import type { RoomAmenityKey } from '@/types/rooms.types';
+import type { Amenity } from '@/types/site.types';
 
 import { StaggerItem } from './motion/StaggerItem';
 import { RoomAmenityIcon } from './rooms/RoomAmenityIcon';
 import { IconBadge } from './ui/icon-badge';
 
 interface AmenityItemProps {
-  amenity: { key: RoomAmenityKey; label: string; description?: string };
+  amenity: Amenity;
   /** 'dark' for the dark home band, 'light' on a paper or white background. */
   tone?: 'dark' | 'light';
 }

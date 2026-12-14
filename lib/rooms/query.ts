@@ -4,6 +4,7 @@
  */
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { appendLinkParams } from '@/lib/booking/links';
 import { formatDayMonth, fromISO, toISO } from '@/lib/dates';
 import type { ISODate } from '@/types/dates.types';
 import type {
@@ -131,5 +132,5 @@ export function stayHref(
   }
   p.set('adults', String(q.adults));
   p.set('children', String(q.children));
-  return `${base}?${p.toString()}`;
+  return appendLinkParams(base, p);
 }

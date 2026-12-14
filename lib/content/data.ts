@@ -5,7 +5,7 @@ import { POLICY_SLUGS } from '@/constants/content';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
   countActiveRoomTypes,
-  getCommonRoomAmenityRows,
+  getActiveAmenityRows,
   getGalleryRows,
   getHotelRow,
   getPublicRooms,
@@ -41,7 +41,7 @@ import type {
   TeamMember,
 } from '@/types/content.types';
 import type {
-  AmenityKey,
+  Amenity,
   Room,
   SiteConfig,
   Testimonial,
@@ -211,12 +211,12 @@ export const getFacilities = async (): Promise<Facility[]> => {
   return rows.map(mapFacility).sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
-export const getRoomAmenities = cache(
-  async (): Promise<{ key: AmenityKey; label: string }[]> =>
-    (await getCommonRoomAmenityRows()).map(({ key, label }) => ({
-      key: key as AmenityKey,
-      label,
-    })),
+export const getPublicAmenities = cache(async (): Promise<Amenity[]> =>
+  (await getActiveAmenityRows()).map(({ key, label, description }) => ({
+    key,
+    label,
+    description: description ?? undefined,
+  })),
 );
 
 /** Checkout extras sorted alphabetically by name. */
@@ -294,11 +294,6 @@ export const getPolicySettings = cache(async (): Promise<PolicySettings> => {
  */
 export const getFeaturedRooms = async (): Promise<Room[]> =>
   featuredRoomCards(await getPublicRooms());
-
-/** First six room amenities, for compact homepage strips. */
-export const getFeaturedAmenities = async (): Promise<
-  { key: AmenityKey; label: string }[]
-> => (await getRoomAmenities()).slice(0, 6);
 
 /** First six active gallery images, for homepage previews. */
 export const getGalleryPreview = async (): Promise<GalleryImageRecord[]> =>

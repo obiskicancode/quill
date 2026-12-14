@@ -22,6 +22,7 @@ import { RevisionDrawer } from '@/components/admin/content/RevisionDrawer';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -29,6 +30,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { POLICY_SLUGS, sitePagePublicPath } from '@/constants/content';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import {
+  ENQUIRY_PAGE_COPY,
+  ROOMS_PAGE_COPY,
+} from '@/constants/public-page-copy';
 import {
   useRestorePageRevision,
   useSaveSitePage,
@@ -309,7 +314,17 @@ function PageEditor({
   const isAbout = slug === 'about';
   const publicPath = sitePagePublicPath(slug);
   const publishLocked = isLegalPage && savedStatus === 'published';
-  const showBody = isAbout || isLegalPage || (isHome && structured.showBody);
+  const pageCopy =
+    slug === 'rooms'
+      ? ROOMS_PAGE_COPY
+      : slug === 'enquiry'
+        ? ENQUIRY_PAGE_COPY
+        : null;
+  const showBody =
+    isAbout ||
+    isLegalPage ||
+    Boolean(pageCopy) ||
+    (isHome && structured.showBody);
 
   return (
     <div className="space-y-6 pb-24">
@@ -808,6 +823,50 @@ function PageEditor({
                   maxLength={1000}
                   {...form.register('structured.surroundingsText')}
                 />
+              </Card>
+            )}
+
+            {pageCopy && (
+              <Card className="space-y-4 rounded-card border-line bg-card p-5">
+                <h2 className="text-small font-semibold">Section copy</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(
+                    [
+                      ['groupHeading', 'Group enquiry heading'],
+                      ['groupText', 'Group enquiry text'],
+                      ['groupButtonLabel', 'Group enquiry button'],
+                      ['policiesHeading', 'Policies heading'],
+                      ['policiesLinkLabel', 'Policies link'],
+                      ['helpHeading', 'Help heading'],
+                      ['helpText', 'Help text'],
+                      ['chatButtonLabel', 'WhatsApp button'],
+                      ['roomsButtonLabel', 'Availability button'],
+                      ['contactLinkLabel', 'Contact link'],
+                    ] as const
+                  ).map(([key, label]) => {
+                    const placeholder = {
+                      ...ROOMS_PAGE_COPY,
+                      ...ENQUIRY_PAGE_COPY,
+                    }[key];
+                    if (!(key in pageCopy)) return null;
+                    const path = `structured.${key}` as const;
+                    const name = `${slug}-${key}`;
+                    const props = { ...form.register(path), placeholder };
+                    const error = form.getFieldState(path, form.formState).error
+                      ?.message;
+                    return (
+                      <Field key={key} id={name} label={label} error={error}>
+                        {(a11y) =>
+                          key.endsWith('Text') ? (
+                            <Textarea {...a11y} {...props} />
+                          ) : (
+                            <Input {...a11y} {...props} />
+                          )
+                        }
+                      </Field>
+                    );
+                  })}
+                </div>
               </Card>
             )}
 

@@ -133,7 +133,7 @@ export default function FacilitiesAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Facilities & Amenities" />
+      <PageHeader title="Facilities" />
 
       <ContentNav />
       {error && (

@@ -80,14 +80,14 @@ export function Header() {
         <div className="container-page flex h-(--header-h) items-center justify-between gap-3 lg:h-(--header-h-lg)">
           <SiteLogo site={site} />
 
-          <nav aria-label="Primary" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
+          <nav aria-label="Primary" className="hidden min-w-0 lg:block">
+            <ul className="flex flex-wrap items-center justify-center gap-x-1">
               {site.nav.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     aria-current={pathname === item.href ? 'page' : undefined}
-                    className="inline-flex min-h-11 items-center px-3 font-medium decoration-brand decoration-2 underline-offset-[0.625rem] hover:underline aria-[current=page]:underline"
+                    className="inline-flex min-h-8 items-center px-1.5 text-small font-medium decoration-brand decoration-2 underline-offset-[0.625rem] hover:underline aria-[current=page]:underline xl:px-2"
                   >
                     {item.label}
                   </Link>
@@ -96,7 +96,7 @@ export function Header() {
             </ul>
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <a
               href={telHref(site)}
               className="hidden min-h-11 items-center gap-2 px-2 font-medium xl:inline-flex"

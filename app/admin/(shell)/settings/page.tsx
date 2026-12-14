@@ -15,79 +15,33 @@ import { GoLiveChecklist } from '@/components/admin/settings/GoLiveChecklist';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { Card } from '@/components/ui/card';
 import { requireAdminPage } from '@/lib/auth/guards';
+import { getHotelSettings } from '@/lib/db/repositories/settings.repo';
 import {
-  getAdminSettingsChecklistStats,
-  getHotelSettings,
-} from '@/lib/db/repositories/settings.repo';
-import { isPaymentProviderAvailable } from '@/lib/payments';
-import { evaluateGoLiveChecklist } from '@/lib/settings/go-live';
+  getAdminSettingsChecklist,
+  getAdminSettingsSections,
+} from '@/lib/settings/admin-overview';
+import type { SettingsSectionKey } from '@/types/settings-admin.types';
 
 export const metadata = {
   title: 'Hotel Settings & Notifications | Admin',
 };
 
-async function getGoLiveStats(
-  settings: Awaited<ReturnType<typeof getHotelSettings>>,
-) {
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const stats = await getAdminSettingsChecklistStats(since);
-  return evaluateGoLiveChecklist(settings, {
-    ...stats,
-    onlineProviderConnected: isPaymentProviderAvailable(),
-  });
-}
+const sectionIcons: Record<SettingsSectionKey, typeof Building> = {
+  general: Building,
+  contact: MapPin,
+  'stay-rules': FileText,
+  pricing: Percent,
+  payments: CreditCard,
+  cancellation: ShieldAlert,
+  tracking: Globe,
+};
 
 export default async function SettingsOverviewPage() {
   await requireAdminPage('settings.hotel.manage');
 
   const settings = await getHotelSettings();
-  const checklist = await getGoLiveStats(settings);
-
-  const cards = [
-    {
-      title: 'General details',
-      description: `${settings?.displayName || 'Quill Apartments'} • ${settings?.propertyType || 'Apartment'} • Established ${settings?.yearEstablished || 2024}`,
-      href: '/admin/settings/general',
-      icon: Building,
-    },
-    {
-      title: 'Contact and location',
-      description: `${settings?.address || 'Plot 14 Victoria Island'}, ${settings?.city || 'Lagos'} • ${settings?.publicEmail || 'No email set'}`,
-      href: '/admin/settings/contact',
-      icon: MapPin,
-    },
-    {
-      title: 'Stay rules',
-      description: `Check-in ${settings?.checkInTime || '14:00'} / Check-out ${settings?.checkOutTime || '12:00'} • ${settings?.timezone || 'Africa/Lagos'}`,
-      href: '/admin/settings/stay-rules',
-      icon: FileText,
-    },
-    {
-      title: 'Pricing and tax',
-      description: `VAT ${((settings?.taxBps ?? 750) / 100).toFixed(1)}% • Service charge ${((settings?.serviceChargeBps ?? 0) / 100).toFixed(1)}%`,
-      href: '/admin/settings/pricing',
-      icon: Percent,
-    },
-    {
-      title: 'Payments and confirmation',
-      description: `Online: ${settings?.allowOnlinePayment ? 'Active' : 'Disabled'} • Transfers: ${settings?.allowBankTransfer ? 'Accepted' : 'Disabled'} • Hold: ${settings?.holdMinutes ?? 15}m`,
-      href: '/admin/settings/payments',
-      icon: CreditCard,
-    },
-    {
-      title: 'Cancellation policy',
-      description: `Type: ${settings?.cancellationPolicyType || 'moderate'} (${settings?.freeCancellationHours ?? 48}h free window)`,
-      href: '/admin/settings/cancellation',
-      icon: ShieldAlert,
-    },
-    {
-      title: 'Tracking and analytics',
-      description:
-        'Google Analytics 4, Meta Pixel IDs and guest consent configuration',
-      href: '/admin/settings/tracking',
-      icon: Globe,
-    },
-  ];
+  const checklist = await getAdminSettingsChecklist(settings);
+  const sections = settings ? getAdminSettingsSections(settings) : [];
 
   return (
     <div className="space-y-6">
@@ -97,42 +51,44 @@ export default async function SettingsOverviewPage() {
 
       <GoLiveChecklist checklist={checklist} />
 
-      <div>
-        <h2 className="mb-3 font-display text-h3 font-semibold">
-          Settings Areas
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {cards.map((c) => {
-            const Icon = c.icon;
-            return (
-              <Card
-                key={c.href}
-                className="flex flex-col justify-between rounded-card border border-line bg-card p-5 shadow-xs transition-shadow hover:shadow-xs"
-              >
-                <div>
-                  <div className="grid size-10 place-items-center rounded-control bg-primary/10 text-brand-ink">
-                    <Icon className="size-5" aria-hidden />
-                  </div>
-                  <h3 className="mt-3 font-display text-body font-semibold">
-                    {c.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-small text-muted-foreground">
-                    {c.description}
-                  </p>
-                </div>
-
-                <Link
-                  href={c.href}
-                  className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-brand-ink hover:underline"
+      {sections.length > 0 && (
+        <div>
+          <h2 className="mb-3 font-display text-h3 font-semibold">
+            Settings Areas
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sections.map((c) => {
+              const Icon = sectionIcons[c.key];
+              return (
+                <Card
+                  key={c.href}
+                  className="flex flex-col justify-between rounded-card border border-line bg-card p-5 shadow-xs transition-shadow hover:shadow-xs"
                 >
-                  Edit settings
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </Card>
-            );
-          })}
+                  <div>
+                    <div className="grid size-10 place-items-center rounded-control bg-primary/10 text-brand-ink">
+                      <Icon className="size-5" aria-hidden />
+                    </div>
+                    <h3 className="mt-3 font-display text-body font-semibold">
+                      {c.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-small text-muted-foreground">
+                      {c.summary}
+                    </p>
+                  </div>
+
+                  <Link
+                    href={c.href}
+                    className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-brand-ink hover:underline"
+                  >
+                    Edit settings
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </Card>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

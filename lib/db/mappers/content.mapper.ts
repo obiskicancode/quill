@@ -1,4 +1,9 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import {
+  DEFAULT_BOOKING_LINK,
+  DEFAULT_NAVIGATION,
+  DEFAULT_POLICY_LINKS,
+} from '@/constants/site-navigation';
 import type {
   NearbyAttraction as DbAttraction,
   Extra as DbExtra,
@@ -92,22 +97,6 @@ export function mapHotelSettings(
   };
 }
 
-const DEFAULT_NAV = [
-  { label: 'Home', href: '/' },
-  { label: 'About', href: '/about' },
-  { label: 'Rooms', href: '/rooms' },
-  { label: 'Amenities', href: '/amenities' },
-  { label: 'Gallery', href: '/gallery' },
-  { label: 'Contact', href: '/contact' },
-];
-
-const DEFAULT_POLICIES = [
-  { label: 'Terms', href: '/policies/terms' },
-  { label: 'Privacy', href: '/policies/privacy' },
-  { label: 'Cancellation', href: '/policies/cancellation-policy' },
-  { label: 'House rules', href: '/policies/house-rules' },
-];
-
 export function mapPublicSite(
   row: DbHotelSettings,
   hotel: HotelContentSettings,
@@ -148,8 +137,8 @@ export function mapPublicSite(
     description: row.description ?? '',
     url,
     logo,
-    bookingHref: stored.bookingHref?.trim() || '/checkout',
-    nav: stored.nav?.length ? stored.nav : DEFAULT_NAV,
+    bookingHref: stored.bookingHref?.trim() || DEFAULT_BOOKING_LINK,
+    nav: stored.nav ?? DEFAULT_NAVIGATION,
     contact: {
       phoneDisplay: phone?.display ?? '',
       phoneTel: phone?.tel ?? '',
@@ -173,7 +162,7 @@ export function mapPublicSite(
     })),
     googleReviewsUrl: row.googleReviewsUrl,
     reviews: stored.reviews ?? { rating: null, count: null },
-    policies: stored.policies?.length ? stored.policies : DEFAULT_POLICIES,
+    policies: stored.policies ?? DEFAULT_POLICY_LINKS,
     trust: stored.trust ?? [],
     hero: {
       headline: row.heroTitle ?? '',

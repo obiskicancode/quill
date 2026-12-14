@@ -3,6 +3,7 @@
 import { BedDouble, ImageIcon, Users } from 'lucide-react';
 
 import { TextLink } from '@/components/ui/text-link';
+import { appendLinkParams } from '@/lib/booking/links';
 import { formatNaira, formatSecondary } from '@/lib/format';
 import { roomAmenityLabels as amenityLabels } from '@/lib/rooms';
 import { whatsappHref } from '@/lib/site';
@@ -51,7 +52,9 @@ function FeatureRoomCard({
   const nameId = `${room.id}-name`;
   const showPrice = !room.priceHidden && room.priceNgn !== null;
   const detailHref = `/rooms/${room.slug}${stayQuery ? `?${stayQuery}` : ''}`;
-  const bookHref = `${site.bookingHref}?room=${encodeURIComponent(room.slug)}${stayQuery ? `&${stayQuery}` : ''}`;
+  const bookParams = new URLSearchParams(stayQuery);
+  bookParams.set('room', room.slug);
+  const bookHref = appendLinkParams(site.bookingHref, bookParams);
 
   return (
     <article

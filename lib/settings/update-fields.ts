@@ -4,6 +4,7 @@ import type { HotelSettings, NewHotelSettings } from '@/db/types';
 import {
   CancellationSettingsSchema,
   ContactSettingsSchema,
+  GeneralSettingsSchema,
   PaymentsSettingsSchema,
   PricingSettingsSchema,
   StayRulesSettingsSchema,
@@ -35,6 +36,19 @@ export function objectSettings(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+export function generalSettingsFields(
+  input: z.output<typeof GeneralSettingsSchema>,
+  current: HotelSettings,
+): Partial<NewHotelSettings> {
+  const { publicSite, ...fields } = input;
+  return publicSite
+    ? {
+        ...fields,
+        siteConfig: { ...objectSettings(current.siteConfig), ...publicSite },
+      }
+    : fields;
 }
 
 export function contactSettingsFields(

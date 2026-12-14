@@ -77,10 +77,8 @@ export default async function AmenitiesPage() {
         <FacilitiesSection />
       </Section>
       <Section
-        label="room amenities"
-        skeleton={
-          <SectionSkeleton variant="cards" label="Loading room amenities" />
-        }
+        label="amenities"
+        skeleton={<SectionSkeleton variant="cards" label="Loading amenities" />}
       >
         <RoomAmenitiesSummary />
       </Section>

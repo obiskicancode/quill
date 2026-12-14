@@ -96,7 +96,14 @@ export interface ValueCard {
 }
 
 export interface SitePage {
-  slug: 'home' | 'about' | 'amenities' | 'gallery' | 'contact';
+  slug:
+    | 'home'
+    | 'about'
+    | 'amenities'
+    | 'gallery'
+    | 'contact'
+    | 'rooms'
+    | 'enquiry';
   title: string;
   intro: string;
   heroImage: ImageAsset;

@@ -1,9 +1,16 @@
-import { getPublicSite } from '@/lib/content/data';
+import { ROOMS_PAGE_COPY } from '@/constants/public-page-copy';
 
 import { ButtonLink } from './ui/button';
 
-export async function GroupEventStrip() {
-  const site = await getPublicSite();
+export function GroupEventStrip({
+  heading,
+  text,
+  buttonLabel,
+}: {
+  heading?: string;
+  text?: string;
+  buttonLabel?: string;
+}) {
   return (
     <section aria-labelledby="group-heading" className="section-y pb-0">
       <div className="container-page">
@@ -13,15 +20,14 @@ export async function GroupEventStrip() {
               id="group-heading"
               className="font-display text-h2 text-balance"
             >
-              Booking for a group or an event?
+              {heading || ROOMS_PAGE_COPY.groupHeading}
             </h2>
             <p className="mt-3 text-body-lg text-paper/85">
-              Conferences, weddings and team trips. Send us your dates and
-              numbers and {site.shortName} will come back with a quote.
+              {text || ROOMS_PAGE_COPY.groupText}
             </p>
           </div>
           <ButtonLink href="/contact?topic=group_booking#enquiry" size="lg">
-            Send a group enquiry
+            {buttonLabel || ROOMS_PAGE_COPY.groupButtonLabel}
           </ButtonLink>
         </div>
       </div>

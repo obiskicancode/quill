@@ -1,26 +1,18 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Cookie } from 'lucide-react';
-import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { ServiceError } from '@/app/api/services/base.service';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsEditorLoader } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from '@/components/ui/toast';
-import { ERROR_MESSAGES } from '@/constants/error-messages';
-import {
-  useAdminSettings,
-  useSaveAdminSettings,
-} from '@/hooks/services/admin/use-settings';
+import { useSettingsEditorSave } from '@/hooks/services/admin/use-settings';
 import { trackingSettingsDefaults } from '@/lib/forms/settings-defaults';
 import { TrackingSettingsFormSchema } from '@/schemas/settings-admin.schema';
 import type {
@@ -52,14 +44,6 @@ function TrackingSettingsEditor({
     defaultValues: trackingSettingsDefaults(initialSettings),
   });
 
-  const saveAdminSettingsMutation = useSaveAdminSettings();
-
-  const router = useRouter();
-
-  const [initialVersion, setInitialVersion] = useState<string | null>(
-    initialSettings.settings.updatedAt,
-  );
-
   const gaId = useWatch({ control: form.control, name: 'gaId' }) ?? '';
   function setGaId(value: TrackingSettingsFormInput['gaId']) {
     form.setValue('gaId', value, { shouldDirty: true });
@@ -89,45 +73,19 @@ function TrackingSettingsEditor({
   }
 
   const { isDirty } = form.formState;
-  const isSaving =
-    form.formState.isSubmitting || saveAdminSettingsMutation.isPending;
-  const [staleError, setStaleError] = useState<string | null>(null);
+  const { submitSettings, isPending, staleError } = useSettingsEditorSave({
+    section: 'tracking',
+    initialVersion: initialSettings.settings.updatedAt,
+    successMessage: 'Tracking settings saved',
+    onSaved: () => form.reset(form.getValues()),
+  });
+  const isSaving = form.formState.isSubmitting || isPending;
 
   function toggleLanguage(code: string) {
     if (code === 'en') return; // English is mandatory base
     setSelectedLanguages((prev) =>
       prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code],
     );
-  }
-
-  async function submitSettings(values: TrackingSettingsFormOutput) {
-    if (saveAdminSettingsMutation.isPending || !initialVersion) return;
-    setStaleError(null);
-    try {
-      const res = await saveAdminSettingsMutation.mutateAsync([
-        'tracking',
-        values,
-        initialVersion,
-      ]);
-
-      const data = res;
-
-      toast.add({ title: 'Tracking settings saved', type: 'success' });
-      form.reset(form.getValues());
-      setInitialVersion(data.data.settings.updatedAt);
-      router.refresh();
-    } catch (error) {
-      if (error instanceof ServiceError && error.status === 409)
-        setStaleError(error.message);
-      toast.add({
-        title: ERROR_MESSAGES.ERROR,
-        description:
-          error instanceof Error
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
-        type: 'error',
-      });
-    }
   }
 
   const handleSave = form.handleSubmit(submitSettings);
@@ -293,29 +251,5 @@ function TrackingSettingsEditor({
 }
 
 export default function TrackingSettingsPage() {
-  const settingsQuery = useAdminSettings();
-
-  if (settingsQuery.isPending)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading settings...
-      </div>
-    );
-  if (settingsQuery.isError)
-    return (
-      <div role="alert">
-        Could not load settings.{' '}
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => {
-            void settingsQuery.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    );
-  return <TrackingSettingsEditor initialSettings={settingsQuery.data.data} />;
+  return <SettingsEditorLoader editor={TrackingSettingsEditor} />;
 }

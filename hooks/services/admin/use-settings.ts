@@ -1,11 +1,19 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { adminService } from '@/app/api/services/admin.service';
+import { ServiceError } from '@/app/api/services/base.service';
 import { settingsService } from '@/app/api/services/settings.service';
+import { toast } from '@/components/ui/toast';
+import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
-import type { RecipientDTO } from '@/types/settings-admin.types';
+import type {
+  RecipientDTO,
+  SettingsSectionKey,
+} from '@/types/settings-admin.types';
 
 export function useAdminSettings() {
   return useQuery({
@@ -28,19 +36,60 @@ export function useSocialLinks() {
   });
 }
 
-export function useSaveAdminSettings() {
+export function useSettingsEditorSave({
+  section,
+  initialVersion,
+  successMessage,
+  onSaved,
+}: {
+  section: SettingsSectionKey;
+  initialVersion: string | null;
+  successMessage: string;
+  onSaved: () => void;
+}) {
+  const router = useRouter();
   const queryClient = useQueryClient();
-  return useMutation({
+  const [version, setVersion] = useState(initialVersion);
+  const [staleError, setStaleError] = useState<string | null>(null);
+  const save = useMutation({
     mutationFn: (input: Parameters<typeof adminService.saveAdminSettings>) =>
       adminService.saveAdminSettings(...input),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.admin.settings.overview(),
-        }),
-      ]);
-    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.settings.overview(),
+      }),
   });
+
+  async function submitSettings(values: unknown) {
+    if (save.isPending || !version) return;
+    setStaleError(null);
+    try {
+      const { data } = await save.mutateAsync([section, values, version]);
+      setVersion(data.settings.updatedAt);
+      onSaved();
+      toast.add({ title: successMessage, type: 'success' });
+      router.refresh();
+    } catch (error) {
+      if (error instanceof ServiceError && error.status === 409) {
+        setStaleError(error.message);
+      }
+      toast.add({
+        title: ERROR_MESSAGES.ERROR,
+        description:
+          error instanceof Error
+            ? error.message
+            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
+        type: 'error',
+      });
+    }
+  }
+
+  return {
+    submitSettings,
+    isPending: save.isPending,
+    staleError,
+    setStaleError,
+  };
 }
 
 export function useUploadBrandAsset() {

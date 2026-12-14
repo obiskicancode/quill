@@ -1,19 +1,16 @@
 import { DoorOpen, Utensils } from 'lucide-react';
 
-import type { RoomAmenityKey } from '@/types/rooms.types';
-import type { AmenityKey } from '@/types/site.types';
-
 import { AmenityIcon } from '../AmenityIcon';
 
 export function RoomAmenityIcon({
   name,
   className = 'size-4',
 }: {
-  name: RoomAmenityKey;
+  name: string;
   className?: string;
 }) {
   if (name === 'balcony') return <DoorOpen className={className} aria-hidden />;
   if (name === 'kitchenette')
     return <Utensils className={className} aria-hidden />;
-  return <AmenityIcon name={name as AmenityKey} className={className} />;
+  return <AmenityIcon name={name} className={className} />;
 }

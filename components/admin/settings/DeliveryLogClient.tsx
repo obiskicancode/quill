@@ -49,7 +49,7 @@ import {
 
 interface LogItem {
   id: string;
-  templateKey: string;
+  templateKey: string | null;
   channel: string;
   recipientMasked: string;
   recipientFull: string;
@@ -310,7 +310,7 @@ export function DeliveryLogClient({
 
                     <TableCell className="px-4 py-3 font-medium">
                       <div>
-                        <span>{log.templateKey}</span>
+                        <span>{log.templateKey || 'unknown'}</span>
                         {log.reservationRef && (
                           <Link
                             href={`/admin/reservations/${log.reservationId}`}

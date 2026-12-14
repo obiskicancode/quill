@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import type { z } from 'zod';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
@@ -15,7 +16,9 @@ import { apiFail, apiOk } from '@/lib/http/envelope';
 import { revalidatePublicSettings } from '@/lib/revalidation';
 import {
   AboutStructuredContentSchema,
+  EnquiryPageContentSchema,
   HomeStructuredContentSchema,
+  RoomsPageContentSchema,
   SitePageUpdateSchema,
 } from '@/schemas/content-admin.schema';
 import type {
@@ -25,6 +28,13 @@ import type {
 import type { RichBlock } from '@/types/content.types';
 
 export const dynamic = 'force-dynamic';
+
+const structuredSchemas = new Map<string, z.ZodType<Record<string, unknown>>>([
+  ['home', HomeStructuredContentSchema],
+  ['about', AboutStructuredContentSchema],
+  ['rooms', RoomsPageContentSchema],
+  ['enquiry', EnquiryPageContentSchema],
+]);
 
 export async function GET(
   request: NextRequest,
@@ -130,12 +140,7 @@ export async function PATCH(
     return apiFail(422, secCheck.errors.join(' '));
   }
 
-  const structuredSchema =
-    slug === 'home'
-      ? HomeStructuredContentSchema
-      : slug === 'about'
-        ? AboutStructuredContentSchema
-        : null;
+  const structuredSchema = structuredSchemas.get(slug);
   const structured = structuredSchema?.safeParse(payload.structuredContent);
   if (structured && !structured.success)
     return apiFail(

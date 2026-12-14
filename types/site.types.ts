@@ -23,7 +23,7 @@ export interface ImageAsset {
 }
 
 export interface Amenity {
-  key: AmenityKey;
+  key: string;
   label: string;
   description?: string;
 }

@@ -25,6 +25,7 @@ export async function revalidatePublicSettings(): Promise<void> {
     '/',
     '/contact',
     '/rooms',
+    '/enquiry',
     '/terms',
     '/privacy',
     '/cancellation',

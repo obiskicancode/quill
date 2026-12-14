@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowDown,
@@ -10,12 +9,11 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { ServiceError } from '@/app/api/services/base.service';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
+import { SettingsEditorLoader } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
 import { SocialLinksManager } from '@/components/admin/settings/SocialLinksManager';
 import { Button } from '@/components/ui/button';
@@ -26,8 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
-  useAdminSettings,
-  useSaveAdminSettings,
+  useSettingsEditorSave,
   useSocialLinks,
 } from '@/hooks/services/admin/use-settings';
 import { contactSettingsDefaults } from '@/lib/forms/settings-defaults';
@@ -54,9 +51,6 @@ function ContactSettingsEditor({
   });
 
   const socialQuery = useSocialLinks();
-  const saveAdminSettingsMutation = useSaveAdminSettings();
-
-  const router = useRouter();
 
   const settings = useWatch({ control: form.control, name: 'settings' });
 
@@ -74,13 +68,15 @@ function ContactSettingsEditor({
       { shouldDirty: true },
     );
   }
-  const [initialVersion, setInitialVersion] = useState<string | null>(
-    initialSettings.settings.updatedAt,
-  );
   const { isDirty } = form.formState;
-  const isSaving =
-    form.formState.isSubmitting || saveAdminSettingsMutation.isPending;
-  const [staleError, setStaleError] = useState<string | null>(null);
+  const { submitSettings, isPending, staleError, setStaleError } =
+    useSettingsEditorSave({
+      section: 'contact',
+      initialVersion: initialSettings.settings.updatedAt,
+      successMessage: 'Contact details saved',
+      onSaved: () => form.reset(form.getValues()),
+    });
+  const isSaving = form.formState.isSubmitting || isPending;
 
   async function refreshSocialLinks() {
     await socialQuery.refetch();
@@ -143,36 +139,6 @@ function ContactSettingsEditor({
         'Hello, I would like to enquire about a room.',
     );
     window.open(`https://wa.me/${cleanDigits}?text=${msg}`, '_blank');
-  }
-
-  async function submitSettings(values: ContactSettingsFormOutput) {
-    if (saveAdminSettingsMutation.isPending || !initialVersion) return;
-    setStaleError(null);
-    try {
-      const res = await saveAdminSettingsMutation.mutateAsync([
-        'contact',
-        values,
-        initialVersion,
-      ]);
-
-      const data = res;
-
-      toast.add({ title: 'Contact details saved', type: 'success' });
-      form.reset(form.getValues());
-      setInitialVersion(data.data.settings.updatedAt);
-      router.refresh();
-    } catch (error) {
-      if (error instanceof ServiceError && error.status === 409)
-        setStaleError(error.message);
-      toast.add({
-        title: ERROR_MESSAGES.ERROR,
-        description:
-          error instanceof Error
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_CONNECT_TO_SERVER,
-        type: 'error',
-      });
-    }
   }
 
   const handleSave = form.handleSubmit(submitSettings);
@@ -997,29 +963,5 @@ function ContactSettingsEditor({
 }
 
 export default function ContactSettingsPage() {
-  const settingsQuery = useAdminSettings();
-
-  if (settingsQuery.isPending)
-    return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading settings...
-      </div>
-    );
-  if (settingsQuery.isError)
-    return (
-      <div role="alert">
-        Could not load settings.{' '}
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => {
-            void settingsQuery.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </div>
-    );
-  return <ContactSettingsEditor initialSettings={settingsQuery.data.data} />;
+  return <SettingsEditorLoader editor={ContactSettingsEditor} />;
 }
