@@ -17,7 +17,6 @@ import {
 import { addDays, todayISO } from '@/lib/dates';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
 import { resolveNightlyRate } from '@/lib/rate-resolution';
-import { deletePublicAsset } from '@/lib/storage/assets';
 import type {
   AdminAmenity,
   AdminExtra,
@@ -545,78 +544,96 @@ export async function addRoomTypeImage(params: {
 export async function updateImageDetails(
   imageId: string,
   input: ImageUpdate,
+  replacement?: Pick<
+    typeof galleryImages.$inferInsert,
+    | 'imageUrl'
+    | 'thumbnailUrl'
+    | 'blurDataUrl'
+    | 'width'
+    | 'height'
+    | 'storageKey'
+  >,
+  expectedRoomTypeId?: string,
 ): Promise<void> {
-  const [img] = await db
-    .select()
-    .from(galleryImages)
-    .where(eq(galleryImages.id, imageId))
-    .limit(1);
+  await db.transaction(async (tx) => {
+    const [img] = await tx
+      .select()
+      .from(galleryImages)
+      .where(eq(galleryImages.id, imageId))
+      .for('update');
+    if (!img || (expectedRoomTypeId && img.roomTypeId !== expectedRoomTypeId))
+      throw new Error(ERROR_MESSAGES.IMAGE_NOT_FOUND);
 
-  if (!img) throw new Error(ERROR_MESSAGES.IMAGE_NOT_FOUND);
-
-  await db
-    .update(galleryImages)
-    .set({
-      altText: input.altText,
-      caption: input.caption,
-      ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(galleryImages.id, imageId));
-
-  if (input.isCover && img.roomTypeId) {
-    await db
-      .update(roomTypes)
+    await tx
+      .update(galleryImages)
       .set({
-        coverImageUrl: img.imageUrl,
-        coverImageAlt: input.altText,
+        ...replacement,
+        altText: input.altText,
+        caption: input.caption,
+        ...(input.sortOrder !== undefined
+          ? { sortOrder: input.sortOrder }
+          : {}),
         updatedAt: new Date(),
       })
-      .where(eq(roomTypes.id, img.roomTypeId));
-  }
-}
+      .where(eq(galleryImages.id, imageId));
 
-/** Deletes a room image and its stored object. */
-export async function deleteRoomTypeImage(imageId: string): Promise<void> {
-  const [img] = await db
-    .select()
-    .from(galleryImages)
-    .where(eq(galleryImages.id, imageId))
-    .limit(1);
-
-  if (!img) return;
-
-  await db.delete(galleryImages).where(eq(galleryImages.id, imageId));
-  await Promise.allSettled([
-    deletePublicAsset(img.imageUrl),
-    ...(img.thumbnailUrl ? [deletePublicAsset(img.thumbnailUrl)] : []),
-  ]);
-
-  if (img.roomTypeId) {
-    const [rt] = await db
-      .select({ coverImageUrl: roomTypes.coverImageUrl })
-      .from(roomTypes)
-      .where(eq(roomTypes.id, img.roomTypeId))
-      .limit(1);
-
-    if (rt?.coverImageUrl === img.imageUrl) {
-      const [nextPhoto] = await db
-        .select()
-        .from(galleryImages)
-        .where(eq(galleryImages.roomTypeId, img.roomTypeId))
-        .orderBy(asc(galleryImages.sortOrder))
-        .limit(1);
-
-      await db
+    if (img.roomTypeId) {
+      await tx
         .update(roomTypes)
         .set({
-          coverImageUrl: nextPhoto?.imageUrl || null,
-          coverImageAlt: nextPhoto?.altText || null,
+          coverImageUrl: replacement?.imageUrl ?? img.imageUrl,
+          coverImageAlt: input.altText,
           updatedAt: new Date(),
         })
-        .where(eq(roomTypes.id, img.roomTypeId));
+        .where(
+          input.isCover
+            ? eq(roomTypes.id, img.roomTypeId)
+            : and(
+                eq(roomTypes.id, img.roomTypeId),
+                eq(roomTypes.coverImageUrl, img.imageUrl),
+              ),
+        );
     }
-  }
+  });
+}
+
+export async function deleteRoomTypeImage(
+  imageId: string,
+  roomTypeId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [img] = await tx
+      .delete(galleryImages)
+      .where(
+        and(
+          eq(galleryImages.id, imageId),
+          eq(galleryImages.roomTypeId, roomTypeId),
+        ),
+      )
+      .returning();
+    if (!img?.roomTypeId) return;
+
+    const [nextPhoto] = await tx
+      .select({ url: galleryImages.imageUrl, alt: galleryImages.altText })
+      .from(galleryImages)
+      .where(eq(galleryImages.roomTypeId, img.roomTypeId))
+      .orderBy(asc(galleryImages.sortOrder))
+      .limit(1);
+
+    await tx
+      .update(roomTypes)
+      .set({
+        coverImageUrl: nextPhoto?.url ?? null,
+        coverImageAlt: nextPhoto?.alt ?? null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(roomTypes.id, img.roomTypeId),
+          eq(roomTypes.coverImageUrl, img.imageUrl),
+        ),
+      );
+  });
 }
 
 export async function reorderRoomTypeImages(

@@ -134,12 +134,14 @@ export default function GalleryAdminPage() {
   const [selectedImage, setSelectedImage] = useState<GalleryAdminItem | null>(
     null,
   );
+  const [replacementFile, setReplacementFile] = useState<File>();
   const imageValues = useWatch({ control: form.control });
   const editingImage = selectedImage
     ? { ...selectedImage, ...imageValues }
     : null;
   function setEditingImage(image: GalleryAdminItem | null) {
     setSelectedImage(image);
+    setReplacementFile(undefined);
     if (image)
       form.reset({
         ...image,
@@ -315,6 +317,7 @@ export default function GalleryAdminPage() {
           roomTypeId: values.roomTypeId || null,
           facilityId: values.facilityId || null,
         },
+        replacementFile,
       ]);
 
       toast.add({
@@ -729,6 +732,18 @@ export default function GalleryAdminPage() {
                     src={editingImage.imageUrl}
                     alt={editingImage.altText}
                     className="size-full object-cover"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="gallery-replacement">Replace photo</Label>
+                  <Input
+                    id="gallery-replacement"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) =>
+                      setReplacementFile(event.currentTarget.files?.[0])
+                    }
                   />
                 </div>
 

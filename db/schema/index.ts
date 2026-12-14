@@ -38,6 +38,7 @@ export * from './bookings';
 export * from './content';
 export * from './enums';
 export * from './notifications';
+export * from './public-images';
 export * from './rooms';
 export * from './settings';
 export * from './staff';

@@ -112,7 +112,7 @@ export function AttractionDialog({
   async function handleFileUpload(file: File) {
     setError(null);
     try {
-      setImageUrl(await uploadImage(file, 'surroundings'));
+      setImageUrl(await uploadImage(file));
       if (!imageAlt) setImageAlt(`View of ${name || 'nearby attraction'}`);
     } catch (err) {
       setError(

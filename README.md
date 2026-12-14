@@ -172,6 +172,23 @@ an object key. Compose passes these public URLs during the image-optimization
 build as well as at runtime. Production does not mount a local upload volume and
 never falls back to local files when Oracle is unavailable.
 
+The background worker deletes superseded and removed public images after checking
+their current references. Abandoned uploads are eligible after 24 hours. The
+worker deletes the specific OCI object version when the upload recorded one.
+Page revisions restore text and images that are still referenced by current
+content, including drafts.
+
+Run `pnpm images:reconcile` with the database and public buckets for the same
+deployment to count older, unreferenced uploads. Run it with `--apply` only when
+those buckets are exclusive to that database. This queues matching objects for
+the worker, which checks references again before deleting. Gallery drafts and
+private receipts remain outside the reconciliation. For historical uploads
+without a recorded version ID, use OCI's noncurrent-version lifecycle policy if
+the public bucket has versioning enabled.
+
+Inside the worker container, run the same command as
+`node --import tsx scripts/reconcile-public-images.ts`.
+
 Receipt reads require `payments.view`, select a proof belonging to the requested
 reservation/payment, and audit access on the server. Receipts have no public URL
 and use no-store caching. Existing receipt keys refer to the configured receipt

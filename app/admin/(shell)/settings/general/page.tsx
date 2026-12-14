@@ -16,6 +16,7 @@ import { PublicSiteFields } from '@/components/admin/settings/PublicSiteFields';
 import { SaveBar } from '@/components/admin/settings/SaveBar';
 import { SettingsEditorLoader } from '@/components/admin/settings/SettingsEditorLoader';
 import { SettingsNav } from '@/components/admin/settings/SettingsNav';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -494,6 +495,17 @@ function GeneralSettingsEditor({
                         disabled={isUploading !== null}
                       />
                     </label>
+                    {settings.logoUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateField('logoUrl', null)}
+                        disabled={isUploading !== null}
+                      >
+                        Remove logo
+                      </Button>
+                    )}
                     <p className="text-caption text-muted-foreground">
                       PNG, WebP or JPEG up to 2 MB (min 120x40px). No SVGs.
                     </p>
@@ -570,6 +582,17 @@ function GeneralSettingsEditor({
                         disabled={isUploading !== null}
                       />
                     </label>
+                    {settings.faviconUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateField('faviconUrl', null)}
+                        disabled={isUploading !== null}
+                      >
+                        Remove favicon
+                      </Button>
+                    )}
                     <p className="text-caption text-muted-foreground">
                       Square PNG of at least 512x512 pixels.
                     </p>

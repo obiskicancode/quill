@@ -642,12 +642,31 @@ export async function updateGalleryImage(
   id: string,
   data: Partial<NewGalleryImage>,
 ): Promise<GalleryImage | null> {
-  const [row] = await db
-    .update(galleryImages)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(galleryImages.id, id))
-    .returning();
-  return row ?? null;
+  return db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ imageUrl: galleryImages.imageUrl })
+      .from(galleryImages)
+      .where(eq(galleryImages.id, id))
+      .for('update');
+    if (!before) return null;
+
+    const [row] = await tx
+      .update(galleryImages)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(galleryImages.id, id))
+      .returning();
+    if (before.imageUrl !== row.imageUrl) {
+      await tx
+        .update(roomTypes)
+        .set({
+          coverImageUrl: row.imageUrl,
+          coverImageAlt: row.altText,
+          updatedAt: new Date(),
+        })
+        .where(eq(roomTypes.coverImageUrl, before.imageUrl));
+    }
+    return row;
+  });
 }
 
 /** Deletes a gallery image and returns the deleted row when present. */

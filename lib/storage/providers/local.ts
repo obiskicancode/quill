@@ -1,4 +1,11 @@
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 
 import { config } from '@/config';
@@ -40,6 +47,23 @@ export function createLocalStorageProvider({
       await unlink(target(key)).catch((error) => {
         if (error.code !== ERROR_CODES.FILE_NOT_FOUND) throw error;
       });
+    },
+    async *listObjects(prefix) {
+      const entries = await readdir(target(prefix), {
+        withFileTypes: true,
+      }).catch((error) => {
+        if (error.code === ERROR_CODES.FILE_NOT_FOUND) return [];
+        throw error;
+      });
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const key = prefix + entry.name;
+        const item = await stat(target(key)).catch((error) => {
+          if (error.code === ERROR_CODES.FILE_NOT_FOUND) return null;
+          throw error;
+        });
+        if (item) yield { key, lastModified: item.mtime };
+      }
     },
     publicUrl(key) {
       if (scope !== 'public')

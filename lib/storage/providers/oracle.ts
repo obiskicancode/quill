@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  paginateListObjectsV2,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -74,7 +75,7 @@ export function createOracleStorageProvider(
         throw new Error(
           ERROR_MESSAGES.ORACLE_STORAGE_IS_NOT_CONFIGURED_FOR_THIS_UPLOAD,
         );
-      await getClient().send(
+      const uploaded = await getClient().send(
         new PutObjectCommand({
           Bucket: bucket,
           Key: input.key,
@@ -87,6 +88,7 @@ export function createOracleStorageProvider(
               : 'public, max-age=31536000, immutable',
         }),
       );
+      return uploaded.VersionId;
     },
     async getObject(key) {
       const result = await getClient().send(
@@ -98,10 +100,28 @@ export function createOracleStorageProvider(
         contentType: result.ContentType,
       };
     },
-    async deleteObject(key) {
+    async deleteObject(key, signal, versionId) {
       await getClient().send(
-        new DeleteObjectCommand({ Bucket: bucket, Key: key }),
+        new DeleteObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          VersionId: versionId,
+        }),
+        { abortSignal: signal },
       );
+    },
+    async *listObjects(prefix) {
+      for await (const page of paginateListObjectsV2(
+        { client: getClient(), pageSize: 1000 },
+        { Bucket: bucket, Prefix: prefix },
+        { abortSignal: AbortSignal.timeout(60_000) },
+      )) {
+        for (const entry of page.Contents ?? []) {
+          if (entry.Key && entry.LastModified) {
+            yield { key: entry.Key, lastModified: entry.LastModified };
+          }
+        }
+      }
     },
     publicUrl(key) {
       if (scope !== 'public' || !this.isConfigured())

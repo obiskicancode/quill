@@ -116,7 +116,7 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
   async function handleFileUpload(file: File) {
     setError(null);
     try {
-      setImageUrl(await uploadImage(file, 'other'));
+      setImageUrl(await uploadImage(file));
       if (!imageAlt) setImageAlt(`Portrait of ${name || 'team member'}`);
     } catch (err) {
       setError(

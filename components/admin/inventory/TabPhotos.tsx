@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
@@ -61,6 +62,7 @@ export function TabPhotos({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [replacementFile, setReplacementFile] = useState<File>();
   const [isUpdating, setIsUpdating] = useState(false);
 
   if (initialPhotos !== syncedPhotos) {
@@ -196,6 +198,7 @@ export function TabPhotos({
       await updateImage.mutateAsync({
         imageId: editingId,
         input,
+        file: replacementFile,
       });
       toast.add({ title: SUCCESS_MESSAGES.IMAGE_UPDATED, type: 'success' });
       setEditingId(null);
@@ -433,6 +436,20 @@ export function TabPhotos({
                         className="h-7 text-caption"
                         {...editForm.register('caption')}
                       />
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`room-replacement-${p.id}`}>
+                          Replace photo
+                        </Label>
+                        <Input
+                          id={`room-replacement-${p.id}`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={isUpdating}
+                          onChange={(event) =>
+                            setReplacementFile(event.currentTarget.files?.[0])
+                          }
+                        />
+                      </div>
                       <div className="flex justify-end gap-1">
                         <Button
                           type="button"
@@ -463,6 +480,7 @@ export function TabPhotos({
                         size="xs"
                         onClick={() => {
                           setEditingId(p.id);
+                          setReplacementFile(undefined);
                           editForm.reset({
                             altText: p.altText,
                             caption: p.caption || '',
@@ -470,7 +488,7 @@ export function TabPhotos({
                         }}
                         className="h-auto p-0 text-caption"
                       >
-                        Edit text
+                        Edit photo
                       </Button>
                     </div>
                   )}

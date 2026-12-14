@@ -175,7 +175,7 @@ export function FacilityDialog({
   async function handleFileUpload(file: File) {
     setError(null);
     try {
-      setImageUrl(await uploadImage(file, 'facilities'));
+      setImageUrl(await uploadImage(file));
       if (!imageAlt)
         setImageAlt(name ? `${name} at Quill Apartments` : 'Facility image');
     } catch (err) {

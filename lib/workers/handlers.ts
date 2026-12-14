@@ -8,6 +8,7 @@ import {
 } from '../booking/lifecycle';
 import { prepareNotification } from '../notifications/worker';
 import { prepareProviderRefund } from '../payments/refund-worker';
+import { prunePublicImages } from '../storage/public-image-cleanup';
 import { runJobs } from './jobs';
 import type { QueueHandlers } from './queue';
 import { executeTask } from './tasks';
@@ -36,6 +37,7 @@ export const taskHandlers: QueueHandlers = {
       return runJobs({
         expiredHolds: () => expireStaleHolds(),
         expiredChanges: () => expireStaleChanges(),
+        detachedPublicImages: () => prunePublicImages(),
       });
     if (!['hold-expiry', 'change-expiry'].includes(job.name))
       throw new Error(ERROR_MESSAGES.INVALID_LIFECYCLE_JOB_KIND);

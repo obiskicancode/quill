@@ -252,11 +252,13 @@ export function useUpdateImage(roomTypeId?: string) {
     mutationFn: async ({
       imageId,
       input,
+      file,
     }: {
       imageId: string;
       input: ImageUpdate;
+      file?: File;
     }) => {
-      const response = await adminService.updateImage(imageId, input);
+      const response = await adminService.updateImage(imageId, input, file);
       return response.data;
     },
     onSuccess: () => {

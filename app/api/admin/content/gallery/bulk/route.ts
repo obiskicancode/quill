@@ -7,7 +7,6 @@ import { applyAdminGalleryBulkAction } from '@/lib/db/repositories/content.repo'
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { revalidatePublicSettings } from '@/lib/revalidation';
-import { deletePublicAsset } from '@/lib/storage/assets';
 import { GalleryBulkSchema } from '@/schemas/content-admin.schema';
 
 export const dynamic = 'force-dynamic';
@@ -56,19 +55,6 @@ export async function POST(request: NextRequest) {
     );
   }
   const { modifiedCount, blocked } = result;
-  const imagesToDelete = action === 'delete' ? result.targetImages : [];
-
-  if (action === 'delete') {
-    for (const img of imagesToDelete) {
-      try {
-        if (img.imageUrl) await deletePublicAsset(img.imageUrl);
-        if (img.thumbnailUrl) await deletePublicAsset(img.thumbnailUrl);
-      } catch {
-        // Ignore file unlink errors
-      }
-    }
-  }
-
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
   await createAuditLog({

@@ -148,6 +148,13 @@ import BaseService, { ServiceError } from './base.service';
 
 const noRefresh: AxiosRequestConfig = { skipRefresh: true };
 
+function photoEditForm(metadata: unknown, file: File) {
+  const form = new FormData();
+  form.append('metadata', JSON.stringify(metadata));
+  form.append('file', file);
+  return form;
+}
+
 class AdminService extends BaseService {
   constructor() {
     super('/admin');
@@ -323,11 +330,19 @@ class AdminService extends BaseService {
   listGallery(query: string) {
     return this.httpGet<GalleryAdminResponse>(`/content/gallery?${query}`);
   }
-  updateGallery(id: string, input: z.input<typeof GalleryUpdateSchema>) {
+  updateGallery(
+    id: string,
+    input: z.input<typeof GalleryUpdateSchema>,
+    file?: File,
+  ) {
     return this.httpPatch<
-      z.input<typeof GalleryUpdateSchema>,
+      z.input<typeof GalleryUpdateSchema> | FormData,
       GalleryAdminItem
-    >(`/content/gallery/${id}`, input);
+    >(
+      `/content/gallery/${id}`,
+      file ? photoEditForm(input, file) : input,
+      file ? { headers: { 'Content-Type': undefined } } : undefined,
+    );
   }
   deleteGallery(id: string) {
     return this.httpDelete<{ success: boolean }>(`/content/gallery/${id}`);
@@ -442,11 +457,11 @@ class AdminService extends BaseService {
       },
     );
   }
-  uploadBrandAsset(formData: FormData, scope?: 'page') {
+  uploadBrandAsset(formData: FormData, scope?: 'page' | 'content') {
     return this.httpPost<
       FormData,
       { url: string; width: number; height: number }
-    >(`/uploads/brand${scope ? '?scope=page' : ''}`, formData, {
+    >(`/uploads/brand${scope ? `?scope=${scope}` : ''}`, formData, {
       headers: { 'Content-Type': undefined },
     });
   }
@@ -899,10 +914,14 @@ class AdminService extends BaseService {
     );
   }
 
-  updateImage(imageId: string, body: ImageUpdate) {
-    return this.httpPatch<ImageUpdate, { success: boolean; message: string }>(
+  updateImage(imageId: string, body: ImageUpdate, file?: File) {
+    return this.httpPatch<
+      ImageUpdate | FormData,
+      { success: boolean; message: string }
+    >(
       `/images/${encodeURIComponent(imageId)}`,
-      body,
+      file ? photoEditForm(body, file) : body,
+      file ? { headers: { 'Content-Type': undefined } } : undefined,
     );
   }
 

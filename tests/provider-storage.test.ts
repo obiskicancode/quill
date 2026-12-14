@@ -31,6 +31,10 @@ import {
 import type { StorageDestination, StorageObject } from '@/lib/storage/provider';
 import { createLocalStorageProvider } from '@/lib/storage/providers/local';
 import { createOracleStorageProvider } from '@/lib/storage/providers/oracle';
+import {
+  isGeneratedPublicImageKey,
+  referencedPublicImageKeys,
+} from '@/lib/storage/public-image-keys';
 
 const privateDestination: StorageDestination = {
   bucket: 'receipts',
@@ -63,6 +67,33 @@ test('storage normalizes IDs and rejects unknown and inherited names', () => {
     false,
   );
   assert.throws(() => createStorageProvider(privateDestination, 'constructor'));
+});
+
+test('image cleanup recognizes generated public keys without claiming other uploads', () => {
+  const logo = 'brand/logo-123456789012345678901234.webp';
+  const uuid = 'a2accd91-fbd3-49a8-8520-0123456789ab';
+  const thumb = `gallery/gallery-${uuid}-thumb.webp`;
+  const cover = `rooms/${uuid}-0123456789ab.webp`;
+  for (const key of [logo, thumb, cover])
+    assert.equal(isGeneratedPublicImageKey(key), true);
+  for (const key of [
+    'brand/custom.webp',
+    'proofs/test.png',
+    `other/${logo}`,
+    logo + '.txt',
+  ]) {
+    assert.equal(isGeneratedPublicImageKey(key), false);
+  }
+
+  const text = JSON.stringify({
+    image: '/uploads/' + logo,
+    bodyMarkdown: `[Preview](https://cdn.example.test/${thumb}?v=1)`,
+    other: [
+      'https://old-cdn.example.test/' + cover,
+      '/uploads/brand/custom.webp',
+    ],
+  });
+  assert.deepEqual([...referencedPublicImageKeys(text)], [logo, thumb, cover]);
 });
 
 test('Oracle routes each upload, read and deletion to the explicit purpose bucket', async () => {
@@ -144,6 +175,13 @@ test('Oracle routes each upload, read and deletion to the explicit purpose bucke
       contentLength: 1,
     });
     assert.equal(commands[7].input.Bucket, 'explicit-destination');
+    await deletePublicAsset(
+      'https://cdn.example.com/rooms/rooms/test.webp',
+      undefined,
+      'test-version',
+    );
+    assert.equal(commands[8].input.VersionId, 'test-version');
+    assert.equal(commands[8].input.Bucket, 'room-images');
     config.STORAGE.ORACLE.BUCKETS.brand = 'receipts';
     assert.throws(() => createUploadStorage('brand'), /separate Oracle bucket/);
     assert.throws(

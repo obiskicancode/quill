@@ -7,7 +7,11 @@ import sharp from 'sharp';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/constants/images';
-import { publicAssetStorage, uploadPublicAsset } from '@/lib/storage/assets';
+import {
+  publicAssetStorage,
+  queueFailedPublicUploads,
+  uploadPublicAsset,
+} from '@/lib/storage/assets';
 
 export const MIN_IMAGE_WIDTH = 800;
 export const MIN_IMAGE_HEIGHT = 600;
@@ -179,9 +183,14 @@ export async function saveProcessedImage(params: {
     );
     return { imageUrl, thumbnailUrl };
   } catch (error) {
-    await Promise.allSettled(
-      keys.map((key) => publicAssetStorage(directory).deleteObject(key)),
-    );
+    await Promise.resolve()
+      .then(() => {
+        const storage = publicAssetStorage(directory);
+        return queueFailedPublicUploads(
+          keys.map((key) => storage.publicUrl(key)),
+        );
+      })
+      .catch(() => undefined);
     throw error;
   }
 }

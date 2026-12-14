@@ -3,9 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminService } from '@/app/api/services/admin.service';
-import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { queryKeys } from '@/hooks/services/query-keys';
-import type { GalleryCategoryEnum } from '@/schemas/content-admin.schema';
 
 export function useAttractions() {
   return useQuery({
@@ -294,23 +292,16 @@ export function useReorderTestimonials() {
 }
 
 export function useUploadContentImage() {
-  const upload = useUploadGallery();
+  const upload = useMutation({
+    mutationFn: (data: FormData) =>
+      adminService.uploadBrandAsset(data, 'content'),
+  });
 
-  async function uploadImage(
-    file: File,
-    category: (typeof GalleryCategoryEnum.options)[number],
-  ) {
-    const formData = new FormData();
-    formData.append('files', file);
-    formData.append('category', category);
-    const { data } = await upload.mutateAsync([formData]);
-    const image = data?.uploaded?.[0];
-    if (!image) {
-      throw new Error(
-        data?.errors?.[0]?.error || ERROR_MESSAGES.IMAGE_UPLOAD_FAILED,
-      );
-    }
-    return image.imageUrl;
+  async function uploadImage(file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    const response = await upload.mutateAsync(data);
+    return response.data.url;
   }
 
   return { uploadImage, isUploading: upload.isPending };

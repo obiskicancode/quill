@@ -1,7 +1,7 @@
 import { config } from '@/config';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 
-import { createStorageProvider } from './factory';
+import { createStorageProvider, getActiveStorageProviderId } from './factory';
 import type { StorageDestination } from './provider';
 
 export type UploadPurpose = 'receipts' | 'brand' | 'rooms' | 'gallery';
@@ -23,10 +23,13 @@ export function uploadDestination(purpose: UploadPurpose): StorageDestination {
   };
 }
 
-export function createUploadStorage(purpose: UploadPurpose) {
+export function createUploadStorage(
+  purpose: UploadPurpose,
+  provider = getActiveStorageProviderId(),
+) {
   const destination = uploadDestination(purpose);
   if (
-    config.STORAGE.PROVIDER.trim().toLowerCase() === 'oracle' &&
+    provider.trim().toLowerCase() === 'oracle' &&
     destination.bucket &&
     Object.entries(config.STORAGE.ORACLE.BUCKETS).some(
       ([other, bucket]) =>
@@ -37,5 +40,5 @@ export function createUploadStorage(purpose: UploadPurpose) {
       ERROR_MESSAGES.EACH_UPLOAD_PURPOSE_MUST_USE_A_SEPARATE_ORACLE_BUCKET,
     );
   }
-  return createStorageProvider(destination);
+  return createStorageProvider(destination, provider);
 }

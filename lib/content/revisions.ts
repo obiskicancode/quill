@@ -8,6 +8,9 @@ import {
   richBlocksToMarkdown,
 } from '@/lib/content/markdown-sanitizer';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
+import { publicAssetLocation } from '@/lib/storage/assets';
+import { isGeneratedPublicImageKey } from '@/lib/storage/public-image-keys';
+import { readPublicImageReferences } from '@/lib/storage/public-image-references';
 import type { SitePageRevisionItem } from '@/types/content-admin.types';
 import type { RichBlock } from '@/types/content.types';
 
@@ -25,6 +28,45 @@ function snapshotContent(
   fields: z.infer<typeof revisionFields>,
 ) {
   return { ...content, editorFields: revisionFields.parse(fields) };
+}
+
+function removeDetachedRevisionImages(
+  value: unknown,
+  referenced: Set<string>,
+): unknown {
+  if (typeof value === 'string') {
+    const missing = (url: string) => {
+      const asset = publicAssetLocation(url);
+      return (
+        asset &&
+        isGeneratedPublicImageKey(asset.key) &&
+        !referenced.has(asset.key)
+      );
+    };
+    if (missing(value)) return null;
+    return value.replace(
+      /!?\[([^\]]*)\]\(([^\s)]+)\)/g,
+      (link, label: string, url: string) => (missing(url) ? label : link),
+    );
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => removeDetachedRevisionImages(item, referenced))
+      .filter(
+        (item) =>
+          item !== null &&
+          !(typeof item === 'object' && 'url' in item && item.url === null),
+      );
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        removeDetachedRevisionImages(item, referenced),
+      ]),
+    );
+  }
+  return value;
 }
 
 type RevisionExecutor = Pick<
@@ -171,7 +213,11 @@ export async function restorePageRevision(params: {
       throw new Error(ERROR_MESSAGES.PAGE_REVISION_NOT_FOUND);
     }
 
-    const snapshot = (revision.content ?? {}) as Record<string, unknown>;
+    const referenced = await readPublicImageReferences(tx);
+    const snapshot = removeDetachedRevisionImages(
+      (revision.content ?? {}) as Record<string, unknown>,
+      referenced,
+    ) as Record<string, unknown>;
     const { editorFields, ...bodyContent } = snapshot;
     const fields = revisionFields.safeParse(editorFields);
     const restored = fields.success ? bodyContent : snapshot;
@@ -190,7 +236,9 @@ export async function restorePageRevision(params: {
       {
         pageId,
         title: revision.title || 'Untitled',
-        body: revision.body || '',
+        body: String(
+          removeDetachedRevisionImages(revision.body ?? '', referenced) ?? '',
+        ),
         content: snapshotContent(restored, page),
         editedBy: staffUserId,
         note: `Restored from revision ${revision.id.slice(0, 8)}`,
@@ -235,8 +283,9 @@ export async function updateAdminSitePage(params: {
     }
 > {
   const { db } = await import('@/db');
-  const { eq } = await import('drizzle-orm');
-  const { sitePageRevisions, sitePages } = await import('@/db/schema');
+  const { and, eq, isNotNull } = await import('drizzle-orm');
+  const { hotelSettings, sitePageRevisions, sitePages } =
+    await import('@/db/schema');
 
   return db.transaction(async (tx) => {
     const [existing] = await tx
@@ -325,6 +374,22 @@ export async function updateAdminSitePage(params: {
       })
       .where(eq(sitePages.id, existing.id))
       .returning();
+    if (
+      params.slug === 'home' &&
+      (params.heroImageUrl || params.structuredContent.hideHeroImage === true)
+    ) {
+      await tx
+        .update(hotelSettings)
+        .set({
+          heroImageUrl: null,
+          heroImageAlt: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(hotelSettings.id, 1), isNotNull(hotelSettings.heroImageUrl)),
+        );
+    }
+
     await recordPageRevision(
       {
         pageId: existing.id,

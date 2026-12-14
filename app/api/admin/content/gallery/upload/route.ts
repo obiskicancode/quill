@@ -19,7 +19,7 @@ import {
 } from '@/lib/images/processor';
 import { logger } from '@/lib/logger';
 import { revalidatePublicSettings } from '@/lib/revalidation';
-import { publicAssetStorage } from '@/lib/storage/assets';
+import { queueFailedPublicUploads } from '@/lib/storage/assets';
 import { GalleryCategoryEnum } from '@/schemas/content-admin.schema';
 import { MAX_GALLERY_BATCH_SIZE } from '@/types/content-admin.types';
 
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     const errors = [];
 
     for (const [fileIndex, file] of files.entries()) {
-      const writtenPaths: string[] = [];
+      let uploaded: { imageUrl: string; thumbnailUrl: string } | undefined;
       try {
         if (!file.size) throw new InvalidImageError(ERROR_MESSAGES.IMAGE_EMPTY);
         if (file.size > MAX_PHOTO_BYTES)
@@ -89,19 +89,13 @@ export async function POST(request: NextRequest) {
 
         const processed = await processRoomImage(buffer);
         const randomId = crypto.randomUUID();
-        const fullFilename = `gallery-${randomId}.webp`;
-        const thumbFilename = `gallery-${randomId}-thumb.webp`;
-
-        writtenPaths.push(
-          `gallery/${fullFilename}`,
-          `gallery/${thumbFilename}`,
-        );
         const { imageUrl, thumbnailUrl } = await saveProcessedImage({
           directory: 'gallery',
           filenameBase: `gallery-${randomId}`,
           processed,
         });
 
+        uploaded = { imageUrl, thumbnailUrl };
         const created = await createGalleryImage({
           category,
           title: file.name.replace(/\.[^/.]+$/, '').slice(0, 150),
@@ -119,11 +113,12 @@ export async function POST(request: NextRequest) {
 
         results.push(created);
       } catch (fileErr) {
-        await Promise.allSettled(
-          writtenPaths.map((key) =>
-            publicAssetStorage('gallery').deleteObject(key),
-          ),
-        );
+        if (uploaded) {
+          await queueFailedPublicUploads([
+            uploaded.imageUrl,
+            uploaded.thumbnailUrl,
+          ]).catch(() => undefined);
+        }
         if (!(fileErr instanceof InvalidImageError)) {
           logger.error('api.request_failed', {
             error: fileErr,

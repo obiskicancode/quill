@@ -23,9 +23,16 @@ export interface StoredObject {
 export interface StorageProviderAdapter {
   readonly id: string;
   isConfigured(): boolean;
-  putObject(input: StorageObject): Promise<void>;
+  putObject(input: StorageObject): Promise<string | void>;
   getObject(key: string): Promise<StoredObject>;
-  deleteObject(key: string): Promise<void>;
+  deleteObject(
+    key: string,
+    signal?: AbortSignal,
+    versionId?: string,
+  ): Promise<void>;
+  listObjects?(
+    prefix: string,
+  ): AsyncIterable<{ key: string; lastModified: Date }>;
   publicUrl(key: string): string;
 }
 

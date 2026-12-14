@@ -29,6 +29,7 @@
     "seed:reset-demo": "node --env-file=.env --import tsx scripts/seed/reset-demo.ts",
     "test:e2e": "playwright test",
     "test:integration": "node --import tsx --test tests/allocation-integration.test.ts tests/migration-upgrade.test.ts tests/workflows-integration.test.ts",
+    "images:reconcile": "node --env-file-if-exists=.env --import tsx scripts/reconcile-public-images.ts",
     "ops:check": "node --env-file=.env --import tsx scripts/check-operations.ts",
     "test:recovery": "node --import tsx scripts/verify-recovery.ts",
     "worker:resume": "node --env-file=.env --import tsx scripts/resume-background-task.ts",

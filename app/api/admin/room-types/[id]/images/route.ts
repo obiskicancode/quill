@@ -16,7 +16,7 @@ import {
   saveProcessedImage,
 } from '@/lib/images/processor';
 import { logger } from '@/lib/logger';
-import { deletePublicAsset } from '@/lib/storage/assets';
+import { queueFailedPublicUploads } from '@/lib/storage/assets';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,10 +78,10 @@ export async function POST(
     return apiOk(roomImage);
   } catch (error) {
     if (uploaded)
-      await Promise.allSettled([
-        deletePublicAsset(uploaded.imageUrl),
-        deletePublicAsset(uploaded.thumbnailUrl),
-      ]);
+      await queueFailedPublicUploads([
+        uploaded.imageUrl,
+        uploaded.thumbnailUrl,
+      ]).catch(() => undefined);
     if (
       error instanceof InvalidImageError ||
       error instanceof RoomPhotoLimitError

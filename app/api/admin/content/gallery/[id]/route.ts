@@ -11,8 +11,10 @@ import {
 } from '@/lib/db/repositories/content.repo';
 import { checkCsrf } from '@/lib/http/csrf';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { readPhotoEdit, storeReplacementPhoto } from '@/lib/images/admin-edit';
+import { InvalidImageError } from '@/lib/images/processor';
 import { revalidatePublicSettings } from '@/lib/revalidation';
-import { deletePublicAsset } from '@/lib/storage/assets';
+import { publicAssetLocation } from '@/lib/storage/assets';
 import { GalleryUpdateSchema } from '@/schemas/content-admin.schema';
 
 export const dynamic = 'force-dynamic';
@@ -28,9 +30,9 @@ export async function PATCH(
   if (!guard.ok) return guard.response;
 
   const { id } = await params;
-  const json = await request.json().catch(() => null);
+  const { payload, file } = await readPhotoEdit(request);
 
-  const parsed = GalleryUpdateSchema.safeParse(json);
+  const parsed = GalleryUpdateSchema.safeParse(payload);
   if (!parsed.success) {
     return apiFail(
       422,
@@ -47,7 +49,22 @@ export async function PATCH(
 
   const data = parsed.data;
 
+  let replacement;
+  try {
+    if (file) {
+      const roomTypeId =
+        publicAssetLocation(existing.imageUrl)?.purpose === 'rooms'
+          ? (existing.roomTypeId ?? undefined)
+          : undefined;
+      replacement = await storeReplacementPhoto(file, roomTypeId);
+    }
+  } catch (error) {
+    if (error instanceof InvalidImageError) return apiFail(422, error.message);
+    throw error;
+  }
+
   const updated = await updateGalleryImage(id, {
+    ...replacement,
     category: data.category,
     title: data.title ?? null,
     altText: data.altText,
@@ -105,13 +122,6 @@ export async function DELETE(
   }
 
   await deleteGalleryImage(id);
-
-  try {
-    if (image.imageUrl) await deletePublicAsset(image.imageUrl);
-    if (image.thumbnailUrl) await deletePublicAsset(image.thumbnailUrl);
-  } catch {
-    // Non-fatal if file was already removed
-  }
 
   const clientIp =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
