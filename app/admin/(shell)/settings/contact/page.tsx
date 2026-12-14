@@ -27,6 +27,7 @@ import {
   useSettingsEditorSave,
   useSocialLinks,
 } from '@/hooks/services/admin/use-settings';
+import { nullableNumberInputValue } from '@/lib/forms/number-input';
 import { contactSettingsDefaults } from '@/lib/forms/settings-defaults';
 import { normalizePhone } from '@/schemas/checkout.schema';
 import { ContactSettingsFormSchema } from '@/schemas/settings-admin.schema';
@@ -361,7 +362,10 @@ function ContactSettingsEditor({
                 <Label htmlFor="latitude">Latitude (Decimal)</Label>
                 <>
                   <Input
-                    {...form.register('settings.latitude')}
+                    {...form.register('settings.latitude', {
+                      setValueAs: nullableNumberInputValue,
+                      onChange: () => setStaleError(null),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState('settings.latitude', form.formState)
                         .error,
@@ -377,13 +381,6 @@ function ContactSettingsEditor({
                     step="0.000001"
                     min={-90}
                     max={90}
-                    value={settings.latitude ?? ''}
-                    onChange={(e) =>
-                      updateField(
-                        'latitude',
-                        e.target.value ? Number(e.target.value) : null,
-                      )
-                    }
                     placeholder="6.428100"
                     className="mt-1 min-h-11 font-mono"
                   />
@@ -407,7 +404,10 @@ function ContactSettingsEditor({
                 <Label htmlFor="longitude">Longitude (Decimal)</Label>
                 <>
                   <Input
-                    {...form.register('settings.longitude')}
+                    {...form.register('settings.longitude', {
+                      setValueAs: nullableNumberInputValue,
+                      onChange: () => setStaleError(null),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState('settings.longitude', form.formState)
                         .error,
@@ -423,13 +423,6 @@ function ContactSettingsEditor({
                     step="0.000001"
                     min={-180}
                     max={180}
-                    value={settings.longitude ?? ''}
-                    onChange={(e) =>
-                      updateField(
-                        'longitude',
-                        e.target.value ? Number(e.target.value) : null,
-                      )
-                    }
                     placeholder="3.421900"
                     className="mt-1 min-h-11 font-mono"
                   />

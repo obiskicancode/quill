@@ -194,7 +194,7 @@ export const getTeam = async (): Promise<TeamMember[]> => {
 
 export const getAttractions = async (): Promise<NearbyAttraction[]> => {
   const rows = await listNearbyAttractions();
-  return rows.map(mapAttraction).sort((a, b) => a.sortOrder - b.sortOrder);
+  return rows.map(mapAttraction);
 };
 
 /** Featured testimonials only, ordered alphabetically by guest name. */
@@ -241,11 +241,11 @@ export const getSocialLinks = async (): Promise<SocialLink[]> =>
 export const getEventFacilities = async (): Promise<Facility[]> =>
   (await getFacilities()).filter((x) => x.kind !== 'other');
 
-/** Up to three attractions reduced to name and distance copy for teasers. */
-export const getLandmarks = async () => {
+/** Published attractions in display order, reduced to name and distance for teasers. */
+export const getLandmarks = async (limit = 3) => {
   const attractions = await getAttractions();
   return attractions
-    .slice(0, 3)
+    .slice(0, limit)
     .map((a) => ({ name: a.name, distance: a.distanceNote }));
 };
 

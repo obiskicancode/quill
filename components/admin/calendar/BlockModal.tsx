@@ -374,7 +374,7 @@ export function BlockModal({
               These dates will become available again immediately for new
               bookings. This action is permanently audited.
             </p>
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button
                 type="button"
                 variant="destructive"
@@ -398,7 +398,7 @@ export function BlockModal({
         )}
 
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Label className="block text-small font-semibold text-ink">
               Select Rooms ({selectedRoomIds.length} selected)
             </Label>
@@ -409,7 +409,7 @@ export function BlockModal({
                   variant="link"
                   size="sm"
                   onClick={handleSelectWholeProperty}
-                  className="h-auto p-0 text-ink underline hover:opacity-80"
+                  className="h-auto min-h-11 px-2 text-ink underline hover:opacity-80 sm:min-h-8"
                 >
                   Whole Property
                 </Button>
@@ -418,8 +418,14 @@ export function BlockModal({
           </div>
 
           {!isEditing && (
-            <div className="mt-1 flex flex-wrap items-center gap-1 text-micro text-muted-foreground">
-              <span>Quick select:</span>
+            <div
+              role="group"
+              aria-label="Quick select by room type"
+              className="mt-2 flex flex-wrap items-center gap-2"
+            >
+              <span className="basis-full text-caption text-muted-foreground sm:basis-auto">
+                Quick select:
+              </span>
               {roomTypes.map((rt) => (
                 <Button
                   key={rt.id}
@@ -427,7 +433,7 @@ export function BlockModal({
                   variant="secondary"
                   size="sm"
                   onClick={() => handleSelectAllOfType(rt.id)}
-                  className="h-6 px-1.5 py-0.5 text-micro"
+                  className="h-auto min-h-11 max-w-full px-3 py-1.5 text-center wrap-anywhere whitespace-normal sm:min-h-9"
                 >
                   All {rt.name}
                 </Button>
@@ -435,7 +441,11 @@ export function BlockModal({
             </div>
           )}
 
-          <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-control border border-line bg-muted/30 p-2">
+          <div
+            role="group"
+            aria-label="Individual rooms"
+            className="mt-3 flex max-h-48 flex-wrap gap-2 overflow-y-auto rounded-control border border-line bg-muted/30 p-3"
+          >
             {rooms.map((room) => {
               const isSelected = selectedRoomIds.includes(room.id);
               return (
@@ -444,8 +454,9 @@ export function BlockModal({
                   type="button"
                   variant={isSelected ? 'primary' : 'secondary'}
                   size="sm"
+                  aria-pressed={isSelected}
                   onClick={() => handleToggleRoom(room.id)}
-                  className="h-auto rounded-full px-2.5 py-1 text-caption font-medium"
+                  className="h-auto min-h-11 max-w-full rounded-full px-3 py-1.5 text-center font-medium wrap-anywhere whitespace-normal sm:min-h-9"
                 >
                   #{room.roomNumber} ({room.roomTypeName})
                 </Button>
@@ -675,7 +686,7 @@ export function BlockModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-line pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           {isEditing && !confirmDelete ? (
             <Button
               type="button"
@@ -692,7 +703,7 @@ export function BlockModal({
             <div />
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="secondary"

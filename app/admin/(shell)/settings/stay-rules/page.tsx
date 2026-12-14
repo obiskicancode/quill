@@ -417,7 +417,10 @@ function StayRulesEditor({
                 <Label htmlFor="minNights">Minimum Nights *</Label>
                 <>
                   <Input
-                    {...form.register('settings.minNights')}
+                    {...form.register('settings.minNights', {
+                      valueAsNumber: true,
+                      onChange: () => setStaleError(null),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState('settings.minNights', form.formState)
                         .error,
@@ -432,10 +435,6 @@ function StayRulesEditor({
                     type="number"
                     min={1}
                     max={365}
-                    value={settings.minNights ?? 1}
-                    onChange={(e) =>
-                      updateField('minNights', Number(e.target.value))
-                    }
                     className="mt-1 min-h-11"
                     required
                   />
@@ -459,7 +458,10 @@ function StayRulesEditor({
                 <Label htmlFor="maxNights">Maximum Nights *</Label>
                 <>
                   <Input
-                    {...form.register('settings.maxNights')}
+                    {...form.register('settings.maxNights', {
+                      valueAsNumber: true,
+                      onChange: () => setStaleError(null),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState('settings.maxNights', form.formState)
                         .error,
@@ -474,10 +476,6 @@ function StayRulesEditor({
                     type="number"
                     min={1}
                     max={365}
-                    value={settings.maxNights ?? 30}
-                    onChange={(e) =>
-                      updateField('maxNights', Number(e.target.value))
-                    }
                     className="mt-1 min-h-11"
                     required
                   />
@@ -501,7 +499,10 @@ function StayRulesEditor({
                 <Label htmlFor="advanceDays">Max Advance Booking (Days)</Label>
                 <>
                   <Input
-                    {...form.register('settings.maxAdvanceBookingDays')}
+                    {...form.register('settings.maxAdvanceBookingDays', {
+                      valueAsNumber: true,
+                      onChange: () => setStaleError(null),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState(
                         'settings.maxAdvanceBookingDays',
@@ -520,13 +521,6 @@ function StayRulesEditor({
                     type="number"
                     min={1}
                     max={730}
-                    value={settings.maxAdvanceBookingDays ?? 365}
-                    onChange={(e) =>
-                      updateField(
-                        'maxAdvanceBookingDays',
-                        Number(e.target.value),
-                      )
-                    }
                     className="mt-1 min-h-11"
                     required
                   />

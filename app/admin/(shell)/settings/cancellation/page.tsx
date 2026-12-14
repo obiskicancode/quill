@@ -106,16 +106,6 @@ function CancellationSettingsEditor({
     }
   }
 
-  function handleValueChange(
-    field: 'freeHours' | 'refundPercent',
-    val: number,
-  ) {
-    if (field === 'freeHours') setFreeHours(val);
-    if (field === 'refundPercent') setRefundPercent(val);
-
-    setPolicyType('custom');
-  }
-
   const handleSave = form.handleSubmit(submitSettings);
 
   const refundBpsAfterWindow = percentageToBps(Number(refundPercent));
@@ -207,7 +197,10 @@ function CancellationSettingsEditor({
                 </Label>
                 <>
                   <Input
-                    {...form.register('freeHours')}
+                    {...form.register('freeHours', {
+                      valueAsNumber: true,
+                      onChange: () => setPolicyType('custom'),
+                    })}
                     aria-invalid={Boolean(
                       form.getFieldState('freeHours', form.formState).error,
                     )}
@@ -220,10 +213,6 @@ function CancellationSettingsEditor({
                     type="number"
                     min={0}
                     max={720}
-                    value={freeHours}
-                    onChange={(e) =>
-                      handleValueChange('freeHours', Number(e.target.value))
-                    }
                     className="mt-1 min-h-11 font-mono"
                     disabled={policyType === 'non_refundable'}
                   />
@@ -253,7 +242,10 @@ function CancellationSettingsEditor({
                 <div className="relative mt-1">
                   <>
                     <Input
-                      {...form.register('refundPercent')}
+                      {...form.register('refundPercent', {
+                        valueAsNumber: true,
+                        onChange: () => setPolicyType('custom'),
+                      })}
                       aria-invalid={Boolean(
                         form.getFieldState('refundPercent', form.formState)
                           .error,
@@ -268,13 +260,6 @@ function CancellationSettingsEditor({
                       type="number"
                       min={0}
                       max={100}
-                      value={refundPercent}
-                      onChange={(e) =>
-                        handleValueChange(
-                          'refundPercent',
-                          Number(e.target.value),
-                        )
-                      }
                       className="min-h-11 pr-8 font-mono"
                       disabled={policyType === 'non_refundable'}
                     />
@@ -432,7 +417,7 @@ function CancellationSettingsEditor({
 
           <WorkedCancellationExample
             policyType={policyType}
-            freeCancellationHours={freeHours}
+            freeCancellationHours={Number.isFinite(freeHours) ? freeHours : 0}
             refundBpsAfterWindow={refundBpsAfterWindow}
             policyText={refundPolicyText}
           />
