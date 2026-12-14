@@ -23,6 +23,7 @@ import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { requireManage } from '@/lib/manage/auth';
+import { queueGuestPaymentNotice } from '@/lib/notifications/guest-events';
 import {
   tryGetPaymentProvider,
   type PaymentProviderAdapter,
@@ -280,6 +281,8 @@ export async function POST(req: Request) {
       }
 
       if (plan.kind === 'bank_transfer') {
+        const alreadyAwaitingTransfer =
+          (change?.status ?? fresh.status) === 'awaiting_transfer';
         if (change) {
           change.method = 'bank_transfer';
           change.status = 'awaiting_transfer';
@@ -291,6 +294,14 @@ export async function POST(req: Request) {
           );
         }
         await saveStoredReservation(fresh, tx);
+        if (!alreadyAwaitingTransfer)
+          await queueGuestPaymentNotice(tx, fresh, {
+            kind: 'bank_transfer',
+            bank: settings.bank,
+            amountMinor: change?.amountDueMinor ?? fresh.totals.dueNowMinor,
+            dueAt: change?.holdExpiresAt ?? fresh.holdExpiresAt,
+            changeId: change?.changeId,
+          });
         return {
           response: {
             kind: 'bank_transfer',
@@ -347,6 +358,13 @@ export async function POST(req: Request) {
         await attachChangePayment(change.changeId, paymentId, tx);
         await saveStoredReservation(fresh, tx);
       }
+      await queueGuestPaymentNotice(tx, fresh, {
+        kind: 'online',
+        url: plan.url,
+        amountMinor: plan.amountMinor,
+        dueAt: change?.holdExpiresAt ?? fresh.holdExpiresAt,
+        paymentReference: plan.providerReference,
+      });
       return { response: { kind: 'redirect', url: plan.url } };
     },
   });

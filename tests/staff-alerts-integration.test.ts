@@ -29,6 +29,7 @@ test('staff email outbox for first booking confirmations and enquiry submissions
   try {
     await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });
     const { runBootstrap } = await import('../scripts/seed/lib/bootstrap');
+    const { runE2EData } = await import('../scripts/seed/lib/e2e-data');
     await db.transaction((tx) =>
       runBootstrap({ executor: tx, now: new Date() }),
     );
@@ -158,6 +159,95 @@ test('staff email outbox for first booking confirmations and enquiry submissions
         'enquiry@example.test',
       ],
     );
+    const acknowledgements = await pool.query(
+      "SELECT recipient FROM notification_logs WHERE template_key='enquiry_auto_reply' ORDER BY recipient",
+    );
+    assert.deepEqual(acknowledgements.rows, [
+      { recipient: 'guest@example.test' },
+      { recipient: 'guest@example.test' },
+    ]);
+
+    const {
+      queueArrivalReminders,
+      queueGuestPaymentNotice,
+      isGuestEventObsolete,
+    } = await import('../lib/notifications/guest-events');
+    const { loadStoredReservation } = await import('../lib/booking/store');
+    const { notificationLogs } = await import('../db/schema');
+    const { buildNotificationInput } =
+      await import('../lib/notifications/payload');
+    const { checkOutReservation } =
+      await import('../lib/db/repositories/dashboard.repo');
+    const { eq } = await import('drizzle-orm');
+    await db.transaction((tx) => runE2EData(tx));
+    const email = 'stay@example.test';
+    const now = new Date('2090-07-14T12:00:00Z');
+    await pool.query(
+      "UPDATE reservations SET check_in='2090-07-15', check_out='2090-07-16', guest_email=$2, guest_email_missing=false, snapshot=(SELECT snapshot FROM reservations WHERE reference='E2E-0001') WHERE id=$1",
+      [instant, email],
+    );
+    const reminders = await Promise.all([
+      queueArrivalReminders(now),
+      queueArrivalReminders(now),
+    ]);
+    assert.equal(
+      reminders.reduce((sum, n) => sum + n, 0),
+      1,
+    );
+    const [reminder] = await db
+      .select()
+      .from(notificationLogs)
+      .where(eq(notificationLogs.templateKey, 'arrival_reminder'));
+    assert.equal(reminder.recipient, email);
+    assert.equal(await isGuestEventObsolete(reminder, now), false);
+    await pool.query(
+      "UPDATE reservations SET status='checked_in' WHERE id=$1",
+      [instant],
+    );
+    assert.equal(await isGuestEventObsolete(reminder, now), true);
+
+    const staff = (await pool.query('SELECT id FROM staff_users LIMIT 1'))
+      .rows[0].id;
+    await checkOutReservation(instant, staff);
+    const [thankYou] = await db
+      .select()
+      .from(notificationLogs)
+      .where(eq(notificationLogs.templateKey, 'thank_you'));
+    assert.equal(thankYou.recipient, email);
+    assert.equal(
+      (await buildNotificationInput(thankYou)).template_code,
+      'thank_you',
+    );
+
+    const r = await loadStoredReservation('TEST-STAFF-INSTANT');
+    assert.ok(r);
+    const dueAt = Date.now() + 600_000;
+    await queueGuestPaymentNotice(db, r, {
+      kind: 'online',
+      amountMinor: 750_000,
+      dueAt,
+      url: 'https://pay.example.test/checkout/fixture',
+      paymentReference: 'E2E-HOSTED',
+    });
+    await queueGuestPaymentNotice(db, r, {
+      kind: 'bank_transfer',
+      amountMinor: 750_000,
+      dueAt,
+      bank: {
+        bankName: 'Fixture Bank',
+        accountName: 'Test Hotel',
+        accountNumber: '1234567890',
+      },
+    });
+    for (const key of ['payment_link', 'bank_transfer_instructions'] as const) {
+      const [notice] = await db
+        .select()
+        .from(notificationLogs)
+        .where(eq(notificationLogs.templateKey, key));
+      assert.equal(notice.recipient, email);
+      assert.equal((await buildNotificationInput(notice)).template_code, key);
+      assert.equal(await isGuestEventObsolete(notice), true);
+    }
   } finally {
     await closeDb();
     await pool.end();
