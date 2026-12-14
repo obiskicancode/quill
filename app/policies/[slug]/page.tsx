@@ -13,10 +13,16 @@ import { PolicyToc } from '@/components/policies/PolicyToc';
 import { PrintButton } from '@/components/policies/PrintButton';
 import { TextLink } from '@/components/ui/text-link';
 import { POLICY_SLUGS } from '@/constants/content';
-import { getPolicyPageState, getPolicySettings } from '@/lib/content/data';
+import {
+  getPolicyPageState,
+  getPolicySettings,
+  getPublicSite,
+} from '@/lib/content/data';
 import { policyHeadings } from '@/lib/content/rich';
 import { formatDayMonthYear } from '@/lib/dates';
 import type { PolicySlug } from '@/types/content.types';
+
+import './print.css';
 
 const isPolicySlug = (s: string): s is PolicySlug =>
   (POLICY_SLUGS as readonly string[]).includes(s);
@@ -65,13 +71,16 @@ export default async function PolicyPage({
 
   const page = state.page;
   const headings = policyHeadings(page.body);
-  const settings = await getPolicySettings();
+  const [settings, site] = await Promise.all([
+    getPolicySettings(),
+    getPublicSite(),
+  ]);
 
   return (
     <div className="container-page section-y">
       <div className="booking-rail">
-        <article className="max-w-[70ch] min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <article className="policy-print-document max-w-[70ch] min-w-0">
+          <div className="policy-screen-only flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/policies"
               className="inline-flex min-h-11 items-center gap-2 text-small font-semibold underline-offset-4 hover:underline"
@@ -82,16 +91,19 @@ export default async function PolicyPage({
             <PrintButton />
           </div>
 
-          <h1
-            id="policy-title"
-            tabIndex={-1}
-            className="mt-4 font-display text-h2 text-balance"
-          >
-            {page.title}
-          </h1>
-          <p className="mt-2 text-small text-muted-foreground">
-            Last updated {formatDayMonthYear(page.updatedAt)}
-          </p>
+          <header className="policy-document-heading">
+            <p className="policy-print-brand hidden">{site.name}</p>
+            <h1
+              id="policy-title"
+              tabIndex={-1}
+              className="mt-4 font-display text-h2 text-balance"
+            >
+              {page.title}
+            </h1>
+            <p className="mt-2 text-small text-muted-foreground">
+              Last updated {formatDayMonthYear(page.updatedAt)}
+            </p>
+          </header>
 
           {slug === 'cancellation-policy' && (
             <div className="mt-6">
@@ -118,7 +130,7 @@ export default async function PolicyPage({
             <RichText blocks={page.body} />
           </div>
 
-          <p className="mt-10 text-small text-muted-foreground">
+          <p className="policy-screen-only mt-10 text-small text-muted-foreground">
             Questions about this policy?{' '}
             <TextLink href="/contact">Contact us</TextLink>.
           </p>
