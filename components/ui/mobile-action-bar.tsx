@@ -12,6 +12,7 @@ interface MobileActionBarProps {
   until?: keyof typeof UNTIL;
   id?: string;
   collapsed?: boolean;
+  reserveFabSpace?: boolean;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export function MobileActionBar({
   until = 'lg',
   id,
   collapsed = false,
+  reserveFabSpace = true,
   className,
 }: MobileActionBarProps) {
   return (
@@ -29,9 +31,10 @@ export function MobileActionBar({
       data-until={until}
       data-collapsed={collapsed || undefined}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-line bg-paper/95 px-4 pt-3 pr-22 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur',
+        'fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-line bg-paper/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur',
         'transition-[transform,visibility] duration-200 motion-reduce:transition-none',
         UNTIL[until],
+        reserveFabSpace && 'pr-22',
         collapsed && 'invisible translate-y-full',
         className,
       )}
