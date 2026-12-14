@@ -5,6 +5,7 @@ import { Section } from '@/components/content/Section';
 import { SectionSkeleton } from '@/components/content/Skeletons';
 import { CtaBand } from '@/components/CtaBand';
 import { PolicyList } from '@/components/policies/PolicyList';
+import { getPublishedSitePage } from '@/lib/content/data';
 
 export const metadata: Metadata = {
   title: 'Policies',
@@ -12,12 +13,13 @@ export const metadata: Metadata = {
     'Our terms of booking, privacy policy, cancellation policy and house rules, in one place.',
 };
 
-const hero = {
-  src: '/images/pages/contact-hero.webp',
-  alt: 'The hotel reception desk',
-};
-
 export default async function PoliciesPage() {
+  const contact = await getPublishedSitePage('contact');
+  const configuredHero = contact?.heroImage;
+  const hero = configuredHero?.src.startsWith('https://')
+    ? configuredHero
+    : { src: '', alt: '' };
+
   return (
     <>
       <PageHero
