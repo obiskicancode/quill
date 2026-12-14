@@ -34,9 +34,35 @@ export const roomAmenityLabels: Record<RoomAmenityKey, string> = {
 export const bedTypeLabels: Record<BedType, string> = {
   queen: 'Queen bed',
   king: 'King bed',
-  twin: 'Twin beds',
-  double: 'Double beds',
+  twin: 'Single or twin bed',
+  double: 'Double bed',
+  sofa: 'Sofa bed',
 };
+
+export function bedTypesFromConfig(config: string): BedType[] {
+  const types = new Set<BedType>();
+  const pattern =
+    /\b(?:(?:king|queen|double|full|twin|single)[\s-]+(?:sized?[\s-]+)?)?(?:sofa(?:[\s-]+beds?)?|sleeper[\s-]+sofa)\b|\b(king|queen|double|full|twin|single)s?\b/g;
+  for (const [, size] of config.toLowerCase().matchAll(pattern)) {
+    switch (size) {
+      case 'king':
+      case 'queen':
+      case 'double':
+      case 'twin':
+        types.add(size);
+        break;
+      case 'single':
+        types.add('twin');
+        break;
+      case 'full':
+        types.add('double');
+        break;
+      default:
+        types.add('sofa');
+    }
+  }
+  return [...types];
+}
 
 export const filterAmenityOptions: { key: FilterAmenity; label: string }[] = [
   { key: 'ac', label: 'Air conditioning' },
@@ -79,7 +105,8 @@ export function matchesFilters(room: RoomType, f: RoomFilters): boolean {
     if (f.maxPrice !== null && room.basePriceNgn > f.maxPrice) return false;
   }
   if (f.minGuests !== null && maxGuests(room) < f.minGuests) return false;
-  if (f.beds.length > 0 && !f.beds.includes(room.bedType)) return false;
+  if (f.beds.length > 0 && !f.beds.some((bed) => room.bedTypes.includes(bed)))
+    return false;
   return f.amenities.every((key) =>
     key === 'breakfast' ? room.breakfastIncluded : room.amenities.includes(key),
   );
@@ -165,6 +192,13 @@ export function toFeatureRoom(rt: RoomType): Room {
     priceHidden: !rt.showPrice,
     images: rt.images,
   };
+}
+
+export function featuredRoomCards(rooms: readonly RoomType[]): Room[] {
+  return [...rooms]
+    .sort((a, b) => Number(b.popular) - Number(a.popular))
+    .slice(0, 3)
+    .map(toFeatureRoom);
 }
 
 /** Guests above this number need the extra bed (when the room has one). */

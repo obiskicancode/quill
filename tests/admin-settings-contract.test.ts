@@ -16,6 +16,8 @@ import { EnquiryListQuerySchema } from '../schemas/enquiries-admin.schema';
 import {
   CancellationSettingsSchema,
   ContactSettingsSchema,
+  GeneralSettingsFormSchema,
+  GeneralSettingsSchema,
   PaymentsSettingsSchema,
   PricingSettingsSchema,
   TrackingSettingsSchema,
@@ -29,6 +31,33 @@ const current = {
 } as unknown as HotelSettings;
 
 describe('Admin settings contracts', () => {
+  it('normalizes a typed year and saves a cleared year as null', () => {
+    const settings = { displayName: 'Quill Apartments' };
+    for (const [input, expected] of [
+      ['2024', 2024],
+      [' 2024 ', 2024],
+      [2024, 2024],
+      ['', null],
+      [null, null],
+      [undefined, undefined],
+    ] as const) {
+      const data = { ...settings, yearEstablished: input };
+      const form = GeneralSettingsFormSchema.parse({ settings: data });
+      assert.equal(form.yearEstablished, expected);
+      assert.equal(GeneralSettingsSchema.parse(data).yearEstablished, expected);
+    }
+    for (const yearEstablished of ['not a year', '2024.5', '1899', '3000']) {
+      const result = GeneralSettingsFormSchema.safeParse({
+        settings: { ...settings, yearEstablished },
+      });
+      assert.equal(result.success, false);
+      assert.deepEqual(result.error?.issues[0]?.path, [
+        'settings',
+        'yearEstablished',
+      ]);
+    }
+  });
+
   it('saves full, deposit and pay-at-hotel modes without inventing a deposit or enabling unchecked card payments', () => {
     for (const paymentMode of ['full', 'deposit', 'pay_at_hotel'] as const) {
       const input = PaymentsSettingsSchema.parse({

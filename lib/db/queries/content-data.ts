@@ -143,7 +143,7 @@ export async function getRoomTypesWithDetails(): Promise<
       .select()
       .from(roomTypes)
       .where(eq(roomTypes.isActive, true))
-      .orderBy(asc(roomTypes.sortOrder)),
+      .orderBy(asc(roomTypes.sortOrder), asc(roomTypes.name)),
     getRoomRelations(),
   ]);
   return rows.map((row) => ({

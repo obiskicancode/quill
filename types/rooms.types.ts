@@ -3,7 +3,7 @@ import type { RateRuleLike } from '@/types/inventory.types';
 import type { AmenityKey, ImageAsset } from '@/types/site.types';
 
 export type RoomAmenityKey = AmenityKey | 'kitchenette' | 'balcony';
-export type BedType = 'queen' | 'king' | 'twin' | 'double';
+export type BedType = 'queen' | 'king' | 'twin' | 'double' | 'sofa';
 
 export interface ExtraBed {
   available: boolean;
@@ -17,7 +17,7 @@ export interface RoomType {
   name: string;
   description: string;
   bedConfig: string;
-  bedType: BedType;
+  bedTypes: BedType[];
   sizeSqm: number;
   maxAdults: number;
   maxChildren: number;

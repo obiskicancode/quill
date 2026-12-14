@@ -71,13 +71,20 @@ export const GeneralSettingsSchema = z.object({
   registrationNumber: z.string().trim().max(100).optional().nullable(),
   tagline: z.string().trim().max(255).optional().nullable(),
   propertyType: z.string().trim().max(50).default('Hotel / Apartment'),
-  yearEstablished: z.coerce
-    .number()
-    .int()
-    .min(1900)
-    .max(new Date().getFullYear())
-    .optional()
-    .nullable(),
+  yearEstablished: z.preprocess(
+    (value: string | number | null | undefined) => {
+      if (typeof value !== 'string') return value;
+      const year = value.trim();
+      if (year === '') return null;
+      return /^\d+$/.test(year) ? Number(year) : year;
+    },
+    z
+      .number({ error: 'Enter a whole year.' })
+      .int('Enter a whole year.')
+      .min(1900)
+      .max(new Date().getFullYear())
+      .nullish(),
+  ),
   description: z
     .string()
     .trim()
@@ -390,27 +397,8 @@ export const AfterDeadlineRuleSchema = z.discriminatedUnion('kind', [
 
 // Editor values keep display units separate from validated API units.
 export const GeneralSettingsFormSchema = z
-  .object({
-    settings: GeneralSettingsSchema.extend({
-      yearEstablished: z.number().nullable().optional(),
-    }),
-  })
-  .transform(({ settings }) => settings)
-  .transform((value, ctx) => {
-    const parsed = GeneralSettingsSchema.safeParse(value);
-    if (!parsed.success) {
-      for (const issue of parsed.error.issues)
-        ctx.addIssue({
-          ...issue,
-          path:
-            issue.path[0] === 'houseRules' || issue.path[0] === 'publicPhones'
-              ? issue.path
-              : ['settings', ...issue.path],
-        });
-      return z.NEVER;
-    }
-    return parsed.data;
-  });
+  .object({ settings: GeneralSettingsSchema })
+  .transform(({ settings }) => settings);
 export const ContactSettingsFormSchema = z
   .object({
     settings: ContactSettingsSchema.extend({

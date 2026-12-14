@@ -10,7 +10,11 @@ import { Reveal } from './motion/Reveal';
 import { TextReveal } from './motion/TextReveal';
 import { ButtonLink } from './ui/button';
 
-export function CtaBand() {
+export function CtaBand({
+  chatLabel = 'Chat on WhatsApp',
+}: {
+  chatLabel?: string;
+}) {
   const site = useSite();
   if (!site.cta.heading) return null;
   return (
@@ -60,7 +64,7 @@ export function CtaBand() {
               className="w-full"
               icon={<MessageCircle className="size-5" aria-hidden />}
             >
-              Chat on WhatsApp
+              {chatLabel}
             </ButtonLink>
           </Magnetic>
         </Reveal>

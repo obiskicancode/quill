@@ -1,7 +1,6 @@
 import { TextLink } from '@/components/ui/text-link';
 import { getPublicSite } from '@/lib/content/data';
 import { whatsappHref } from '@/lib/site';
-import { cn } from '@/lib/utils';
 import type { Room } from '@/types/site.types';
 
 import { StaggerGroup } from '../motion/StaggerGroup';
@@ -10,27 +9,34 @@ import { Tilt } from '../motion/Tilt';
 import { RoomCard } from '../RoomCard';
 import { SectionHeading } from '../ui/SectionHeading';
 
-export async function FeaturedRooms({ rooms }: { rooms: Room[] }) {
+export async function FeaturedRooms({
+  rooms,
+  heading,
+  intro,
+  linkLabel,
+}: {
+  rooms: Room[];
+  heading: string;
+  intro: string;
+  linkLabel: string;
+}) {
   const site = await getPublicSite();
-  const visible = rooms.slice(0, 4);
 
   return (
     <section aria-labelledby="rooms-heading" className="section-y pt-0">
       <div className="container-page">
         <SectionHeading
           id="rooms-heading"
-          title="Rooms and apartments"
-          intro="Prices are per night."
-          action={<TextLink href="/rooms">See all rooms</TextLink>}
+          title={heading}
+          intro={intro}
+          action={<TextLink href="/rooms">{linkLabel}</TextLink>}
         />
-        {visible.length > 0 ? (
+        {rooms.length > 0 ? (
           <StaggerGroup
-            className={cn(
-              `grid gap-6 md:grid-cols-2 lg:grid-cols-3 ${visible.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`,
-            )}
+            className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
             staggerChildren={0.1}
           >
-            {visible.map((room) => (
+            {rooms.map((room) => (
               <StaggerItem key={room.id} scale className="h-full">
                 <Tilt className="h-full">
                   <RoomCard room={room} />

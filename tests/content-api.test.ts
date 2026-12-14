@@ -6,6 +6,8 @@ import {
   FacilitySchema,
   GalleryBulkSchema,
   GalleryUpdateSchema,
+  HomeStructuredContentSchema,
+  PageEditorFormSchema,
   SitePageUpdateSchema,
   TeamMemberSchema,
   TestimonialSchema,
@@ -91,6 +93,38 @@ describe('Content Admin Zod Validation Schemas', () => {
         ...valid,
         bodyMarkdown: 'x'.repeat(50001),
       }).success,
+      false,
+    );
+  });
+
+  it('keeps homepage overrides through both editor and API validation', () => {
+    const settings = {
+      heroHeading: 'Welcome',
+      heroText: '',
+      hideHeroImage: true,
+      showBody: true,
+      hiddenSections: ['gallery', 'reviews'],
+      roomsHeading: 'Stay with us',
+      roomsIntro: '',
+      ctaText: 'Check rates for your dates',
+    };
+    const form = PageEditorFormSchema.parse({
+      title: 'Home',
+      status: 'published',
+      bodyMarkdown: '## Welcome',
+      structured: settings,
+    });
+    assert.deepEqual(HomeStructuredContentSchema.parse(form.structured), {
+      ...settings,
+      whyChooseUs: [],
+    });
+    assert.ok(
+      HomeStructuredContentSchema.safeParse({ introHeading: 'Welcome' })
+        .success,
+    );
+    assert.equal(
+      HomeStructuredContentSchema.safeParse({ hiddenSections: ['checkout'] })
+        .success,
       false,
     );
   });

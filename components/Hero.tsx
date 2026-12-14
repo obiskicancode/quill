@@ -14,7 +14,13 @@ import { ButtonLink } from './ui/button';
 import { Photo } from './ui/Photo';
 
 /** Full-width hero. The photo is the poster for the optional video; a dark gradient keeps the text above 4.5:1 on any image. */
-export function Hero() {
+export function Hero({
+  bookLabel,
+  chatLabel,
+}: {
+  bookLabel: string;
+  chatLabel: string;
+}) {
   const site = useSite();
   const { headline, subheadline, image, video } = site.hero;
   const reduced = useReducedMotion();
@@ -76,7 +82,7 @@ export function Hero() {
           className="mt-8 flex flex-col flex-wrap gap-3 sm:flex-row"
         >
           <ButtonLink href={site.bookingHref} size="lg">
-            Book Now
+            {bookLabel}
           </ButtonLink>
           <ButtonLink
             href={whatsappHref(site)}
@@ -85,7 +91,7 @@ export function Hero() {
             size="lg"
             icon={<MessageCircle className="size-5" aria-hidden />}
           >
-            Chat on WhatsApp
+            {chatLabel}
           </ButtonLink>
         </motion.div>
       </motion.div>

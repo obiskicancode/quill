@@ -406,9 +406,9 @@ function GeneralSettingsEditor({
                     type="number"
                     min={1900}
                     max={new Date().getFullYear()}
-                    value={settings.yearEstablished || ''}
+                    value={settings.yearEstablished ?? ''}
                     onChange={(e) =>
-                      updateField('yearEstablished', Number(e.target.value))
+                      updateField('yearEstablished', e.target.value)
                     }
                     placeholder="2024"
                     className="mt-1 min-h-11"
@@ -796,7 +796,6 @@ function GeneralSettingsEditor({
             staleError={staleError}
             onSave={handleSave}
             onReviewStale={() => window.location.reload()}
-            scopeNote="Applies immediately to public website pages and branded email templates."
           />
         </fieldset>
       </form>

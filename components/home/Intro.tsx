@@ -12,7 +12,7 @@ import { TextReveal } from '../motion/TextReveal';
 import { scaleIn } from '../motion/variants';
 import { Photo } from '../ui/Photo';
 
-export function Intro() {
+export function Intro({ linkLabel }: { linkLabel: string }) {
   const site = useSite();
   const { heading, body, image, learnMoreHref } = site.intro;
   if (!heading && body.length === 0 && !image.src) return null;
@@ -39,7 +39,7 @@ export function Intro() {
           <Reveal delay={0.2}>
             <div className="mt-4">
               <Magnetic className="inline-block">
-                <TextLink href={learnMoreHref}>Learn more about us</TextLink>
+                <TextLink href={learnMoreHref}>{linkLabel}</TextLink>
               </Magnetic>
             </div>
           </Reveal>

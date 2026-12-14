@@ -122,6 +122,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
     ? { min: Math.min(...prices), max: Math.max(...prices) }
     : null;
   const maxGuestsAvailable = Math.max(2, ...rooms.map(maxGuests));
+  const availableBeds = new Set(rooms.flatMap((room) => room.bedTypes));
   const activeFilters = countActiveFilters(query.filters);
   const sortLabel =
     sortOptions.find((o) => o.key === query.sort)?.label ?? 'Recommended';
@@ -179,6 +180,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
                 onChange={(filters) => update({ filters })}
                 priceBounds={priceBounds}
                 maxGuestsAvailable={maxGuestsAvailable}
+                availableBeds={availableBeds}
                 countFor={countFor}
               />
             </div>
@@ -339,6 +341,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
         countFor={countFor}
         priceBounds={priceBounds}
         maxGuestsAvailable={maxGuestsAvailable}
+        availableBeds={availableBeds}
       />
     </div>
   );

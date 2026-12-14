@@ -15,6 +15,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
+import { HomePageFields } from '@/components/admin/content/HomePageFields';
 import { MarkdownEditor } from '@/components/admin/content/MarkdownEditor';
 import { PageImageField } from '@/components/admin/content/PageImageField';
 import { RevisionDrawer } from '@/components/admin/content/RevisionDrawer';
@@ -308,7 +309,7 @@ function PageEditor({
   const isAbout = slug === 'about';
   const publicPath = sitePagePublicPath(slug);
   const publishLocked = isLegalPage && savedStatus === 'published';
-  const showBody = isAbout || isLegalPage;
+  const showBody = isAbout || isLegalPage || (isHome && structured.showBody);
 
   return (
     <div className="space-y-6 pb-24">
@@ -518,21 +519,36 @@ function PageEditor({
                   <PageImageField
                     id="page-hero-image"
                     label="Hero image"
-                    url={heroImageUrl}
+                    url={
+                      heroImageUrl ||
+                      (isHome && !structured.hideHeroImage
+                        ? site.hero.image.src
+                        : '')
+                    }
                     error={form.formState.errors.heroImageUrl?.message}
                     onChange={(url) => {
                       form.setValue('heroImageUrl', url, { shouldDirty: true });
+                      if (isHome)
+                        setStructured((previous) => ({
+                          ...previous,
+                          hideHeroImage: !url,
+                        }));
                       if (!url)
                         form.setValue('heroImageAlt', '', {
                           shouldDirty: true,
                         });
                     }}
                     onUpload={(file) =>
-                      void uploadPageImage(file, (url) =>
+                      void uploadPageImage(file, (url) => {
                         form.setValue('heroImageUrl', url, {
                           shouldDirty: true,
-                        }),
-                      )
+                        });
+                        if (isHome)
+                          setStructured((previous) => ({
+                            ...previous,
+                            hideHeroImage: false,
+                          }));
+                      })
                     }
                   />
                   <Label htmlFor="page-hero-alt">Hero image alt text</Label>
@@ -546,240 +562,19 @@ function PageEditor({
             </Card>
 
             {isHome && (
-              <Card className="space-y-4 rounded-card border-line bg-card p-5 shadow-xs">
-                <h2 className="text-small font-semibold text-ink">
-                  Home Page Structured Sections
-                </h2>
-
-                <Label htmlFor="home-video-url">Hero video URL</Label>
-                <Input
-                  id="home-video-url"
-                  value={structured.heroVideoUrl ?? site.hero.video?.src ?? ''}
-                  onChange={(event) =>
-                    setStructured((previous) => ({
-                      ...previous,
-                      heroVideoUrl: event.target.value,
-                    }))
-                  }
-                  placeholder="Optional MP4 or WebM URL"
-                />
-                {form.getFieldState('structured.heroVideoUrl', form.formState)
-                  .error && (
-                  <p role="alert" className="text-caption text-destructive">
-                    {
-                      form.getFieldState(
-                        'structured.heroVideoUrl',
-                        form.formState,
-                      ).error?.message
-                    }
-                  </p>
-                )}
-                <p className="text-caption text-muted-foreground">
-                  Clear the URL to show only the hero image.
-                </p>
-                <Label htmlFor="home-cta-heading">Call to action heading</Label>
-                <Input
-                  id="home-cta-heading"
-                  maxLength={200}
-                  {...form.register('structured.ctaHeading')}
-                />
-                <PageImageField
-                  id="home-intro-image"
-                  label="Introduction image"
-                  url={structured.introImageUrl ?? site.intro.image.src}
-                  error={
-                    form.getFieldState(
-                      'structured.introImageUrl',
-                      form.formState,
-                    ).error?.message
-                  }
-                  onChange={(url) =>
-                    setStructured((prev) => ({
-                      ...prev,
-                      introImageUrl: url,
-                      ...(url ? {} : { introImageAlt: '' }),
-                    }))
-                  }
-                  onUpload={(file) =>
-                    void uploadPageImage(file, (url) =>
-                      setStructured((prev) => ({
-                        ...prev,
-                        introImageUrl: url,
-                      })),
-                    )
-                  }
-                />
-                <Label htmlFor="home-intro-image-alt">
-                  Introduction image alt text
-                </Label>
-                <Input
-                  id="home-intro-image-alt"
-                  maxLength={255}
-                  value={structured.introImageAlt ?? site.intro.image.alt}
-                  onChange={(event) =>
-                    setStructured((prev) => ({
-                      ...prev,
-                      introImageUrl: prev.introImageUrl ?? site.intro.image.src,
-                      introImageAlt: event.target.value,
-                    }))
-                  }
-                />
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="home-intro-heading">
-                      Intro Section Heading
-                    </Label>
-                    <>
-                      <Input
-                        {...form.register('structured.introHeading')}
-                        aria-invalid={Boolean(
-                          form.getFieldState(
-                            'structured.introHeading',
-                            form.formState,
-                          ).error,
-                        )}
-                        aria-describedby={
-                          form.getFieldState(
-                            'structured.introHeading',
-                            form.formState,
-                          ).error
-                            ? 'home-intro-heading-validation-error'
-                            : undefined
-                        }
-                        id="home-intro-heading"
-                        value={structured.introHeading || ''}
-                        onChange={(e) => {
-                          setStructured((prev) => ({
-                            ...prev,
-                            introHeading: e.target.value,
-                          }));
-                        }}
-                        placeholder="e.g. Welcome to Quill Apartments"
-                        className="mt-1 text-caption"
-                      />
-                      {form.getFieldState(
-                        'structured.introHeading',
-                        form.formState,
-                      ).error && (
-                        <p
-                          id="home-intro-heading-validation-error"
-                          role="alert"
-                          className="text-caption text-destructive"
-                        >
-                          {
-                            form.getFieldState(
-                              'structured.introHeading',
-                              form.formState,
-                            ).error?.message
-                          }
-                        </p>
-                      )}
-                    </>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="home-cta-label">
-                      Footer CTA Button Label
-                    </Label>
-                    <>
-                      <Input
-                        {...form.register('structured.ctaButtonLabel')}
-                        aria-invalid={Boolean(
-                          form.getFieldState(
-                            'structured.ctaButtonLabel',
-                            form.formState,
-                          ).error,
-                        )}
-                        aria-describedby={
-                          form.getFieldState(
-                            'structured.ctaButtonLabel',
-                            form.formState,
-                          ).error
-                            ? 'home-cta-label-validation-error'
-                            : undefined
-                        }
-                        id="home-cta-label"
-                        value={structured.ctaButtonLabel || ''}
-                        onChange={(e) => {
-                          setStructured((prev) => ({
-                            ...prev,
-                            ctaButtonLabel: e.target.value,
-                          }));
-                        }}
-                        placeholder="e.g. Check Availability"
-                        className="mt-1 text-caption"
-                      />
-                      {form.getFieldState(
-                        'structured.ctaButtonLabel',
-                        form.formState,
-                      ).error && (
-                        <p
-                          id="home-cta-label-validation-error"
-                          role="alert"
-                          className="text-caption text-destructive"
-                        >
-                          {
-                            form.getFieldState(
-                              'structured.ctaButtonLabel',
-                              form.formState,
-                            ).error?.message
-                          }
-                        </p>
-                      )}
-                    </>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="home-intro-text">Intro Description</Label>
-                  <>
-                    <Textarea
-                      {...form.register('structured.introText')}
-                      aria-invalid={Boolean(
-                        form.getFieldState(
-                          'structured.introText',
-                          form.formState,
-                        ).error,
-                      )}
-                      aria-describedby={
-                        form.getFieldState(
-                          'structured.introText',
-                          form.formState,
-                        ).error
-                          ? 'home-intro-text-validation-error'
-                          : undefined
-                      }
-                      id="home-intro-text"
-                      value={structured.introText || ''}
-                      onChange={(e) => {
-                        setStructured((prev) => ({
-                          ...prev,
-                          introText: e.target.value,
-                        }));
-                      }}
-                      rows={2}
-                      placeholder="Warm welcoming paragraph for first-time visitors..."
-                      className="mt-1 w-full rounded-md border border-line bg-card p-2 text-caption"
-                    />
-                    {form.getFieldState('structured.introText', form.formState)
-                      .error && (
-                      <p
-                        id="home-intro-text-validation-error"
-                        role="alert"
-                        className="text-caption text-destructive"
-                      >
-                        {
-                          form.getFieldState(
-                            'structured.introText',
-                            form.formState,
-                          ).error?.message
-                        }
-                      </p>
-                    )}
-                  </>
-                </div>
-              </Card>
+              <HomePageFields
+                content={structured}
+                update={(fields) =>
+                  setStructured((previous) => ({ ...previous, ...fields }))
+                }
+                uploadImage={(file, onUploaded) =>
+                  void uploadPageImage(file, onUploaded)
+                }
+                fieldError={(key) =>
+                  form.getFieldState(`structured.${key}`, form.formState).error
+                    ?.message
+                }
+              />
             )}
 
             {isAbout && (
@@ -1035,7 +830,11 @@ function PageEditor({
                       onChange={(val) => {
                         setBodyMarkdown(val);
                       }}
-                      label="Main Article / Body Content"
+                      label={
+                        isHome
+                          ? 'Homepage body content'
+                          : 'Main Article / Body Content'
+                      }
                       placeholder="Write the full page content using headings, lists, tables, and links..."
                       minHeight="min-h-[420px]"
                     />

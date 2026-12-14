@@ -112,8 +112,10 @@ function Quote({ t }: { t: Testimonial }) {
 /** Auto-advance is opt-in at 8 seconds and only runs with a mouse and motion allowed. A pause button is always shown when it runs. */
 export function TestimonialCarousel({
   testimonials,
+  heading = 'What guests say',
 }: {
   testimonials: Testimonial[];
+  heading?: string;
 }) {
   const site = useSite();
   const items = testimonials.slice(0, 6);
@@ -124,7 +126,7 @@ export function TestimonialCarousel({
         <TextReveal
           as="h2"
           id="reviews-heading"
-          text="What guests say"
+          text={heading}
           className="mb-10 text-center font-display text-h2 md:mb-14"
           staggerChildren={0.08}
         />

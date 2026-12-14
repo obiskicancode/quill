@@ -38,7 +38,15 @@ const MOSAIC: Record<number, string[]> = {
   ],
 };
 
-export function GalleryGrid({ images }: { images: Tile[] }) {
+export function GalleryGrid({
+  images,
+  heading,
+  linkLabel,
+}: {
+  images: Tile[];
+  heading: string;
+  linkLabel: string;
+}) {
   const reduced = useReducedMotion();
   const tiles = images.slice(0, 6);
   if (tiles.length === 0) return null;
@@ -50,14 +58,14 @@ export function GalleryGrid({ images }: { images: Tile[] }) {
       <div className="container-page">
         <SectionHeading
           id="gallery-heading"
-          title="Photo gallery"
-          action={<TextLink href="/gallery">View full gallery</TextLink>}
+          title={heading}
+          action={<TextLink href="/gallery">{linkLabel}</TextLink>}
         />
         <div
           className={cn(
             'grid grid-flow-dense grid-cols-2 gap-3 md:gap-4',
             mosaic
-              ? 'auto-rows-[9.5rem] md:auto-rows-[13rem] md:grid-cols-4'
+              ? 'auto-rows-38 md:auto-rows-52 md:grid-cols-4'
               : 'md:grid-cols-3',
           )}
         >

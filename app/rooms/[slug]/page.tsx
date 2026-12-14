@@ -89,7 +89,12 @@ function buildJsonLd(
     name: room.name,
     description: room.description,
     url: absolute(`/rooms/${room.slug}`),
-    bed: { '@type': 'BedDetails', typeOfBed: bedTypeLabels[room.bedType] },
+    bed: room.bedTypes.length
+      ? room.bedTypes.map((bed) => ({
+          '@type': 'BedDetails',
+          typeOfBed: bedTypeLabels[bed],
+        }))
+      : undefined,
     occupancy: { '@type': 'QuantitativeValue', maxValue: maxGuests(room) },
     floorSize: {
       '@type': 'QuantitativeValue',

@@ -61,6 +61,7 @@ export const RoomTypeInputSchema = z.object({
     .nullable()
     .optional(),
   isActive: z.boolean().default(true),
+  isFeatured: z.boolean().optional(),
   unlockSlugConfirmed: z.boolean().optional(),
 });
 export type RoomTypeInput = z.infer<typeof RoomTypeInputSchema>;

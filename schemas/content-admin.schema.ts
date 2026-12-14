@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
+import { HOME_SECTION_LABELS, type HomeSection } from '@/constants/home';
 import { validateMarkdownSecurity } from '@/lib/content/markdown-sanitizer';
 import { ImageUrlSchema } from '@/schemas/image.schema';
 
@@ -11,16 +12,39 @@ export const HomeWhyChooseUsItemSchema = z.object({
 });
 
 export const HomeStructuredContentSchema = z.object({
+  heroHeading: z.string().trim().min(1).max(200).optional(),
+  heroText: z.string().max(500).optional(),
+  heroBookLabel: z.string().trim().min(1).max(50).optional(),
+  heroChatLabel: z.string().trim().min(1).max(50).optional(),
   heroVideoUrl: ImageUrlSchema.optional(),
+  hideHeroImage: z.boolean().optional(),
   introHeading: z.string().max(200).optional(),
   introText: z.string().max(1000).optional(),
   introImageUrl: ImageUrlSchema.optional(),
   introImageAlt: z.string().trim().max(255).optional(),
+  introLinkLabel: z.string().trim().min(1).max(50).optional(),
+  showBody: z.boolean().optional(),
+  hiddenSections: z
+    .array(z.enum(Object.keys(HOME_SECTION_LABELS) as HomeSection[]))
+    .max(8)
+    .optional(),
+  roomsHeading: z.string().trim().min(1).max(200).optional(),
+  roomsIntro: z.string().max(300).optional(),
+  roomsLinkLabel: z.string().trim().min(1).max(50).optional(),
+  amenitiesHeading: z.string().trim().min(1).max(200).optional(),
+  amenitiesLinkLabel: z.string().trim().min(1).max(50).optional(),
+  galleryHeading: z.string().trim().min(1).max(200).optional(),
+  galleryLinkLabel: z.string().trim().min(1).max(50).optional(),
+  reviewsHeading: z.string().trim().min(1).max(200).optional(),
+  locationHeading: z.string().trim().min(1).max(200).optional(),
   ctaHeading: z.string().max(200).optional(),
   whyChooseUs: z.array(HomeWhyChooseUsItemSchema).max(4).optional().default([]),
   ctaText: z.string().max(300).optional(),
   ctaButtonLabel: z.string().max(50).optional(),
+  ctaChatLabel: z.string().trim().min(1).max(50).optional(),
 });
+
+export type HomeStructuredContent = z.input<typeof HomeStructuredContentSchema>;
 
 export const AboutValueCardSchema = z.object({
   icon: z.string().min(1).max(50),

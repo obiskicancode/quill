@@ -57,7 +57,7 @@ export function TabDetails({
       slug: initialData?.slug || '',
       description: initialData?.description || '',
       shortDescription: initialData?.shortDescription || '',
-      bedConfig: initialData?.bedConfig || '1 King Bed',
+      bedConfig: initialData?.bedConfig ?? '',
       sizeSqm: initialData?.sizeSqm ? String(initialData.sizeSqm) : '38',
       maxAdults: initialData?.maxAdults || 2,
       maxChildren: initialData?.maxChildren || 0,
@@ -75,6 +75,7 @@ export function TabDetails({
       breakfastIncluded: initialData?.breakfastIncluded ?? false,
       viewNotes: initialData?.viewNotes || '',
       isActive: initialData?.isActive ?? true,
+      isFeatured: initialData?.isFeatured ?? false,
       metaTitle: initialData?.metaTitle || '',
       metaDescription: initialData?.metaDescription || '',
     },
@@ -333,7 +334,7 @@ export function TabDetails({
               <Input
                 {...a11y}
                 type="text"
-                placeholder="e.g. 1 King Bed or 2 Twin Beds"
+                placeholder="e.g. 1 King Bed and 1 Sofa Bed"
                 className={inputClass(errors.bedConfig?.message)}
                 {...register('bedConfig')}
               />
@@ -557,6 +558,28 @@ export function TabDetails({
             />
             <Label htmlFor="isActive" className="cursor-pointer">
               Active / Published (visible for bookings)
+            </Label>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Controller
+              control={control}
+              name="isFeatured"
+              render={({ field }) => (
+                <Checkbox
+                  id="isFeatured"
+                  name={field.name}
+                  ref={field.ref}
+                  checked={field.value === true}
+                  onCheckedChange={(checked) =>
+                    field.onChange(checked === true)
+                  }
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
+            <Label htmlFor="isFeatured" className="cursor-pointer">
+              Prioritize on the homepage
             </Label>
           </div>
 

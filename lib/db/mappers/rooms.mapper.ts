@@ -6,8 +6,8 @@ import type {
   RoomType as DbRoomType,
   Testimonial as DbTestimonial,
 } from '@/db/types';
+import { bedTypesFromConfig } from '@/lib/rooms/catalog';
 import type {
-  BedType,
   HotelPricingSettings,
   RoomAmenityKey,
   RoomDetail,
@@ -21,14 +21,6 @@ import type { AmenityKey, ImageAsset } from '@/types/site.types';
  * Maps room, amenity, gallery, and rate-rule rows into the public room types.
  * Falls back to cover images and derived bed types when richer data is absent.
  */
-
-function bedType(label: string | null): BedType {
-  const value = (label ?? '').toLowerCase();
-  if (value.includes('twin') || value.includes('single')) return 'twin';
-  if (value.includes('double')) return 'double';
-  if (value.includes('king')) return 'king';
-  return 'queen';
-}
 
 const toImage = (row: DbGalleryImage): ImageAsset => ({
   src: row.imageUrl,
@@ -62,7 +54,7 @@ export function mapRoomType(row: DbRoomType, rel: RoomRelations): RoomType {
     name: row.name,
     description: row.description ?? row.shortDescription ?? '',
     bedConfig: row.bedConfig ?? '',
-    bedType: bedType(row.bedConfig),
+    bedTypes: bedTypesFromConfig(row.bedConfig ?? ''),
     sizeSqm: row.sizeSqm ? Number(row.sizeSqm) : 0,
     maxAdults: row.maxAdults,
     maxChildren: row.maxChildren,

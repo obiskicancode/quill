@@ -5,7 +5,15 @@ import { AmenityItem } from './AmenityItem';
 import { StaggerGroup } from './motion/StaggerGroup';
 import { SectionHeading } from './ui/SectionHeading';
 
-export function Amenities({ amenities }: { amenities: Amenity[] }) {
+export function Amenities({
+  amenities,
+  heading,
+  linkLabel,
+}: {
+  amenities: Amenity[];
+  heading: string;
+  linkLabel: string;
+}) {
   const items = amenities.slice(0, 8);
   if (items.length === 0) return null;
   return (
@@ -16,8 +24,8 @@ export function Amenities({ amenities }: { amenities: Amenity[] }) {
       <div className="container-page">
         <SectionHeading
           id="amenities-heading"
-          title="Amenities"
-          action={<TextLink href="/amenities">See all amenities</TextLink>}
+          title={heading}
+          action={<TextLink href="/amenities">{linkLabel}</TextLink>}
         />
         <StaggerGroup
           as="ul"

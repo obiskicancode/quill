@@ -19,6 +19,7 @@ import {
   listTeamMembers,
 } from '@/lib/db/repositories/content.repo';
 import { listExtras } from '@/lib/db/repositories/extras.repo';
+import { featuredRoomCards } from '@/lib/rooms/catalog';
 import { getAnalyticsTrackers } from '@/lib/settings/analytics';
 import { HomeStructuredContentSchema } from '@/schemas/content-admin.schema';
 import type { ExtraItem } from '@/types/checkout.types';
@@ -95,10 +96,18 @@ export const getPublicSite = cache(async (): Promise<SiteConfig> => {
   ]);
   const site = mapPublicSite(row, links, rooms.length, config.SITE.URL);
   const home = await getPublishedSitePage('home');
-  if (home?.heroImage.src) site.hero.image = home.heroImage;
   const structured = HomeStructuredContentSchema.safeParse(home?.content);
-  if (structured.success) {
+  if (structured.data?.hideHeroImage) {
+    site.hero.image = { src: '', alt: '' };
+  } else if (home?.heroImage.src) {
+    site.hero.image = home.heroImage;
+  }
+  if (home && structured.success) {
     const content = structured.data;
+    site.hero.headline =
+      content.heroHeading ?? (site.hero.headline || home.title);
+    site.hero.subheadline =
+      content.heroText ?? (site.hero.subheadline || home.intro);
     if (content.heroVideoUrl !== undefined) {
       site.hero.video = content.heroVideoUrl
         ? {
@@ -329,16 +338,10 @@ export const getPolicySettings = cache(async (): Promise<PolicySettings> => {
 });
 
 /**
- * Up to three popular rooms mapped to the homepage feature shape. The rooms
- * module is imported lazily to avoid a circular dependency at load time.
+ * Show up to three public room types, with featured types first.
  */
-export const getFeaturedRooms = async (): Promise<Room[]> => {
-  const { toFeatureRoom } = await import('../rooms');
-  return (await allRooms())
-    .filter((room) => room.popular)
-    .slice(0, 3)
-    .map(toFeatureRoom);
-};
+export const getFeaturedRooms = async (): Promise<Room[]> =>
+  featuredRoomCards(await allRooms());
 
 /** First six room amenities, for compact homepage strips. */
 export const getFeaturedAmenities = async (): Promise<

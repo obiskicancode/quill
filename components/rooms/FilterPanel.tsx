@@ -41,6 +41,7 @@ interface PanelProps {
   onChange: (next: RoomFilters) => void;
   priceBounds: { min: number; max: number } | null;
   maxGuestsAvailable: number;
+  availableBeds: ReadonlySet<BedType>;
   countFor: (draft: RoomFilters) => number;
 }
 
@@ -155,16 +156,16 @@ export function FilterPanel({
   onChange,
   priceBounds,
   maxGuestsAvailable,
+  availableBeds,
   countFor,
 }: PanelProps) {
   const setPrice = (min: number | null, max: number | null) => {
     if (min !== null && max !== null && min > max) [min, max] = [max, min];
     onChange({ ...value, minPrice: min, maxPrice: max });
   };
-  const bedOptions = (Object.keys(bedTypeLabels) as BedType[]).map((key) => ({
-    key,
-    label: bedTypeLabels[key],
-  }));
+  const bedOptions = (Object.keys(bedTypeLabels) as BedType[])
+    .filter((key) => availableBeds.has(key) || value.beds.includes(key))
+    .map((key) => ({ key, label: bedTypeLabels[key] }));
   const bands = priceBands(priceBounds);
 
   return (
@@ -239,19 +240,21 @@ export function FilterPanel({
         </div>
       </StaggerItem>
 
-      <StaggerItem>
-        <div className="border-t border-line pt-4">
-          <CheckGroup
-            legend="Bed type"
-            options={bedOptions}
-            selected={value.beds}
-            onToggle={(k) =>
-              onChange({ ...value, beds: toggle(value.beds, k) })
-            }
-            countFor={(k) => countFor({ ...value, beds: [k] })}
-          />
-        </div>
-      </StaggerItem>
+      {bedOptions.length > 0 && (
+        <StaggerItem>
+          <div className="border-t border-line pt-4">
+            <CheckGroup
+              legend="Bed type"
+              options={bedOptions}
+              selected={value.beds}
+              onToggle={(k) =>
+                onChange({ ...value, beds: toggle(value.beds, k) })
+              }
+              countFor={(k) => countFor({ ...value, beds: [k] })}
+            />
+          </div>
+        </StaggerItem>
+      )}
 
       <StaggerItem>
         <div className="border-t border-line pt-4">
@@ -285,6 +288,7 @@ export function FilterSheet({
   countFor,
   priceBounds,
   maxGuestsAvailable,
+  availableBeds,
 }: SheetProps) {
   const [draft, setDraft] = useState(value);
 
@@ -323,6 +327,7 @@ export function FilterSheet({
             onChange={setDraft}
             priceBounds={priceBounds}
             maxGuestsAvailable={maxGuestsAvailable}
+            availableBeds={availableBeds}
             countFor={countFor}
           />
         </SheetBody>

@@ -13,14 +13,19 @@ import type {
   SortKey,
 } from '@/types/rooms.types';
 
-import { emptyFilters, filterAmenityOptions, sortOptions } from './catalog';
+import {
+  bedTypeLabels,
+  emptyFilters,
+  filterAmenityOptions,
+  sortOptions,
+} from './catalog';
 import { MAX_ADULTS, MAX_CHILDREN } from './search';
 
 interface ParamsLike {
   get(name: string): string | null;
 }
 
-const BEDS: BedType[] = ['queen', 'king', 'twin', 'double'];
+const BEDS = Object.keys(bedTypeLabels) as BedType[];
 
 function validDate(value: string | null): ISODate | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
