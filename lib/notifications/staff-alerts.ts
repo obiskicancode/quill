@@ -61,7 +61,7 @@ async function queueEnquiryEmail(
   if (emails.length === 0) return;
 
   await tx.insert(notificationLogs).values(
-    emails.map((recipient) => ({
+    emails.map<NewNotificationLog>((recipient) => ({
       variables,
       templateKey: 'staff_new_enquiry',
       channel: 'email',
