@@ -1,0 +1,104 @@
+@page policy-document {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body:has(.policy-print-document) {
+    page: policy-document;
+    min-width: 0;
+    margin: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  /* Keep the article and its ancestors in flow; everything else, including
+     the site shell and the contents rail, should take up no space on paper. */
+  body:has(.policy-print-document)
+    :where(
+      :not(
+        .policy-print-document,
+        .policy-print-document *,
+        :has(.policy-print-document)
+      )
+    ),
+  .policy-print-document .policy-screen-only {
+    display: none !important;
+  }
+
+  body:has(.policy-print-document) :where(:has(.policy-print-document)) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .policy-print-document {
+    max-width: none;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .policy-print-document * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #bbb;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .policy-print-document .policy-document-heading {
+    margin-bottom: 16pt;
+    padding-bottom: 10pt;
+    border-bottom: 1pt solid #222;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .policy-print-document .policy-print-brand {
+    display: block;
+    font-weight: 600;
+  }
+
+  .policy-print-document h1 {
+    margin-top: 4pt;
+    font-size: 22pt;
+    line-height: 1.15;
+  }
+
+  .policy-print-document h2 {
+    padding-top: 4pt;
+    font-size: 14pt;
+    line-height: 1.25;
+  }
+
+  .policy-print-document h3 {
+    padding-top: 2pt;
+    font-size: 12pt;
+    line-height: 1.25;
+  }
+
+  .policy-print-document :is(h1, h2, h3, caption) {
+    break-after: avoid;
+  }
+
+  .policy-print-document :is(p, li, dd) {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .policy-print-document :is(dl > div, tr) {
+    break-inside: avoid;
+  }
+
+  .policy-print-document [class*='overflow-x-auto'] {
+    overflow: visible;
+  }
+}
