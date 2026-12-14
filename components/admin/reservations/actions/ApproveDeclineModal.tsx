@@ -65,7 +65,7 @@ interface ApproveDeclineModalProps {
   onClose: () => void;
   reservation: ReservationDetail;
   initialAction?: 'approve' | 'decline';
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -106,7 +106,7 @@ export function ApproveDeclineModal({
     setError(null);
 
     try {
-      const updated = await approveDecline.mutateAsync({
+      await approveDecline.mutateAsync({
         id: reservation.id,
         body: {
           action: input.action,
@@ -117,7 +117,6 @@ export function ApproveDeclineModal({
       });
 
       onSuccess(
-        updated,
         input.action === 'approve'
           ? SUCCESS_MESSAGES.RESERVATION_APPROVED
           : SUCCESS_MESSAGES.RESERVATION_DECLINED,

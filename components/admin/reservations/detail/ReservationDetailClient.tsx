@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,7 +20,6 @@ import {
   useReservationDetail,
   useReservationNeighbors,
 } from '@/hooks/services/admin/use-reservations-data';
-import { queryKeys } from '@/hooks/services/query-keys';
 import type { AdminRole, Permission } from '@/types/auth.types';
 import type {
   ReservationDetail,
@@ -80,12 +78,12 @@ export function ReservationDetailClient({
 }: ReservationDetailClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const queryClient = useQueryClient();
 
   const [appliedDetail, setAppliedDetail] = useState<ReservationDetail | null>(
     initialDetail,
   );
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [actionRefreshFailed, setActionRefreshFailed] = useState(false);
 
   const detailQuery = useReservationDetail(reservationId, initialDetail);
   const neighborsQuery = useReservationNeighbors(
@@ -119,40 +117,22 @@ export function ReservationDetailClient({
     void detailQuery.refetch();
   };
 
-  const handleActionSuccess = (
-    updated?: ReservationDetail,
-    message?: string,
-  ) => {
+  const refreshAfterAction = async () => {
+    setActionRefreshFailed(false);
+    const result = await detailQuery.refetch();
+    if (result.isError || !result.data) {
+      setActionRefreshFailed(true);
+      return;
+    }
+    setAppliedDetail(result.data);
+  };
+
+  const handleActionSuccess = (message?: string) => {
     if (message) {
       toast.add({ title: message, type: 'success' });
     }
-    if (updated) {
-      setAppliedDetail(updated);
-      queryClient.setQueryData(
-        queryKeys.admin.reservations.detail(reservationId),
-        updated,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.reservations.lists(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.reservations.neighbors(
-          reservationId,
-          searchParams.toString(),
-        ),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.calendar.all,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.dashboard.all,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.payments.all,
-      });
-    } else {
-      loadDetail();
-    }
+    // Apply the full record returned by GET, never the command response.
+    void refreshAfterAction();
   };
 
   const query = searchParams.toString();
@@ -205,7 +185,30 @@ export function ReservationDetailClient({
         </div>
       </div>
 
-      {hasNewerVersion && (
+      {actionRefreshFailed && (
+        <Alert
+          variant="brand"
+          role="status"
+          className="sm:grid-cols-[auto_1fr_auto] sm:items-center"
+        >
+          <AlertTriangle aria-hidden="true" />
+          <AlertTitle className="font-semibold">
+            The change was saved, but the latest reservation could not be
+            loaded.
+          </AlertTitle>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void refreshAfterAction()}
+          >
+            <RefreshCw aria-hidden="true" />
+            <span>Retry refresh</span>
+          </Button>
+        </Alert>
+      )}
+
+      {hasNewerVersion && !actionRefreshFailed && (
         <Alert
           variant="brand"
           role="status"

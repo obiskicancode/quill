@@ -70,7 +70,7 @@ interface ChangeDatesModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -165,7 +165,7 @@ export function ChangeDatesModal({
     setError(null);
 
     try {
-      const updated = await changeDates.mutateAsync({
+      await changeDates.mutateAsync({
         id: reservation.id,
         body: {
           checkIn: input.checkIn,
@@ -178,7 +178,7 @@ export function ChangeDatesModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.RESERVATION_DATES_CHANGED);
+      onSuccess(SUCCESS_MESSAGES.RESERVATION_DATES_CHANGED);
       onClose();
     } catch (caught) {
       setError(

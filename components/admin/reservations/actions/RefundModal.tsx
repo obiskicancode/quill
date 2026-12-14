@@ -69,7 +69,7 @@ interface RefundModalProps {
   onClose: () => void;
   reservation: ReservationDetail;
   payment: ReservationPaymentItem;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -127,9 +127,9 @@ export function RefundModal({
           idempotencyKey: crypto.randomUUID(),
         },
       };
-      const updated = await withStepUp(() => issueRefund.mutateAsync(refund));
+      await withStepUp(() => issueRefund.mutateAsync(refund));
 
-      onSuccess(updated, SUCCESS_MESSAGES.REFUND_ISSUED);
+      onSuccess(SUCCESS_MESSAGES.REFUND_ISSUED);
       onClose();
     } catch (caught) {
       if (caught instanceof StepUpCancelledError) return;

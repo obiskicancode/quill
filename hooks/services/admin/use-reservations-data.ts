@@ -172,11 +172,7 @@ export function useCreateReservation() {
       const response = await adminService.createReservation(input);
       return response.data;
     },
-    onSuccess: (detail) => {
-      queryClient.setQueryData(
-        queryKeys.admin.reservations.detail(detail.id),
-        detail,
-      );
+    onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.admin.reservations.lists(),
       });

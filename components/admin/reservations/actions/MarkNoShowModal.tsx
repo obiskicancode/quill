@@ -63,7 +63,7 @@ interface MarkNoShowModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -105,7 +105,7 @@ export function MarkNoShowModal({
       const amount = input.overrideRefund
         ? Number.parseFloat(input.refundNaira)
         : 0;
-      const updated = await markNoShow.mutateAsync({
+      await markNoShow.mutateAsync({
         id: reservation.id,
         body: {
           refundAmountMinor: Math.round(amount * 100),
@@ -118,7 +118,7 @@ export function MarkNoShowModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.NO_SHOW_MARKED);
+      onSuccess(SUCCESS_MESSAGES.NO_SHOW_MARKED);
       onClose();
     } catch (caught) {
       setError(
