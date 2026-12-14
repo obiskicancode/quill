@@ -437,13 +437,13 @@ export function EnquiryFormShell({
                     field.onChange(checked === true)
                   }
                   onBlur={field.onBlur}
-                  className="mt-0.5"
+                  className="mt-1"
                 />
               )}
             />
             <Label
               htmlFor={fieldId('consent')}
-              className="cursor-pointer text-small leading-relaxed font-normal"
+              className="block cursor-pointer text-small leading-6 font-normal"
             >
               I agree to the{' '}
               <TextLink href="/policies/privacy" external>
