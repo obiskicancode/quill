@@ -48,16 +48,8 @@ function PricingSettingsEditor({
 
   const taxPercent =
     useWatch({ control: form.control, name: 'taxPercent' }) ?? 7.5;
-  function setTaxPercent(value: PricingSettingsFormInput['taxPercent']) {
-    form.setValue('taxPercent', value, { shouldDirty: true });
-  }
   const serviceChargePercent =
     useWatch({ control: form.control, name: 'serviceChargePercent' }) ?? 0;
-  function setServiceChargePercent(
-    value: PricingSettingsFormInput['serviceChargePercent'],
-  ) {
-    form.setValue('serviceChargePercent', value, { shouldDirty: true });
-  }
   const priceIncludesTax =
     useWatch({ control: form.control, name: 'priceIncludesTax' }) ?? false;
   function setPriceIncludesTax(
@@ -310,7 +302,9 @@ function PricingSettingsEditor({
                   <div className="relative mt-1">
                     <>
                       <Input
-                        {...form.register('taxPercent')}
+                        {...form.register('taxPercent', {
+                          valueAsNumber: true,
+                        })}
                         aria-invalid={Boolean(
                           form.getFieldState('taxPercent', form.formState)
                             .error,
@@ -325,10 +319,6 @@ function PricingSettingsEditor({
                         step="0.01"
                         min={0}
                         max={100}
-                        value={taxPercent}
-                        onChange={(e) => {
-                          setTaxPercent(parseFloat(e.target.value) || 0);
-                        }}
                         className="min-h-11 pr-8 font-mono"
                       />
                       {form.getFieldState('taxPercent', form.formState)
@@ -360,7 +350,9 @@ function PricingSettingsEditor({
                   <div className="relative mt-1">
                     <>
                       <Input
-                        {...form.register('serviceChargePercent')}
+                        {...form.register('serviceChargePercent', {
+                          valueAsNumber: true,
+                        })}
                         aria-invalid={Boolean(
                           form.getFieldState(
                             'serviceChargePercent',
@@ -380,12 +372,6 @@ function PricingSettingsEditor({
                         step="0.01"
                         min={0}
                         max={100}
-                        value={serviceChargePercent}
-                        onChange={(e) => {
-                          setServiceChargePercent(
-                            parseFloat(e.target.value) || 0,
-                          );
-                        }}
                         className="min-h-11 pr-8 font-mono"
                       />
                       {form.getFieldState(

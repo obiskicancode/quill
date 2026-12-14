@@ -27,17 +27,22 @@ export interface MapCardData {
   staticImage?: { src: string; alt: string } | null;
 }
 
-interface MapCardProps {
-  data?: MapCardData;
+type MapCardProps = {
   heading?: string;
   /** Load the map when it scrolls into view. Without it, the guest taps "Show map". */
   loadOnView?: boolean;
-}
+} & (
+  | { data: MapCardData; landmarks?: never }
+  | { data?: never; landmarks: MapCardData['landmarks'] }
+);
 
-const fromSite = (site: SiteConfig): MapCardData => ({
+const fromSite = (
+  site: SiteConfig,
+  landmarks: MapCardData['landmarks'],
+): MapCardData => ({
   addressLines: site.address.lines,
   reception: site.reception,
-  landmarks: site.landmarks,
+  landmarks,
   telHref: telHref(site),
   phoneDisplay: site.contact.phoneDisplay,
   embedSrc: mapEmbedSrc(site),
@@ -48,11 +53,12 @@ const fromSite = (site: SiteConfig): MapCardData => ({
 /** Address, directions, call button and a map that loads late (on tap, or when scrolled into view), with a static fallback. */
 export function MapCard({
   data,
+  landmarks,
   heading = 'Find us',
   loadOnView = false,
 }: MapCardProps) {
   const site = useSite();
-  const d = data ?? fromSite(site);
+  const d = data === undefined ? fromSite(site, landmarks) : data;
   const [loaded, setLoaded] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
 
@@ -120,7 +126,8 @@ export function MapCard({
             >
               {d.landmarks.slice(0, 4).map((l) => (
                 <li key={l.name}>
-                  {l.name}, {l.distance}
+                  {l.name}
+                  {l.distance && `, ${l.distance}`}
                 </li>
               ))}
             </ul>

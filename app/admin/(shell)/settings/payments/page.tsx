@@ -34,6 +34,7 @@ import {
   useSettingsEditorSave,
   useTestPaymentConnection,
 } from '@/hooks/services/admin/use-settings';
+import { nullableNumberInputValue } from '@/lib/forms/number-input';
 import { paymentsSettingsDefaults } from '@/lib/forms/settings-defaults';
 import { paymentsSettingsFormSchema } from '@/schemas/settings-admin.schema';
 import type {
@@ -72,13 +73,6 @@ function PaymentsSettingsEditor({
   function setPaymentMode(value: PaymentsSettingsFormInput['paymentMode']) {
     form.setValue('paymentMode', value, { shouldDirty: true });
   }
-  const depositPercent =
-    useWatch({ control: form.control, name: 'depositPercent' }) ?? 30;
-  function setDepositPercent(
-    value: PaymentsSettingsFormInput['depositPercent'],
-  ) {
-    form.setValue('depositPercent', value, { shouldDirty: true });
-  }
   const allowCard =
     useWatch({ control: form.control, name: 'allowCard' }) ?? true;
   function setAllowCard(value: PaymentsSettingsFormInput['allowCard']) {
@@ -109,11 +103,6 @@ function PaymentsSettingsEditor({
     value: PaymentsSettingsFormInput['confirmationMode'],
   ) {
     form.setValue('confirmationMode', value, { shouldDirty: true });
-  }
-  const holdMinutes =
-    useWatch({ control: form.control, name: 'holdMinutes' }) ?? 15;
-  function setHoldMinutes(value: PaymentsSettingsFormInput['holdMinutes']) {
-    form.setValue('holdMinutes', value, { shouldDirty: true });
   }
 
   const [testingProvider, setTestingProvider] = useState(false);
@@ -262,7 +251,10 @@ function PaymentsSettingsEditor({
                   <div className="relative mt-1">
                     <>
                       <Input
-                        {...form.register('depositPercent')}
+                        {...form.register('depositPercent', {
+                          setValueAs: (value) =>
+                            nullableNumberInputValue(value) ?? 0,
+                        })}
                         aria-invalid={Boolean(
                           form.getFieldState('depositPercent', form.formState)
                             .error,
@@ -278,10 +270,6 @@ function PaymentsSettingsEditor({
                         min={1}
                         max={99}
                         disabled={isReadOnlyManager}
-                        value={depositPercent}
-                        onChange={(e) => {
-                          setDepositPercent(Number(e.target.value));
-                        }}
                         className="min-h-11 pr-8 font-mono"
                         required
                       />
@@ -316,7 +304,7 @@ function PaymentsSettingsEditor({
                 </Label>
                 <>
                   <Input
-                    {...form.register('holdMinutes')}
+                    {...form.register('holdMinutes', { valueAsNumber: true })}
                     aria-invalid={Boolean(
                       form.getFieldState('holdMinutes', form.formState).error,
                     )}
@@ -330,10 +318,6 @@ function PaymentsSettingsEditor({
                     min={5}
                     max={60}
                     disabled={isReadOnlyManager}
-                    value={holdMinutes}
-                    onChange={(e) => {
-                      setHoldMinutes(Number(e.target.value));
-                    }}
                     className="mt-1 min-h-11 font-mono"
                     required
                   />

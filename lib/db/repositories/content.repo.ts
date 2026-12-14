@@ -787,17 +787,18 @@ export async function deleteTeamMember(id: string): Promise<TeamMember | null> {
   return row ?? null;
 }
 
-/** Lists nearby attractions, active-only by default. */
+/** Lists nearby attractions in admin order, active-only by default. */
 export async function listNearbyAttractions(
   activeOnly = true,
 ): Promise<NearbyAttraction[]> {
-  if (activeOnly) {
-    return db
-      .select()
-      .from(nearbyAttractions)
-      .where(eq(nearbyAttractions.isActive, true));
-  }
-  return db.select().from(nearbyAttractions);
+  return db
+    .select()
+    .from(nearbyAttractions)
+    .where(activeOnly ? eq(nearbyAttractions.isActive, true) : undefined)
+    .orderBy(
+      asc(nearbyAttractions.sortOrder),
+      asc(nearbyAttractions.createdAt),
+    );
 }
 
 /** Creates a nearby attraction and returns the inserted row. */

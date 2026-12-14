@@ -119,7 +119,6 @@ export function FaqDialog({
         </DialogHeader>
 
         <DialogBody
-          className="space-y-4"
           render={
             <form
               id="faq-form"
@@ -128,7 +127,10 @@ export function FaqDialog({
             />
           }
         >
-          <fieldset disabled={isSubmitting} className="contents">
+          <fieldset
+            disabled={isSubmitting}
+            className="m-0 grid min-w-0 gap-4 border-0 p-0"
+          >
             {error && (
               <Alert variant="destructive" size="sm">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -227,7 +229,7 @@ export function FaqDialog({
               </div>
             )}
 
-            <div className="flex items-center justify-between rounded-lg border border-line p-3">
+            <div className="flex items-start justify-between gap-4 rounded-lg border border-line p-3 sm:items-center">
               <div>
                 <p className="text-caption font-semibold text-ink">
                   Publish on Contact Page
@@ -239,6 +241,7 @@ export function FaqDialog({
               </div>
               <Switch
                 aria-label="Publish on contact page"
+                className="shrink-0"
                 checked={isActive}
                 onCheckedChange={(value) =>
                   setValue('isActive', value, { shouldDirty: true })

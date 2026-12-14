@@ -18,6 +18,7 @@ import {
   getFeaturedRooms,
   getGalleryPreview,
   getHomeTestimonials,
+  getLandmarks,
   getPublicAmenities,
   getPublicSite,
   getPublishedSitePage,
@@ -118,6 +119,15 @@ async function TestimonialsSection({
   );
 }
 
+async function FindUsSection({ content }: { content: HomeStructuredContent }) {
+  return (
+    <MapCard
+      heading={content.locationHeading ?? HOME_COPY.locationHeading}
+      landmarks={await getLandmarks(4)}
+    />
+  );
+}
+
 export default async function HomePage() {
   const page = await getPublishedSitePage('home');
   if (!page) {
@@ -183,9 +193,17 @@ export default async function HomePage() {
         </Section>
       )}
       {!hidden.has('location') && (
-        <MapCard
-          heading={content.locationHeading ?? HOME_COPY.locationHeading}
-        />
+        <Section
+          label="the location"
+          skeleton={
+            <SectionSkeleton
+              variant="text-image"
+              label="Loading the location"
+            />
+          }
+        >
+          <FindUsSection content={content} />
+        </Section>
       )}
       {!hidden.has('cta') && (
         <CtaBand chatLabel={content.ctaChatLabel ?? HOME_COPY.ctaChatLabel} />

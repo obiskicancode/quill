@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { MAX_MENU_LINKS, TRUST_BADGES } from '@/constants/site-navigation';
+import { nullableNumberInputValue } from '@/lib/forms/number-input';
 import type {
   GeneralSettingsFormInput,
   GeneralSettingsFormOutput,
@@ -196,7 +197,7 @@ export function PublicSiteFields({ form }: { form: Form }) {
                 max={5}
                 step="0.1"
                 {...form.register('settings.publicSite.reviews.rating', {
-                  setValueAs: (value) => (value === '' ? null : Number(value)),
+                  setValueAs: nullableNumberInputValue,
                 })}
               />
             )}
@@ -213,7 +214,7 @@ export function PublicSiteFields({ form }: { form: Form }) {
                 min={1}
                 step={1}
                 {...form.register('settings.publicSite.reviews.count', {
-                  setValueAs: (value) => (value === '' ? null : Number(value)),
+                  setValueAs: nullableNumberInputValue,
                 })}
               />
             )}
