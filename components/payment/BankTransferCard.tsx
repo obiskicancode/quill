@@ -19,7 +19,6 @@ import {
   AttachmentTitle,
 } from '../ui/attachment';
 import { CopyButton } from '../ui/copy-button';
-import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 
 interface BankTransferCardProps {
@@ -89,11 +88,12 @@ export function BankTransferCard({
         </p>
       ) : (
         <>
-          <div className="space-y-2">
+          <div className="relative space-y-2">
             <Label htmlFor={idPrefix} className="font-semibold">
               Upload your receipt
             </Label>
-            <Input
+            {/* Keep the native picker at 1px; styled Input sets full width. */}
+            <input
               ref={fileInputRef}
               id={idPrefix}
               type="file"
