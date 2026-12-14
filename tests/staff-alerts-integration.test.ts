@@ -29,8 +29,12 @@ test('staff email outbox for first booking confirmations and enquiry submissions
   try {
     await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });
     const { runBootstrap } = await import('../scripts/seed/lib/bootstrap');
-    await db.transaction((tx) => runBootstrap({ executor: tx, now: new Date() }));
-    await pool.query("UPDATE hotel_settings SET contact_form_recipient='BOTH@example.test'");
+    await db.transaction((tx) =>
+      runBootstrap({ executor: tx, now: new Date() }),
+    );
+    await pool.query(
+      "UPDATE hotel_settings SET contact_form_recipient='BOTH@example.test'",
+    );
     await pool.query(
       `INSERT INTO notification_recipients(template_key,recipient_type,email,is_active) VALUES
       ('booking','email:booking','booking@example.test',true),
@@ -52,26 +56,38 @@ test('staff email outbox for first booking confirmations and enquiry submissions
         [roomType],
       )
     ).rows[0].id;
-    const reservation = async (reference: string, confirmed: boolean, days: number) => (
-      await pool.query(
-        `INSERT INTO reservations
+    const reservation = async (
+      reference: string,
+      confirmed: boolean,
+      days: number,
+    ) =>
+      (
+        await pool.query(
+          `INSERT INTO reservations
          (reference,room_id,room_type_id,guest_name,guest_email_missing,guest_phone,check_in,check_out,nights,status,confirmed_at)
          VALUES($1,$2,$3,'Synthetic Guest',true,'+2348000000000',current_date+$5::int,current_date+$5::int+1,1,$4,
          CASE WHEN $4::reservation_status='confirmed' THEN now() ELSE NULL END)
          RETURNING id`,
-        [reference, room, roomType, confirmed ? 'confirmed' : 'pending', days],
-      )
-    ).rows[0].id as string;
+          [
+            reference,
+            room,
+            roomType,
+            confirmed ? 'confirmed' : 'pending',
+            days,
+          ],
+        )
+      ).rows[0].id as string;
     const booking = await reservation('TEST-STAFF-PENDING', false, 25);
     const instant = await reservation('TEST-STAFF-INSTANT', true, 27);
     const demo = await reservation('DEMO-STAFF-TEST', true, 29);
-    const bookingAlerts = async (id: string) => (
-      await pool.query(
-        `SELECT n.recipient,t.kind FROM notification_logs n JOIN background_tasks t ON t.record_id=n.id
+    const bookingAlerts = async (id: string) =>
+      (
+        await pool.query(
+          `SELECT n.recipient,t.kind FROM notification_logs n JOIN background_tasks t ON t.record_id=n.id
          WHERE n.template_key='staff_new_booking' AND n.reservation_id=$1 ORDER BY n.recipient`,
-        [id],
-      )
-    ).rows;
+          [id],
+        )
+      ).rows;
     const subscribed = [
       { recipient: 'booking@example.test', kind: 'notification' },
       { recipient: 'both@example.test', kind: 'notification' },
@@ -80,7 +96,10 @@ test('staff email outbox for first booking confirmations and enquiry submissions
     assert.deepEqual(await bookingAlerts(instant), subscribed);
     assert.deepEqual(await bookingAlerts(demo), []);
     for (let index = 0; index < 2; index++) {
-      await pool.query("UPDATE reservations SET status='confirmed',confirmed_at=now() WHERE id=$1", [booking]);
+      await pool.query(
+        "UPDATE reservations SET status='confirmed',confirmed_at=now() WHERE id=$1",
+        [booking],
+      );
       assert.deepEqual(await bookingAlerts(booking), subscribed);
     }
 
@@ -94,29 +113,51 @@ test('staff email outbox for first booking confirmations and enquiry submissions
       source_page: '/contact',
       idempotencyKey: randomUUID(),
     };
-    const submit = (data: typeof contact) => POST(new Request('http://localhost:3000/api/enquiries', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }));
-    const [first, replay] = await Promise.all([submit(contact), submit(contact)]);
+    const submit = (data: typeof contact) =>
+      POST(
+        new Request('http://localhost:3000/api/enquiries', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      );
+    const [first, replay] = await Promise.all([
+      submit(contact),
+      submit(contact),
+    ]);
     assert.deepEqual([first.status, replay.status].sort(), [200, 201]);
-    assert.equal((await first.json()).data.reference, (await replay.json()).data.reference);
-    const enquiryAlerts = async () => (
-      await pool.query(
-        `SELECT n.recipient,t.kind FROM notification_logs n JOIN background_tasks t ON t.record_id=n.id
+    assert.equal(
+      (await first.json()).data.reference,
+      (await replay.json()).data.reference,
+    );
+    const enquiryAlerts = async () =>
+      (
+        await pool.query(
+          `SELECT n.recipient,t.kind FROM notification_logs n JOIN background_tasks t ON t.record_id=n.id
          WHERE n.template_key='staff_new_enquiry' ORDER BY n.recipient`,
-      )
-    ).rows;
+        )
+      ).rows;
     assert.deepEqual(await enquiryAlerts(), [
       { recipient: 'both@example.test', kind: 'notification' },
       { recipient: 'enquiry@example.test', kind: 'notification' },
     ]);
-    await pool.query("UPDATE hotel_settings SET contact_form_recipient='contact-team@example.test'");
-    const forwarded = await submit({ ...contact, idempotencyKey: randomUUID() });
+    await pool.query(
+      "UPDATE hotel_settings SET contact_form_recipient='contact-team@example.test'",
+    );
+    const forwarded = await submit({
+      ...contact,
+      idempotencyKey: randomUUID(),
+    });
     assert.equal(forwarded.status, 201);
-    assert.deepEqual((await enquiryAlerts()).map((r) => r.recipient), [
-      'both@example.test','both@example.test','contact-team@example.test','enquiry@example.test','enquiry@example.test',
-    ]);
+    assert.deepEqual(
+      (await enquiryAlerts()).map((r) => r.recipient),
+      [
+        'both@example.test',
+        'both@example.test',
+        'contact-team@example.test',
+        'enquiry@example.test',
+        'enquiry@example.test',
+      ],
+    );
   } finally {
     await closeDb();
     await pool.end();

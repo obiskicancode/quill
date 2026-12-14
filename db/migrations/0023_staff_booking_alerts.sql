@@ -1,10 +1,7 @@
 -- Alert staff on first confirmation, not unpaid checkout holds. The existing
 -- notification_logs trigger schedules delivery in the same transaction.
 -- DEMO- references belong to synthetic fixtures, not live reservations.
-CREATE FUNCTION enqueue_staff_booking_alert()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+CREATE FUNCTION enqueue_staff_booking_alert () RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.status <> 'confirmed' OR NEW.confirmed_at IS NULL
       OR NEW.reference LIKE 'DEMO-%' THEN
@@ -34,7 +31,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
 --> statement-breakpoint
 CREATE TRIGGER staff_booking_alert
-AFTER INSERT OR UPDATE OF status ON reservations
-FOR EACH ROW EXECUTE FUNCTION enqueue_staff_booking_alert();
+AFTER INSERT OR UPDATE OF status ON reservations FOR EACH ROW
+EXECUTE FUNCTION enqueue_staff_booking_alert ();
