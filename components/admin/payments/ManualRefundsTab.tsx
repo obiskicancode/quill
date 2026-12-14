@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ import { toast } from '@/components/ui/toast';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { formatMinorExact } from '@/lib/format';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { ManualRefundPayoutInputSchema } from '@/schemas/payments.schema';
 import type {
   ManualRefundItem,
@@ -92,6 +94,7 @@ export function ManualRefundsTab({
   onMarkPaidOut: (id: string, input: ManualRefundPayoutInput) => Promise<void>;
   onRecheckProvider: (id: string) => Promise<string>;
 }) {
+  const withStepUp = useAdminStepUp();
   const [selectedRefund, setSelectedRefund] = useState<ManualRefundItem | null>(
     null,
   );
@@ -150,11 +153,12 @@ export function ManualRefundsTab({
 
     setFormError(null);
     try {
-      await onMarkPaidOut(selectedRefund.id, {
+      const payout = {
         ...input,
         idempotencyKey:
           payoutKey ?? generatePayoutIdempotencyKey(selectedRefund.id),
-      });
+      };
+      await withStepUp(() => onMarkPaidOut(selectedRefund.id, payout));
       toast.add({
         title: SUCCESS_MESSAGES.REFUND_PAYOUT_MARKED_PAID,
         type: 'success',
@@ -162,6 +166,7 @@ export function ManualRefundsTab({
       setSelectedRefund(null);
       setPayoutKey(null);
     } catch (err: unknown) {
+      if (err instanceof StepUpCancelledError) return;
       if (err instanceof ServiceError) {
         const fieldErrors = err.body?.fieldErrors;
         if (fieldErrors) {

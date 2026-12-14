@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Button } from '@/components/ui/button';
 import { Field, inputClass } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useIssueReservationRefund } from '@/hooks/services/admin/use-reservations';
 import { formatMinor, formatNaira } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { refundSchema } from '@/schemas/reservation.schema';
 import type {
   ReservationDetail,
@@ -86,6 +88,7 @@ export function RefundModal({
       : payment.provider === 'bank_transfer'
         ? 'manual_bank'
         : 'provider';
+  const withStepUp = useAdminStepUp();
   const issueRefund = useIssueReservationRefund();
   const form = useForm<RefundFormInput, unknown, RefundFormOutput>({
     resolver: zodResolver(makeRefundFormSchema(maxNaira)),
@@ -111,7 +114,7 @@ export function RefundModal({
     setError(null);
 
     try {
-      const updated = await issueRefund.mutateAsync({
+      const refund = {
         id: reservation.id,
         body: {
           paymentId: payment.id,
@@ -123,11 +126,13 @@ export function RefundModal({
           version: reservation.updatedAt,
           idempotencyKey: crypto.randomUUID(),
         },
-      });
+      };
+      const updated = await withStepUp(() => issueRefund.mutateAsync(refund));
 
       onSuccess(updated, SUCCESS_MESSAGES.REFUND_ISSUED);
       onClose();
     } catch (caught) {
+      if (caught instanceof StepUpCancelledError) return;
       setError(
         caught instanceof Error
           ? caught.message

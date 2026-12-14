@@ -24,6 +24,7 @@ import {
   staffStatusTone,
   statusLabel,
 } from '@/components/admin/AdminStatusBadge';
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, inputClass } from '@/components/ui/form-field';
@@ -44,7 +45,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
-import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import {
@@ -63,6 +63,7 @@ import {
   formatHotelTime,
 } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { StaffUpdateInputSchema } from '@/schemas/staff.schema';
 import type { StaffDetailResponse } from '@/types/staff.types';
 
@@ -84,7 +85,6 @@ export function StaffDetailSheet({
   onRetry,
   onClose,
   onReload,
-  onRequestStepUp,
 }: {
   isOpen?: boolean;
   staff: StaffDetailResponse | null;
@@ -92,8 +92,8 @@ export function StaffDetailSheet({
   onRetry?: () => void;
   onClose: () => void;
   onReload: () => Promise<void>;
-  onRequestStepUp: (onVerified: () => void) => void;
 }) {
+  const withStepUp = useAdminStepUp();
   const updateStaff = useUpdateStaff();
   const resendStaffInvite = useResendStaffInvite();
   const unlockStaff = useUnlockStaff();
@@ -181,105 +181,74 @@ export function StaffDetailSheet({
   const busy = isSubmitting || updateStaff.isPending;
 
   const handleSaveProfile = async (input: ProfileOutput) => {
-    const isRoleChange = input.role !== staff.role;
-
-    const performSave = async (values: ProfileOutput) => {
-      try {
-        setMessage(null);
-        const res = await updateStaff.mutateAsync({
-          id: staff.id,
-          body: { ...values, version: staff.updatedAt },
+    try {
+      setMessage(null);
+      const res = await withStepUp(
+        () =>
+          updateStaff.mutateAsync({
+            id: staff.id,
+            body: { ...input, version: staff.updatedAt },
+          }),
+        input.role !== staff.role,
+      );
+      if (res.success) {
+        toast.add({
+          title: SUCCESS_MESSAGES.STAFF_PROFILE_UPDATED,
+          type: 'success',
         });
-        if (res.success) {
-          toast.add({
-            title: SUCCESS_MESSAGES.STAFF_PROFILE_UPDATED,
-            type: 'success',
-          });
-          await onReload();
-        } else {
-          setMessage({
-            text: res.message || ERROR_MESSAGES.FAILED_TO_UPDATE_STAFF_PROFILE,
-            isError: true,
-          });
-        }
-      } catch (caught: unknown) {
-        if (
-          caught instanceof ServiceError &&
-          caught.body?.code === ERROR_CODES.STEP_UP_REQUIRED
-        ) {
-          onRequestStepUp(() => performSave(values));
-          return;
-        }
+        await onReload();
+      } else {
         setMessage({
-          text:
-            caught instanceof ServiceError
-              ? caught.message
-              : caught instanceof Error
-                ? caught.message
-                : ERROR_MESSAGES.FAILED_TO_UPDATE_STAFF_PROFILE,
+          text: res.message || ERROR_MESSAGES.FAILED_TO_UPDATE_STAFF_PROFILE,
           isError: true,
         });
-        if (caught instanceof ServiceError) {
-          applyServerFieldErrors(setFieldError, caught);
-        }
       }
-    };
-
-    if (isRoleChange) {
-      onRequestStepUp(() => performSave(input));
-    } else {
-      await performSave(input);
+    } catch (caught) {
+      if (caught instanceof StepUpCancelledError) return;
+      setMessage({
+        text:
+          caught instanceof Error
+            ? caught.message
+            : ERROR_MESSAGES.FAILED_TO_UPDATE_STAFF_PROFILE,
+        isError: true,
+      });
+      if (caught instanceof ServiceError)
+        applyServerFieldErrors(setFieldError, caught);
     }
   };
 
   const handleAction = async (
     actionName: string,
     actionFn: () => Promise<{ success: boolean; message: string }>,
-    needsStepUp = false,
+    verifyFirst = false,
   ) => {
-    const execute = async () => {
-      try {
-        setActionLoading(actionName);
-        setMessage(null);
-        const res = await actionFn();
-        if (res.success) {
-          toast.add({
-            title: res.message || SUCCESS_MESSAGES.ACTION_COMPLETED,
-            type: 'success',
-          });
-          await onReload();
-        } else {
-          setMessage({
-            text: res.message || ERROR_MESSAGES.FAILED_TO_COMPLETE_ACTION,
-            isError: true,
-          });
-        }
-      } catch (caught: unknown) {
-        if (
-          caught instanceof ServiceError &&
-          caught.body?.code === ERROR_CODES.STEP_UP_REQUIRED
-        ) {
-          onRequestStepUp(() => execute());
-          return;
-        }
+    try {
+      setActionLoading(actionName);
+      setMessage(null);
+      const res = await withStepUp(actionFn, verifyFirst);
+      if (res.success) {
+        toast.add({
+          title: res.message || SUCCESS_MESSAGES.ACTION_COMPLETED,
+          type: 'success',
+        });
+        await onReload();
+      } else {
         setMessage({
-          text:
-            caught instanceof ServiceError
-              ? caught.message
-              : caught instanceof Error
-                ? caught.message
-                : ERROR_MESSAGES.FAILED_TO_COMPLETE_ACTION,
+          text: res.message || ERROR_MESSAGES.FAILED_TO_COMPLETE_ACTION,
           isError: true,
         });
-      } finally {
-        setActionLoading(null);
       }
-    };
-
-    if (needsStepUp) {
-      onRequestStepUp(() => execute());
-    } else {
-      await execute();
+    } catch (caught) {
+      if (caught instanceof StepUpCancelledError) return;
+      setMessage({
+        text:
+          caught instanceof Error
+            ? caught.message
+            : ERROR_MESSAGES.FAILED_TO_COMPLETE_ACTION,
+        isError: true,
+      });
+    } finally {
+      setActionLoading(null);
     }
   };
 

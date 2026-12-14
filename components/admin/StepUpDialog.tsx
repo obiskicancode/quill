@@ -49,15 +49,9 @@ type StepUpOutput = z.output<typeof StepUpFormSchema>;
  * or an authenticator code.
  */
 export function StepUpDialog({
-  isOpen,
-  title = ERROR_MESSAGES.SECURITY_VERIFICATION_REQUIRED,
-  description = 'This is a sensitive security operation. Please re-enter your password or 2FA code to continue.',
   onClose,
   onSuccess,
 }: {
-  isOpen: boolean;
-  title?: string;
-  description?: string;
   onClose: () => void;
   onSuccess: () => void;
 }) {
@@ -74,8 +68,6 @@ export function StepUpDialog({
     register,
     setError: setFieldError,
   } = form;
-
-  if (!isOpen) return null;
 
   const busy = isSubmitting || verifyStepUp.isPending;
   const handleFormSubmit = async (input: StepUpOutput) => {
@@ -112,7 +104,7 @@ export function StepUpDialog({
 
   return (
     <Dialog
-      open={isOpen}
+      open
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
@@ -121,7 +113,7 @@ export function StepUpDialog({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-primary" aria-hidden />
-            <DialogTitle>{title}</DialogTitle>
+            <DialogTitle>Verify your identity</DialogTitle>
           </div>
         </DialogHeader>
 
@@ -131,11 +123,13 @@ export function StepUpDialog({
           noValidate
         >
           <DialogBody className="space-y-4">
-            <DialogDescription>{description}</DialogDescription>
+            <DialogDescription>
+              Enter your password or authenticator code to continue.
+            </DialogDescription>
 
             <Field
               id="stepup-password"
-              label="Admin Password"
+              label="Password"
               error={errors.password?.message}
             >
               {(a11y) => (
@@ -143,7 +137,8 @@ export function StepUpDialog({
                   {...a11y}
                   {...register('password')}
                   type="password"
-                  placeholder="Enter your current password"
+                  autoComplete="current-password"
+                  disabled={busy}
                   className={inputClass(errors.password?.message)}
                 />
               )}
@@ -155,7 +150,7 @@ export function StepUpDialog({
 
             <Field
               id="stepup-totp"
-              label="6-digit Authenticator Code (2FA)"
+              label="6-digit authenticator code"
               error={errors.totpCode?.message}
             >
               {(a11y) => (
@@ -210,7 +205,7 @@ export function StepUpDialog({
               Cancel
             </Button>
             <Button type="submit" size="sm" loading={busy}>
-              Verify & Continue
+              Verify and continue
             </Button>
           </DialogFooter>
         </form>

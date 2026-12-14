@@ -7,7 +7,6 @@ import {
   Building,
   Eye,
   EyeOff,
-  Lock,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -16,6 +15,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
@@ -32,7 +32,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
-import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type { BankAccount } from '@/db/types';
 import {
@@ -40,12 +39,9 @@ import {
   useReorderBankAccounts,
   useSaveBankAccount,
   useUpdateBankAccount,
-  useVerifySettingsStepUp,
 } from '@/hooks/services/admin/use-settings';
-import {
-  BankAccountInputSchema,
-  StepUpVerifySchema,
-} from '@/schemas/settings-admin.schema';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
+import { BankAccountInputSchema } from '@/schemas/settings-admin.schema';
 
 interface BankAccountsManagerProps {
   accounts: BankAccount[];
@@ -58,7 +54,7 @@ export function BankAccountsManager({
   readOnly = false,
   onRefresh,
 }: BankAccountsManagerProps) {
-  const verifySettingsStepUpMutation = useVerifySettingsStepUp();
+  const withStepUp = useAdminStepUp();
   const saveBankAccountMutation = useSaveBankAccount();
   const deleteBankAccountMutation = useDeleteBankAccount();
   const updateBankAccountMutation = useUpdateBankAccount();
@@ -103,17 +99,6 @@ export function BankAccountsManager({
     });
   }
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [stepUpOpen, setStepUpOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState<
-    (() => Promise<void>) | null
-  >(null);
-  const passwordForm = useForm<z.input<typeof StepUpVerifySchema>>({
-    resolver: zodResolver(StepUpVerifySchema),
-    defaultValues: { password: '' },
-  });
-  const isVerifyingPassword =
-    passwordForm.formState.isSubmitting ||
-    verifySettingsStepUpMutation.isPending;
   const isSubmitting =
     form.formState.isSubmitting || saveBankAccountMutation.isPending;
 
@@ -127,43 +112,14 @@ export function BankAccountsManager({
     return '•••• ••••';
   }
 
-  function requireStepUp(action: () => Promise<void>) {
-    setPendingAction(() => action);
-    passwordForm.reset();
-    setStepUpOpen(true);
-  }
-
-  async function submitStepUp({
-    password,
-  }: z.output<typeof StepUpVerifySchema>) {
-    try {
-      await verifySettingsStepUpMutation.mutateAsync([password]);
-
-      passwordForm.reset();
-      setStepUpOpen(false);
-      const action = pendingAction;
-      setPendingAction(null);
-      if (action) await action();
-    } catch (error) {
-      toast.add({
-        title: ERROR_MESSAGES.NETWORK_ERROR,
-        description:
-          error instanceof ServiceError
-            ? error.message
-            : ERROR_MESSAGES.COULD_NOT_VERIFY_STEP_UP_AUTHENTICATION,
-        type: 'error',
-      });
-    }
-  }
-
-  const handleVerifyStepUp = passwordForm.handleSubmit(submitStepUp);
-
   async function submitEditor(values: z.output<typeof BankAccountInputSchema>) {
     if (saveBankAccountMutation.isPending) return;
     try {
       const isNew = !editingAccount.id;
 
-      await saveBankAccountMutation.mutateAsync([editingId, values]);
+      await withStepUp(() =>
+        saveBankAccountMutation.mutateAsync([editingId, values]),
+      );
 
       toast.add({
         title: isNew ? 'Bank account added' : 'Bank account updated',
@@ -173,13 +129,7 @@ export function BankAccountsManager({
       setEditingAccount(null);
       await onRefresh();
     } catch (error) {
-      if (
-        error instanceof ServiceError &&
-        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
-      ) {
-        requireStepUp(() => submitEditor(values));
-        return;
-      }
+      if (error instanceof StepUpCancelledError) return;
       toast.add({
         title: ERROR_MESSAGES.ERROR,
         description:
@@ -206,18 +156,12 @@ export function BankAccountsManager({
       return;
 
     try {
-      await deleteBankAccountMutation.mutateAsync([id]);
+      await withStepUp(() => deleteBankAccountMutation.mutateAsync([id]));
 
       toast.add({ title: 'Bank account removed', type: 'success' });
       await onRefresh();
     } catch (error) {
-      if (
-        error instanceof ServiceError &&
-        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
-      ) {
-        requireStepUp(() => handleDeleteAccount(id));
-        return;
-      }
+      if (error instanceof StepUpCancelledError) return;
       toast.add({
         title: ERROR_MESSAGES.ERROR,
         description:
@@ -232,20 +176,16 @@ export function BankAccountsManager({
   async function handleToggleActive(account: BankAccount, nextActive: boolean) {
     if (updateBankAccountMutation.isPending) return;
     try {
-      await updateBankAccountMutation.mutateAsync([
-        account.id,
-        { isActive: nextActive },
-      ]);
+      await withStepUp(() =>
+        updateBankAccountMutation.mutateAsync([
+          account.id,
+          { isActive: nextActive },
+        ]),
+      );
 
       await onRefresh();
     } catch (error) {
-      if (
-        error instanceof ServiceError &&
-        error.body?.code === ERROR_CODES.STEP_UP_REQUIRED
-      ) {
-        requireStepUp(() => handleToggleActive(account, nextActive));
-        return;
-      }
+      if (error instanceof StepUpCancelledError) return;
       toast.add({
         title: ERROR_MESSAGES.ERROR,
         description:
@@ -268,9 +208,10 @@ export function BankAccountsManager({
 
     const ids = newAccounts.map((a) => a.id);
     try {
-      await reorderBankAccountsMutation.mutateAsync([ids]);
+      await withStepUp(() => reorderBankAccountsMutation.mutateAsync([ids]));
       await onRefresh();
     } catch (error) {
+      if (error instanceof StepUpCancelledError) return;
       toast.add({
         title: ERROR_MESSAGES.ERROR,
         description:
@@ -615,90 +556,6 @@ export function BankAccountsManager({
               loading={isSubmitting}
             >
               Save Account
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={stepUpOpen} onOpenChange={setStepUpOpen}>
-        <DialogContent size="md">
-          <DialogHeader>
-            <div className="mb-2 grid size-10 place-items-center rounded-full bg-destructive/10 text-destructive">
-              <Lock className="size-5" />
-            </div>
-            <DialogTitle>Confirm bank account change</DialogTitle>
-            <DialogDescription>
-              Enter your admin password to continue.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogBody
-            className="space-y-4"
-            render={
-              <form
-                id="bank-step-up-form"
-                noValidate
-                onSubmit={handleVerifyStepUp}
-              />
-            }
-          >
-            <fieldset disabled={isVerifyingPassword} className="contents">
-              <Label htmlFor="stepUpPassword">Admin password</Label>
-              <>
-                <Input
-                  aria-invalid={Boolean(
-                    passwordForm.getFieldState(
-                      'password',
-                      passwordForm.formState,
-                    ).error,
-                  )}
-                  aria-describedby={
-                    passwordForm.getFieldState(
-                      'password',
-                      passwordForm.formState,
-                    ).error
-                      ? 'stepUpPassword-validation-error'
-                      : undefined
-                  }
-                  id="stepUpPassword"
-                  type="password"
-                  {...passwordForm.register('password')}
-                  placeholder="••••••••••••"
-                  className="mt-1 min-h-11"
-                />
-                {passwordForm.getFieldState('password', passwordForm.formState)
-                  .error && (
-                  <p
-                    id="stepUpPassword-validation-error"
-                    role="alert"
-                    className="text-caption text-destructive"
-                  >
-                    {
-                      passwordForm.getFieldState(
-                        'password',
-                        passwordForm.formState,
-                      ).error?.message
-                    }
-                  </p>
-                )}
-              </>
-            </fieldset>
-          </DialogBody>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setStepUpOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="bank-step-up-form"
-              loading={isVerifyingPassword}
-            >
-              Verify & Proceed
             </Button>
           </DialogFooter>
         </DialogContent>

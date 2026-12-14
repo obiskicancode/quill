@@ -146,14 +146,6 @@ export function useReorderBankAccounts() {
   });
 }
 
-export function useVerifySettingsStepUp() {
-  return useMutation({
-    mutationFn: (
-      input: Parameters<typeof settingsService.verifySettingsStepUp>,
-    ) => settingsService.verifySettingsStepUp(...input),
-  });
-}
-
 export function useSaveRecipient() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -379,12 +379,6 @@ export const RecipientInputSchema = z
     }
   });
 
-export const StepUpVerifySchema = z.object({
-  password: z
-    .string()
-    .min(1, ERROR_MESSAGES.PASSWORD_IS_REQUIRED_TO_CONFIRM_SENSITIVE_CHANGES),
-});
-
 /** Supported cancellation rules saved on current bookings. */
 export const AfterDeadlineRuleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('first_night') }),

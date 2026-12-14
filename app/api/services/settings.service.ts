@@ -97,14 +97,6 @@ export const settingsService = {
         { validateStatus: () => true },
       ),
     ),
-  verifySettingsStepUp: (password: string) =>
-    requireSuccess(
-      apiClient.post<ApiResponse<{ code?: string; recipient?: string }>>(
-        '/admin/auth/step-up',
-        { password },
-        { validateStatus: () => true },
-      ),
-    ),
   saveRecipient: (
     id: string | undefined,
     input: z.input<typeof RecipientInputSchema>,

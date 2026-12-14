@@ -9,6 +9,7 @@ import {
   AdminError,
   AdminLoading,
 } from '@/components/admin/AdminStates';
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,7 @@ import {
   useWebhookEvents,
 } from '@/hooks/services/admin/use-payments';
 import { useUrlQuery } from '@/hooks/use-url-query';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { queryUuid } from '@/lib/url-query';
 import type {
   ManualRefundPayoutInput,
@@ -217,6 +219,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
   const webhooksQuery = useWebhookEvents();
   const detailQuery = usePaymentDetail(detailId);
 
+  const withStepUp = useAdminStepUp();
   const reconcilePayments = useReconcilePayments();
   const unreconcilePayment = useUnreconcilePayment();
   const markRefundPaidOut = useMarkManualRefundPaidOut();
@@ -295,10 +298,12 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
 
   const handleConfirmReconcile = async (note?: string) => {
     try {
-      await reconcilePayments.mutateAsync({
-        paymentIds: reconcileModalState.paymentIds,
-        note,
-      });
+      await withStepUp(() =>
+        reconcilePayments.mutateAsync({
+          paymentIds: reconcileModalState.paymentIds,
+          note,
+        }),
+      );
       setReconcileModalState({
         isOpen: false,
         mode: 'reconcile',
@@ -311,6 +316,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         type: 'success',
       });
     } catch (err: unknown) {
+      if (err instanceof StepUpCancelledError) return;
       const msg =
         err instanceof Error ? err.message : ERROR_MESSAGES.FAILED_TO_RECONCILE;
       toast.add({ title: msg, type: 'error', priority: 'high' });
@@ -321,7 +327,9 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
     try {
       const paymentId = reconcileModalState.paymentIds[0];
       if (paymentId) {
-        await unreconcilePayment.mutateAsync({ id: paymentId, reason });
+        await withStepUp(() =>
+          unreconcilePayment.mutateAsync({ id: paymentId, reason }),
+        );
       }
       setReconcileModalState({
         isOpen: false,
@@ -334,6 +342,7 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
         type: 'success',
       });
     } catch (err: unknown) {
+      if (err instanceof StepUpCancelledError) return;
       const msg =
         err instanceof Error
           ? err.message

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 
+import { StepUpProvider } from '@/components/admin/StepUpProvider';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { ConfirmProvider } from '@/components/ui/confirm';
@@ -344,7 +345,9 @@ export function AdminShell({
           className="min-w-0 flex-1 px-4 py-5 sm:px-6 md:py-7 xl:px-8"
         >
           <ConfirmProvider>
-            <div className="mx-auto w-full max-w-7xl min-w-0">{children}</div>
+            <StepUpProvider key={pathname}>
+              <div className="mx-auto w-full max-w-7xl min-w-0">{children}</div>
+            </StepUpProvider>
           </ConfirmProvider>
         </section>
       </SidebarInset>

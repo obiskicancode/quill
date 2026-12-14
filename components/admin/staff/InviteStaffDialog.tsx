@@ -7,6 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ServiceError } from '@/app/api/services/base.service';
+import { useAdminStepUp } from '@/components/admin/StepUpProvider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,11 +28,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useInviteStaff } from '@/hooks/services/admin/use-staff';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
+import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { StaffInviteInputSchema } from '@/schemas/staff.schema';
 
 const ROLE_OPTIONS = [
@@ -47,13 +48,12 @@ export function InviteStaffDialog({
   isOpen,
   onClose,
   onSuccess,
-  onRequestStepUp,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (message: string) => void;
-  onRequestStepUp: (onVerified: () => void) => void;
 }) {
+  const withStepUp = useAdminStepUp();
   const inviteStaff = useInviteStaff();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<InviteInput, unknown, InviteOutput>({
@@ -79,10 +79,13 @@ export function InviteStaffDialog({
 
   const busy = isSubmitting || inviteStaff.isPending;
 
-  const executeInvite = async (input: InviteOutput) => {
+  const handleFormSubmit = async (input: InviteOutput) => {
     try {
       setError(null);
-      const res = await inviteStaff.mutateAsync(input);
+      const res = await withStepUp(
+        () => inviteStaff.mutateAsync(input),
+        input.role === 'owner',
+      );
       if (res.success) {
         onSuccess(res.message || SUCCESS_MESSAGES.INVITATION_SENT);
         onClose();
@@ -90,11 +93,8 @@ export function InviteStaffDialog({
         setError(res.message || ERROR_MESSAGES.FAILED_TO_SEND_INVITATION);
       }
     } catch (caught: unknown) {
+      if (caught instanceof StepUpCancelledError) return;
       if (caught instanceof ServiceError) {
-        if (caught.body?.code === ERROR_CODES.STEP_UP_REQUIRED) {
-          onRequestStepUp(() => executeInvite(input));
-          return;
-        }
         setError(caught.message || ERROR_MESSAGES.FAILED_TO_SEND_INVITATION);
         applyServerFieldErrors(setFieldError, caught);
       } else {
@@ -104,15 +104,6 @@ export function InviteStaffDialog({
             : ERROR_MESSAGES.FAILED_TO_SEND_INVITATION,
         );
       }
-    }
-  };
-
-  const handleFormSubmit = async (input: InviteOutput) => {
-    setError(null);
-    if (input.role === 'owner') {
-      onRequestStepUp(() => executeInvite(input));
-    } else {
-      await executeInvite(input);
     }
   };
 

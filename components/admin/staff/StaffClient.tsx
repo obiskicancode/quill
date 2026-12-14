@@ -43,7 +43,6 @@ import type { StaffListItem, StaffQueryParams } from '@/types/staff.types';
 
 import { InviteStaffDialog } from './InviteStaffDialog';
 import { StaffDetailSheet } from './StaffDetailSheet';
-import { StepUpDialog } from './StepUpDialog';
 
 const ROLE_FILTER_OPTIONS = [
   { value: 'all', label: 'All roles' },
@@ -91,14 +90,6 @@ export function StaffClient() {
   const setSelectedStaffId = (staff: string | null) => updateQuery({ staff });
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const [stepUpState, setStepUpState] = useState<{
-    isOpen: boolean;
-    onVerified: () => void;
-  }>({
-    isOpen: false,
-    onVerified: () => {},
-  });
-
   const staffQuery = useStaffList(filters);
   const detailQuery = useStaffDetail(selectedStaffId);
 
@@ -120,16 +111,6 @@ export function StaffClient() {
 
   const handleRowClick = (staffItem: StaffListItem) => {
     setSelectedStaffId(staffItem.id);
-  };
-
-  const handleTriggerStepUp = (onVerified: () => void) => {
-    setStepUpState({
-      isOpen: true,
-      onVerified: () => {
-        setStepUpState({ isOpen: false, onVerified: () => {} });
-        onVerified();
-      },
-    });
   };
 
   return (
@@ -313,7 +294,6 @@ export function StaffClient() {
           onReload={async () => {
             await Promise.all([staffQuery.refetch(), detailQuery.refetch()]);
           }}
-          onRequestStepUp={handleTriggerStepUp}
         />
       )}
 
@@ -323,13 +303,6 @@ export function StaffClient() {
         onSuccess={(msg) => {
           toast.add({ title: msg, type: 'success' });
         }}
-        onRequestStepUp={handleTriggerStepUp}
-      />
-
-      <StepUpDialog
-        isOpen={stepUpState.isOpen}
-        onClose={() => setStepUpState({ isOpen: false, onVerified: () => {} })}
-        onSuccess={stepUpState.onVerified}
       />
     </div>
   );
