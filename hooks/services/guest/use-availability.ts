@@ -13,7 +13,10 @@ import type {
 
 type AvailabilityStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-export function useAvailability(rooms: RoomType[], stay: StayParams | null) {
+export function useAvailability(
+  rooms: readonly Pick<RoomType, 'id'>[],
+  stay: StayParams | null,
+) {
   const roomIds = rooms.map((room) => room.id);
   const query = useQuery({
     queryKey: stay

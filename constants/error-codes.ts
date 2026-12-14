@@ -50,5 +50,3 @@ export const ERROR_CODES = {
   DB_UNIQUE_VIOLATION: '23505',
   FILE_NOT_FOUND: 'ENOENT',
 } as const;
-
-export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

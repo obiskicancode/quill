@@ -183,21 +183,3 @@ export function useCreateReservation() {
     },
   });
 }
-
-export function useAuditProofView() {
-  return useMutation({
-    mutationFn: async ({
-      reservationId,
-      paymentId,
-    }: {
-      reservationId: string;
-      paymentId?: string;
-    }) => {
-      const response = await adminService.auditProofView(
-        reservationId,
-        paymentId,
-      );
-      return response.data;
-    },
-  });
-}

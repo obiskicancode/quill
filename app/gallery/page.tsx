@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { JsonLd } from '@/components/content/JsonLd';
 import { PageHero } from '@/components/content/PageHero';
@@ -37,19 +38,25 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+async function GalleryStructuredData({ title }: { title: string }) {
+  const [images, site] = await Promise.all([
+    getGalleryImages().catch(() => []),
+    getPublicSite(),
+  ]);
+  return images.length ? (
+    <JsonLd data={imageGalleryJsonLd(title, images, site)} />
+  ) : null;
+}
+
 export default async function GalleryPage() {
   const page = await getPublishedSitePage('gallery');
   if (!page) return <PageNotPublished />;
 
-  const site = await getPublicSite();
-  // For structured data only: a failing gallery section must not stop the page.
-  const images = await getGalleryImages().catch(() => []);
-
   return (
     <>
-      {images.length > 0 && (
-        <JsonLd data={imageGalleryJsonLd(page.title, images, site)} />
-      )}
+      <Suspense fallback={null}>
+        <GalleryStructuredData title={page.title} />
+      </Suspense>
       <PageHero
         crumbs={[{ label: 'Home', href: '/' }, { label: 'Gallery' }]}
         title={page.title}

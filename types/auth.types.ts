@@ -85,8 +85,3 @@ export interface SessionsResponse {
 export interface RevokeResponse {
   revoked: number;
 }
-
-export interface AdminPermissionView {
-  role: AdminRole;
-  permissions: readonly Permission[];
-}

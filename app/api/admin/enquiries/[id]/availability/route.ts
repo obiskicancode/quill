@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
+import { getAvailabilityRooms } from '@/lib/db/queries/content-data';
 import { getAdminEnquiryAvailabilityData } from '@/lib/enquiries/enquiries-admin.repo';
 import { formatNaira } from '@/lib/format';
 import { apiFail, apiOk } from '@/lib/http/envelope';
@@ -51,7 +51,7 @@ export async function GET(
   }
 
   try {
-    const allRooms = (await getRoomTypesWithDetails()).map((r) => r.room);
+    const allRooms = await getAvailabilityRooms();
     const stay = {
       checkIn: enquiry.checkIn,
       checkOut: enquiry.checkOut,

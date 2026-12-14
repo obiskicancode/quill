@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { can, ROLE_PERMISSIONS } from '@/lib/auth/permissions';
+import { can } from '@/lib/auth/permissions';
 import {
   isMfaPending,
   resolveAdminSession,
@@ -45,17 +45,6 @@ export async function requireAdminPage(
   }
   if (!can(context.role, permission)) redirect('/admin/forbidden');
   return context;
-}
-
-export function canAccess(
-  context: AdminContext,
-  permission: Permission,
-): boolean {
-  return can(context.role, permission);
-}
-
-export function permissionsFor(context: AdminContext): readonly Permission[] {
-  return ROLE_PERMISSIONS[context.role];
 }
 
 /**

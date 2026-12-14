@@ -43,8 +43,6 @@ export type PaymentState =
 
 export type BookingSource = 'website' | 'admin' | 'phone' | 'walk_in';
 
-export type DateFilterField = 'check_in' | 'check_out' | 'created_at';
-
 export type QuickFilter =
   'arriving_today' | 'departing_today' | 'in_house' | 'needs_attention';
 

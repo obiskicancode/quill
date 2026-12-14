@@ -3,7 +3,8 @@
  * amenities, gallery, testimonials, room relations, and bank accounts.
  */
 
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { cache } from 'react';
 
 import { db } from '@/db';
 import {
@@ -16,11 +17,12 @@ import {
   socialLinks,
   testimonials,
 } from '@/db/schema';
-import type { Amenity, GalleryImage, RoomType, Testimonial } from '@/db/types';
+import type { GalleryImage, Testimonial } from '@/db/types';
 
 import {
-  mapRoomDetail,
+  mapAvailabilityRoom,
   mapRoomType,
+  type RoomCardRelations,
   type RoomRelations,
 } from '../mappers/rooms.mapper';
 
@@ -43,24 +45,31 @@ export async function getSocialLinkRows() {
     .orderBy(asc(socialLinks.sortOrder));
 }
 
-/** Returns active amenities in display order. */
-export async function getAmenityRows(): Promise<Amenity[]> {
+/** Returns amenities shared by at least half of the active room types. */
+export async function getCommonRoomAmenityRows() {
+  const roomCount = count(roomTypeAmenities.roomTypeId);
+  return db
+    .select({ key: amenities.key, label: amenities.label })
+    .from(roomTypeAmenities)
+    .innerJoin(roomTypes, eq(roomTypeAmenities.roomTypeId, roomTypes.id))
+    .innerJoin(amenities, eq(roomTypeAmenities.amenityId, amenities.id))
+    .where(and(activeRooms, eq(amenities.isActive, true)))
+    .groupBy(amenities.key, amenities.label, amenities.sortOrder)
+    .having(
+      sql`${roomCount} * 2 >= (select count(*) from room_types where is_active)`,
+    )
+    .orderBy(desc(roomCount), asc(amenities.sortOrder), asc(amenities.key));
+}
+
+/** Returns published gallery images in display order. */
+export async function getGalleryRows(): Promise<GalleryImage[]> {
   return db
     .select()
-    .from(amenities)
-    .where(eq(amenities.isActive, true))
-    .orderBy(asc(amenities.sortOrder));
+    .from(galleryImages)
+    .where(eq(galleryImages.isActive, true))
+    .orderBy(asc(galleryImages.sortOrder));
 }
 
-/**
- * Returns all gallery images in display order; unlike the other getters this
- * does not filter on the active flag.
- */
-export async function getGalleryRows(): Promise<GalleryImage[]> {
-  return db.select().from(galleryImages).orderBy(asc(galleryImages.sortOrder));
-}
-
-/** Returns active testimonials in display order. */
 export async function getTestimonialRows(): Promise<Testimonial[]> {
   return db
     .select()
@@ -69,88 +78,105 @@ export async function getTestimonialRows(): Promise<Testimonial[]> {
     .orderBy(asc(testimonials.sortOrder));
 }
 
-/**
- * Loads amenities, gallery images, testimonials, and room-amenity links, then
- * groups them by room type id. Rows without a room type id are skipped.
- */
-export async function getRoomRelations(
-  roomTypeId?: string,
-): Promise<RoomRelations> {
-  const [amenityRows, galleryRows, testimonialRows, links] = await Promise.all([
-    getAmenityRows(),
-    roomTypeId
-      ? db
-          .select()
-          .from(galleryImages)
-          .where(eq(galleryImages.roomTypeId, roomTypeId))
-      : getGalleryRows(),
-    roomTypeId
-      ? db
-          .select()
-          .from(testimonials)
-          .where(eq(testimonials.roomTypeId, roomTypeId))
-      : getTestimonialRows(),
-    roomTypeId
-      ? db
-          .select()
-          .from(roomTypeAmenities)
-          .where(eq(roomTypeAmenities.roomTypeId, roomTypeId))
-      : db.select().from(roomTypeAmenities),
+function groupByRoom<T extends { roomTypeId: string | null }>(
+  rows: readonly T[],
+) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row.roomTypeId) continue;
+    const group = groups.get(row.roomTypeId);
+    if (group) group.push(row);
+    else groups.set(row.roomTypeId, [row]);
+  }
+  return groups;
+}
+
+async function getRoomCardRelations(scope: SQL): Promise<RoomCardRelations> {
+  const [links, images] = await Promise.all([
+    db
+      .select({ roomTypeId: roomTypeAmenities.roomTypeId, amenity: amenities })
+      .from(roomTypeAmenities)
+      .innerJoin(amenities, eq(roomTypeAmenities.amenityId, amenities.id))
+      .innerJoin(roomTypes, eq(roomTypeAmenities.roomTypeId, roomTypes.id))
+      .where(and(scope, eq(amenities.isActive, true))),
+    db
+      .select({ image: galleryImages })
+      .from(galleryImages)
+      .innerJoin(roomTypes, eq(galleryImages.roomTypeId, roomTypes.id))
+      .where(and(scope, eq(galleryImages.isActive, true)))
+      .orderBy(asc(galleryImages.sortOrder)),
   ]);
-  const amenityById = new Map(amenityRows.map((a) => [a.id, a]));
-  const amenitiesByRoom = new Map<string, Amenity[]>();
-  for (const link of links) {
-    const amenity = amenityById.get(link.amenityId);
-    if (!amenity) continue;
-    const list = amenitiesByRoom.get(link.roomTypeId) ?? [];
-    list.push(amenity);
-    amenitiesByRoom.set(link.roomTypeId, list);
-  }
-  const imagesByRoom = new Map<string, GalleryImage[]>();
-  for (const image of galleryRows) {
-    if (!image.roomTypeId || !image.isActive) continue;
-    const list = imagesByRoom.get(image.roomTypeId) ?? [];
-    list.push(image);
-    imagesByRoom.set(image.roomTypeId, list);
-  }
-  const testimonialsByRoom = new Map<string, Testimonial[]>();
-  for (const testimonial of testimonialRows) {
-    if (!testimonial.roomTypeId) continue;
-    const list = testimonialsByRoom.get(testimonial.roomTypeId) ?? [];
-    list.push(testimonial);
-    testimonialsByRoom.set(testimonial.roomTypeId, list);
-  }
   return {
-    amenities: amenitiesByRoom,
-    images: imagesByRoom,
-    testimonials: testimonialsByRoom,
+    amenities: new Map(
+      [...groupByRoom(links)].map(([id, group]) => [
+        id,
+        group.map(({ amenity }) => amenity),
+      ]),
+    ),
+    images: groupByRoom(images.map(({ image }) => image)),
   };
 }
 
-/**
- * Returns active room types in display order with both public and detail
- * mappings sharing one set of room relations.
- */
-export async function getRoomTypesWithDetails(): Promise<
-  {
-    row: RoomType;
-    room: ReturnType<typeof mapRoomType>;
-    detail: ReturnType<typeof mapRoomDetail>;
-  }[]
-> {
-  const [rows, rel] = await Promise.all([
+export async function getRoomRelations(
+  roomTypeId: string,
+): Promise<RoomRelations> {
+  const [card, reviews] = await Promise.all([
+    getRoomCardRelations(eq(roomTypes.id, roomTypeId)),
+    db
+      .select()
+      .from(testimonials)
+      .where(eq(testimonials.roomTypeId, roomTypeId)),
+  ]);
+  return { ...card, testimonials: groupByRoom(reviews) };
+}
+
+const activeRooms = eq(roomTypes.isActive, true);
+const roomOrder = [asc(roomTypes.sortOrder), asc(roomTypes.name)];
+
+export const getPublicRooms = cache(async () => {
+  const [rows, relations] = await Promise.all([
     db
       .select()
       .from(roomTypes)
-      .where(eq(roomTypes.isActive, true))
-      .orderBy(asc(roomTypes.sortOrder), asc(roomTypes.name)),
-    getRoomRelations(),
+      .where(activeRooms)
+      .orderBy(...roomOrder),
+    getRoomCardRelations(activeRooms),
   ]);
-  return rows.map((row) => ({
-    row,
-    room: mapRoomType(row, rel),
-    detail: mapRoomDetail(row, rel),
-  }));
+  return rows.map((row) => mapRoomType(row, relations));
+});
+
+export async function getAvailabilityRooms() {
+  const rows = await db
+    .select({
+      id: roomTypes.id,
+      name: roomTypes.name,
+      maxAdults: roomTypes.maxAdults,
+      maxChildren: roomTypes.maxChildren,
+      basePriceMinor: roomTypes.basePriceMinor,
+      weekendPriceMinor: roomTypes.weekendPriceMinor,
+      showPrice: roomTypes.showPrice,
+      minStayNights: roomTypes.minStayNights,
+    })
+    .from(roomTypes)
+    .where(activeRooms)
+    .orderBy(...roomOrder);
+  return rows.map(mapAvailabilityRoom);
+}
+
+export async function getRoomTypeOptions() {
+  return db
+    .select({ id: roomTypes.id, name: roomTypes.name, slug: roomTypes.slug })
+    .from(roomTypes)
+    .where(activeRooms)
+    .orderBy(...roomOrder);
+}
+
+export async function countActiveRoomTypes() {
+  const [row] = await db
+    .select({ total: count() })
+    .from(roomTypes)
+    .where(activeRooms);
+  return row.total;
 }
 
 /** Returns active bank accounts in display order. */

@@ -125,17 +125,6 @@ export function setBookingAccessCookie(
   );
 }
 
-export function clearBookingAccessCookie(
-  response: NextResponse,
-  reference: string,
-): void {
-  response.cookies.set(
-    BOOKING_ACCESS_COOKIE_NAME(reference),
-    '',
-    buildCookieOptions({ maxAge: 0 }),
-  );
-}
-
 /** Sets the manage cookie and returns the value that was written. */
 export function setBookingManageCookie(
   response: NextResponse,

@@ -1,8 +1,6 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import type * as schema from '@/db/schema';
 import type {
   NearbyAttraction as DbAttraction,
-  BankAccount as DbBankAccount,
   Extra as DbExtra,
   Facility as DbFacility,
   Faq as DbFaq,
@@ -47,12 +45,11 @@ const image = (
 
 /**
  * Builds hotel content settings, normalizing phone labels, address parts, and
- * analytics defaults. `roomCount` is supplied by the caller.
+ * analytics defaults.
  */
 export function mapHotelSettings(
   row: DbHotelSettings,
   social: DbSocialLink[],
-  roomCount: number,
 ): HotelContentSettings {
   const analytics = (row.analytics as AnalyticsSettings | null) ?? {
     provider: 'none',
@@ -68,7 +65,6 @@ export function mapHotelSettings(
   return {
     displayName: row.displayName,
     yearEstablished: row.yearEstablished ?? null,
-    roomCount,
     address: {
       line1: parts[0] ?? row.address,
       area: parts[1] ?? '',
@@ -114,12 +110,10 @@ const DEFAULT_POLICIES = [
 
 export function mapPublicSite(
   row: DbHotelSettings,
-  social: DbSocialLink[],
-  roomCount: number,
+  hotel: HotelContentSettings,
   url: string,
 ): SiteConfig {
   const stored = (row.siteConfig ?? {}) as Partial<SiteConfig>;
-  const hotel = mapHotelSettings(row, social, roomCount);
   const phone = hotel.publicPhones[0];
   const addressLines = [
     hotel.address.line1,
@@ -363,18 +357,8 @@ export function mapExtra(row: DbExtra): ExtraItem {
   };
 }
 
-export function mapBankAccount(row: DbBankAccount) {
-  return {
-    bankName: row.bankName,
-    accountName: row.accountName,
-    accountNumber: row.accountNumber,
-  };
-}
-
 export function mapPolicySettings(row: DbHotelSettings): PolicySettings {
   if (!row.policySettings)
     throw new Error(ERROR_MESSAGES.HOTEL_POLICY_SETTINGS_ARE_NOT_CONFIGURED);
   return row.policySettings as PolicySettings;
 }
-
-export type DbSchema = typeof schema;

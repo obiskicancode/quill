@@ -5,12 +5,6 @@
  */
 import type { AdminRole, Permission } from '@/types/auth.types';
 
-export const ADMIN_ROLES = [
-  'owner',
-  'manager',
-  'reception',
-] as const satisfies readonly AdminRole[];
-
 export const PERMISSIONS = [
   'dashboard.view',
   'revenue.view',

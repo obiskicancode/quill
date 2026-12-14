@@ -42,7 +42,6 @@ export interface SocialLink {
 export interface HotelContentSettings {
   displayName: string;
   yearEstablished: number | null;
-  roomCount: number | null;
   address: {
     line1: string;
     area: string;

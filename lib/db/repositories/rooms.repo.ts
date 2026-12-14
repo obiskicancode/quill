@@ -6,7 +6,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { rateRules, rooms, roomTypes } from '@/db/schema';
+import { rateRules, roomTypes } from '@/db/schema';
 
 /** Finds a room type by slug, active or not. */
 export async function findRoomTypeBySlug(slug: string) {
@@ -62,15 +62,6 @@ export async function findAvailableRoom(
   return (result.rows?.[0] as { id: string } | undefined) ?? null;
 }
 
-export async function getRoomById(roomId: string) {
-  const [row] = await db
-    .select()
-    .from(rooms)
-    .where(eq(rooms.id, roomId))
-    .limit(1);
-  return row ?? null;
-}
-
 /** Lists room types in display order, active-only by default. */
 export async function listRoomTypes(activeOnly = true) {
   const query = db.select().from(roomTypes);
@@ -100,47 +91,48 @@ export async function listRoomRateRules() {
     .orderBy(rateRules.priority);
 }
 
-/**
- * Counts total and available rooms per type for a stay, using the same
- * overlap rules as `findAvailableRoom`.
- */
-export async function countAvailableRoomsByType(
+/** Counts available rooms for several date windows in a single query. */
+export async function countAvailableRoomsForStays(
   roomTypeIds: string[],
-  checkIn: string,
-  checkOut: string,
+  stays: readonly { checkIn: string; checkOut: string }[],
   excludeReservationId?: string,
-): Promise<Map<string, { total: number; available: number }>> {
-  if (roomTypeIds.length === 0) return new Map();
+): Promise<Map<string, number>[]> {
+  const counts = stays.map(() => new Map<string, number>());
+  if (!roomTypeIds.length || !stays.length) return counts;
+
   const exclude = excludeReservationId ?? null;
   const result = await db.execute(sql`
-    SELECT rt.id AS room_type_id,
-           COUNT(r.id)::int AS total,
-           COUNT(r.id) FILTER (
-             WHERE r.status = 'active' AND r.is_active = true
-             AND NOT EXISTS (
-               SELECT 1 FROM room_allocations a WHERE a.room_id=r.id
-                 AND (${exclude}::uuid IS NULL OR a.booking_key<>${exclude}::uuid)
-                 AND daterange(a.start_date,a.end_date,'[)') && daterange(${checkIn}::date,${checkOut}::date,'[)')
-             )
-           )::int AS available
-    FROM room_types rt
-    LEFT JOIN rooms r ON r.room_type_id = rt.id
-    WHERE rt.id IN (${sql.join(
+    WITH requested_stays(stay_index, check_in, check_out) AS (
+      VALUES ${sql.join(
+        stays.map(
+          ({ checkIn, checkOut }, index) =>
+            sql`(${index}::int, ${checkIn}::date, ${checkOut}::date)`,
+        ),
+        sql`, `,
+      )}
+    )
+    SELECT stay.stay_index, r.room_type_id, COUNT(*)::int AS available
+    FROM requested_stays stay
+    CROSS JOIN rooms r
+    WHERE r.room_type_id IN (${sql.join(
       roomTypeIds.map((id) => sql`${id}::uuid`),
       sql`, `,
     )})
-    GROUP BY rt.id
+      AND r.status = 'active'
+      AND r.is_active = true
+      AND NOT EXISTS (
+        SELECT 1 FROM room_allocations a WHERE a.room_id = r.id
+          AND (${exclude}::uuid IS NULL OR a.booking_key <> ${exclude}::uuid)
+          AND daterange(a.start_date, a.end_date, '[)') && daterange(stay.check_in, stay.check_out, '[)')
+      )
+    GROUP BY stay.stay_index, r.room_type_id
   `);
-  const map = new Map<string, { total: number; available: number }>();
   for (const row of result.rows as {
+    stay_index: number;
     room_type_id: string;
-    total: number;
     available: number;
   }[]) {
-    map.set(row.room_type_id, {
-      total: Number(row.total),
-      available: Number(row.available),
-    });
+    counts[row.stay_index].set(row.room_type_id, row.available);
   }
-  return map;
+  return counts;
 }

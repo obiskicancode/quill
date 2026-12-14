@@ -156,19 +156,6 @@ export async function setMfaEnabled(
   return row ?? null;
 }
 
-/** Lists staff users, optionally active-only. */
-export async function listStaffUsers(activeOnly = false): Promise<StaffUser[]> {
-  if (activeOnly) {
-    return db.select().from(staffUsers).where(eq(staffUsers.isActive, true));
-  }
-  return db.select().from(staffUsers);
-}
-
-export async function createStaff(data: NewStaffUser): Promise<StaffUser> {
-  const [row] = await db.insert(staffUsers).values(data).returning();
-  return row;
-}
-
 /** Updates a staff row, refreshing `updatedAt`; null when it is missing. */
 export async function update(
   id: string,
@@ -298,31 +285,6 @@ export async function revokeAllSessionsForUser(
     .update(staffSessions)
     .set({ revokedAt: new Date() })
     .where(eq(staffSessions.staffUserId, staffUserId));
-}
-
-export async function cleanupExpiredSessions(): Promise<void> {
-  const now = new Date();
-  await db
-    .delete(staffSessions)
-    .where(sql`${now} > ${staffSessions.expiresAt}`);
-}
-
-/** Inserts a batch of hashed recovery codes. */
-export async function createRecoveryCodes(
-  codes: NewStaffRecoveryCode[],
-): Promise<StaffRecoveryCode[]> {
-  if (codes.length === 0) return [];
-  return db.insert(staffRecoveryCodes).values(codes).returning();
-}
-
-/** Lists all recovery codes for a user, used or not. */
-export async function findRecoveryCodesForUser(
-  staffUserId: string,
-): Promise<StaffRecoveryCode[]> {
-  return db
-    .select()
-    .from(staffRecoveryCodes)
-    .where(eq(staffRecoveryCodes.staffUserId, staffUserId));
 }
 
 export async function findUnusedRecoveryCodesForUser(

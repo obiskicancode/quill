@@ -13,26 +13,6 @@ import type { IdempotencyKey, NewIdempotencyKey } from '@/db/types';
 type QueryExecutor = Pick<typeof db, 'select' | 'insert' | 'update' | 'delete'>;
 
 /**
- * Returns a stored response, deleting the record first if it has expired;
- * resolves to `null` when absent or expired.
- */
-export async function getIdempotency(
-  key: string,
-): Promise<unknown | IdempotencyKey['response']> {
-  const [row] = await db
-    .select()
-    .from(idempotencyKeys)
-    .where(eq(idempotencyKeys.key, key))
-    .limit(1);
-  if (!row) return null;
-  if (row.expiresAt < new Date()) {
-    await db.delete(idempotencyKeys).where(eq(idempotencyKeys.key, key));
-    return null;
-  }
-  return row.response;
-}
-
-/**
  * Returns the full record through `executor`, deleting it first if expired.
  */
 export async function getIdempotencyRecord(
@@ -174,10 +154,4 @@ export async function retireIdempotency(
   executor: QueryExecutor = db,
 ): Promise<void> {
   await executor.delete(idempotencyKeys).where(eq(idempotencyKeys.key, key));
-}
-
-export async function cleanupExpired(): Promise<void> {
-  await db
-    .delete(idempotencyKeys)
-    .where(lt(idempotencyKeys.expiresAt, new Date()));
 }

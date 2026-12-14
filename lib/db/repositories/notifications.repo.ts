@@ -70,41 +70,6 @@ export async function createNotificationLog(
   return row;
 }
 
-/**
- * Lists delivery logs, newest first, optionally filtered by reservation.
- */
-export async function listNotificationLogs(
-  reservationId?: string,
-): Promise<NotificationLog[]> {
-  if (reservationId) {
-    return db
-      .select()
-      .from(notificationLogs)
-      .where(eq(notificationLogs.reservationId, reservationId))
-      .orderBy(desc(notificationLogs.createdAt));
-  }
-  return db
-    .select()
-    .from(notificationLogs)
-    .orderBy(desc(notificationLogs.createdAt));
-}
-
-/**
- * Partially updates a delivery log; returns `null` when no row matched. Unlike
- * the other update helpers here, it does not stamp an `updatedAt` value.
- */
-export async function updateNotificationLog(
-  id: string,
-  data: Partial<NewNotificationLog>,
-): Promise<NotificationLog | null> {
-  const [row] = await db
-    .update(notificationLogs)
-    .set(data)
-    .where(eq(notificationLogs.id, id))
-    .returning();
-  return row ?? null;
-}
-
 export async function getNotificationRecipientById(
   id: string,
 ): Promise<NotificationRecipient | null> {

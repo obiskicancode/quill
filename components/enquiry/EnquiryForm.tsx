@@ -9,14 +9,14 @@ import {
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { type EnquiryFormInput } from '@/schemas/content.schema';
 import type { ISODate } from '@/types/dates.types';
-import type { RoomType, StayParams } from '@/types/rooms.types';
+import type { RoomTypeOption, StayParams } from '@/types/rooms.types';
 
 import { GuestStepper } from '../GuestStepper';
 import { FieldLegend, FieldSet } from '../ui/field';
 import { AvailabilityHint } from './AvailabilityHint';
 
 interface EnquiryFormProps {
-  rooms: RoomType[];
+  rooms: RoomTypeOption[];
   responseHours: number;
   whatsappHref: string;
   initialRoom: string | null;
@@ -53,7 +53,7 @@ const copy: EnquiryFormCopy = {
   couldNotSendFallback: ERROR_MESSAGES.COULD_NOT_SEND_ENQUIRY,
   messagePlaceholder: 'Anything we should know about your stay?',
 };
-function renderStay(ctx: EnquiryFormShellContext, rooms: RoomType[]) {
+function renderStay(ctx: EnquiryFormShellContext, rooms: RoomTypeOption[]) {
   const stay: StayParams | null =
     ctx.values.checkIn &&
     ctx.values.checkOut &&

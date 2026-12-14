@@ -7,12 +7,12 @@ import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { useAvailability } from '@/hooks/services/guest/use-availability';
 import { formatNaira, pluralCount } from '@/lib/format';
-import type { RoomType, StayParams } from '@/types/rooms.types';
+import type { RoomTypeOption, StayParams } from '@/types/rooms.types';
 
 import { Button } from '../ui/button';
 
 interface AvailabilityHintProps {
-  rooms: RoomType[];
+  rooms: RoomTypeOption[];
   /** "" means no preferred room: every room is checked. */
   roomSlug: string;
   stay: StayParams | null;

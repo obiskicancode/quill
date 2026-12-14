@@ -1,4 +1,5 @@
-import { getGalleryImages, getRoomTypeOptions } from '@/lib/content/data';
+import { getGalleryImages } from '@/lib/content/data';
+import { getRoomTypeOptions } from '@/lib/db/queries/content-data';
 
 import { Reveal } from '../motion/Reveal';
 import { EmptyState } from '../rooms/EmptyState';

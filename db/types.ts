@@ -21,34 +21,14 @@ export type NewPasswordResetToken = InferInsertModel<
 >;
 
 export type RoomType = InferSelectModel<typeof schema.roomTypes>;
-export type NewRoomType = InferInsertModel<typeof schema.roomTypes>;
 export type Room = InferSelectModel<typeof schema.rooms>;
-export type NewRoom = InferInsertModel<typeof schema.rooms>;
 export type Amenity = InferSelectModel<typeof schema.amenities>;
-export type NewAmenity = InferInsertModel<typeof schema.amenities>;
-export type RoomBlock = InferSelectModel<typeof schema.roomBlocks>;
-export type NewRoomBlock = InferInsertModel<typeof schema.roomBlocks>;
 export type RateRule = InferSelectModel<typeof schema.rateRules>;
-export type NewRateRule = InferInsertModel<typeof schema.rateRules>;
 export type Extra = InferSelectModel<typeof schema.extras>;
 export type NewExtra = InferInsertModel<typeof schema.extras>;
 
 export type Reservation = InferSelectModel<typeof schema.reservations>;
-export type NewReservation = InferInsertModel<typeof schema.reservations>;
-export type ReservationNight = InferSelectModel<
-  typeof schema.reservationNights
->;
-export type NewReservationNight = InferInsertModel<
-  typeof schema.reservationNights
->;
-export type ReservationExtra = InferSelectModel<
-  typeof schema.reservationExtras
->;
-export type NewReservationExtra = InferInsertModel<
-  typeof schema.reservationExtras
->;
 export type Payment = InferSelectModel<typeof schema.payments>;
-export type NewPayment = InferInsertModel<typeof schema.payments>;
 export type IdempotencyKey = InferSelectModel<typeof schema.idempotencyKeys>;
 export type NewIdempotencyKey = InferInsertModel<typeof schema.idempotencyKeys>;
 
@@ -80,18 +60,6 @@ export type StaffRecoveryCode = InferSelectModel<
 export type NewStaffRecoveryCode = InferInsertModel<
   typeof schema.staffRecoveryCodes
 >;
-
-export type RoomTypeAmenity = InferSelectModel<typeof schema.roomTypeAmenities>;
-export type NewRoomTypeAmenity = InferInsertModel<
-  typeof schema.roomTypeAmenities
->;
-
-export type ReservationStatusHistory = InferSelectModel<
-  typeof schema.reservationStatusHistory
->;
-export type NewReservationStatusHistory = InferInsertModel<
-  typeof schema.reservationStatusHistory
->;
 export type PaymentWebhookEvent = InferSelectModel<
   typeof schema.paymentWebhookEvents
 >;
@@ -99,17 +67,7 @@ export type NewPaymentWebhookEvent = InferInsertModel<
   typeof schema.paymentWebhookEvents
 >;
 export type Quote = InferSelectModel<typeof schema.quotes>;
-export type NewQuote = InferInsertModel<typeof schema.quotes>;
 export type Refund = InferSelectModel<typeof schema.refunds>;
-export type NewRefund = InferInsertModel<typeof schema.refunds>;
-export type ReservationChange = InferSelectModel<
-  typeof schema.reservationChanges
->;
-export type NewReservationChange = InferInsertModel<
-  typeof schema.reservationChanges
->;
-export type PaymentProof = InferSelectModel<typeof schema.paymentProofs>;
-export type NewPaymentProof = InferInsertModel<typeof schema.paymentProofs>;
 
 export type EnquiryReply = InferSelectModel<typeof schema.enquiryReplies>;
 export type NewEnquiryReply = InferInsertModel<typeof schema.enquiryReplies>;

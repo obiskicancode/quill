@@ -36,6 +36,20 @@ export interface RoomType {
   images: ImageAsset[];
 }
 
+export type RoomTypeOption = Pick<RoomType, 'id' | 'name' | 'slug'>;
+
+export type AvailabilityRoom = Pick<
+  RoomType,
+  | 'id'
+  | 'name'
+  | 'maxAdults'
+  | 'maxChildren'
+  | 'basePriceNgn'
+  | 'weekendPriceNgn'
+  | 'showPrice'
+  | 'minStayNights'
+>;
+
 export type FilterAmenity =
   'ac' | 'wifi' | 'kitchenette' | 'balcony' | 'breakfast';
 

@@ -107,13 +107,6 @@ export interface CancellationWorkedExampleResult {
   plainSummary: string;
 }
 
-export interface ProviderConnectionStatus {
-  provider: 'paystack' | 'flutterwave' | 'stripe';
-  configured: boolean;
-  mode: 'live' | 'test' | 'not_configured';
-  message: string;
-}
-
 export interface RecipientDTO {
   id: string;
   channel: 'email' | 'whatsapp' | 'sms';
@@ -122,16 +115,6 @@ export interface RecipientDTO {
   receivesBookings: boolean;
   receivesEnquiries: boolean;
   isActive: boolean;
-}
-
-export interface DeliveryLogFilter {
-  status?: string;
-  templateKey?: string;
-  channel?: string;
-  startDate?: string;
-  endDate?: string;
-  page?: number;
-  limit?: number;
 }
 
 export interface GoLiveStats {

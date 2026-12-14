@@ -13,8 +13,3 @@ export function requiredEnv(name: string): string {
     throw new Error(ERROR_MESSAGES.ENVIRONMENT_VARIABLE_REQUIRED(name));
   return value;
 }
-
-export function optionalEnv(name: string): string | undefined {
-  const value = seedConfig[name as keyof typeof seedConfig]?.trim();
-  return value || undefined;
-}

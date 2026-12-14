@@ -81,17 +81,3 @@ export function seedRandomSeed(env = seedConfig): string {
 export function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60_000);
 }
-
-export function addHours(date: Date, hours: number): Date {
-  return addMinutes(date, hours * 60);
-}
-
-export function addDaysToDate(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * 86_400_000);
-}
-
-export function atUtc(isoDate: string, hour = 12, minute = 0): Date {
-  return new Date(
-    `${isoDate}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00.000Z`,
-  );
-}

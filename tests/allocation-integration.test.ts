@@ -61,3 +61,105 @@ test('database excludes concurrent reservation/block allocation and rejects room
     await b.end();
   }
 });
+
+test('batched availability preserves half-open windows, booking exclusions and weekend pricing', async (t) => {
+  const url = testConfig.REMEDIATION_TEST_DATABASE_URL;
+  if (!url)
+    return t.skip(
+      'Set REMEDIATION_TEST_DATABASE_URL to a disposable migrated local DB',
+    );
+  assert.ok(['localhost', '127.0.0.1'].includes(new URL(url).hostname));
+
+  const previousUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = url;
+  const { closeDb } = await import('@/db');
+  const { countAvailableRoomsForStays } =
+    await import('@/lib/db/repositories/rooms.repo');
+  const { fetchAvailability } = await import('@/lib/rooms/availability');
+  const { addDays, fromISO, zonedClock } = await import('@/lib/dates');
+  const client = new Client({ connectionString: url });
+  const type = randomUUID();
+  const room = randomUUID();
+  const inactiveRoom = randomUUID();
+  const booking = randomUUID();
+  const week = addDays(zonedClock().today, 14);
+  const checkIn = addDays(week, (5 - fromISO(week).getDay() + 7) % 7);
+  const checkOut = addDays(checkIn, 1);
+  const following = addDays(checkOut, 1);
+
+  await client.connect();
+  try {
+    await client.query(
+      'INSERT INTO room_types (id, name, slug) VALUES ($1,$2,$2)',
+      [type, type],
+    );
+    await client.query(
+      'INSERT INTO rooms (id,room_type_id,room_number,is_active) VALUES ($1,$3,$4,true),($2,$3,$5,false)',
+      [room, inactiveRoom, type, room.slice(0, 12), inactiveRoom.slice(0, 12)],
+    );
+    await client.query(
+      `INSERT INTO reservations (id, reference, room_id, room_type_id, guest_name, guest_phone, guest_email_missing, check_in, check_out, nights)
+       VALUES ($1,$2,$3,$4,'Test Guest','12345678',true,$5,$6,1)`,
+      [booking, booking.slice(0, 18), room, type, checkIn, checkOut],
+    );
+
+    const first = { checkIn, checkOut };
+    const second = { checkIn: checkOut, checkOut: following };
+    const [blocked, available] = await countAvailableRoomsForStays(
+      [type],
+      [first, second],
+    );
+    assert.equal(blocked.get(type), undefined);
+    assert.equal(available.get(type), 1);
+
+    const [excludingOwnBooking] = await countAvailableRoomsForStays(
+      [type],
+      [first],
+      booking,
+    );
+    assert.equal(excludingOwnBooking.get(type), 1);
+
+    const rooms = [
+      {
+        id: type,
+        name: 'Test room',
+        maxAdults: 2,
+        maxChildren: 0,
+        basePriceNgn: 50000,
+        weekendPriceNgn: 60000,
+        showPrice: true,
+        minStayNights: 1,
+      },
+    ];
+    const stay = { ...first, adults: 2, children: 0 };
+    const soldOut = (await fetchAvailability(stay, rooms))[type];
+    assert.equal(soldOut.status, 'sold-out');
+    if (soldOut.status === 'sold-out') {
+      assert.equal(soldOut.suggestions.length, 3);
+      assert.ok(
+        soldOut.suggestions.every(
+          (suggestion) => suggestion.checkIn !== checkIn,
+        ),
+      );
+    }
+    assert.deepEqual((await fetchAvailability(stay, rooms, booking))[type], {
+      status: 'available',
+      remaining: 1,
+      nights: 1,
+      totalNgn: 60000,
+      averageNgn: 60000,
+      weekendNights: 1,
+    });
+  } finally {
+    await client.query('DELETE FROM reservations WHERE id=$1', [booking]);
+    await client.query('DELETE FROM rooms WHERE id IN ($1,$2)', [
+      room,
+      inactiveRoom,
+    ]);
+    await client.query('DELETE FROM room_types WHERE id=$1', [type]);
+    await client.end();
+    await closeDb();
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  }
+});

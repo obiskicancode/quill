@@ -26,7 +26,7 @@ const deny = () => {
 
 /** The guest-visible reservation. Needs the signed cookie; email and phone are masked unless the guest verified. */
 export async function GET(
-  req: Request,
+  _req: Request,
   ctx: { params: Promise<{ reference: string }> },
 ) {
   const { reference } = await ctx.params;

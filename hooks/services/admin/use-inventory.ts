@@ -485,20 +485,6 @@ export function useDeleteAmenity() {
   });
 }
 
-export function useReorderAmenities() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (items: Array<{ id: string; sortOrder: number }>) => {
-      const response = await adminService.reorderAmenities(items);
-      return response.data;
-    },
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.admin.inventory.amenities(),
-      }),
-  });
-}
-
 export function useCreateExtra() {
   const queryClient = useQueryClient();
   return useMutation({

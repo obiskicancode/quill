@@ -1,5 +1,5 @@
-import { getFormSettings, getHotelSettings } from '@/lib/content/data';
-import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
+import { getHotelSettings } from '@/lib/content/data';
+import { getRoomTypeOptions } from '@/lib/db/queries/content-data';
 
 import { ContactForm } from './ContactForm';
 
@@ -14,19 +14,17 @@ export async function FormSection({
   room,
   bookingRef,
 }: FormSectionProps) {
-  const settings = await getFormSettings();
-  if (!settings) return null;
   const [hotel, rooms] = await Promise.all([
     getHotelSettings(),
-    getRoomTypesWithDetails(),
+    getRoomTypeOptions(),
   ]);
   return (
     <ContactForm
       initialTopic={topic}
       initialRoom={room}
       initialRef={bookingRef}
-      rooms={rooms.map(({ row }) => ({ slug: row.slug, name: row.name }))}
-      responseHours={settings.responseHours}
+      rooms={rooms}
+      responseHours={hotel.enquiryResponseHours}
       whatsappHref={`https://wa.me/${hotel.whatsappNumber}?text=${encodeURIComponent(hotel.whatsappPrefillMessage)}`}
     />
   );

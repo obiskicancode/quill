@@ -647,9 +647,6 @@ export function applyStayChange(
   r.changeCount += 1;
   logEvent(r, 'dates_changed');
 }
-export async function nextPaymentReference(prefix = 'PAY'): Promise<string> {
-  return `${prefix}-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 6).toUpperCase()}`;
-}
 /** Persists a short-lived date-change quote for a later commit. */
 export async function saveQuote(
   data: {
@@ -696,35 +693,6 @@ export async function deleteStoredQuote(
   executor: QueryExecutor = db,
 ) {
   await executor.delete(quotes).where(eq(quotes.id, id));
-}
-export async function findRoomForStay(
-  roomSlug: string,
-  checkIn: string,
-  checkOut: string,
-) {
-  const roomType = await findRoomTypeBySlug(roomSlug);
-  if (!roomType) return null;
-  const room = await findAvailableRoom(roomType.id, checkIn, checkOut);
-  return room ? { roomType, room } : null;
-}
-export async function getReservationRow(reference: string) {
-  const [row] = await db
-    .select()
-    .from(reservations)
-    .where(eq(reservations.reference, reference))
-    .limit(1);
-  return row ?? null;
-}
-export async function listReservationPayments(reservationId: string) {
-  return db
-    .select()
-    .from(payments)
-    .where(eq(payments.reservationId, reservationId))
-    .orderBy(payments.createdAt);
-}
-/** Deletes a reservation created during a checkout attempt that wrote nothing. */
-export async function deleteEmptyReservation(reference: string) {
-  await db.delete(reservations).where(eq(reservations.reference, reference));
 }
 export async function insertPayment(
   input: {

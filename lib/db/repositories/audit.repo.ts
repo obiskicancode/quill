@@ -3,16 +3,11 @@
  * seed registry records which fixture rows were inserted.
  */
 
-import { and, desc, eq } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { auditLogs, seedRecords } from '@/db/schema';
-import type {
-  AuditLog,
-  NewAuditLog,
-  NewSeedRecord,
-  SeedRecord,
-} from '@/db/types';
+import { auditLogs } from '@/db/schema';
+import type { AuditLog, NewAuditLog } from '@/db/types';
 import type { AdminRole } from '@/types/auth.types';
 
 export async function createAuditLog(
@@ -60,39 +55,4 @@ export async function listAuditLogs(limit = 100): Promise<AuditLog[]> {
     .from(auditLogs)
     .orderBy(desc(auditLogs.createdAt))
     .limit(limit);
-}
-
-/** Lists the audit history for one entity, newest first. */
-export async function listAuditLogsForEntity(
-  entity: string,
-  entityId: string,
-): Promise<AuditLog[]> {
-  return db
-    .select()
-    .from(auditLogs)
-    .where(and(eq(auditLogs.entity, entity), eq(auditLogs.entityId, entityId)))
-    .orderBy(desc(auditLogs.createdAt));
-}
-
-/** Records a seeded fixture row so re-seeding can detect it. */
-export async function createSeedRecord(
-  data: NewSeedRecord,
-): Promise<SeedRecord> {
-  const [row] = await db.insert(seedRecords).values(data).returning();
-  return row;
-}
-
-/** Finds a seeded fixture record by table name and row id. */
-export async function findSeedRecord(
-  tableName: string,
-  rowId: string,
-): Promise<SeedRecord | null> {
-  const [row] = await db
-    .select()
-    .from(seedRecords)
-    .where(
-      and(eq(seedRecords.tableName, tableName), eq(seedRecords.rowId, rowId)),
-    )
-    .limit(1);
-  return row ?? null;
 }

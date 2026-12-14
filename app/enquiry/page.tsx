@@ -1,4 +1,3 @@
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { PageHero } from '@/components/content/PageHero';
@@ -7,8 +6,8 @@ import { SectionSkeleton } from '@/components/content/Skeletons';
 import { CtaBand } from '@/components/CtaBand';
 import { EnquiryForm } from '@/components/enquiry/EnquiryForm';
 import { EnquirySection } from '@/components/enquiry/EnquirySection';
-import { getFormSettings, getHotelSettings } from '@/lib/content/data';
-import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
+import { getHotelSettings } from '@/lib/content/data';
+import { getRoomTypeOptions } from '@/lib/db/queries/content-data';
 
 export const metadata: Metadata = {
   title: 'Booking enquiry',
@@ -36,11 +35,9 @@ export default async function EnquiryPage({
     const v = sp[name];
     return Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
   };
-  const settings = await getFormSettings();
-  if (!settings) notFound();
   const [hotel, roomRows] = await Promise.all([
     getHotelSettings(),
-    getRoomTypesWithDetails(),
+    getRoomTypeOptions(),
   ]);
   const refCode = safeRef(get('ref'));
   const room = get('room');
@@ -68,8 +65,8 @@ export default async function EnquiryPage({
       >
         <div className="container-page max-w-4xl section-y">
           <EnquiryForm
-            rooms={roomRows.map((r) => r.room)}
-            responseHours={settings.responseHours}
+            rooms={roomRows}
+            responseHours={hotel.enquiryResponseHours}
             whatsappHref={whatsapp}
             initialRoom={room}
             sourcePage={source}

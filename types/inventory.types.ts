@@ -249,18 +249,6 @@ export interface PriceCalendarDay {
   } | null;
 }
 
-export interface PriceQuotePreviewResult {
-  lines: Array<{
-    date: string;
-    rateMinor: number;
-    note: string | null;
-  }>;
-  subtotalMinor: number;
-  serviceChargeMinor: number;
-  taxMinor: number;
-  totalMinor: number;
-}
-
 export interface AdminRoomTypeOption {
   id: string;
   name: string;

@@ -3,23 +3,12 @@ import type { Variants } from 'framer-motion';
 /** Signature ease used across the site: slow out, gentle settle. */
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export const EASE_QUICK: [number, number, number, number] = [0.4, 0, 0.2, 1];
-
 export const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: {
     opacity: 1,
     y: 0,
     transition: { duration: 0.7, ease: EASE_OUT },
-  },
-};
-
-export const fadeUpSmall: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: EASE_OUT },
   },
 };
 
@@ -30,14 +19,6 @@ export const scaleIn: Variants = {
     y: 0,
     scale: 1,
     transition: { duration: 0.65, ease: EASE_OUT },
-  },
-};
-
-export const fadeIn: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.8, ease: EASE_OUT },
   },
 };
 

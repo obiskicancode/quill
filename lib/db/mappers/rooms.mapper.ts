@@ -8,6 +8,7 @@ import type {
 } from '@/db/types';
 import { bedTypesFromConfig } from '@/lib/rooms/catalog';
 import type {
+  AvailabilityRoom,
   HotelPricingSettings,
   RoomAmenityKey,
   RoomDetail,
@@ -28,17 +29,48 @@ const toImage = (row: DbGalleryImage): ImageAsset => ({
 });
 
 /** Room relations keyed by room type id: amenities, images, and testimonials. */
-export interface RoomRelations {
+export interface RoomCardRelations {
   amenities: Map<string, DbAmenity[]>;
   images: Map<string, DbGalleryImage[]>;
+}
+
+export interface RoomRelations extends RoomCardRelations {
   testimonials: Map<string, DbTestimonial[]>;
+}
+
+export function mapAvailabilityRoom(
+  row: Pick<
+    DbRoomType,
+    | 'id'
+    | 'name'
+    | 'maxAdults'
+    | 'maxChildren'
+    | 'basePriceMinor'
+    | 'weekendPriceMinor'
+    | 'showPrice'
+    | 'minStayNights'
+  >,
+): AvailabilityRoom {
+  return {
+    id: row.id,
+    name: row.name,
+    maxAdults: row.maxAdults,
+    maxChildren: row.maxChildren,
+    basePriceNgn: Math.round(row.basePriceMinor / 100),
+    weekendPriceNgn:
+      row.weekendPriceMinor === null
+        ? null
+        : Math.round(row.weekendPriceMinor / 100),
+    showPrice: row.showPrice,
+    minStayNights: row.minStayNights,
+  };
 }
 
 /**
  * Maps a room type with sorted images, a derived bed type, and a cover-image
  * fallback when no gallery images are linked.
  */
-export function mapRoomType(row: DbRoomType, rel: RoomRelations): RoomType {
+export function mapRoomType(row: DbRoomType, rel: RoomCardRelations): RoomType {
   const images = (rel.images.get(row.id) ?? []).sort(
     (a, b) => a.sortOrder - b.sortOrder,
   );
@@ -49,25 +81,15 @@ export function mapRoomType(row: DbRoomType, rel: RoomRelations): RoomType {
     ? (row.extraAdultPriceMinor ?? 0) / 100
     : null;
   return {
-    id: row.id,
+    ...mapAvailabilityRoom(row),
     slug: row.slug,
-    name: row.name,
     description: row.description ?? row.shortDescription ?? '',
     bedConfig: row.bedConfig ?? '',
     bedTypes: bedTypesFromConfig(row.bedConfig ?? ''),
     sizeSqm: row.sizeSqm ? Number(row.sizeSqm) : 0,
-    maxAdults: row.maxAdults,
-    maxChildren: row.maxChildren,
     extraBed: { available: row.extraBedAvailable, feeNgn: fee },
-    basePriceNgn: Math.round(row.basePriceMinor / 100),
-    weekendPriceNgn:
-      row.weekendPriceMinor === null
-        ? null
-        : Math.round(row.weekendPriceMinor / 100),
-    showPrice: row.showPrice,
     breakfastIncluded: row.breakfastIncluded,
     taxesIncluded: row.taxesIncluded,
-    minStayNights: row.minStayNights,
     popular: row.isFeatured,
     amenities,
     images: images.length

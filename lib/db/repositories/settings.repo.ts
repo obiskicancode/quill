@@ -182,24 +182,6 @@ export async function updateHotelSettingsSection(params: {
   });
 }
 
-/**
- * Creates or updates the singleton hotel settings row (id 1), always
- * refreshing `updatedAt`.
- */
-export async function upsertHotelSettings(
-  data: Partial<NewHotelSettings>,
-): Promise<HotelSettings> {
-  const [row] = await db
-    .insert(hotelSettings)
-    .values({ id: 1, ...data } as NewHotelSettings)
-    .onConflictDoUpdate({
-      target: hotelSettings.id,
-      set: { ...data, updatedAt: new Date() },
-    })
-    .returning();
-  return row;
-}
-
 /** Lists bank accounts, active-only by default. */
 export async function listBankAccounts(
   activeOnly = true,
@@ -212,18 +194,6 @@ export async function listBankAccounts(
       .where(eq(bankAccounts.isActive, true));
   }
   return db.select().from(bankAccounts);
-}
-
-/** Loads a bank account by id, including inactive rows. */
-export async function getBankAccountById(
-  id: string,
-): Promise<BankAccount | null> {
-  const [row] = await db
-    .select()
-    .from(bankAccounts)
-    .where(eq(bankAccounts.id, id))
-    .limit(1);
-  return row ?? null;
 }
 
 export async function createBankAccount(

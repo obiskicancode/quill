@@ -203,9 +203,3 @@ export async function revokeAdminSession(
   await revokeSession(context.sessionId);
   clearAuthCookies(response);
 }
-
-export async function revokeAllAdminSessions(
-  context: AdminContext,
-): Promise<void> {
-  await revokeAllSessionsForUser(context.user.id);
-}

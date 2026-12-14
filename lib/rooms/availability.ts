@@ -1,118 +1,106 @@
-/**
- * Availability lookup for a stay. Combines live room counts with the catalogue
- * rules (capacity, hidden prices, minimum stay) and, when a room is sold out,
- * offers nearby dates that have capacity.
- */
 import { addDays, nightsBetween, zonedClock } from '@/lib/dates';
+import { isWeekendNight } from '@/lib/rate-resolution';
 import type { ISODate } from '@/types/dates.types';
 import type {
   AvailabilityMap,
+  AvailabilityRoom,
   DateSuggestion,
-  RoomType,
   StayParams,
 } from '@/types/rooms.types';
 
-import { countAvailableRoomsByType } from '../db/repositories/rooms.repo';
-import { isWeekendNight, maxGuests, nightlyPrice } from './catalog';
+import { countAvailableRoomsForStays } from '../db/repositories/rooms.repo';
 
-function totalFor(room: RoomType, checkIn: ISODate, nights: number): number {
-  let total = 0;
-  for (let i = 0; i < nights; i++)
-    total += nightlyPrice(room, addDays(checkIn, i));
-  return total;
+function countWeekendNights(checkIn: ISODate, nights: number): number {
+  let weekends = 0;
+  for (let i = 0; i < nights; i++) {
+    if (isWeekendNight(addDays(checkIn, i))) weekends++;
+  }
+  return weekends;
 }
 
-/**
- * Resolves each room's availability status for the requested stay. Rooms are
- * checked in order of capacity, published price and minimum stay before live
- * counts; sold-out rooms get up to three alternative dates. `excludeReservationId`
- * keeps the guest's own reservation from blocking a modification.
- */
+function totalFor(
+  room: AvailabilityRoom,
+  nights: number,
+  weekends: number,
+): number {
+  return (
+    room.basePriceNgn * (nights - weekends) +
+    (room.weekendPriceNgn ?? room.basePriceNgn) * weekends
+  );
+}
+
+/** Checks eligible room types and offers up to three nearby dates for sold-out rooms. */
 export async function fetchAvailability(
   stay: StayParams,
-  rooms: RoomType[],
+  rooms: AvailabilityRoom[],
   excludeReservationId?: string,
 ): Promise<AvailabilityMap> {
   const nights = nightsBetween(stay.checkIn, stay.checkOut);
-  const availability = await countAvailableRoomsByType(
-    rooms.map((r) => r.id),
-    stay.checkIn,
-    stay.checkOut,
-    excludeReservationId,
-  );
   const result: AvailabilityMap = {};
-
-  const soldOut = rooms.filter(
-    (r) =>
-      r.showPrice &&
-      nights >= r.minStayNights &&
-      (availability.get(r.id)?.available ?? 0) === 0,
-  );
-  const suggestionDates = soldOut.length
-    ? [0].flatMap(() =>
-        [-2, -1, 1, 2, 3].map((offset) => addDays(stay.checkIn, offset)),
-      )
-    : [];
-  const uniqueDates = [...new Set(suggestionDates)].filter(
-    (date) => date >= zonedClock().today && date !== stay.checkIn,
-  );
-  const suggestionsByDate = await Promise.all(
-    uniqueDates.map(async (date) => ({
-      date,
-      availability: await countAvailableRoomsByType(
-        soldOut.map((r) => r.id),
-        date,
-        addDays(date, nights),
-        excludeReservationId,
-      ),
-    })),
-  );
-
+  const eligible: AvailabilityRoom[] = [];
   for (const room of rooms) {
-    if (
-      stay.adults > room.maxAdults ||
-      stay.children > room.maxChildren ||
-      stay.adults + stay.children > maxGuests(room)
-    ) {
+    if (stay.adults > room.maxAdults || stay.children > room.maxChildren) {
       result[room.id] = {
         status: 'over-capacity',
         maxAdults: room.maxAdults,
         maxChildren: room.maxChildren,
       };
-      continue;
-    }
-    if (!room.showPrice) {
+    } else if (!room.showPrice) {
       result[room.id] = { status: 'on-request' };
-      continue;
-    }
-    if (nights < room.minStayNights) {
+    } else if (nights < room.minStayNights) {
       result[room.id] = {
         status: 'min-stay',
         minNights: room.minStayNights,
         suggestedCheckOut: addDays(stay.checkIn, room.minStayNights),
       };
-      continue;
+    } else {
+      eligible.push(room);
     }
-    const count = availability.get(room.id);
-    const remaining = count ? Math.max(0, count.available) : 0;
-    if (remaining === 0) {
+  }
+  if (!eligible.length) return result;
+
+  const [availability] = await countAvailableRoomsForStays(
+    eligible.map((room) => room.id),
+    [stay],
+    excludeReservationId,
+  );
+  const soldOut = eligible.filter((room) => !availability.has(room.id));
+  const today = zonedClock().today;
+  const nearby = soldOut.length
+    ? [-2, -1, 1, 2, 3]
+        .map((offset) => addDays(stay.checkIn, offset))
+        .filter((date) => date >= today)
+        .map((checkIn) => ({
+          checkIn,
+          checkOut: addDays(checkIn, nights),
+          weekendNights: countWeekendNights(checkIn, nights),
+        }))
+    : [];
+  const nearbyCounts = await countAvailableRoomsForStays(
+    soldOut.map((room) => room.id),
+    nearby,
+    excludeReservationId,
+  );
+
+  const weekendNights = countWeekendNights(stay.checkIn, nights);
+  for (const room of eligible) {
+    const remaining = availability.get(room.id);
+    if (!remaining) {
       const suggestions: DateSuggestion[] = [];
-      for (const { date, availability: slots } of suggestionsByDate) {
-        if ((slots.get(room.id)?.available ?? 0) <= 0) continue;
+      for (const [index, date] of nearby.entries()) {
+        if (!nearbyCounts[index].has(room.id)) continue;
         suggestions.push({
-          checkIn: date,
-          checkOut: addDays(date, nights),
-          totalNgn: totalFor(room, date, nights),
+          checkIn: date.checkIn,
+          checkOut: date.checkOut,
+          totalNgn: totalFor(room, nights, date.weekendNights),
         });
         if (suggestions.length === 3) break;
       }
       result[room.id] = { status: 'sold-out', suggestions };
       continue;
     }
-    const totalNgn = totalFor(room, stay.checkIn, nights);
-    const weekendNights = Array.from({ length: nights }, (_, i) =>
-      addDays(stay.checkIn, i),
-    ).filter(isWeekendNight).length;
+
+    const totalNgn = totalFor(room, nights, weekendNights);
     result[room.id] = {
       status: 'available',
       remaining,

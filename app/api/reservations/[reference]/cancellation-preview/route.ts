@@ -9,7 +9,7 @@ import { getManageSettings } from '@/lib/manage/settings';
 
 /** What cancelling right now would do: refund, amount kept, the policy rule applied, the method and the expected wait. */
 export async function GET(
-  req: Request,
+  _req: Request,
   ctx: { params: Promise<{ reference: string }> },
 ) {
   const { reference } = await ctx.params;

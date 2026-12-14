@@ -8,14 +8,6 @@ import type {
 } from '@/schemas/content-admin.schema';
 import type { RichBlock } from '@/types/content.types';
 
-export type FixedSitePageSlug =
-  | 'home'
-  | 'about'
-  | 'terms'
-  | 'privacy'
-  | 'cancellation-policy'
-  | 'house-rules';
-
 export const MAX_FEATURED_TESTIMONIALS = 6;
 export const MAX_GALLERY_BATCH_SIZE = 20;
 export const MAX_GALLERY_IMAGES = 200;
@@ -71,11 +63,6 @@ export interface AboutStructuredContent {
   supportingImages?: AboutSupportingImage[];
   surroundingsText?: string;
 }
-
-export type StructuredPageContent =
-  | { type: 'home'; data: HomeStructuredContent }
-  | { type: 'about'; data: AboutStructuredContent }
-  | { type: 'legal'; data: Record<string, never> };
 
 export interface SitePageListItem {
   id: string;

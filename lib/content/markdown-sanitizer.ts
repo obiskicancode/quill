@@ -1,5 +1,4 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import type { MarkdownValidationResult } from '@/types/content-admin.types';
 import type { RichBlock, RichLink } from '@/types/content.types';
 
 export type { MarkdownValidationResult } from '@/types/content-admin.types';
@@ -272,20 +271,6 @@ function cleanInlineMarkdown(str: string): string {
     .replace(/_([^_]+)_/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-}
-
-export function processAndValidateMarkdown(
-  markdown: string,
-): MarkdownValidationResult {
-  const security = validateMarkdownSecurity(markdown);
-  const blocks = parseMarkdownToRichBlocks(markdown);
-
-  return {
-    valid: security.valid,
-    errors: security.errors,
-    blocks,
-    sanitizedMarkdown: sanitizeMarkdownText(markdown),
-  };
 }
 
 export function richBlocksToMarkdown(blocks: RichBlock[]): string {

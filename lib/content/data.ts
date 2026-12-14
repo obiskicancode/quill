@@ -4,18 +4,20 @@ import { config } from '@/config';
 import { POLICY_SLUGS } from '@/constants/content';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import {
-  getAmenityRows,
+  countActiveRoomTypes,
+  getCommonRoomAmenityRows,
   getGalleryRows,
   getHotelRow,
-  getRoomTypesWithDetails,
+  getPublicRooms,
   getSocialLinkRows,
   getTestimonialRows,
 } from '@/lib/db/queries/content-data';
 import {
+  getSitePageBySlug,
   listFacilities,
   listFaqs,
   listNearbyAttractions,
-  listSitePages,
+  listPublishedPolicyPages,
   listTeamMembers,
 } from '@/lib/db/repositories/content.repo';
 import { listExtras } from '@/lib/db/repositories/extras.repo';
@@ -69,9 +71,7 @@ import {
 
 const hotel = cache(async () => (await getHotelRow()) ?? null);
 const social = cache(() => getSocialLinkRows());
-const roomTypes = cache(() => getRoomTypesWithDetails());
-const allRooms = cache(async () => (await roomTypes()).map((r) => r.room));
-const sitePages = cache(() => listSitePages());
+const sitePage = cache(getSitePageBySlug);
 
 async function requireHotel() {
   const row = await hotel();
@@ -81,21 +81,18 @@ async function requireHotel() {
 
 export const getHotelSettings = cache(
   async (): Promise<HotelContentSettings> => {
-    const row = await requireHotel();
-    const links = await social();
-    return mapHotelSettings(row, links, (await roomTypes()).length);
+    const [row, links] = await Promise.all([requireHotel(), social()]);
+    return mapHotelSettings(row, links);
   },
 );
 
-/** Public site config derived from hotel settings, social links and the site URL. */
 export const getPublicSite = cache(async (): Promise<SiteConfig> => {
-  const [row, links, rooms] = await Promise.all([
+  const [row, settings, home] = await Promise.all([
     requireHotel(),
-    social(),
-    roomTypes(),
+    getHotelSettings(),
+    getPublishedSitePage('home'),
   ]);
-  const site = mapPublicSite(row, links, rooms.length, config.SITE.URL);
-  const home = await getPublishedSitePage('home');
+  const site = mapPublicSite(row, settings, config.SITE.URL);
   const structured = HomeStructuredContentSchema.safeParse(home?.content);
   if (structured.data?.hideHeroImage) {
     site.hero.image = { src: '', alt: '' };
@@ -162,21 +159,12 @@ export const getConsentSettings = cache(async (): Promise<ConsentSettings> => {
   };
 });
 
-/** Loads a published page by slug; returns null when the page is absent or unpublished. */
-export async function getPublishedSitePage(
-  slug: SitePage['slug'],
-): Promise<SitePage | null> {
-  const rows = await sitePages();
-  const row = rows.find((p) => p.slug === slug && p.status === 'published');
-  return row ? mapSitePage(row) : null;
-}
-
-/** Loads a published page by slug; throws when the page is absent or unpublished. */
-export async function getSitePage(slug: SitePage['slug']): Promise<SitePage> {
-  const page = await getPublishedSitePage(slug);
-  if (!page) throw new Error(ERROR_MESSAGES.PAGE_NOT_PUBLISHED(slug));
-  return page;
-}
+export const getPublishedSitePage = cache(
+  async (slug: SitePage['slug']): Promise<SitePage | null> => {
+    const row = await sitePage(slug);
+    return row?.status === 'published' ? mapSitePage(row) : null;
+  },
+);
 
 /** Published about page, or null when it is absent or unpublished. */
 export const getAboutPage = async () => getPublishedSitePage('about');
@@ -188,8 +176,11 @@ export const getValueCards = async () => {
 };
 
 export const getHighlights = async () => {
-  const s = await getHotelSettings();
-  return { year: s.yearEstablished, rooms: s.roomCount };
+  const [row, rooms] = await Promise.all([
+    requireHotel(),
+    countActiveRoomTypes(),
+  ]);
+  return { year: row.yearEstablished, rooms };
 };
 
 /** Published team members only, sorted by explicit display order. */
@@ -220,28 +211,13 @@ export const getFacilities = async (): Promise<Facility[]> => {
   return rows.map(mapFacility).sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
-/**
- * Amenities present in at least half of all rooms, ordered by how many rooms
- * include them. Falls back to the raw key when no label row exists.
- */
-export const getRoomAmenities = async (): Promise<
-  { key: AmenityKey; label: string }[]
-> => {
-  const rooms = await allRooms();
-  const amenityRows = await getAmenityRows();
-  const labels = new Map(amenityRows.map((a) => [a.key, a.label]));
-  const counts = new Map<string, number>();
-  for (const room of rooms)
-    for (const amenity of room.amenities)
-      counts.set(amenity, (counts.get(amenity) ?? 0) + 1);
-  return [...counts]
-    .filter(([, n]) => rooms.length > 0 && n >= rooms.length / 2)
-    .sort((a, b) => b[1] - a[1])
-    .map(([key]) => ({
+export const getRoomAmenities = cache(
+  async (): Promise<{ key: AmenityKey; label: string }[]> =>
+    (await getCommonRoomAmenityRows()).map(({ key, label }) => ({
       key: key as AmenityKey,
-      label: labels.get(key) ?? key,
-    }));
-};
+      label,
+    })),
+);
 
 /** Checkout extras sorted alphabetically by name. */
 export const getExtras = async (): Promise<ExtraItem[]> => {
@@ -249,19 +225,9 @@ export const getExtras = async (): Promise<ExtraItem[]> => {
   return rows.map(mapExtra).sort((a, b) => a.name.localeCompare(b.name));
 };
 
-/** Active gallery images only, sorted by explicit display order. */
-export const getGalleryImages = async (): Promise<GalleryImageRecord[]> => {
-  const rows = await getGalleryRows();
-  return rows
-    .filter((row) => row.isActive)
-    .map(mapGalleryImage)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-};
-
-export const getRoomTypeOptions = async () => {
-  const rooms = await allRooms();
-  return rooms.map((r) => ({ id: r.id, name: r.name }));
-};
+export const getGalleryImages = cache(async (): Promise<GalleryImageRecord[]> =>
+  (await getGalleryRows()).map(mapGalleryImage),
+);
 
 export const getFaqs = async (): Promise<Faq[]> => {
   const rows = await listFaqs();
@@ -283,36 +249,23 @@ export const getLandmarks = async () => {
     .map((a) => ({ name: a.name, distance: a.distanceNote }));
 };
 
-export const getFormSettings = async () => {
-  const settings = await getHotelSettings();
-  return { responseHours: settings.enquiryResponseHours };
-};
-
 /**
  * Published policy pages, restricted to the known `POLICY_SLUGS` and ordered by
  * that list rather than by arbitrary DB order.
  */
-export const getPolicyPages = async (): Promise<PolicyPage[]> => {
-  const rows = await sitePages();
-  const data = POLICY_SLUGS.map((slug) =>
-    rows.find((row) => row.slug === slug && row.template === 'policy'),
-  )
-    .map((row) => (row ? mapPolicyPage(row) : null))
-    .filter((page): page is PolicyPage => Boolean(page))
-    .filter((page) => page.isPublished)
-    .sort(
-      (a, b) => POLICY_SLUGS.indexOf(a.slug) - POLICY_SLUGS.indexOf(b.slug),
-    );
-  return data;
-};
-
-/** Returns the published policy or `null` (unlike `getSitePage`, which throws). */
-export const getPolicyPage = async (
-  slug: PolicySlug,
-): Promise<PolicyPage | null> => {
-  const pages = await getPolicyPages();
-  return pages.find((p) => p.slug === slug) ?? null;
-};
+export const getPolicyPages = cache(async (): Promise<PolicyPage[]> => {
+  const pages = new Map(
+    (await listPublishedPolicyPages(POLICY_SLUGS)).map((row) => [
+      row.slug,
+      row,
+    ]),
+  );
+  return POLICY_SLUGS.flatMap((slug) => {
+    const row = pages.get(slug);
+    const page = row && mapPolicyPage(row);
+    return page ? [page] : [];
+  });
+});
 
 export type PolicyPageState =
   | { status: 'published'; page: PolicyPage }
@@ -323,9 +276,8 @@ export type PolicyPageState =
 export const getPolicyPageState = async (
   slug: PolicySlug,
 ): Promise<PolicyPageState> => {
-  const rows = await sitePages();
-  const row = rows.find((p) => p.slug === slug && p.template === 'policy');
-  if (!row) return { status: 'missing' };
+  const row = await sitePage(slug);
+  if (!row || row.template !== 'policy') return { status: 'missing' };
   const page = mapPolicyPage(row);
   if (!page || !page.isPublished) return { status: 'unpublished' };
   return { status: 'published', page };
@@ -341,7 +293,7 @@ export const getPolicySettings = cache(async (): Promise<PolicySettings> => {
  * Show up to three public room types, with featured types first.
  */
 export const getFeaturedRooms = async (): Promise<Room[]> =>
-  featuredRoomCards(await allRooms());
+  featuredRoomCards(await getPublicRooms());
 
 /** First six room amenities, for compact homepage strips. */
 export const getFeaturedAmenities = async (): Promise<

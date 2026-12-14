@@ -22,7 +22,7 @@ const unauthorized = () => {
 
 /** Re-sends the confirmation email. One per minute and three per hour per booking. */
 export async function POST(
-  req: Request,
+  _req: Request,
   ctx: { params: Promise<{ reference: string }> },
 ) {
   const { reference } = await ctx.params;

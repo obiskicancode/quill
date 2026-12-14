@@ -16,26 +16,6 @@ export async function listExtras(activeOnly = true): Promise<Extra[]> {
   return db.select().from(extras);
 }
 
-/** Finds an extra by id, or `null` when absent. */
-export async function getExtraById(id: string): Promise<Extra | null> {
-  const [row] = await db
-    .select()
-    .from(extras)
-    .where(eq(extras.id, id))
-    .limit(1);
-  return row ?? null;
-}
-
-/** Finds an extra by its unique slug, or `null` when absent. */
-export async function getExtraBySlug(slug: string): Promise<Extra | null> {
-  const [row] = await db
-    .select()
-    .from(extras)
-    .where(eq(extras.slug, slug))
-    .limit(1);
-  return row ?? null;
-}
-
 export async function createExtra(data: NewExtra): Promise<Extra> {
   const [row] = await db.insert(extras).values(data).returning();
   return row;

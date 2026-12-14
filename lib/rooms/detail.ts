@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import type {
   HotelPricingSettings,
@@ -12,8 +14,8 @@ import {
 } from '../db/mappers/rooms.mapper';
 import {
   getHotelRow,
+  getPublicRooms,
   getRoomRelations,
-  getRoomTypesWithDetails,
 } from '../db/queries/content-data';
 import {
   findActiveRoomTypeBySlug,
@@ -27,26 +29,27 @@ export async function getPricingSettings(): Promise<HotelPricingSettings> {
   return mapRoomHotelSettings(row, rules.map(mapRateRule));
 }
 
-export async function getRoomDetail(slug: string): Promise<RoomDetail | null> {
-  const row = await findActiveRoomTypeBySlug(slug);
-  return row ? mapRoomDetail(row, await getRoomRelations(row.id)) : null;
-}
+export const getRoomDetail = cache(
+  async (slug: string): Promise<RoomDetail | null> => {
+    const row = await findActiveRoomTypeBySlug(slug);
+    return row ? mapRoomDetail(row, await getRoomRelations(row.id)) : null;
+  },
+);
 
 /** Other rooms closest in price to this one (rooms with no public price rank last). */
 export async function getSimilarRooms(
   room: RoomType,
   count = 3,
 ): Promise<RoomType[]> {
-  const rows = await getRoomTypesWithDetails();
+  const rooms = await getPublicRooms();
   const distance = (r: RoomType) =>
     r.showPrice && room.showPrice
       ? Math.abs(r.basePriceNgn - room.basePriceNgn)
       : Number.MAX_SAFE_INTEGER;
-  return rows
-    .map((r) => r.room)
+  return rooms
     .filter((r) => r.slug !== room.slug)
     .sort((a, b) => distance(a) - distance(b))
     .slice(0, count);
 }
 
-export { baseGuests, groupAmenities, toFeatureRoom } from './catalog';
+export { baseGuests, groupAmenities } from './catalog';

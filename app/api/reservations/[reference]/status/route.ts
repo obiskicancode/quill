@@ -9,7 +9,7 @@ import { apiFail, apiOk } from '@/lib/http/envelope';
  * so a bare reference cannot be probed. The answer is the same whether the reference is unknown or not yours.
  */
 export async function GET(
-  req: Request,
+  _req: Request,
   ctx: { params: Promise<{ reference: string }> },
 ) {
   const { reference } = await ctx.params;

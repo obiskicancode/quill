@@ -5,18 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/app/api/services/admin.service';
 import { queryKeys } from '@/hooks/services/query-keys';
 
-export function useNewEnquiryCount(enabled: boolean) {
-  return useQuery({
-    queryKey: queryKeys.admin.enquiries.newCount(),
-    queryFn: async () => {
-      const response = await adminService.getNewEnquiryCount();
-      return response.data.count;
-    },
-    enabled,
-    refetchInterval: 60_000,
-  });
-}
-
 export function useEnquiries(query: string) {
   return useQuery({
     queryKey: queryKeys.admin.enquiries.list(query),

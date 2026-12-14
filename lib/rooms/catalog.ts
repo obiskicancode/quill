@@ -162,20 +162,6 @@ export function sortRooms(rooms: RoomType[], sort: SortKey): RoomType[] {
   return list;
 }
 
-/** Weekend rate applies to Friday and Saturday nights. */
-export function isWeekendNight(iso: string): boolean {
-  const [y, m, d] = iso.split('-').map(Number);
-  const day = new Date(y, m - 1, d).getDay();
-  return day === 5 || day === 6;
-}
-
-/** The public nightly price to display, or null when the room hides its price. */
-export function nightlyPrice(room: RoomType, iso: string): number {
-  return isWeekendNight(iso) && room.weekendPriceNgn !== null
-    ? room.weekendPriceNgn
-    : room.basePriceNgn;
-}
-
 export function toFeatureRoom(rt: RoomType): Room {
   const amenities: AmenityKey[] = rt.amenities.flatMap(
     (k: RoomAmenityKey): AmenityKey[] =>

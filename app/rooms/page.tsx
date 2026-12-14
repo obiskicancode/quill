@@ -11,7 +11,7 @@ import { TextReveal } from '@/components/motion/TextReveal';
 import { PolicyHighlights } from '@/components/PolicyHighlights';
 import { RoomsExplorer } from '@/components/rooms/RoomsExplorer';
 import { SkeletonCard } from '@/components/rooms/SkeletonCard';
-import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
+import { getPublicRooms } from '@/lib/db/queries/content-data';
 
 export const metadata: Metadata = {
   title: 'Rooms & Accommodation',
@@ -34,7 +34,7 @@ function ExplorerFallback() {
 }
 
 export default async function RoomsPage() {
-  const rooms = (await getRoomTypesWithDetails()).map((r) => r.room);
+  const rooms = await getPublicRooms();
   return (
     <>
       <section

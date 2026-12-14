@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import type { HotelSettings, SitePage } from '../db/types';
 import {
+  mapHotelSettings,
   mapPolicyPage,
   mapPolicySettings,
   mapPublicSite,
@@ -74,7 +75,11 @@ test('removed site assets do not reappear from a previous site snapshot', () => 
       description: 'Superseded description',
     },
   } as unknown as HotelSettings;
-  const site = mapPublicSite(row, [], 0, 'https://example.test');
+  const site = mapPublicSite(
+    row,
+    mapHotelSettings(row, []),
+    'https://example.test',
+  );
   assert.equal(site.logo, null);
   assert.equal(site.hero.image.src, '');
   assert.equal(site.hero.headline, '');

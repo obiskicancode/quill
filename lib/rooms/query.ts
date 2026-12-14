@@ -110,9 +110,6 @@ export function stayProblem(q: RoomQuery, today: ISODate): string | null {
   return null;
 }
 
-export const totalGuests = (q: Pick<RoomQuery, 'adults' | 'children'>) =>
-  q.adults + q.children;
-
 /** "12 to 15 Nov", or "30 Oct to 2 Nov" across months. */
 export function formatRange(a: ISODate, b: ISODate): string {
   const da = fromISO(a);

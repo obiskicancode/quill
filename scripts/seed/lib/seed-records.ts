@@ -1,5 +1,3 @@
-import { and, eq } from 'drizzle-orm';
-
 import type { db } from '@/db';
 import { seedRecords } from '@/db/schema';
 
@@ -19,24 +17,4 @@ export async function recordSeed(
     .insert(seedRecords)
     .values({ tableName, rowId, seedName })
     .onConflictDoNothing();
-}
-
-export async function hasSeedRecord(
-  executor: SeedExecutor,
-  tableName: string,
-  rowId: string,
-  seedName: SeedName,
-): Promise<boolean> {
-  const [row] = await executor
-    .select({ id: seedRecords.id })
-    .from(seedRecords)
-    .where(
-      and(
-        eq(seedRecords.tableName, tableName),
-        eq(seedRecords.rowId, rowId),
-        eq(seedRecords.seedName, seedName),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
 }

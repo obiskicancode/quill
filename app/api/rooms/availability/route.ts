@@ -3,13 +3,15 @@ import { type NextRequest } from 'next/server';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { addDays, isValidDate, nightsBetween, zonedClock } from '@/lib/dates';
-import { getRoomTypesWithDetails } from '@/lib/db/queries/content-data';
+import {
+  getAvailabilityRooms,
+  getHotelRow,
+} from '@/lib/db/queries/content-data';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { fetchAvailability } from '@/lib/rooms/availability';
-import { getPricingSettings } from '@/lib/rooms/detail';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -32,12 +34,13 @@ export async function GET(req: NextRequest) {
   if (!isValidDate(checkIn) || !isValidDate(checkOut) || checkOut <= checkIn)
     return apiFail(422, ERROR_MESSAGES.INVALID_CALENDAR_RANGE);
 
-  const settings = await getPricingSettings();
-  const clock = zonedClock(new Date(), settings.timeZone);
+  const settings = await getHotelRow();
+  if (!settings) return apiFail(503, ERROR_MESSAGES.AVAILABILITY_UNAVAILABLE);
+  const clock = zonedClock(new Date(), settings.timezone);
   if (
     nightsBetween(checkIn, checkOut) > settings.maxNights ||
     checkIn < clock.today ||
-    checkIn > addDays(clock.today, settings.bookingWindowDays)
+    checkIn > addDays(clock.today, settings.maxAdvanceBookingDays)
   )
     return apiFail(422, ERROR_MESSAGES.INVALID_OR_UNSUPPORTED_STAY_DATES);
   const adults = Number(sp.get('adults') ?? 2);
@@ -54,15 +57,15 @@ export async function GET(req: NextRequest) {
   }
 
   // The client sends ids; the server decides which rooms exist and what they cost.
-  const wanted = (sp.get('rooms') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const allRooms = (await getRoomTypesWithDetails()).map((r) => r.room);
+  const wanted = new Set(
+    (sp.get('rooms') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const allRooms = await getAvailabilityRooms();
   const rooms =
-    wanted.length > 0
-      ? allRooms.filter((r) => wanted.includes(r.id))
-      : allRooms;
+    wanted.size > 0 ? allRooms.filter((r) => wanted.has(r.id)) : allRooms;
   if (rooms.length === 0)
     return apiFail(400, ERROR_MESSAGES.NO_ROOMS_FOR_DATES, {
       code: ERROR_CODES.ROOMS_REQUIRED,

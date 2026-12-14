@@ -15,6 +15,7 @@ import {
   roomTypes,
   sitePageRevisions,
   sitePages,
+  staffUsers,
   teamMembers,
   testimonials,
 } from '@/db/schema';
@@ -27,25 +28,41 @@ import type {
   NewFaq,
   NewGalleryImage,
   NewNearbyAttraction,
-  NewSitePage,
-  NewSitePageRevision,
   NewTeamMember,
   NewTestimonial,
   SitePage,
-  SitePageRevision,
   TeamMember,
   Testimonial,
 } from '@/db/types';
 import { checkGalleryImageDeleteDependencies } from '@/lib/content/delete-dependencies';
 import type { ContentHubSummary } from '@/types/content-admin.types';
 
-/** Lists site pages newest-first for the admin content table. */
-export async function listSitePages(): Promise<SitePage[]> {
-  return db.select().from(sitePages).orderBy(desc(sitePages.createdAt));
+export async function listPublishedPolicyPages(
+  slugs: readonly string[],
+): Promise<SitePage[]> {
+  return db
+    .select()
+    .from(sitePages)
+    .where(
+      and(
+        inArray(sitePages.slug, slugs),
+        eq(sitePages.template, 'policy'),
+        eq(sitePages.status, 'published'),
+      ),
+    );
 }
 
 /** Lists editable pages with the most recent revision editor in one query. */
 export async function listAdminSitePages() {
+  const latestRevision = db
+    .select({ firstName: staffUsers.firstName, lastName: staffUsers.lastName })
+    .from(sitePageRevisions)
+    .leftJoin(staffUsers, eq(staffUsers.id, sitePageRevisions.editedBy))
+    .where(eq(sitePageRevisions.pageId, sitePages.id))
+    .orderBy(desc(sitePageRevisions.createdAt), desc(sitePageRevisions.id))
+    .limit(1)
+    .as('latest_revision');
+
   return db
     .select({
       id: sitePages.id,
@@ -53,20 +70,11 @@ export async function listAdminSitePages() {
       title: sitePages.title,
       status: sitePages.status,
       updatedAt: sitePages.updatedAt,
-      editorFirstName: sql<string | null>`(
-        select staff.first_name from site_page_revisions revision
-        left join staff_users staff on staff.id = revision.edited_by
-        where revision.page_id = ${sitePages.id}
-        order by revision.created_at desc, revision.id desc limit 1
-      )`,
-      editorLastName: sql<string | null>`(
-        select staff.last_name from site_page_revisions revision
-        left join staff_users staff on staff.id = revision.edited_by
-        where revision.page_id = ${sitePages.id}
-        order by revision.created_at desc, revision.id desc limit 1
-      )`,
+      editorFirstName: latestRevision.firstName,
+      editorLastName: latestRevision.lastName,
     })
     .from(sitePages)
+    .leftJoinLateral(latestRevision, sql`true`)
     .orderBy(asc(sitePages.slug));
 }
 
@@ -151,14 +159,6 @@ export async function getTeamMemberById(
     .where(eq(teamMembers.id, id))
     .limit(1);
   return row ?? null;
-}
-
-/** Lists all testimonials in admin order. */
-export async function listAdminTestimonials(): Promise<Testimonial[]> {
-  return db
-    .select()
-    .from(testimonials)
-    .orderBy(asc(testimonials.sortOrder), asc(testimonials.createdAt));
 }
 
 /** Loads a testimonial by id, including inactive entries. */
@@ -404,51 +404,6 @@ export async function getSitePageBySlug(
   return row ?? null;
 }
 
-export async function getSitePageById(id: string): Promise<SitePage | null> {
-  const [row] = await db
-    .select()
-    .from(sitePages)
-    .where(eq(sitePages.id, id))
-    .limit(1);
-  return row ?? null;
-}
-
-export async function createSitePage(data: NewSitePage): Promise<SitePage> {
-  const [row] = await db.insert(sitePages).values(data).returning();
-  return row;
-}
-
-/** Updates a site page, refreshing `updatedAt`; null when it is missing. */
-export async function updateSitePage(
-  id: string,
-  data: Partial<NewSitePage>,
-): Promise<SitePage | null> {
-  const [row] = await db
-    .update(sitePages)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(sitePages.id, id))
-    .returning();
-  return row ?? null;
-}
-
-/** Lists a page's saved revisions, newest first. */
-export async function listSitePageRevisions(
-  pageId: string,
-): Promise<SitePageRevision[]> {
-  return db
-    .select()
-    .from(sitePageRevisions)
-    .where(eq(sitePageRevisions.pageId, pageId))
-    .orderBy(desc(sitePageRevisions.createdAt));
-}
-
-export async function addSitePageRevision(
-  data: NewSitePageRevision,
-): Promise<SitePageRevision> {
-  const [row] = await db.insert(sitePageRevisions).values(data).returning();
-  return row;
-}
-
 /** Lists facilities, active-only by default. */
 export async function listFacilities(activeOnly = true): Promise<Facility[]> {
   if (activeOnly) {
@@ -502,19 +457,6 @@ export async function updateFacility(
     .where(eq(facilities.id, id))
     .returning();
   return row ?? null;
-}
-
-/** Lists gallery images, active-only by default. */
-export async function listGalleryImages(
-  activeOnly = true,
-): Promise<GalleryImage[]> {
-  if (activeOnly) {
-    return db
-      .select()
-      .from(galleryImages)
-      .where(eq(galleryImages.isActive, true));
-  }
-  return db.select().from(galleryImages);
 }
 
 export async function createGalleryImage(
