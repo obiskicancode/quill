@@ -124,6 +124,11 @@ test(
     };
     Object.assign(process.env, env);
     const pool = new Pool({ connectionString: databaseUrl });
+    let droppingDatabase = false;
+    pool.on('error', (error: Error & { code?: string }) => {
+      if (droppingDatabase && error.code === '57P01') return;
+      throw error;
+    });
     let app: Awaited<ReturnType<typeof startIsolatedApp>> | undefined;
     const { closeDb, db } = await import('../db');
     try {
@@ -1544,6 +1549,7 @@ test(
       await pool.end();
       provider.closeAllConnections();
       await new Promise<void>((resolve) => provider.close(() => resolve()));
+      droppingDatabase = true;
       await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
       await admin.end();
     }
