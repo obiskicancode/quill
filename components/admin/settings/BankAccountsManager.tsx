@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -283,13 +284,13 @@ export function BankAccountsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-body font-semibold">
-            Receiving Bank Accounts
+            Bank accounts for transfers
           </h3>
           <p className="text-small text-muted-foreground">
-            Guests paying via bank transfer are given these details on checkout.
+            These details appear at checkout for bank transfers.
           </p>
         </div>
 
@@ -443,22 +444,25 @@ export function BankAccountsManager({
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>
-              {editingAccount?.id ? 'Edit Bank Account' : 'Add Bank Account'}
+              {editingAccount?.id ? 'Edit bank account' : 'Add bank account'}
             </DialogTitle>
             <DialogDescription>
-              Changes to receiving accounts will be logged and require security
-              confirmation.
+              Changes require password confirmation.
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            id="BankAccountsManager-form"
-            noValidate
-            onSubmit={handleSaveAccount}
-            className="space-y-4 py-2"
+          <DialogBody
+            className="space-y-4"
+            render={
+              <form
+                id="BankAccountsManager-form"
+                noValidate
+                onSubmit={handleSaveAccount}
+              />
+            }
           >
             <fieldset disabled={isSubmitting} className="contents">
               <div>
@@ -595,7 +599,7 @@ export function BankAccountsManager({
                 </>
               </div>
             </fieldset>
-          </form>
+          </DialogBody>
 
           <DialogFooter>
             <Button
@@ -617,26 +621,29 @@ export function BankAccountsManager({
       </Dialog>
 
       <Dialog open={stepUpOpen} onOpenChange={setStepUpOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
             <div className="mb-2 grid size-10 place-items-center rounded-full bg-destructive/10 text-destructive">
               <Lock className="size-5" />
             </div>
-            <DialogTitle>Confirm Password (Step-Up Security)</DialogTitle>
+            <DialogTitle>Confirm bank account change</DialogTitle>
             <DialogDescription>
-              Modifying hotel bank accounts is a sensitive financial action.
-              Re-enter your admin password to authenticate.
+              Enter your admin password to continue.
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            id="bank-step-up-form"
-            noValidate
-            onSubmit={handleVerifyStepUp}
-            className="py-2"
+          <DialogBody
+            className="space-y-4"
+            render={
+              <form
+                id="bank-step-up-form"
+                noValidate
+                onSubmit={handleVerifyStepUp}
+              />
+            }
           >
             <fieldset disabled={isVerifyingPassword} className="contents">
-              <Label htmlFor="stepUpPassword">Admin Password</Label>
+              <Label htmlFor="stepUpPassword">Admin password</Label>
               <>
                 <Input
                   aria-invalid={Boolean(
@@ -676,7 +683,7 @@ export function BankAccountsManager({
                 )}
               </>
             </fieldset>
-          </form>
+          </DialogBody>
 
           <DialogFooter>
             <Button

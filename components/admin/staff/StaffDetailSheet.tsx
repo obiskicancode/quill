@@ -292,18 +292,18 @@ export function StaffDetailSheet({
     >
       <SheetContent side="right" size="2xl">
         <SheetHeader className="flex-row items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 font-bold text-brand-ink">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-brand-ink">
             {staff.firstName[0]}
             {staff.lastName[0]}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <SheetTitle>{staff.fullName}</SheetTitle>
               <AdminStatusBadge tone={staffStatusTone(staff.status)}>
                 {statusLabel(staff.status)}
               </AdminStatusBadge>
             </div>
-            <SheetDescription className="text-caption">
+            <SheetDescription className="text-caption wrap-anywhere">
               {staff.email}
             </SheetDescription>
           </div>
@@ -325,12 +325,12 @@ export function StaffDetailSheet({
             className="space-y-4 rounded-control border border-line bg-paper/30 p-4"
             noValidate
           >
-            <h3 className="font-semibold text-ink">Account Profile</h3>
+            <h3 className="font-semibold text-ink">Profile</h3>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field
                 id="staff-first-name"
-                label="First Name"
+                label="First name"
                 error={errors.firstName?.message}
               >
                 {(a11y) => (
@@ -345,7 +345,7 @@ export function StaffDetailSheet({
               </Field>
               <Field
                 id="staff-last-name"
-                label="Last Name"
+                label="Last name"
                 error={errors.lastName?.message}
               >
                 {(a11y) => (
@@ -360,7 +360,7 @@ export function StaffDetailSheet({
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field id="staff-role" label="Role" error={errors.role?.message}>
                 {(a11y) => (
                   <Controller

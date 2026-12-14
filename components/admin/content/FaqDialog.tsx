@@ -2,7 +2,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, HelpCircle, X } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
@@ -10,7 +10,14 @@ import type { z } from 'zod';
 import { RichText } from '@/components/content/RichText';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -104,35 +111,22 @@ export function FaqDialog({
         if (!open && !isSubmitting) onClose();
       }}
     >
-      <DialogContent size="2xl" showCloseButton={false}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
-              <HelpCircle className="size-4" />
-            </div>
-            <DialogTitle
-              id="faq-dialog-title"
-              className="text-body font-semibold text-ink"
-            >
-              {isEditing ? 'Edit FAQ' : 'Add Frequently Asked Question'}
-            </DialogTitle>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            aria-label="Close FAQ dialog"
-            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? 'Edit FAQ' : 'Add Frequently Asked Question'}
+          </DialogTitle>
+        </DialogHeader>
 
-        <form
-          onSubmit={submitForm(handleSubmit)}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+        <DialogBody
+          className="space-y-4"
+          render={
+            <form
+              id="faq-form"
+              noValidate
+              onSubmit={submitForm(handleSubmit)}
+            />
+          }
         >
           <fieldset disabled={isSubmitting} className="contents">
             {error && (
@@ -251,32 +245,33 @@ export function FaqDialog({
                 }
               />
             </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClose}
-                disabled={isSubmitting}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSubmitting}
-                className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
-              >
-                {isSubmitting
-                  ? 'Saving...'
-                  : isEditing
-                    ? 'Save Changes'
-                    : 'Create FAQ'}
-              </Button>
-            </div>
           </fieldset>
-        </form>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="faq-form"
+            size="sm"
+            disabled={isSubmitting}
+            className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
+          >
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Create FAQ'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

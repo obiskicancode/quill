@@ -11,7 +11,6 @@ import {
   Search,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -28,7 +27,14 @@ import { ChoiceSelect } from '@/components/ui/choice-select';
 import { useConfirm } from '@/components/ui/confirm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
@@ -700,31 +706,19 @@ export default function GalleryAdminPage() {
             if (!open && !isSavingImage) setEditingImage(null);
           }}
         >
-          <SheetContent
-            size="md"
-            showCloseButton={false}
-            className="overflow-hidden"
-          >
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <SheetTitle className="text-small font-semibold text-ink">
-                Edit Photo Details
-              </SheetTitle>
-              <Button
-                aria-label="Close dialog"
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => setEditingImage(null)}
-                className="rounded-md p-1 text-muted-foreground hover:text-ink"
-              >
-                <X className="size-5" />
-              </Button>
-            </div>
-
-            <form
-              noValidate
-              onSubmit={handleSaveImageEdit}
-              className="flex-1 space-y-4 overflow-y-auto p-5 text-caption"
+          <SheetContent size="md" className="overflow-hidden">
+            <SheetHeader>
+              <SheetTitle>Edit photo</SheetTitle>
+            </SheetHeader>
+            <SheetBody
+              className="space-y-4"
+              render={
+                <form
+                  id="edit-gallery-photo"
+                  noValidate
+                  onSubmit={handleSaveImageEdit}
+                />
+              }
             >
               <fieldset disabled={isSavingImage} className="contents">
                 <div className="relative aspect-video overflow-hidden rounded-lg border border-line bg-muted">
@@ -739,9 +733,7 @@ export default function GalleryAdminPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="edit-alt">
-                    Alt Text (Required before publishing) *
-                  </Label>
+                  <Label htmlFor="edit-alt">Alt text</Label>
                   <>
                     <Input
                       {...form.register('altText')}
@@ -776,14 +768,10 @@ export default function GalleryAdminPage() {
                       </p>
                     )}
                   </>
-                  <p className="mt-1 text-caption text-muted-foreground">
-                    Tip: Describe what is visible (e.g. &quot;Spacious master
-                    bedroom with king-sized bed and city balcony view&quot;).
-                  </p>
                 </div>
 
                 <div>
-                  <Label htmlFor="edit-caption">Caption (Optional)</Label>
+                  <Label htmlFor="edit-caption">Caption</Label>
                   <>
                     <Textarea
                       {...form.register('caption')}
@@ -802,7 +790,7 @@ export default function GalleryAdminPage() {
                           shouldDirty: true,
                         })
                       }
-                      placeholder="Public caption shown under photo in lightbox..."
+                      placeholder="Public photo caption"
                       rows={2}
                       className="mt-1 w-full rounded-md border border-line bg-card p-2 text-caption"
                     />
@@ -1033,27 +1021,27 @@ export default function GalleryAdminPage() {
                     )}
                   </>
                 </div>
-
-                <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setEditingImage(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isSavingImage}
-                    size="sm"
-                    className="h-8 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
-                  >
-                    Save Changes
-                  </Button>
-                </div>
               </fieldset>
-            </form>
+            </SheetBody>
+            <SheetFooter className="flex-row flex-wrap justify-end border-t border-line pb-safe">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditingImage(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="edit-gallery-photo"
+                disabled={isSavingImage}
+                size="sm"
+                className="h-8 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
+              >
+                Save Changes
+              </Button>
+            </SheetFooter>
           </SheetContent>
         </Sheet>
       )}

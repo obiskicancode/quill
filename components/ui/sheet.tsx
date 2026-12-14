@@ -143,7 +143,7 @@ function SheetBody({
     props: mergeProps<'div'>(
       {
         className: cn(
-          'min-h-0 flex-1 overflow-y-auto p-5 empty:hidden',
+          'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-5 empty:hidden',
           className,
         ),
       },
@@ -173,7 +173,10 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('font-display text-h3 font-semibold text-ink', className)}
+      className={cn(
+        'font-display text-h3 font-semibold wrap-break-word text-ink',
+        className,
+      )}
       {...props}
     />
   );

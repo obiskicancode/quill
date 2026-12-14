@@ -44,10 +44,7 @@ export function PaymentsPanel({
 
   return (
     <>
-      <AdminCard
-        title="Payments and proofs"
-        description="Transaction records, provider references, and customer receipts."
-      >
+      <AdminCard title="Payments and proofs">
         {payments.length === 0 ? (
           <AdminEmpty title="No payment records">
             No payments have been recorded for this reservation.

@@ -3,14 +3,21 @@
 
 import NextImage from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AlertTriangle, Sparkles, Upload, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Upload, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ChoiceSelect } from '@/components/ui/choice-select';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -230,37 +237,24 @@ export function FacilityDialog({
         if (!open && !(isSubmitting || isUploading)) onClose();
       }}
     >
-      <DialogContent size="2xl" showCloseButton={false}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
-              <Sparkles className="size-4" />
-            </div>
-            <DialogTitle
-              id="facility-modal-title"
-              className="text-body font-semibold text-ink"
-            >
-              {isEditing
-                ? `Edit Facility: ${facility?.name}`
-                : 'Add New Facility'}
-            </DialogTitle>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-            aria-label="Close dialog"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing
+              ? `Edit Facility: ${facility?.name}`
+              : 'Add New Facility'}
+          </DialogTitle>
+        </DialogHeader>
 
-        <form
-          noValidate
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+        <DialogBody
+          className="space-y-4"
+          render={
+            <form
+              id="facility-form"
+              noValidate
+              onSubmit={form.handleSubmit(handleSubmit)}
+            />
+          }
         >
           <fieldset disabled={isSubmitting} className="contents">
             {Object.entries(errors)
@@ -703,7 +697,7 @@ export function FacilityDialog({
                   </label>
                 )}
 
-                <div className="min-w-[200px] flex-1">
+                <div className="min-w-0 flex-1">
                   <Label htmlFor="facility-alt" className="text-caption">
                     Alt Text{' '}
                     {isActive && imageUrl && (
@@ -743,8 +737,7 @@ export function FacilityDialog({
                   Publish on Public Website
                 </p>
                 <p className="text-caption text-muted-foreground">
-                  Published facilities appear on the public Amenities &
-                  Facilities page immediately.
+                  Appears on the Amenities page.
                 </p>
               </div>
               <Controller
@@ -752,39 +745,40 @@ export function FacilityDialog({
                 name="isActive"
                 render={({ field }) => (
                   <Switch
-                    aria-label="isActive"
+                    aria-label="Publish"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
                 )}
               />
             </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClose}
-                disabled={isSubmitting || isUploading}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSubmitting || (isSlugLocked && !confirmSlugChange)}
-                className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
-              >
-                {isSubmitting
-                  ? 'Saving...'
-                  : isEditing
-                    ? 'Save Changes'
-                    : 'Create Facility'}
-              </Button>
-            </div>
           </fieldset>
-        </form>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            disabled={isSubmitting || isUploading}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="facility-form"
+            size="sm"
+            disabled={isSubmitting || (isSlugLocked && !confirmSlugChange)}
+            className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
+          >
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Create Facility'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

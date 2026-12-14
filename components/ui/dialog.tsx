@@ -76,7 +76,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden text-small duration-100 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden text-small duration-100 outline-none data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95',
           dialogSurfaceClass[surface],
           dialogSizeClass[size],
           className,
@@ -114,7 +114,7 @@ function DialogBody({
     props: mergeProps<'div'>(
       {
         className: cn(
-          'min-h-0 flex-1 overflow-y-auto px-5 py-4 empty:hidden',
+          'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 empty:hidden',
           className,
         ),
       },
@@ -171,7 +171,10 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('font-display text-h3 font-semibold', className)}
+      className={cn(
+        'font-display text-h3 font-semibold wrap-break-word',
+        className,
+      )}
       {...props}
     />
   );

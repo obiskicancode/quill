@@ -359,7 +359,7 @@ export function ManualRefundsTab({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Field
                     id="payout-amount"
                     label="Amount Paid Out (₦)"
@@ -422,7 +422,7 @@ export function ManualRefundsTab({
                   </Field>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Field
                     id="payout-reference"
                     label="Payout Reference / Narration"

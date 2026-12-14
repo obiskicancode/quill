@@ -85,19 +85,19 @@ export function PaymentDetailDrawer({
         <SheetHeader>
           {payment ? (
             <>
-              <div className="flex items-center gap-2">
-                <SheetTitle>Payment Details</SheetTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <SheetTitle>Payment details</SheetTitle>
                 <AdminStatusBadge tone={paymentRecordTone(payment.status)}>
                   {statusLabel(payment.status)}
                 </AdminStatusBadge>
               </div>
-              <SheetDescription className="font-mono text-caption">
+              <SheetDescription className="font-mono text-caption wrap-anywhere">
                 {payment.reference}
               </SheetDescription>
             </>
           ) : (
             <>
-              <SheetTitle>Payment Details</SheetTitle>
+              <SheetTitle>Payment details</SheetTitle>
               <SheetDescription className="sr-only">
                 {error
                   ? 'Payment details could not be loaded.'
@@ -119,11 +119,11 @@ export function PaymentDetailDrawer({
                 }
               />
             ) : (
-              <AdminLoading label="Loading payment details..." />
+              <AdminLoading label="Loading payment…" />
             )
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-control border border-line bg-paper p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-paper p-4">
                 <div>
                   <span className="text-caption text-muted-foreground">
                     Amount
@@ -143,7 +143,7 @@ export function PaymentDetailDrawer({
               </div>
 
               <div className="space-y-2 rounded-control border border-line p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
                     Linked Reservation
                   </span>
@@ -168,7 +168,7 @@ export function PaymentDetailDrawer({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <span className="block text-caption text-muted-foreground">
                     Payment Type
@@ -246,7 +246,7 @@ export function PaymentDetailDrawer({
               )}
 
               <div className="space-y-3 rounded-control border border-line bg-paper/50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
                     Reconciliation
                   </span>

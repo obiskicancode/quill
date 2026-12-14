@@ -13,10 +13,7 @@ export function TimelineCard({
   history: ReservationStatusHistoryItem[];
 }) {
   return (
-    <AdminCard
-      title="Status timeline"
-      description="Audit trail of booking transitions and timestamps."
-    >
+    <AdminCard title="Status timeline">
       <div className="relative pl-6 before:absolute before:top-2 before:bottom-2 before:left-2.5 before:w-0.5 before:bg-line">
         <div className="space-y-5">
           {history.map((item) => {

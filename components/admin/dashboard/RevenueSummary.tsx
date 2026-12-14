@@ -71,7 +71,6 @@ export function RevenueSummary({
     <Reveal as="section">
       <AdminCard
         title="Revenue summary"
-        description="Gross payments minus refunds, bookings and rate metrics for property management."
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-muted-foreground">
             <span>All amounts in Nigerian Naira (₦).</span>

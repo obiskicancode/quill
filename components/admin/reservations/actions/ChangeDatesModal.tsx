@@ -410,7 +410,7 @@ export function ChangeDatesModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
           <Button
             type="button"
             variant="secondary"

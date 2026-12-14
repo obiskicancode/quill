@@ -220,7 +220,6 @@ export function BlocksListClient({
 
       <PageHeader
         title="Room blocks"
-        description="Manage administrative room blocks and maintenance holds."
         actions={
           <Button
             type="button"

@@ -38,8 +38,8 @@ export function SaveBar({
   }, [isDirty]);
 
   return (
-    <div className="sticky bottom-0 z-(--z-sticky) mt-8 bg-paper/95 py-3.5 pb-safe backdrop-blur-md">
-      <div className="flex flex-col flex-wrap gap-3 rounded-card border border-line bg-card p-4 shadow-raised sm:flex-row sm:items-center sm:justify-between">
+    <div className="sticky bottom-0 z-(--z-sticky) mt-6 bg-paper/95 py-3 pb-safe backdrop-blur-md">
+      <div className="flex flex-col gap-3 rounded-card border border-line bg-card p-3 shadow-raised sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
         <div
           className="min-w-0 flex-1 space-y-1"
           role="status"
@@ -77,7 +77,7 @@ export function SaveBar({
           )}
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:self-auto">
           {staleError && onReviewStale && (
             <Button
               type="button"

@@ -358,7 +358,7 @@ export function RateRuleDialog({
               )}
             </Field>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="rule-start-date"
                 label="Start Date *"
@@ -410,7 +410,7 @@ export function RateRuleDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="rule-adjustment-type"
                 label="Adjustment Type"
@@ -493,7 +493,7 @@ export function RateRuleDialog({
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="rule-min-nights"
                 label="Min Stay Nights (Optional)"
@@ -528,7 +528,7 @@ export function RateRuleDialog({
               </Field>
             </div>
 
-            <div className="grid grid-cols-2 items-center gap-4 pt-1">
+            <div className="grid items-center gap-4 pt-1 sm:grid-cols-2">
               <Field
                 id="rule-priority"
                 label="Priority Integer (Higher wins)"
@@ -544,7 +544,7 @@ export function RateRuleDialog({
                 )}
               </Field>
 
-              <div className="flex items-center gap-2.5 pt-5">
+              <div className="flex items-center gap-2.5 sm:pt-5">
                 <Controller
                   control={control}
                   name="isActive"

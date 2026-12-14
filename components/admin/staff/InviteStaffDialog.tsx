@@ -142,7 +142,7 @@ export function InviteStaffDialog({
               link to set their password and enrol in 2FA.
             </DialogDescription>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field
                 id="invite-first-name"
                 label="First Name"
@@ -194,7 +194,7 @@ export function InviteStaffDialog({
               )}
             </Field>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field id="invite-role" label="Role" error={errors.role?.message}>
                 {(a11y) => (
                   <Controller

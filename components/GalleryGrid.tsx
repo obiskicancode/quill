@@ -85,7 +85,7 @@ export function GalleryGrid({
                 placeholderColor={tile.placeholderColor}
                 className={cn(
                   'w-full rounded-card transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]',
-                  mosaic ? 'h-full' : 'aspect-[4/3]',
+                  mosaic ? 'h-full' : 'aspect-4/3',
                 )}
               />
             );

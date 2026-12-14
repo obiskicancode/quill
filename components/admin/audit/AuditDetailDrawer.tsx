@@ -79,34 +79,30 @@ export function AuditDetailDrawer({
       }}
     >
       <SheetContent side="right" size="xl">
-        <SheetHeader className="flex-row items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <SheetTitle>Audit Log Entry</SheetTitle>
+        <SheetHeader>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <SheetTitle>Audit entry</SheetTitle>
               <span className="rounded-sm border border-line bg-paper px-2 py-0.5 font-mono text-caption capitalize">
                 {audit.action}
               </span>
             </div>
-            <SheetDescription className="mt-0.5 font-mono text-caption">
+            <SheetDescription className="mt-0.5 font-mono text-caption wrap-anywhere">
               {audit.entity} • ID: {audit.entityId}
             </SheetDescription>
           </div>
         </SheetHeader>
 
         <SheetBody className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 rounded-control border border-line bg-paper/50 p-4 text-caption">
+          <div className="grid gap-3 rounded-control border border-line bg-paper/50 p-4 text-caption wrap-anywhere sm:grid-cols-2">
             <div>
-              <span className="block text-muted-foreground">
-                Timestamp (Hotel Local)
-              </span>
+              <span className="block text-muted-foreground">Hotel time</span>
               <span className="font-medium text-ink">
                 {formatHotelDateTime(audit.createdAt)}
               </span>
             </div>
             <div>
-              <span className="block text-muted-foreground">
-                Timestamp (UTC)
-              </span>
+              <span className="block text-muted-foreground">UTC</span>
               <span className="font-mono text-ink">{audit.utcTime}</span>
             </div>
             <div>
@@ -116,14 +112,16 @@ export function AuditDetailDrawer({
               </span>
             </div>
             <div>
-              <span className="block text-muted-foreground">Linked Entity</span>
+              <span className="block text-muted-foreground">
+                Related record
+              </span>
               {audit.entityLink && audit.isEntityAvailable ? (
                 <Link
                   href={audit.entityLink}
-                  className="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline"
+                  className="inline-flex min-w-0 items-center gap-1 font-semibold text-brand-ink hover:underline"
                 >
                   <span>{audit.entityRef || audit.entityId}</span>
-                  <ExternalLink className="size-3" />
+                  <ExternalLink className="size-3 shrink-0" />
                 </Link>
               ) : (
                 <span className="text-muted-foreground italic">
@@ -134,18 +132,14 @@ export function AuditDetailDrawer({
 
             {isOwner && audit.ipAddress && (
               <div>
-                <span className="block text-muted-foreground">
-                  IP Address (Owner Only)
-                </span>
+                <span className="block text-muted-foreground">IP address</span>
                 <span className="font-mono text-ink">{audit.ipAddress}</span>
               </div>
             )}
             {isOwner && audit.userAgent && (
-              <div className="col-span-2">
-                <span className="block text-muted-foreground">
-                  User Agent (Owner Only)
-                </span>
-                <span className="block truncate font-mono text-micro text-muted-foreground">
+              <div className="sm:col-span-2">
+                <span className="block text-muted-foreground">User agent</span>
+                <span className="block font-mono text-micro wrap-anywhere text-muted-foreground">
                   {audit.userAgent}
                 </span>
               </div>
@@ -155,7 +149,7 @@ export function AuditDetailDrawer({
           {audit.reason && (
             <div className="space-y-1 rounded-control border border-line p-4">
               <span className="text-caption font-semibold text-muted-foreground uppercase">
-                Staff Reason / Justification
+                Reason
               </span>
               <p className="text-ink">{audit.reason}</p>
             </div>
@@ -163,7 +157,7 @@ export function AuditDetailDrawer({
 
           <div className="space-y-3">
             <h3 className="flex items-center justify-between font-semibold text-ink">
-              <span>Field Changes</span>
+              <span>Field changes</span>
               <span className="text-caption font-normal text-muted-foreground">
                 {audit.diffs.length} field{audit.diffs.length === 1 ? '' : 's'}{' '}
                 modified
@@ -172,7 +166,7 @@ export function AuditDetailDrawer({
 
             {audit.diffs.length === 0 ? (
               <div className="rounded-control border border-dashed border-line p-4 text-center text-caption text-muted-foreground">
-                No state diff recorded for this operation.
+                No changes recorded.
               </div>
             ) : (
               <div className="space-y-2">

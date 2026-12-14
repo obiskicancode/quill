@@ -19,7 +19,6 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
@@ -55,9 +54,6 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
       <SheetContent side="right" size="lg" surface="paper">
         <SheetHeader>
           <SheetTitle>{formatLong(date)}</SheetTitle>
-          <SheetDescription className="text-caption">
-            Daily Front Desk Breakdown
-          </SheetDescription>
         </SheetHeader>
 
         <SheetBody className="space-y-6">
@@ -75,7 +71,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                 <div className="mb-2.5 flex items-center gap-2">
                   <BedDouble className="size-4 text-muted-foreground" />
                   <h3 className="text-small font-semibold tracking-wider text-ink uppercase">
-                    Available Units by Type
+                    Available rooms
                   </h3>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -84,7 +80,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                       key={type.roomTypeId}
                       className="rounded-control border border-line bg-muted/40 p-3"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-small font-medium text-ink">
                           {type.roomTypeName}
                         </span>
@@ -120,7 +116,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
               </section>
 
               <section>
-                <div className="mb-2.5 flex items-center justify-between">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ArrowDownLeft className="size-4 text-success" />
                     <h3 className="text-small font-semibold tracking-wider text-ink uppercase">
@@ -163,7 +159,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
               </section>
 
               <section>
-                <div className="mb-2.5 flex items-center justify-between">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <ArrowUpRight className="size-4 text-departures" />
                     <h3 className="text-small font-semibold tracking-wider text-ink uppercase">
@@ -207,7 +203,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
               </section>
 
               <section>
-                <div className="mb-2.5 flex items-center justify-between">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Users className="size-4 text-brand-ink" />
                     <h3 className="text-small font-semibold tracking-wider text-ink uppercase">
@@ -264,7 +260,7 @@ export function CalendarDayPanel({ date, onClose }: CalendarDayPanelProps) {
                         key={b.id}
                         className="rounded-control border border-line bg-muted/30 p-3"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-small font-medium text-ink">
                             Room #{b.roomNumber} ({b.roomTypeName})
                           </span>

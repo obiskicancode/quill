@@ -975,24 +975,23 @@ function ContactSettingsEditor({
               </div>
             </div>
           </Card>
-
-          <Card className="rounded-card border-line bg-card p-5 shadow-xs">
-            <SocialLinksManager
-              links={socialLinks}
-              onRefresh={refreshSocialLinks}
-            />
-          </Card>
-
-          <SaveBar
-            isDirty={isDirty}
-            isSaving={isSaving}
-            staleError={staleError}
-            onSave={handleSave}
-            onReviewStale={() => window.location.reload()}
-            scopeNote="Applies immediately to public website contact sections and booking confirmation vouchers."
-          />
         </fieldset>
       </form>
+
+      <Card className="rounded-card border-line bg-card p-5 shadow-xs">
+        <SocialLinksManager
+          links={socialLinks}
+          onRefresh={refreshSocialLinks}
+        />
+      </Card>
+
+      <SaveBar
+        isDirty={isDirty}
+        isSaving={isSaving}
+        staleError={staleError}
+        onSave={handleSave}
+        onReviewStale={() => window.location.reload()}
+      />
     </div>
   );
 }

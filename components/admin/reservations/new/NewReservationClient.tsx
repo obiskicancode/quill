@@ -548,10 +548,7 @@ export function NewReservationClient({
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <AdminCard
-              title="Stay and Room Selection"
-              description="Dates, guests, room category, and room allocation."
-            >
+            <AdminCard title="Stay and Room Selection">
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <Label className="text-small font-semibold text-ink">
@@ -798,10 +795,7 @@ export function NewReservationClient({
               </div>
             </AdminCard>
 
-            <AdminCard
-              title="Guest Information"
-              description="Primary contact and arrival details."
-            >
+            <AdminCard title="Guest Information">
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <Label
@@ -1005,10 +999,7 @@ export function NewReservationClient({
             </AdminCard>
 
             {extrasCatalog.length > 0 && (
-              <AdminCard
-                title="Add-on Extras"
-                description="Optional amenities and hotel services."
-              >
+              <AdminCard title="Add-on Extras">
                 <div className="divide-y divide-line">
                   {extrasCatalog.map((extra) => {
                     const quantity =
@@ -1064,10 +1055,7 @@ export function NewReservationClient({
             )}
 
             {isManagerOrOwner && (
-              <AdminCard
-                title="Staff Discount (Manager / Owner)"
-                description="Apply special courtesy or partner discount."
-              >
+              <AdminCard title="Staff Discount (Manager / Owner)">
                 <div className="space-y-4">
                   <Label
                     htmlFor="discount-toggle-checkbox"
@@ -1193,10 +1181,7 @@ export function NewReservationClient({
               </AdminCard>
             )}
 
-            <AdminCard
-              title="Payment & Booking Mode"
-              description="Choose initial reservation status and payment handling."
-            >
+            <AdminCard title="Payment & Booking Mode">
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <p

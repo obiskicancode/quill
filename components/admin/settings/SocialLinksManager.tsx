@@ -10,6 +10,7 @@ import { ServiceError } from '@/app/api/services/base.service';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -117,8 +118,8 @@ export function SocialLinksManager({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-body font-semibold">Social Media Links</Label>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-body font-semibold">Social links</h3>
         {availablePlatforms.length > 0 && (
           <Button
             type="button"
@@ -136,9 +137,9 @@ export function SocialLinksManager({
         {links.map((link) => (
           <div
             key={link.id}
-            className="flex items-center justify-between rounded-control border border-line bg-card p-3 text-small"
+            className="flex items-center justify-between gap-3 rounded-control border border-line bg-card p-3 text-small"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
               <span className="text-caption font-semibold tracking-wider uppercase">
                 {link.platform}
               </span>
@@ -146,7 +147,7 @@ export function SocialLinksManager({
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="max-w-xs truncate text-muted-foreground underline hover:text-ink"
+                className="truncate text-muted-foreground underline hover:text-ink"
               >
                 {link.url}
               </a>
@@ -157,7 +158,7 @@ export function SocialLinksManager({
               size="icon-sm"
               type="button"
               onClick={() => handleDeleteLink(link.id)}
-              className="inline-flex size-8 items-center justify-center rounded-control text-destructive hover:bg-destructive/10"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-destructive hover:bg-destructive/10"
               aria-label={`Remove ${link.platform} link`}
             >
               <Trash2 className="size-4" />
@@ -173,19 +174,23 @@ export function SocialLinksManager({
       </div>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Add Social Profile</DialogTitle>
+            <DialogTitle>Add social link</DialogTitle>
             <DialogDescription>
-              One link allowed per supported platform. Must start with https://.
+              Use one HTTPS link per platform.
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            id="social-link-form"
-            noValidate
-            onSubmit={form.handleSubmit(handleAddLink)}
-            className="space-y-4 py-2"
+          <DialogBody
+            className="space-y-4"
+            render={
+              <form
+                id="social-link-form"
+                noValidate
+                onSubmit={form.handleSubmit(handleAddLink)}
+              />
+            }
           >
             <fieldset disabled={isSubmitting} className="contents">
               <div>
@@ -225,15 +230,19 @@ export function SocialLinksManager({
                   placeholder="https://instagram.com/quillapartments"
                   className="mt-1 min-h-11"
                 />
+                {form.formState.errors.url && (
+                  <p
+                    id="social-url-error"
+                    role="alert"
+                    className="mt-1 text-caption text-destructive"
+                  >
+                    {form.formState.errors.url.message}
+                  </p>
+                )}
               </div>
             </fieldset>
-          </form>
+          </DialogBody>
 
-          {form.formState.errors.url && (
-            <p id="social-url-error" role="alert" className="text-destructive">
-              {form.formState.errors.url.message}
-            </p>
-          )}
           <DialogFooter>
             <Button
               type="button"
@@ -247,7 +256,7 @@ export function SocialLinksManager({
               form="social-link-form"
               loading={isSubmitting}
             >
-              Add Link
+              Add link
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -661,27 +661,27 @@ function PaymentsSettingsEditor({
               </p>
             </div>
           </Card>
-
-          <Card className="rounded-card border-line bg-card p-5 shadow-xs">
-            <BankAccountsManager
-              accounts={bankAccounts}
-              readOnly={isReadOnlyManager}
-              onRefresh={refreshBanks}
-            />
-          </Card>
-
-          <SaveBar
-            isDirty={isDirty}
-            isSaving={isSaving}
-            staleError={staleError}
-            onSave={handleSave}
-            onReviewStale={() => window.location.reload()}
-            readOnly={isReadOnlyManager}
-            readOnlyMessage="Only owners have permissions to modify payment and bank settings."
-            scopeNote="Applies to new bookings. Existing bookings keep the rules they were made under."
-          />
         </fieldset>
       </form>
+
+      <Card className="rounded-card border-line bg-card p-5 shadow-xs">
+        <BankAccountsManager
+          accounts={bankAccounts}
+          readOnly={isReadOnlyManager}
+          onRefresh={refreshBanks}
+        />
+      </Card>
+
+      <SaveBar
+        isDirty={isDirty}
+        isSaving={isSaving}
+        staleError={staleError}
+        onSave={handleSave}
+        onReviewStale={() => window.location.reload()}
+        readOnly={isReadOnlyManager}
+        readOnlyMessage="Only owners have permissions to modify payment and bank settings."
+        scopeNote="Applies to new bookings only."
+      />
     </div>
   );
 }

@@ -17,7 +17,15 @@ import {
 } from '@/components/ui/attachment';
 import { Button } from '@/components/ui/button';
 import { ChoiceSelect } from '@/components/ui/choice-select';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/toast';
@@ -165,39 +173,22 @@ export function GalleryUploadModal({
         if (!open && !isUploading) onClose();
       }}
     >
-      <DialogContent size="xl" showCloseButton={false}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
-              <UploadCloud className="size-4" />
-            </div>
-            <div>
-              <DialogTitle className="text-body font-semibold text-ink">
-                Upload Gallery Photos
-              </DialogTitle>
-              <p className="text-caption text-muted-foreground">
-                Up to {MAX_GALLERY_BATCH_SIZE} photos at a time
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            onClick={onClose}
-            disabled={isUploading}
-            aria-label="Close upload dialog"
-            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
-
-        <form
-          id="gallery-upload-form"
-          noValidate
-          onSubmit={handleStartUpload}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+      <DialogContent size="xl">
+        <DialogHeader>
+          <DialogTitle>Upload photos</DialogTitle>
+          <DialogDescription>
+            Up to {MAX_GALLERY_BATCH_SIZE} photos per upload.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody
+          className="space-y-4"
+          render={
+            <form
+              id="gallery-upload-form"
+              noValidate
+              onSubmit={handleStartUpload}
+            />
+          }
         >
           <fieldset disabled={isUploading} className="contents">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -435,14 +426,12 @@ export function GalleryUploadModal({
             )}
 
             <p className="text-caption text-muted-foreground">
-              Note: New uploads start as drafts with category &quot;other&quot;
-              and an empty alt text marker. Before publishing, you can add alt
-              text and captions in the photo details sheet.
+              Add alt text in the photo details before publishing.
             </p>
           </fieldset>
-        </form>
+        </DialogBody>
 
-        <div className="flex items-center justify-end gap-2 border-t border-line bg-muted/30 px-5 py-3">
+        <DialogFooter>
           <Button
             type="button"
             variant="secondary"
@@ -464,7 +453,7 @@ export function GalleryUploadModal({
               ? 'Processing Photos...'
               : `Upload ${queuedFiles.length} Photo(s)`}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

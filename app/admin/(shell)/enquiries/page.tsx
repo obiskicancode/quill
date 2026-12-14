@@ -177,7 +177,6 @@ export default function EnquiriesInboxPage() {
     >
       <PageHeader
         title="Enquiries"
-        description="Booking enquiries and general guest questions received from the website."
         actions={
           <Button
             variant="secondary"

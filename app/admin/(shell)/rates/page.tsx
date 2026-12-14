@@ -22,7 +22,7 @@ export default async function AdminRatesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Rate rules"
-        description="Set up seasonal uplifts, weekend rules, and extended stay discounts. Existing reservations keep their locked snapshot."
+        description="New rate rules apply to future bookings."
       />
       <RateRulesClient initialRules={initialRules} roomTypes={roomTypes} />
     </div>

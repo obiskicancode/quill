@@ -56,8 +56,7 @@ export function ActionModal({
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <AlertTitle>Reservation updated elsewhere</AlertTitle>
             <div className="col-start-2 mt-1">
-              Another staff member modified this booking while you were
-              reviewing. Please refresh to load the latest details.
+              Reload the reservation before saving.
               {onRefresh && (
                 <Button
                   type="button"
@@ -66,7 +65,7 @@ export function ActionModal({
                   onClick={onRefresh}
                   className="mt-2"
                 >
-                  Refresh latest data
+                  Reload reservation
                 </Button>
               )}
             </div>

@@ -3,13 +3,20 @@
 
 import Image from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Upload, Users, X } from 'lucide-react';
+import { AlertCircle, Upload, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -167,35 +174,22 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
         if (!open && !(isSubmitting || isUploading)) onClose();
       }}
     >
-      <DialogContent size="2xl" showCloseButton={false}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
-              <Users className="size-4" />
-            </div>
-            <DialogTitle
-              id="team-dialog-title"
-              className="text-body font-semibold text-ink"
-            >
-              {isEditing ? 'Edit Team Member' : 'Add Team Member'}
-            </DialogTitle>
-          </div>
-          <Button
-            aria-label="Close dialog"
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? 'Edit Team Member' : 'Add Team Member'}
+          </DialogTitle>
+        </DialogHeader>
 
-        <form
-          noValidate
-          onSubmit={form.handleSubmit(handleSubmit)}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+        <DialogBody
+          className="space-y-4"
+          render={
+            <form
+              id="team-member-form"
+              noValidate
+              onSubmit={form.handleSubmit(handleSubmit)}
+            />
+          }
         >
           <fieldset disabled={isSubmitting} className="contents">
             {Object.entries(errors)
@@ -384,39 +378,40 @@ export function TeamDialog({ member, isOpen, onClose }: TeamDialogProps) {
                 name="isActive"
                 render={({ field }) => (
                   <Switch
-                    aria-label="isActive"
+                    aria-label="Publish"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
                 )}
               />
             </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClose}
-                disabled={isSubmitting || isUploading}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isSubmitting || isUploading}
-                className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
-              >
-                {isSubmitting
-                  ? 'Saving...'
-                  : isEditing
-                    ? 'Save Changes'
-                    : 'Create Member'}
-              </Button>
-            </div>
           </fieldset>
-        </form>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            disabled={isSubmitting || isUploading}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="team-member-form"
+            size="sm"
+            disabled={isSubmitting || isUploading}
+            className="min-h-9 bg-primary px-4 text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
+          >
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+                ? 'Save changes'
+                : 'Create Member'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

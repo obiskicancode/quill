@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -903,18 +904,18 @@ function StayRulesEditor({
             staleError={staleError}
             onSave={handleSave}
             onReviewStale={() => window.location.reload()}
-            scopeNote="Applies to new guest quotes and bookings. Existing bookings retain their original rules."
+            scopeNote="Applies to new quotes and bookings."
           />
         </fieldset>
       </form>
 
       <Dialog open={tzModalOpen} onOpenChange={setTzModalOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
             <div className="mb-2 grid size-10 place-items-center rounded-full bg-warning/10 text-warning">
               <AlertTriangle className="size-5" />
             </div>
-            <DialogTitle>Confirm Timezone Change</DialogTitle>
+            <DialogTitle>Change timezone</DialogTitle>
             <DialogDescription>
               Changing the hotel timezone from{' '}
               <strong>{originalTimezone}</strong> to{' '}
@@ -923,15 +924,11 @@ function StayRulesEditor({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-1 rounded-control border-line bg-paper p-3 text-caption text-muted-foreground">
-            <p>
-              <strong>Example shift:</strong>
+          <DialogBody>
+            <p className="rounded-control bg-muted p-3 text-muted-foreground">
+              A same-day cutoff at 18:00 will follow local time in {pendingTz}.
             </p>
-            <p>
-              Same-day cut-off at 18:00 will now close according to {pendingTz}{' '}
-              wall clock time instead of {originalTimezone}.
-            </p>
-          </div>
+          </DialogBody>
 
           <DialogFooter>
             <Button
@@ -942,7 +939,7 @@ function StayRulesEditor({
               Keep {originalTimezone}
             </Button>
             <Button type="button" onClick={confirmTimezone}>
-              Confirm Timezone Change
+              Change timezone
             </Button>
           </DialogFooter>
         </DialogContent>

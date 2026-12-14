@@ -13,8 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useConfirm } from '@/components/ui/confirm';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -203,8 +203,7 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
         <div>
           <h2 className="font-display text-h3 font-bold">Alert Recipients</h2>
           <p className="text-small text-muted-foreground">
-            Staff members and desks notified of new bookings and incoming
-            website enquiries.
+            Choose who receives booking and enquiry alerts.
           </p>
         </div>
 
@@ -339,20 +338,21 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
           if (!isSubmitting) setIsDialogOpen(open);
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>
-              {editingId ? 'Edit Recipient' : 'Add Alert Recipient'}
+              {editingId ? 'Edit recipient' : 'Add recipient'}
             </DialogTitle>
-            <DialogDescription>
-              Configure who receives automated emails and staff notifications.
-            </DialogDescription>
           </DialogHeader>
-          <form
-            id="RecipientsClient-form"
-            noValidate
-            onSubmit={handleSave}
-            className="space-y-4 py-2"
+          <DialogBody
+            className="space-y-4"
+            render={
+              <form
+                id="RecipientsClient-form"
+                noValidate
+                onSubmit={handleSave}
+              />
+            }
           >
             <fieldset disabled={isSubmitting} className="contents">
               <div>
@@ -486,7 +486,7 @@ export function RecipientsClient({ initialRecipients }: RecipientsClientProps) {
                 </div>
               </div>
             </fieldset>
-          </form>
+          </DialogBody>
           <DialogFooter>
             <Button
               type="button"

@@ -2,12 +2,17 @@
 'use client';
 
 import { formatDistanceToNow } from 'date-fns';
-import { History, RotateCcw, X } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { usePageRevisions } from '@/hooks/services/admin/use-content';
 import { cn } from '@/lib/utils';
@@ -107,40 +112,13 @@ export function RevisionDrawer({
           if (!open && !isRestoring) onClose();
         }}
       >
-        <SheetContent
-          size="2xl"
-          showCloseButton={false}
-          className="overflow-hidden"
-        >
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              <div className="rounded-md bg-primary/10 p-2 text-brand-ink">
-                <History className="size-4" />
-              </div>
-              <div>
-                <SheetTitle className="text-body font-semibold text-ink">
-                  Revision History
-                </SheetTitle>
-                <p className="text-caption text-muted-foreground">
-                  Review past saves, compare line differences, or restore
-                  previous versions (up to 50 kept).
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              onClick={onClose}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-              aria-label="Close revision drawer"
-            >
-              <X className="size-5" />
-            </Button>
-          </div>
+        <SheetContent size="2xl" className="overflow-hidden">
+          <SheetHeader>
+            <SheetTitle>Revision history</SheetTitle>
+          </SheetHeader>
 
-          <div className="grid flex-1 overflow-hidden md:grid-cols-5">
-            <div className="space-y-1.5 overflow-y-auto border-r border-line bg-muted/50 p-3 md:col-span-2">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,2fr)] overflow-hidden md:grid-cols-5 md:grid-rows-1">
+            <div className="min-h-0 space-y-1.5 overflow-y-auto border-b border-line bg-muted/50 px-4 py-3 md:col-span-2 md:border-r md:border-b-0">
               {revisionsQuery.isError ? (
                 <p role="alert">
                   Could not load revisions.{' '}
@@ -180,20 +158,20 @@ export function RevisionDrawer({
                       onClick={() => setSelectedRevision(rev)}
                       className={cn(
                         'h-auto whitespace-normal',
-                        `w-full rounded-lg p-2.5 text-left text-caption transition-all ${
+                        `w-full rounded-lg p-2.5 text-left text-caption transition-all [&>div]:min-w-0 ${
                           isSelected
                             ? 'border border-primary/40 bg-card shadow-xs'
                             : 'border border-transparent text-muted-foreground hover:bg-card/60'
                         }`,
                       )}
                     >
-                      <div className="flex items-center justify-between font-semibold text-ink">
+                      <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-ink">
                         <span>Version #{revisions.length - idx}</span>
                         <span className="text-caption text-muted-foreground">
                           {formattedTime}
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center gap-1.5 text-caption text-muted-foreground">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-caption wrap-anywhere text-muted-foreground">
                         <span>{rev.editorName || 'Automated / System'}</span>
                         {rev.note && <span>• {rev.note}</span>}
                       </div>
@@ -203,14 +181,12 @@ export function RevisionDrawer({
               )}
             </div>
 
-            <div className="flex flex-col overflow-hidden bg-card md:col-span-3">
+            <div className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-card md:col-span-3">
               {selectedRevision ? (
                 <>
-                  <div className="flex items-center justify-between border-b border-line bg-muted/30 px-4 py-3">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-muted/30 px-4 py-3">
                     <div className="text-caption">
-                      <span className="text-muted-foreground">
-                        Viewing version saved on{' '}
-                      </span>
+                      <span className="text-muted-foreground">Saved </span>
                       <strong className="text-ink">
                         {new Date(selectedRevision.createdAt).toLocaleString(
                           'en-GB',
@@ -226,17 +202,17 @@ export function RevisionDrawer({
                       className="min-h-8 gap-1.5 bg-primary text-caption font-semibold text-primary-foreground hover:bg-brand-hover"
                     >
                       <RotateCcw className="size-3.5" />
-                      Restore this version
+                      Restore version
                     </Button>
                   </div>
 
-                  <div className="flex-1 space-y-1 overflow-y-auto p-4 font-mono text-caption">
+                  <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-4 font-mono text-caption wrap-anywhere">
                     <div className="mb-3 font-sans text-caption text-muted-foreground">
                       <span className="mr-3 font-semibold text-destructive">
-                        - Red: Content in this revision
+                        - Saved revision
                       </span>
                       <span className="font-semibold text-success">
-                        + Green: Current unsaved changes
+                        + Current editor text
                       </span>
                     </div>
 

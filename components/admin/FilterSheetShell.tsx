@@ -45,7 +45,7 @@ export function FilterSheetShell({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className={cn('max-h-[85vh] rounded-t-card', hiddenBelow)}
+        className={cn('max-h-[85dvh] rounded-t-card', hiddenBelow)}
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
@@ -54,14 +54,14 @@ export function FilterSheetShell({
             className="text-caption font-semibold text-muted-foreground"
           >
             {resultCount === undefined
-              ? 'Counting matching results…'
-              : `${resultCount} matching ${resultNoun}${resultCount === 1 ? '' : 's'}.`}
+              ? 'Loading results…'
+              : `${resultCount} ${resultNoun}${resultCount === 1 ? '' : 's'}`}
           </p>
         </SheetHeader>
 
         <SheetBody className="space-y-4">{children}</SheetBody>
 
-        <SheetFooter className="flex-row items-center border-t border-line">
+        <SheetFooter className="flex-row flex-wrap items-center border-t border-line pb-safe">
           <Button
             type="button"
             variant="secondary"

@@ -485,7 +485,7 @@ function CancellationSettingsEditor({
             staleError={staleError}
             onSave={handleSave}
             onReviewStale={() => window.location.reload()}
-            scopeNote="Applies to new bookings only. Each booking keeps a permanent snapshot of the policy it was made under."
+            scopeNote="Applies to new bookings only."
           />
         </fieldset>
       </form>

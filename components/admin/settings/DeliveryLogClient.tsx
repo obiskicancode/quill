@@ -449,9 +449,9 @@ export function DeliveryLogClient({
       </Card>
 
       <Dialog open={bulkRetryOpen} onOpenChange={setBulkRetryOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="md">
           <DialogHeader>
-            <DialogTitle>Resend Failed Notifications?</DialogTitle>
+            <DialogTitle>Resend failed notifications?</DialogTitle>
             <DialogDescription>
               This will retry submissions or create new sends for confirmed
               failures matching the current filter that have not exceeded the

@@ -10,7 +10,6 @@ import {
   Mail,
   MessageSquare,
   Send,
-  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -18,7 +17,14 @@ import type { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -290,36 +296,19 @@ export function ReplyModal({
         if (!open && !isSending) onClose();
       }}
     >
-      <DialogContent size="2xl" showCloseButton={false}>
-        <div className="flex items-center justify-between border-b border-line bg-muted/50 px-6 py-4">
-          <div>
-            <DialogTitle
-              id="reply-modal-title"
-              className="font-display text-h3 text-foreground"
-            >
-              Reply to {enquiry.name}
-            </DialogTitle>
-            <p className="mt-0.5 text-caption text-muted-foreground">
-              Enquiry ID: {enquiry.id.slice(0, 8)} • Type: {enquiry.type}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            aria-label="Close reply panel"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
-
-        <form
-          id="enquiry-reply-form"
-          noValidate
-          onSubmit={handleSendEmail}
-          className="flex-1 space-y-5 overflow-y-auto p-6"
+      <DialogContent size="2xl">
+        <DialogHeader>
+          <DialogTitle>Reply to {enquiry.name}</DialogTitle>
+        </DialogHeader>
+        <DialogBody
+          className="space-y-4"
+          render={
+            <form
+              id="enquiry-reply-form"
+              noValidate
+              onSubmit={handleSendEmail}
+            />
+          }
         >
           <fieldset disabled={isSending} className="contents">
             <div className="flex items-start gap-2.5 rounded-lg border border-departures/60 bg-departures/60 p-3 text-caption text-departures">
@@ -579,9 +568,9 @@ export function ReplyModal({
               </div>
             )}
           </fieldset>
-        </form>
+        </DialogBody>
 
-        <div className="flex items-center justify-between border-t border-line bg-muted/50 px-6 py-4">
+        <DialogFooter className="flex-col-reverse sm:justify-between">
           <Button
             variant="ghost"
             size="sm"
@@ -606,12 +595,12 @@ export function ReplyModal({
               ) : (
                 <>
                   <Send className="size-3.5" />
-                  Send Email Reply
+                  Send email
                 </>
               )}
             </Button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -635,13 +624,13 @@ export function ReplyModal({
                 ) : (
                   <>
                     <CheckCircle className="size-3.5" />
-                    Mark as Sent
+                    Mark as sent
                   </>
                 )}
               </Button>
             </div>
           )}
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

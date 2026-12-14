@@ -285,7 +285,6 @@ function TrackingSettingsEditor({
             staleError={staleError}
             onSave={handleSave}
             onReviewStale={() => window.location.reload()}
-            scopeNote="Applies to the public website upon consent acceptance."
           />
         </fieldset>
       </form>

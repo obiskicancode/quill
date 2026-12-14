@@ -11,10 +11,7 @@ export function AuditLogCard({
   if (!auditLogs) return null;
 
   return (
-    <AdminCard
-      title="Audit trail"
-      description="Administrative actions and staff activity records."
-    >
+    <AdminCard title="Audit trail">
       {auditLogs.length === 0 ? (
         <AdminEmpty title="No audit entries">
           No staff actions have been logged on this booking yet.
