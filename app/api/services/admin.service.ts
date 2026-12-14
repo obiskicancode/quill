@@ -654,7 +654,7 @@ class AdminService extends BaseService {
   }
 
   createReservation(body: CreateReservationInput) {
-    return this.httpPost<CreateReservationInput, ReservationDetail>(
+    return this.httpPost<CreateReservationInput, Pick<ReservationDetail, 'id'>>(
       '/reservations',
       body,
     );
@@ -696,49 +696,49 @@ class AdminService extends BaseService {
   }
 
   updateDetails(id: string, body: EditDetailsInput) {
-    return this.httpPatch<EditDetailsInput, ReservationDetail>(
+    return this.httpPatch<EditDetailsInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/details`,
       body,
     );
   }
 
   reassignRoom(id: string, body: ReassignRoomInput) {
-    return this.httpPost<ReassignRoomInput, ReservationDetail>(
+    return this.httpPost<ReassignRoomInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/reassign-room`,
       body,
     );
   }
 
   recordPayment(id: string, body: RecordPaymentInput) {
-    return this.httpPost<RecordPaymentInput, ReservationDetail>(
+    return this.httpPost<RecordPaymentInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/payments`,
       body,
     );
   }
 
   verifyTransfer(id: string, paymentId: string, body: VerifyTransferInput) {
-    return this.httpPost<VerifyTransferInput, ReservationDetail>(
+    return this.httpPost<VerifyTransferInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/verify`,
       body,
     );
   }
 
   rejectTransfer(id: string, paymentId: string, body: VerifyTransferInput) {
-    return this.httpPost<VerifyTransferInput, ReservationDetail>(
+    return this.httpPost<VerifyTransferInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/reject`,
       body,
     );
   }
 
   approveReservation(id: string, body: ApproveDeclineInput) {
-    return this.httpPost<ApproveDeclineInput, ReservationDetail>(
+    return this.httpPost<ApproveDeclineInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/approve`,
       body,
     );
   }
 
   declineReservation(id: string, body: ApproveDeclineInput) {
-    return this.httpPost<ApproveDeclineInput, ReservationDetail>(
+    return this.httpPost<ApproveDeclineInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/decline`,
       body,
     );
@@ -772,7 +772,7 @@ class AdminService extends BaseService {
   }
 
   changeDates(id: string, body: changeDatesInput) {
-    return this.httpPost<changeDatesInput, ReservationDetail>(
+    return this.httpPost<changeDatesInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/change-dates`,
       body,
     );
@@ -788,21 +788,21 @@ class AdminService extends BaseService {
   }
 
   cancelReservation(id: string, body: CancelInput) {
-    return this.httpPost<CancelInput, ReservationDetail>(
+    return this.httpPost<CancelInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/cancel`,
       body,
     );
   }
 
   issueRefund(id: string, body: RefundInput) {
-    return this.httpPost<RefundInput, ReservationDetail>(
+    return this.httpPost<RefundInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/refunds`,
       body,
     );
   }
 
   markNoShow(id: string, body: NoShowInput) {
-    return this.httpPost<NoShowInput, ReservationDetail>(
+    return this.httpPost<NoShowInput, unknown>(
       `/reservations/${encodeURIComponent(id)}/no-show`,
       body,
     );

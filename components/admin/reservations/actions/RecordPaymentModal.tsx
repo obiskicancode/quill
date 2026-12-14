@@ -62,7 +62,7 @@ interface RecordPaymentModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -103,7 +103,7 @@ export function RecordPaymentModal({
     setError(null);
 
     try {
-      const updated = await recordPayment.mutateAsync({
+      await recordPayment.mutateAsync({
         id: reservation.id,
         body: {
           amountMinor: Math.round(Number.parseFloat(input.amountNaira) * 100),
@@ -116,7 +116,7 @@ export function RecordPaymentModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.PAYMENT_RECORDED);
+      onSuccess(SUCCESS_MESSAGES.PAYMENT_RECORDED);
       onClose();
     } catch (caught) {
       setError(

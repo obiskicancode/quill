@@ -36,7 +36,7 @@ interface ReassignRoomModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -99,7 +99,7 @@ export function ReassignRoomModal({
     setError(null);
 
     try {
-      const updated = await reassignRoom.mutateAsync({
+      await reassignRoom.mutateAsync({
         id: reservation.id,
         body: {
           roomId: input.roomId,
@@ -109,7 +109,7 @@ export function ReassignRoomModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.ROOM_REASSIGNED);
+      onSuccess(SUCCESS_MESSAGES.ROOM_REASSIGNED);
       onClose();
     } catch (caught) {
       setError(

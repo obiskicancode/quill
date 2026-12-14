@@ -84,7 +84,7 @@ interface VerifyTransferModalProps {
   onClose: () => void;
   reservation: ReservationDetail;
   payment: ReservationPaymentItem;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -146,14 +146,13 @@ export function VerifyTransferModal({
               idempotencyKey: crypto.randomUUID(),
             };
 
-      const updated = await verifyTransfer.mutateAsync({
+      await verifyTransfer.mutateAsync({
         id: reservation.id,
         paymentId: payment.id,
         body,
       });
 
       onSuccess(
-        updated,
         input.action === 'verify'
           ? SUCCESS_MESSAGES.TRANSFER_VERIFIED
           : SUCCESS_MESSAGES.TRANSFER_REJECTED,

@@ -30,7 +30,7 @@ interface EditDetailsModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -68,7 +68,7 @@ export function EditDetailsModal({
     setError(null);
 
     try {
-      const updated = await updateDetails.mutateAsync({
+      await updateDetails.mutateAsync({
         id: reservation.id,
         body: {
           fullName: input.fullName.trim(),
@@ -83,7 +83,7 @@ export function EditDetailsModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.RESERVATION_UPDATED);
+      onSuccess(SUCCESS_MESSAGES.RESERVATION_UPDATED);
       onClose();
     } catch (caught) {
       setError(

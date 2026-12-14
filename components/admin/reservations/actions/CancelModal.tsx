@@ -66,7 +66,7 @@ interface CancelModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onSuccess: (updated: ReservationDetail, message?: string) => void;
+  onSuccess: (message: string) => void;
   onRefresh: () => void;
 }
 
@@ -133,7 +133,7 @@ export function CancelModal({
     setError(null);
 
     try {
-      const updated = await cancelReservation.mutateAsync({
+      await cancelReservation.mutateAsync({
         id: reservation.id,
         body: {
           refundAmountMinor: Math.round(
@@ -150,7 +150,7 @@ export function CancelModal({
         },
       });
 
-      onSuccess(updated, SUCCESS_MESSAGES.RESERVATION_CANCELLED);
+      onSuccess(SUCCESS_MESSAGES.RESERVATION_CANCELLED);
       onClose();
     } catch (caught) {
       setError(

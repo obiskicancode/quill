@@ -20,7 +20,6 @@ import type {
   RecordPaymentInput,
   RefundInput,
   ResendConfirmationInput,
-  ReservationDetail,
   VerifyTransferInput,
 } from '@/types/reservation.types';
 
@@ -40,12 +39,11 @@ type AvailableRoomsParams = Parameters<
   typeof adminService.getAvailableRooms
 >[0];
 
-function updateReservationCaches(
+// Commands return database rows, not the role-filtered reservation detail.
+function invalidateRelatedReservationQueries(
   queryClient: QueryClient,
   id: string,
-  updated: ReservationDetail,
 ) {
-  queryClient.setQueryData(queryKeys.admin.reservations.detail(id), updated);
   void queryClient.invalidateQueries({
     queryKey: queryKeys.admin.reservations.lists(),
   });
@@ -59,27 +57,6 @@ function updateReservationCaches(
   });
   void queryClient.invalidateQueries({
     queryKey: queryKeys.admin.reservations.availableRooms('').slice(0, 3),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.calendar.all,
-  });
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.dashboard.all,
-  });
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.payments.all,
-  });
-}
-
-function invalidateReservationDetail(queryClient: QueryClient, id: string) {
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.reservations.detail(id),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.reservations.lists(),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.admin.reservations.neighbors(id, '').slice(0, 4),
   });
   void queryClient.invalidateQueries({
     queryKey: queryKeys.admin.calendar.all,
@@ -157,33 +134,26 @@ export function useApproveDeclineReservation() {
     }: {
       id: string;
       body: ApproveDeclineInput;
-    }): Promise<ReservationDetail> => {
-      const response =
-        body.action === 'approve'
-          ? await adminService.approveReservation(id, body)
-          : await adminService.declineReservation(id, body);
-      return response.data;
+    }) => {
+      if (body.action === 'approve') {
+        await adminService.approveReservation(id, body);
+      } else {
+        await adminService.declineReservation(id, body);
+      }
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
 export function useCancelReservation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      body,
-    }: {
-      id: string;
-      body: CancelInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.cancelReservation(id, body);
-      return response.data;
+    mutationFn: async ({ id, body }: { id: string; body: CancelInput }) => {
+      await adminService.cancelReservation(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -196,12 +166,11 @@ export function useChangeReservationDates() {
     }: {
       id: string;
       body: changeDatesInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.changeDates(id, body);
-      return response.data;
+    }) => {
+      await adminService.changeDates(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -214,30 +183,22 @@ export function useUpdateReservationDetails() {
     }: {
       id: string;
       body: EditDetailsInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.updateDetails(id, body);
-      return response.data;
+    }) => {
+      await adminService.updateDetails(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
 export function useMarkReservationNoShow() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      body,
-    }: {
-      id: string;
-      body: NoShowInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.markNoShow(id, body);
-      return response.data;
+    mutationFn: async ({ id, body }: { id: string; body: NoShowInput }) => {
+      await adminService.markNoShow(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -250,12 +211,11 @@ export function useReassignReservationRoom() {
     }: {
       id: string;
       body: ReassignRoomInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.reassignRoom(id, body);
-      return response.data;
+    }) => {
+      await adminService.reassignRoom(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -268,30 +228,22 @@ export function useRecordReservationPayment() {
     }: {
       id: string;
       body: RecordPaymentInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.recordPayment(id, body);
-      return response.data;
+    }) => {
+      await adminService.recordPayment(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
 export function useIssueReservationRefund() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      body,
-    }: {
-      id: string;
-      body: RefundInput;
-    }): Promise<ReservationDetail> => {
-      const response = await adminService.issueRefund(id, body);
-      return response.data;
+    mutationFn: async ({ id, body }: { id: string; body: RefundInput }) => {
+      await adminService.issueRefund(id, body);
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -306,15 +258,15 @@ export function useVerifyReservationTransfer() {
       id: string;
       paymentId: string;
       body: VerifyTransferInput;
-    }): Promise<ReservationDetail> => {
-      const response =
-        body.action === 'verify'
-          ? await adminService.verifyTransfer(id, paymentId, body)
-          : await adminService.rejectTransfer(id, paymentId, body);
-      return response.data;
+    }) => {
+      if (body.action === 'verify') {
+        await adminService.verifyTransfer(id, paymentId, body);
+      } else {
+        await adminService.rejectTransfer(id, paymentId, body);
+      }
     },
-    onSuccess: (updated) =>
-      updateReservationCaches(queryClient, updated.id, updated),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
 
@@ -328,10 +280,9 @@ export function useResendReservationConfirmation() {
       id: string;
       body: ResendConfirmationInput;
     }) => {
-      const response = await adminService.resendConfirmation(id, body);
-      return response.data;
+      await adminService.resendConfirmation(id, body);
     },
-    onSuccess: (_data, variables) =>
-      invalidateReservationDetail(queryClient, variables.id),
+    onSuccess: (_data, { id }) =>
+      invalidateRelatedReservationQueries(queryClient, id),
   });
 }
