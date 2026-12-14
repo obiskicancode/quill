@@ -1037,7 +1037,7 @@ export function CheckoutFlow({
         </aside>
       </div>
       {showBar && (
-        <MobileActionBar>
+        <MobileActionBar reserveFabSpace={false}>
           <ActionBarAmount
             label={payment.mode === 'pay_at_hotel' ? 'Pay at hotel' : 'Due now'}
             amount={formatMinor(
