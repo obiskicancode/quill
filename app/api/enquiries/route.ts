@@ -10,6 +10,7 @@ import {
 } from '@/lib/db/repositories/idempotency.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp } from '@/lib/http/request';
+import { queueEnquiryAcknowledgement } from '@/lib/notifications/guest-events';
 import { queueStaffEnquiryAlert } from '@/lib/notifications/staff-alerts';
 import { rateLimit } from '@/lib/rate-limit';
 import { fieldErrorsFrom } from '@/schemas/checkout.schema';
@@ -131,6 +132,13 @@ export async function POST(req: Request) {
       },
       contactForm,
     );
+
+    await queueEnquiryAcknowledgement(tx, {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      responseHours,
+    });
 
     const response: EnquiryResponse = {
       reference: referenceOf(row.id),

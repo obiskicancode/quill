@@ -6,6 +6,7 @@ import {
   prepareExpiry,
   preparePaymentVerification,
 } from '../booking/lifecycle';
+import { queueArrivalReminders } from '../notifications/guest-events';
 import { prepareNotification } from '../notifications/worker';
 import { prepareProviderRefund } from '../payments/refund-worker';
 import { prunePublicImages } from '../storage/public-image-cleanup';
@@ -37,6 +38,7 @@ export const taskHandlers: QueueHandlers = {
       return runJobs({
         expiredHolds: () => expireStaleHolds(),
         expiredChanges: () => expireStaleChanges(),
+        arrivalReminders: () => queueArrivalReminders(),
         detachedPublicImages: () => prunePublicImages(),
       });
     if (!['hold-expiry', 'change-expiry'].includes(job.name))

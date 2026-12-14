@@ -17,6 +17,7 @@ import {
 import { addDays, fromISO, zonedClock } from '@/lib/dates';
 import { getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinor } from '@/lib/format';
+import { queueDepartureThankYou } from '@/lib/notifications/guest-events';
 import type {
   ActivityEvent,
   AttentionItem,
@@ -879,6 +880,8 @@ export async function checkOutReservation(
       reason: 'Staff check-out via dashboard quick action',
       changedBy: staffUserId,
     });
+
+    await queueDepartureThankYou(tx, current);
 
     await tx.insert(auditLogs).values({
       actorId: staffUserId,
