@@ -113,7 +113,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       );
       assert.equal(
         await count(pool, 'SELECT count(*)::int AS count FROM site_pages'),
-        9,
+        11,
       );
       assert.equal(
         await count(
@@ -142,7 +142,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       );
       assert.equal(
         await count(pool, 'SELECT count(*)::int AS count FROM site_pages'),
-        9,
+        11,
       );
       assert.equal(
         await count(
@@ -543,7 +543,7 @@ describe('Seed bootstrap, demo and reset integration', () => {
       );
       assert.equal(
         await count(pool, 'SELECT count(*)::int AS count FROM site_pages'),
-        9,
+        11,
       );
       assert.equal(
         await count(
