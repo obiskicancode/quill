@@ -249,9 +249,13 @@ test('staff email outbox for first booking confirmations and enquiry submissions
       assert.equal(await isGuestEventObsolete(notice), true);
     }
   } finally {
-    await closeDb();
-    await pool.end();
-    await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);
-    await admin.end();
+    try {
+      await Promise.all([closeDb(), pool.end()]);
+      // pg can resolve pool.end() before the server finishes closing sessions.
+      // A normal drop lets those sessions exit without sending them SIGTERM.
+      await admin.query(`DROP DATABASE "${database}"`);
+    } finally {
+      await admin.end();
+    }
   }
 });
