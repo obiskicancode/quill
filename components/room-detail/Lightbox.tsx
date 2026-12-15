@@ -215,14 +215,14 @@ export function Lightbox({
                 ))}
               </div>
               {count > 1 && (
-                <>
+                <div className="pointer-events-none absolute inset-x-3 top-1/2 z-10 hidden -translate-y-1/2 justify-between md:flex">
                   <Button
                     variant="secondary"
                     size="icon"
                     aria-label="Previous photo"
                     disabled={settledIndex === 0}
                     onClick={() => goTo(settledIndex - 1)}
-                    className="absolute top-1/2 left-3 z-10 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
+                    className="pointer-events-auto size-12 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30"
                   >
                     <ChevronLeft className="size-6" aria-hidden />
                   </Button>
@@ -232,11 +232,11 @@ export function Lightbox({
                     aria-label="Next photo"
                     disabled={settledIndex === count - 1}
                     onClick={() => goTo(settledIndex + 1)}
-                    className="absolute top-1/2 right-3 z-10 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
+                    className="pointer-events-auto size-12 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30"
                   >
                     <ChevronRight className="size-6" aria-hidden />
                   </Button>
-                </>
+                </div>
               )}
             </div>
           </div>
