@@ -2,7 +2,13 @@
 
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -10,7 +16,7 @@ import type { RoomGalleryImage } from '@/types/rooms.types';
 
 interface LightboxProps {
   roomName: string;
-  images: RoomGalleryImage[];
+  images: (RoomGalleryImage & { previewSrc?: string })[];
   open: boolean;
   startIndex: number;
   index?: number;
@@ -21,8 +27,6 @@ interface LightboxProps {
   onIndexChange?: (index: number) => void;
   /** "slash" shows 4 / 24; "of" shows 4 of 24. */
   counter?: 'slash' | 'of';
-  /** Only mount the current photo and the next one (instead of both neighbours). */
-  preloadNext?: boolean;
 }
 
 /**
@@ -39,30 +43,65 @@ export function Lightbox({
   returnFocusTo,
   onIndexChange,
   counter = 'slash',
-  preloadNext = false,
 }: LightboxProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [localIndex, setIndex] = useState(startIndex);
-  const index = controlledIndex ?? localIndex;
+  const [settledIndex, setSettledIndex] = useState(startIndex);
+  const [nearbyIndex, setNearbyIndex] = useState(startIndex);
+  const settledRef = useRef(startIndex);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const count = images.length;
+  const requestedIndex = controlledIndex ?? startIndex;
 
-  useEffect(() => {
-    if (!open) return;
-    const frame = requestAnimationFrame(() => {
-      setIndex(startIndex);
-      const track = trackRef.current;
-      if (
-        track &&
-        Math.round(track.scrollLeft / track.clientWidth) === startIndex
-      )
-        return;
-      track?.scrollTo({
-        left: startIndex * (trackRef.current?.clientWidth ?? 0),
+  const nearestIndex = useCallback(
+    (track: HTMLDivElement) =>
+      Math.max(
+        0,
+        Math.min(count - 1, Math.round(track.scrollLeft / track.clientWidth)),
+      ),
+    [count],
+  );
+
+  // Opening a photo or following a URL change positions the track. A URL
+  // update from this track's own settled swipe must never reposition it.
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!open || !track || !track.clientWidth) return;
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    settledRef.current = requestedIndex;
+    setSettledIndex(requestedIndex);
+    setNearbyIndex(requestedIndex);
+    if (Math.abs(track.scrollLeft - requestedIndex * track.clientWidth) > 1) {
+      track.scrollTo({
+        left: requestedIndex * track.clientWidth,
         behavior: 'auto',
       });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, startIndex]);
+    }
+  }, [open, requestedIndex]);
+
+  const settle = useCallback(() => {
+    const track = trackRef.current;
+    if (!track?.clientWidth) return;
+    const next = nearestIndex(track);
+    setNearbyIndex(next);
+    if (settledRef.current === next) return;
+    settledRef.current = next;
+    setSettledIndex(next);
+    onIndexChange?.(next);
+  }, [nearestIndex, onIndexChange]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!open || !track) return;
+    track.addEventListener('scrollend', settle);
+    return () => {
+      track.removeEventListener('scrollend', settle);
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+    };
+  }, [open, settle]);
 
   const goTo = useCallback(
     (next: number) => {
@@ -92,8 +131,10 @@ export function Lightbox({
         showCloseButton={false}
         finalFocus={() => returnFocusTo}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') goTo(index - 1);
-          if (e.key === 'ArrowRight') goTo(index + 1);
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            goTo(settledIndex + (e.key === 'ArrowLeft' ? -1 : 1));
+          }
         }}
         className="on-dark h-dvh max-h-none w-screen max-w-none bg-ink p-0 text-white sm:max-w-none"
       >
@@ -103,8 +144,8 @@ export function Lightbox({
               <DialogTitle className="sr-only">{roomName} photos</DialogTitle>
               <p aria-live="polite" className="text-small tabular-nums">
                 {counter === 'of'
-                  ? `${index + 1} of ${count}`
-                  : `${index + 1} / ${count}`}
+                  ? `${settledIndex + 1} of ${count}`
+                  : `${settledIndex + 1} / ${count}`}
               </p>
               <Button
                 variant="ghost"
@@ -120,23 +161,17 @@ export function Lightbox({
             <div className="relative min-h-0 flex-1">
               <div
                 ref={trackRef}
-                onScroll={() => {
-                  const t = trackRef.current;
-                  if (t && t.clientWidth) {
-                    const next = Math.max(
-                      0,
-                      Math.min(
-                        count - 1,
-                        Math.round(t.scrollLeft / t.clientWidth),
-                      ),
-                    );
-                    if (next !== index) {
-                      setIndex(next);
-                      onIndexChange?.(next);
-                    }
+                onScroll={(event) => {
+                  const track = event.currentTarget;
+                  if (!track.clientWidth) return;
+                  setNearbyIndex(nearestIndex(track));
+                  if (!('onscrollend' in track)) {
+                    if (timer.current !== null) clearTimeout(timer.current);
+                    timer.current = setTimeout(settle, 160);
                   }
                 }}
-                className="scrollbar-hidden flex h-full snap-x snap-mandatory overflow-x-auto"
+                data-slot="photo-viewer-track"
+                className="scrollbar-hidden flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
               >
                 {images.map((img, i) => (
                   <figure
@@ -144,19 +179,33 @@ export function Lightbox({
                     role="group"
                     aria-roledescription="slide"
                     aria-label={`${i + 1} of ${count}`}
-                    className="flex h-full w-full shrink-0 snap-center flex-col"
+                    className="flex h-full w-full shrink-0 snap-center snap-always flex-col"
                   >
                     <div className="relative min-h-0 flex-1">
-                      {(preloadNext
-                        ? i === index || i === index + 1
-                        : Math.abs(i - index) <= 1) && (
-                        <Image
-                          src={img.src}
-                          alt={img.alt}
-                          fill
-                          sizes="100vw"
-                          className="object-contain"
-                        />
+                      {Math.abs(i - nearbyIndex) <= 1 && (
+                        <>
+                          {img.previewSrc && img.previewSrc !== img.src && (
+                            <Image
+                              src={img.previewSrc}
+                              alt=""
+                              aria-hidden
+                              fill
+                              sizes="50vw"
+                              loading="eager"
+                              draggable={false}
+                              className="pointer-events-none object-contain"
+                            />
+                          )}
+                          <Image
+                            src={img.src}
+                            alt={img.alt}
+                            fill
+                            sizes="100vw"
+                            loading="eager"
+                            draggable={false}
+                            className="pointer-events-none object-contain"
+                          />
+                        </>
                       )}
                     </div>
                     <figcaption className="min-h-14 px-5 py-3 text-center text-small text-white/90">
@@ -171,9 +220,9 @@ export function Lightbox({
                     variant="secondary"
                     size="icon"
                     aria-label="Previous photo"
-                    disabled={index === 0}
-                    onClick={() => goTo(index - 1)}
-                    className="absolute top-1/2 left-3 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
+                    disabled={settledIndex === 0}
+                    onClick={() => goTo(settledIndex - 1)}
+                    className="absolute top-1/2 left-3 z-10 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
                   >
                     <ChevronLeft className="size-6" aria-hidden />
                   </Button>
@@ -181,9 +230,9 @@ export function Lightbox({
                     variant="secondary"
                     size="icon"
                     aria-label="Next photo"
-                    disabled={index === count - 1}
-                    onClick={() => goTo(index + 1)}
-                    className="absolute top-1/2 right-3 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
+                    disabled={settledIndex === count - 1}
+                    onClick={() => goTo(settledIndex + 1)}
+                    className="absolute top-1/2 right-3 z-10 hidden size-12 -translate-y-1/2 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30 md:inline-flex"
                   >
                     <ChevronRight className="size-6" aria-hidden />
                   </Button>
