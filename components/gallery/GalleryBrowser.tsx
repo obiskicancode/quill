@@ -273,6 +273,7 @@ export function GalleryBrowser({ images, roomTypes }: GalleryBrowserProps) {
         roomName="Gallery"
         images={filtered.map((i) => ({
           src: i.url,
+          previewSrc: i.thumbnailUrl,
           alt: i.altText,
           caption: i.caption,
         }))}
@@ -280,7 +281,6 @@ export function GalleryBrowser({ images, roomTypes }: GalleryBrowserProps) {
         startIndex={Math.max(0, index)}
         index={Math.max(0, index)}
         counter="of"
-        preloadNext
         returnFocusTo={triggerEl}
         onIndexChange={(next) => {
           if (lightboxOpen)
