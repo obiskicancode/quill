@@ -2,13 +2,7 @@
 
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -44,8 +38,9 @@ export function Lightbox({
   onIndexChange,
   counter = 'slash',
 }: LightboxProps) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [settledIndex, setSettledIndex] = useState(startIndex);
+  // Dialog portals can mount their children after the viewer's first render.
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
+  const positionedTrack = useRef<HTMLDivElement | null>(null);
   const [nearbyIndex, setNearbyIndex] = useState(startIndex);
   const settledRef = useRef(startIndex);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,14 +59,19 @@ export function Lightbox({
   // Opening a photo or following a URL change positions the track. A URL
   // update from this track's own settled swipe must never reposition it.
   useLayoutEffect(() => {
-    const track = trackRef.current;
     if (!open || !track || !track.clientWidth) return;
+    if (
+      positionedTrack.current === track &&
+      settledRef.current === requestedIndex
+    ) {
+      return;
+    }
+    positionedTrack.current = track;
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
     }
     settledRef.current = requestedIndex;
-    setSettledIndex(requestedIndex);
     setNearbyIndex(requestedIndex);
     if (Math.abs(track.scrollLeft - requestedIndex * track.clientWidth) > 1) {
       track.scrollTo({
@@ -79,33 +79,23 @@ export function Lightbox({
         behavior: 'auto',
       });
     }
-  }, [open, requestedIndex]);
+  }, [open, requestedIndex, track]);
 
-  const settle = useCallback(() => {
-    const track = trackRef.current;
-    if (!track?.clientWidth) return;
+  function settle(track: HTMLDivElement) {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (!track.isConnected || !track.clientWidth) return;
     const next = nearestIndex(track);
     setNearbyIndex(next);
     if (settledRef.current === next) return;
     settledRef.current = next;
-    setSettledIndex(next);
     onIndexChange?.(next);
-  }, [nearestIndex, onIndexChange]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!open || !track) return;
-    track.addEventListener('scrollend', settle);
-    return () => {
-      track.removeEventListener('scrollend', settle);
-      if (timer.current !== null) clearTimeout(timer.current);
-      timer.current = null;
-    };
-  }, [open, settle]);
+  }
 
   const goTo = useCallback(
     (next: number) => {
-      const track = trackRef.current;
       if (!track) return;
       const target = Math.max(0, Math.min(count - 1, next));
       const reduce = window.matchMedia(
@@ -116,7 +106,7 @@ export function Lightbox({
         behavior: reduce ? 'auto' : 'smooth',
       });
     },
-    [count],
+    [count, track],
   );
 
   return (
@@ -133,7 +123,7 @@ export function Lightbox({
         onKeyDown={(e) => {
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
-            goTo(settledIndex + (e.key === 'ArrowLeft' ? -1 : 1));
+            goTo(nearbyIndex + (e.key === 'ArrowLeft' ? -1 : 1));
           }
         }}
         className="on-dark h-dvh max-h-none w-screen max-w-none bg-ink p-0 text-white sm:max-w-none"
@@ -144,8 +134,8 @@ export function Lightbox({
               <DialogTitle className="sr-only">{roomName} photos</DialogTitle>
               <p aria-live="polite" className="text-small tabular-nums">
                 {counter === 'of'
-                  ? `${settledIndex + 1} of ${count}`
-                  : `${settledIndex + 1} / ${count}`}
+                  ? `${nearbyIndex + 1} of ${count}`
+                  : `${nearbyIndex + 1} / ${count}`}
               </p>
               <Button
                 variant="ghost"
@@ -160,14 +150,15 @@ export function Lightbox({
 
             <div className="relative min-h-0 flex-1">
               <div
-                ref={trackRef}
+                ref={setTrack}
+                onScrollEnd={(event) => settle(event.currentTarget)}
                 onScroll={(event) => {
                   const track = event.currentTarget;
                   if (!track.clientWidth) return;
                   setNearbyIndex(nearestIndex(track));
                   if (!('onscrollend' in track)) {
                     if (timer.current !== null) clearTimeout(timer.current);
-                    timer.current = setTimeout(settle, 160);
+                    timer.current = setTimeout(() => settle(track), 160);
                   }
                 }}
                 data-slot="photo-viewer-track"
@@ -220,8 +211,8 @@ export function Lightbox({
                     variant="secondary"
                     size="icon"
                     aria-label="Previous photo"
-                    disabled={settledIndex === 0}
-                    onClick={() => goTo(settledIndex - 1)}
+                    disabled={nearbyIndex === 0}
+                    onClick={() => goTo(nearbyIndex - 1)}
                     className="pointer-events-auto size-12 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30"
                   >
                     <ChevronLeft className="size-6" aria-hidden />
@@ -230,8 +221,8 @@ export function Lightbox({
                     variant="secondary"
                     size="icon"
                     aria-label="Next photo"
-                    disabled={settledIndex === count - 1}
-                    onClick={() => goTo(settledIndex + 1)}
+                    disabled={nearbyIndex === count - 1}
+                    onClick={() => goTo(nearbyIndex + 1)}
                     className="pointer-events-auto size-12 rounded-full bg-ink/70 text-white hover:bg-ink hover:text-white disabled:opacity-30"
                   >
                     <ChevronRight className="size-6" aria-hidden />

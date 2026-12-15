@@ -51,7 +51,10 @@ function ContactCard({
   );
 }
 
-const link = cn(textLinkRecipe, 'inline-flex min-h-11 items-center');
+const link = cn(
+  textLinkRecipe,
+  'block min-h-11 w-fit max-w-full content-center wrap-anywhere',
+);
 
 export async function ContactCards() {
   const s = await getHotelSettings();
