@@ -753,6 +753,8 @@ class AdminService extends BaseService {
             totalMinor: number;
           };
         };
+        fingerprint: string;
+        version: string;
         currentRoomAvailable: boolean;
         candidateRooms: {
           id: string;

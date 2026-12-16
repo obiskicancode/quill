@@ -161,7 +161,6 @@ export type ApproveDeclineInput = z.infer<typeof approveDeclineSchema>;
 export const changeDatesQuoteSchema = z.object({
   checkIn: z.iso.date(),
   checkOut: z.iso.date(),
-  extraBed: z.boolean().optional(),
 });
 
 export type ChangeDatesQuoteInput = z.infer<typeof changeDatesQuoteSchema>;
@@ -170,8 +169,7 @@ export const changeDatesSchema = z.object({
   checkIn: z.iso.date(),
   checkOut: z.iso.date(),
   roomId: z.uuid().optional(),
-  overrideRules: z.boolean().default(false),
-  overrideReason: z.string().optional(),
+  quoteFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   version: z.string().min(1, ERROR_MESSAGES.VERSION_REQUIRED),
   idempotencyKey: z.string().min(8),
 });

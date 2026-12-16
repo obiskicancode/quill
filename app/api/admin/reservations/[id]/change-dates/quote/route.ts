@@ -2,13 +2,14 @@ import { NextRequest } from 'next/server';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
-import { buildCheckoutQuote } from '@/lib/checkout/quote';
+import { loadStoredReservation } from '@/lib/booking/store';
 import { zonedClock } from '@/lib/dates';
-import { checkBlockConflicts } from '@/lib/db/repositories/calendar-admin.repo';
 import { getReservationAdminDetail } from '@/lib/db/repositories/reservations.repo';
-import { getRoomTypeById } from '@/lib/db/repositories/rooms.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
-import { listAvailableRoomsForStay } from '@/lib/reservations/admin-commands';
+import {
+  listAvailableRoomsForStay,
+  quoteStaffDateChange,
+} from '@/lib/reservations/admin-commands';
 import { changeDatesQuoteSchema } from '@/schemas/reservation.schema';
 
 export const dynamic = 'force-dynamic';
@@ -45,41 +46,28 @@ export async function POST(
 
   if (!res) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
 
-  const roomType = await getRoomTypeById(res.roomTypeId);
-  if (!roomType) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
-
-  const { checkIn, checkOut, extraBed } = parsed.data;
+  const { checkIn, checkOut } = parsed.data;
 
   try {
-    const conflicts = await checkBlockConflicts({
-      roomIds: [res.roomId],
-      startDate: checkIn,
-      endDate: checkOut,
-      excludeReservationId: id,
+    const stored = await loadStoredReservation(res.reference);
+    if (!stored) return apiFail(404, ERROR_MESSAGES.RESERVATION_NOT_FOUND);
+    if (stored.version !== res.updatedAt)
+      return apiFail(409, ERROR_MESSAGES.RESERVATION_VERSION_CONFLICT);
+    if (stored.pendingChange)
+      return apiFail(409, ERROR_MESSAGES.DATE_CHANGE_AWAITING_PAYMENT);
+    const { quote, fingerprint } = await quoteStaffDateChange(stored, {
+      checkIn,
+      checkOut,
     });
-
-    const currentRoomAvailable = conflicts.ok;
-
     const candidateRooms = await listAvailableRoomsForStay(
       res.roomTypeId,
       checkIn,
       checkOut,
       id,
     );
-
-    const quote = await buildCheckoutQuote({
-      room: roomType.slug,
-      checkIn,
-      checkOut,
-      adults: res.adults,
-      children: res.children,
-      extraBed: extraBed ?? false,
-      extras: [],
-    });
-
-    if (quote.status !== 'ok') {
-      return apiFail(400, ERROR_MESSAGES.PRICING_QUOTE_ERROR(quote.status));
-    }
+    const currentRoomAvailable = candidateRooms.some(
+      (room) => room.id === res.roomId,
+    );
 
     const newTotalMinor = quote.breakdown.totalMinor;
     const currentPaid = res.amountPaidMinor - res.amountRefundedMinor;
@@ -88,6 +76,8 @@ export async function POST(
 
     return apiOk({
       quote,
+      fingerprint,
+      version: stored.version,
       currentRoomAvailable,
       candidateRooms,
       comparison: {
