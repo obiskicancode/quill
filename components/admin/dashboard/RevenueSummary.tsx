@@ -78,18 +78,18 @@ export function RevenueSummary({
         <Tabs
           value={selectedRange}
           onValueChange={(val) => val && onRangeChange(val as RevenueRange)}
-          className="mb-6 gap-0"
+          className="@container mb-6 gap-0"
         >
           <TabsList
             variant="line"
             aria-label="Revenue time periods"
-            className="h-auto w-full flex-wrap justify-start gap-3 border-b border-line p-0"
+            className="grid w-full grid-cols-2 gap-3 border-b border-line p-0 group-data-[orientation=horizontal]/tabs:h-auto @md:grid-cols-4"
           >
             {PAYMENT_REPORT_PRESETS.map((preset) => (
               <TabsTrigger
                 key={preset}
                 value={preset}
-                className="min-h-11 px-1 pb-2.5 text-small font-semibold"
+                className="h-auto min-h-11 px-1 pb-2.5 text-small font-semibold"
               >
                 {PAYMENT_REPORT_LABELS[preset]}
               </TabsTrigger>
