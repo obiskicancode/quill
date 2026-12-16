@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   checkPayoutIdempotency,
+  computePaymentSummary,
   reconcilePayment,
   unreconcilePayment,
   validateManualRefundPayout,
@@ -10,6 +11,34 @@ import {
 } from '../lib/payments/reconciliation';
 
 describe('Payments & Reconciliation Helpers', () => {
+  it('does not count pending bank refunds as incoming transfers', () => {
+    const createdAt = '2026-01-01T12:00:00.000Z';
+    const incoming: RawPaymentRecord = {
+      id: 'incoming',
+      type: 'deposit',
+      status: 'pending',
+      method: 'bank_transfer',
+      provider: 'bank_transfer',
+      amountMinor: 200_000,
+      reconciled: false,
+      createdAt,
+    };
+    const result = computePaymentSummary({
+      currentPayments: [
+        incoming,
+        { ...incoming, id: 'refund-due', type: 'refund', amountMinor: 80_000 },
+      ],
+      range: {
+        from: '2026-01-01T00:00:00.000Z',
+        to: '2026-01-02T00:00:00.000Z',
+        label: 'Test range',
+      },
+    });
+    assert.equal(result.pendingTransfersCount, 1);
+    assert.equal(result.pendingTransfersMinor, 200_000);
+    assert.equal(result.refundsMinor, 0);
+  });
+
   it('1. Rejects a refund payout larger than what was paid or due', () => {
     const invalidExceedDue = validateManualRefundPayout({
       refundDueMinor: 50_000_00,

@@ -52,7 +52,11 @@ export async function POST(
       error instanceof Error
         ? error.message
         : ERROR_MESSAGES.FAILED_TO_CANCEL_RESERVATION;
-    const status = message.includes(ERROR_CODES.VERSION_CONFLICT) ? 409 : 400;
+    const status =
+      message.includes(ERROR_CODES.VERSION_CONFLICT) ||
+      message === ERROR_MESSAGES.REFUND_PREVIEW_CHANGED
+        ? 409
+        : 400;
     return apiFail(status, message);
   }
 }

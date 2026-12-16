@@ -131,14 +131,15 @@ export function CancelModal({
 
   const onSubmit = async (input: CancelFormOutput) => {
     setError(null);
+    if (!preview || previewQuery.isFetching || previewQuery.isError) return;
 
     try {
       await cancelReservation.mutateAsync({
         id: reservation.id,
         body: {
-          refundAmountMinor: Math.round(
-            Number.parseFloat(input.refundNaira) * 100,
-          ),
+          refundAmountMinor: input.overrideRefund
+            ? Math.round(Number.parseFloat(input.refundNaira) * 100)
+            : preview.calculatedRefundMinor,
           overrideReason: input.overrideRefund
             ? input.overrideReason?.trim()
             : undefined,
@@ -159,6 +160,13 @@ export function CancelModal({
           : ERROR_MESSAGES.FAILED_TO_CANCEL_RESERVATION,
       );
       applyServerFieldErrors(setFieldError, caught);
+      if (
+        caught instanceof Error &&
+        caught.message === ERROR_MESSAGES.REFUND_PREVIEW_CHANGED
+      ) {
+        setValue('acknowledged', false);
+        void previewQuery.refetch();
+      }
     }
   };
 
@@ -431,7 +439,13 @@ export function CancelModal({
             type="submit"
             variant="destructive"
             size="sm"
-            disabled={busy || !acknowledged}
+            disabled={
+              busy ||
+              !acknowledged ||
+              !preview ||
+              previewQuery.isFetching ||
+              previewQuery.isError
+            }
             loading={busy}
           >
             Confirm cancellation

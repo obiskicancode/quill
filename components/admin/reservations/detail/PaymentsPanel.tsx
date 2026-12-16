@@ -110,6 +110,8 @@ export function PaymentsPanel({
                   )}
 
                   {p.status === 'pending' &&
+                    p.provider === 'bank_transfer' &&
+                    p.type !== 'refund' &&
                     canVerifyTransfer &&
                     onVerifyTransfer && (
                       <Button
