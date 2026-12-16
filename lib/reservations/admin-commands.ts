@@ -703,6 +703,11 @@ export async function approveOrDeclineBooking(
       if (!reason || reason.trim().length < 3) {
         throw new Error(ERROR_MESSAGES.DECLINE_REASON_REQUIRED);
       }
+      // This path is not a refund decision. A paid request must go through
+      // cancellation with an explicit review of the existing refund terms.
+      if (res.amountPaidMinor > res.amountRefundedMinor) {
+        throw new Error(ERROR_MESSAGES.PAID_DECLINE_REQUIRES_CANCELLATION);
+      }
       const [updated] = await tx
         .update(reservations)
         .set({
