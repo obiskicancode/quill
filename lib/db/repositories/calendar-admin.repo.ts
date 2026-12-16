@@ -23,6 +23,7 @@ import {
   finishIdempotency,
   releaseIdempotency,
 } from '@/lib/db/repositories/idempotency.repo';
+import { computePaymentState } from '@/lib/reservations/payment-state';
 import type {
   BlockCheckConflict,
   BlockCheckResponse,
@@ -151,16 +152,11 @@ export async function getCalendarData(options: {
         res.holdExpiresAt !== null &&
         new Date(res.holdExpiresAt).getTime() < nowTime;
 
-      const netPaid = res.amountPaidMinor - res.amountRefundedMinor;
-      let paymentState: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded' =
-        'unpaid';
-      if (res.amountRefundedMinor > 0 && netPaid <= 0) {
-        paymentState = 'refunded';
-      } else if (netPaid >= res.totalMinor && res.totalMinor > 0) {
-        paymentState = 'fully_paid';
-      } else if (netPaid > 0) {
-        paymentState = 'deposit_paid';
-      }
+      const paymentState = computePaymentState(
+        res.totalMinor,
+        res.amountPaidMinor,
+        res.amountRefundedMinor,
+      );
 
       return {
         id: res.id,

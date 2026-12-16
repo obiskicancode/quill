@@ -203,6 +203,22 @@ test('staff email outbox for first booking confirmations and enquiry submissions
       .from(notificationLogs)
       .where(eq(notificationLogs.templateKey, 'arrival_reminder'));
     assert.equal(reminder.recipient, email);
+
+    await pool.query(
+      'UPDATE reservations SET total_minor=100000, amount_paid_minor=100000, amount_refunded_minor=20005, balance_minor=20005 WHERE id=$1',
+      [instant],
+    );
+    const staffNotice = await buildNotificationInput({
+      ...reminder,
+      templateKey: 'staff_new_booking',
+    });
+    assert.equal(staffNotice.variables.payment_status, 'partially_paid');
+    const confirmation = await buildNotificationInput({
+      ...reminder,
+      templateKey: 'booking_confirmation',
+    });
+    assert.equal(confirmation.variables.paid_amount, '₦799.95');
+    assert.equal(confirmation.variables.balance_amount, '₦200.05');
     assert.equal(await isGuestEventObsolete(reminder, now), false);
     assert.equal(
       await isGuestEventObsolete(reminder, new Date('2090-07-14T23:00:00Z')),

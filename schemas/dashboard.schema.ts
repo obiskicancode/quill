@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { PAYMENT_REPORT_PRESETS } from '@/lib/payments/report-period';
+
 export const dashboardSummaryQuerySchema = z.object({
   date: z.iso.date().optional(),
 });
@@ -10,5 +12,5 @@ export const dashboardOccupancyQuerySchema = z.object({
 });
 
 export const dashboardRevenueQuerySchema = z.object({
-  range: z.enum(['today', '7d', 'this_month', 'last_month']).default('7d'),
+  range: z.enum(PAYMENT_REPORT_PRESETS).default('7d'),
 });

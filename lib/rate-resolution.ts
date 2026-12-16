@@ -138,7 +138,7 @@ export function resolveNightlyRate(params: {
       case 'percent_markup':
         return Math.max(
           0,
-          Math.round(startingRate * (1 + rule.adjustmentValue / 10_000)),
+          Math.round((startingRate * (10_000 + rule.adjustmentValue)) / 10_000),
         );
       case 'amount_markup':
         return Math.max(0, startingRate + rule.adjustmentValue);

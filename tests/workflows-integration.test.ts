@@ -124,11 +124,6 @@ test(
     };
     Object.assign(process.env, env);
     const pool = new Pool({ connectionString: databaseUrl });
-    let droppingDatabase = false;
-    pool.on('error', (error: Error & { code?: string }) => {
-      if (droppingDatabase && error.code === '57P01') return;
-      throw error;
-    });
     let app: Awaited<ReturnType<typeof startIsolatedApp>> | undefined;
     const { closeDb, db } = await import('../db');
     try {
@@ -983,6 +978,16 @@ test(
             ),
           );
           const route = `/api/admin/reservations/${reservation.id}`;
+          const { getReservationAdminDetail, getReservationsAdminList } =
+            await import('../lib/db/repositories/reservations.repo');
+          const { reservationsListQuerySchema } =
+            await import('../schemas/reservation.schema');
+          const detail = () =>
+            getReservationAdminDetail(reservation.id, future(0), {
+              canViewGuestContact: true,
+              canViewPayments: true,
+            });
+          assert.equal((await detail())?.allowedActions.decline.allowed, false);
           const declined = await staff.request(route + '/decline', {
             action: 'decline',
             reason: 'Hotel unavailable',
@@ -1063,6 +1068,28 @@ test(
           assert.ok(
             after.every((row) => row.refund_of_payment_id === chargeId),
           );
+          const partialDetail = await detail();
+          assert.equal(
+            partialDetail?.alerts.bankTransferPendingVerification,
+            false,
+          );
+          assert.equal(
+            partialDetail?.allowedActions.verify_bank_transfer.allowed,
+            false,
+          );
+          const list = (filters: { paymentState?: string; filter?: string }) =>
+            getReservationsAdminList(
+              reservationsListQuerySchema.parse({
+                q: fixture.reference,
+                ...filters,
+              }),
+              future(0),
+            );
+          const deposits = await list({ paymentState: 'deposit_paid' });
+          assert.equal(deposits.total, 1);
+          assert.equal(deposits.rows[0].paymentState, 'deposit_paid');
+          assert.equal((await list({ paymentState: 'refunded' })).total, 0);
+          assert.equal((await list({ filter: 'needs_attention' })).total, 0);
           const leftover = await staff.request(
             '/api/admin/payments/manual-refunds',
           );
@@ -1944,6 +1971,32 @@ test(
         },
       );
       await t.test(
+        'dashboard preserves large receipts and signed refund comparisons',
+        async () => {
+          const { getDashboardRevenue } =
+            await import('../lib/db/repositories/dashboard.repo');
+          const { rows } = await pool.query(
+            'SELECT id FROM reservations LIMIT 1',
+          );
+          await pool.query(
+            `INSERT INTO payments(reservation_id,reference,provider,type,status,amount_minor,currency,paid_at)
+           VALUES ($1,$2,'cash','full','paid',1500000000,'NGN','2020-01-01T12:00:00Z'),
+                  ($1,$3,'cash','full','paid',1000000000,'NGN','2020-01-01T12:00:00Z'),
+                  ($1,$4,'cash','refund','paid',20000,'NGN','2020-01-02T12:00:00Z'),
+                  ($1,$5,'cash','refund','paid',10000,'NGN','2020-01-03T12:00:00Z')`,
+            [
+              rows[0].id,
+              ...Array.from({ length: 4 }, () => randomUUID().slice(0, 20)),
+            ],
+          );
+          const large = await getDashboardRevenue('today', '2020-01-01');
+          assert.equal(large.current.paymentsReceivedMinor, 2_500_000_000);
+          const refunds = await getDashboardRevenue('today', '2020-01-03');
+          assert.equal(refunds.current.paymentsReceivedMinor, -10_000);
+          assert.equal(refunds.changePercent.payments, 50);
+        },
+      );
+      await t.test(
         'backup restores data and allocation constraints into a fresh database',
         async () => {
           const { verifyRecovery } =
@@ -2011,9 +2064,12 @@ test(
       await pool.end();
       provider.closeAllConnections();
       await new Promise<void>((resolve) => provider.close(() => resolve()));
-      droppingDatabase = true;
-      await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
-      await admin.end();
+      try {
+        // Let PostgreSQL finish closing the pools without terminating idle clients.
+        await admin.query(`DROP DATABASE "${name}"`);
+      } finally {
+        await admin.end();
+      }
     }
   },
 );

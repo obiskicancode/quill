@@ -17,6 +17,7 @@ import {
   useDashboardRevenue,
   useDashboardSummary,
 } from '@/hooks/services/admin/use-dashboard';
+import { parsePaymentReportPreset } from '@/lib/payments/report-period';
 import type { AdminRole, Permission } from '@/types/auth.types';
 import type { RevenueRange } from '@/types/dashboard.types';
 
@@ -25,7 +26,7 @@ import { KpiRow } from './KpiRow';
 import { NoRoomsState } from './NoRoomsState';
 import { OccupancyStrip } from './OccupancyStrip';
 import { RecentActivity } from './RecentActivity';
-import { REVENUE_RANGES, RevenueSummary } from './RevenueSummary';
+import { RevenueSummary } from './RevenueSummary';
 import { StaleBanner } from './StaleBanner';
 import { StayMovementTable } from './StayMovementTable';
 import { WorkQueue } from './WorkQueue';
@@ -50,10 +51,7 @@ export function DashboardClient({
   const canViewRevenue = permissions.includes('revenue.view');
 
   const rangeParam = searchParams.get('range');
-  const revenueRange: RevenueRange =
-    rangeParam && REVENUE_RANGES.some((r) => r.id === rangeParam)
-      ? (rangeParam as RevenueRange)
-      : '7d';
+  const revenueRange = parsePaymentReportPreset(rangeParam, '7d');
 
   const selectRevenueRange = (range: RevenueRange) => {
     const params = new URLSearchParams(searchParams.toString());

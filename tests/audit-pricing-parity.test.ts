@@ -110,6 +110,12 @@ test('rate rules compare the real price change, not raw mismatched units', () =>
     adjustmentType: 'percent_markup' as const,
     adjustmentValue: 1500,
   };
+  // A 15% markup on 10,250 kobo lands exactly at 11,787.5.
+  assert.equal(
+    resolveNightlyRate({ ...base, basePriceMinor: 10_250, activeRules: [b] })
+      .resolvedRateMinor,
+    11_788,
+  );
   for (const activeRules of [
     [a, b],
     [b, a],

@@ -46,8 +46,6 @@ import {
   useAvailableRooms,
   useCreateReservation,
   useReservationQuote,
-  type AvailableRoomsInput,
-  type ReservationQuoteInput,
 } from '@/hooks/services/admin/use-reservations-data';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { addDays, nightsBetween } from '@/lib/dates';
@@ -63,6 +61,10 @@ import type {
   AdminRoomTypeOption,
   ExtraCatalogItem,
 } from '@/types/inventory.types';
+import type {
+  AvailableRoomsInput,
+  ReservationQuoteInput,
+} from '@/types/reservation.types';
 
 interface NewReservationClientProps {
   roomTypes: AdminRoomTypeOption[];

@@ -9,6 +9,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatMinor } from '@/lib/format';
+import {
+  PAYMENT_REPORT_LABELS,
+  PAYMENT_REPORT_PRESETS,
+} from '@/lib/payments/report-period';
 import type { RevenueData, RevenueRange } from '@/types/dashboard.types';
 
 interface RevenueSummaryProps {
@@ -19,13 +23,6 @@ interface RevenueSummaryProps {
   onRangeChange: (range: RevenueRange) => void;
   onRetry: () => void;
 }
-
-export const REVENUE_RANGES: { id: RevenueRange; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: '7d', label: '7 days' },
-  { id: 'this_month', label: 'This month' },
-  { id: 'last_month', label: 'Last month' },
-];
 
 function ChangeIndicator({
   percent,
@@ -88,13 +85,13 @@ export function RevenueSummary({
             aria-label="Revenue time periods"
             className="h-auto w-full flex-wrap justify-start gap-3 border-b border-line p-0"
           >
-            {REVENUE_RANGES.map((r) => (
+            {PAYMENT_REPORT_PRESETS.map((preset) => (
               <TabsTrigger
-                key={r.id}
-                value={r.id}
+                key={preset}
+                value={preset}
                 className="min-h-11 px-1 pb-2.5 text-small font-semibold"
               >
-                {r.label}
+                {PAYMENT_REPORT_LABELS[preset]}
               </TabsTrigger>
             ))}
           </TabsList>

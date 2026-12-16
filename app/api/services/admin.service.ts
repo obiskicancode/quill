@@ -116,6 +116,7 @@ import type {
 } from '@/types/payments.types';
 import type {
   ApproveDeclineInput,
+  AvailableRoomsInput,
   CancelInput,
   changeDatesInput,
   ChangeDatesQuoteInput,
@@ -128,6 +129,7 @@ import type {
   ResendConfirmationInput,
   ReservationDetail,
   ReservationNeighbors,
+  ReservationQuoteInput,
   ReservationsListResponse,
   VerifyTransferInput,
 } from '@/types/reservation.types';
@@ -660,12 +662,7 @@ class AdminService extends BaseService {
     );
   }
 
-  getAvailableRooms(params: {
-    roomTypeId: string;
-    checkIn: string;
-    checkOut: string;
-    excludeReservationId?: string;
-  }) {
+  getAvailableRooms(params: AvailableRoomsInput) {
     const q = new URLSearchParams({
       roomTypeId: params.roomTypeId,
       checkIn: params.checkIn,
@@ -679,16 +676,7 @@ class AdminService extends BaseService {
     }>(`/availability/rooms?${q}`);
   }
 
-  quoteReservation(body: {
-    roomTypeId: string;
-    checkIn: string;
-    checkOut: string;
-    adults: number;
-    children: number;
-    extraBed?: boolean;
-    extras?: { id: string; quantity: number }[];
-    discount?: { type: 'fixed' | 'percentage'; value: number };
-  }) {
+  quoteReservation(body: ReservationQuoteInput) {
     return this.httpPost<typeof body, CheckoutQuoteResponse>(
       '/reservations/quote',
       body,

@@ -13,6 +13,11 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { formatMinor } from '@/lib/format';
+import {
+  PAYMENT_REPORT_LABELS,
+  PAYMENT_REPORT_PRESETS,
+  type PaymentReportPreset,
+} from '@/lib/payments/report-period';
 import type { PaymentSummaryResponse } from '@/types/payments.types';
 
 export function PaymentsSummaryCards({
@@ -23,8 +28,8 @@ export function PaymentsSummaryCards({
 }: {
   summary: PaymentSummaryResponse | null;
   loading?: boolean;
-  onRangeShortcut?: (shortcut: string) => void;
-  selectedRange?: string;
+  onRangeShortcut?: (shortcut: PaymentReportPreset) => void;
+  selectedRange?: PaymentReportPreset;
 }) {
   if (loading || !summary) {
     return (
@@ -52,13 +57,7 @@ export function PaymentsSummaryCards({
           Summary period:
         </span>
         <div className="inline-flex flex-wrap gap-1 rounded-control border border-line bg-paper p-0.5 text-caption">
-          {['today', '7d', 'this_month', 'last_month'].map((preset) => {
-            const labels: Record<string, string> = {
-              today: 'Today',
-              '7d': 'Last 7 days',
-              this_month: 'This month',
-              last_month: 'Last month',
-            };
+          {PAYMENT_REPORT_PRESETS.map((preset) => {
             const active = selectedRange === preset;
             return (
               <Button
@@ -70,7 +69,7 @@ export function PaymentsSummaryCards({
                 className="px-3"
                 aria-pressed={active}
               >
-                {labels[preset]}
+                {PAYMENT_REPORT_LABELS[preset]}
               </Button>
             );
           })}

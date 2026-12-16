@@ -40,9 +40,8 @@ import { hotelClock } from '@/lib/dates';
 import { HOTEL_TIME_ZONE } from '@/lib/format';
 import { StepUpCancelledError } from '@/lib/forms/step-up';
 import {
-  PAYMENT_REPORT_PRESETS,
+  parsePaymentReportPreset,
   paymentReportPeriod,
-  type PaymentReportPreset,
 } from '@/lib/payments/report-period';
 import { queryUuid } from '@/lib/url-query';
 import type {
@@ -123,11 +122,7 @@ export function PaymentsClient({
     tabParam === 'refunds' || tabParam === 'webhooks' ? tabParam : 'payments';
 
   const rangeParam = searchParams.get('range');
-  const rangePreset: PaymentReportPreset =
-    rangeParam &&
-    (PAYMENT_REPORT_PRESETS as readonly string[]).includes(rangeParam)
-      ? (rangeParam as PaymentReportPreset)
-      : 'this_month';
+  const rangePreset = parsePaymentReportPreset(rangeParam, 'this_month');
   const period = paymentReportPeriod(
     rangePreset,
     hotelClock(new Date(), timeZone).today,

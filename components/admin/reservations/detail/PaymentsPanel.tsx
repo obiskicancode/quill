@@ -12,6 +12,7 @@ import {
 } from '@/components/admin/AdminStatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatHotelDate, formatMinorExact } from '@/lib/format';
+import { isPendingBankTransfer } from '@/lib/reservations/payment-state';
 import type { ReservationPaymentItem } from '@/types/reservation.types';
 
 import { ProofLightbox } from './ProofLightbox';
@@ -109,9 +110,7 @@ export function PaymentsPanel({
                     </Button>
                   )}
 
-                  {p.status === 'pending' &&
-                    p.provider === 'bank_transfer' &&
-                    p.type !== 'refund' &&
+                  {isPendingBankTransfer(p) &&
                     canVerifyTransfer &&
                     onVerifyTransfer && (
                       <Button

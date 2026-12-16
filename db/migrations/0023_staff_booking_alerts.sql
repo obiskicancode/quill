@@ -32,7 +32,6 @@ BEGIN
 END;
 $$;
 
---> statement-breakpoint
 CREATE TRIGGER staff_booking_alert
 AFTER INSERT OR UPDATE OF status ON reservations FOR EACH ROW
 EXECUTE FUNCTION enqueue_staff_booking_alert ();

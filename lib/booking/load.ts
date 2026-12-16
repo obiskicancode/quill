@@ -45,14 +45,9 @@ export async function loadStoredReservation(
     .where(eq(reservations.reference, reference))
     .limit(1);
   if (!row) return null;
-  const [
-    roomType,
-    extraRows,
-    paymentRows,
-    historyRows,
-    refundRows,
-    changeRows,
-  ] = await Promise.all([
+  // Drizzle queries are lazy. A transaction owns one pg client, so only
+  // the pool can run independent reads in parallel.
+  const reads = [
     executor
       .select()
       .from(roomTypes)
@@ -83,7 +78,25 @@ export async function loadStoredReservation(
       .from(reservationChanges)
       .where(eq(reservationChanges.reservationId, row.id))
       .orderBy(reservationChanges.createdAt),
-  ]);
+  ] as const;
+  const [
+    roomType,
+    extraRows,
+    paymentRows,
+    historyRows,
+    refundRows,
+    changeRows,
+  ] =
+    executor === db
+      ? await Promise.all(reads)
+      : [
+          await reads[0],
+          await reads[1],
+          await reads[2],
+          await reads[3],
+          await reads[4],
+          await reads[5],
+        ];
   const room = roomType[0];
   if (!room) return null;
   const latestPayment =

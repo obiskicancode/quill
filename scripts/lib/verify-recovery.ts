@@ -74,19 +74,16 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
         "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
       )
     ).rows.map((r) => r.tablename);
-    const counts = async (c: Client) =>
-      Object.fromEntries(
-        await Promise.all(
-          tables.map(async (table) => [
-            table,
-            (
-              await c.query(
-                `SELECT count(*)::int n FROM "${table.replaceAll('"', '""')}"`,
-              )
-            ).rows[0].n,
-          ]),
-        ),
-      );
+    const counts = async (connection: Client) => {
+      const result: number[] = [];
+      for (const table of tables) {
+        const { rows } = await connection.query<{ n: number }>(
+          `SELECT count(*)::int n FROM "${table.replaceAll('"', '""')}"`,
+        );
+        result.push(rows[0].n);
+      }
+      return result;
+    };
     const before = await counts(client);
     const archive = await run('pg_dump', [
       '--format=custom',
@@ -107,7 +104,7 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
     target = new Client({ connectionString: targetUrl.toString() });
     await target.connect();
     const after = await counts(target);
-    if (JSON.stringify(before) !== JSON.stringify(after))
+    if (before.some((count, index) => count !== after[index]))
       throw new Error(ERROR_MESSAGES.RESTORED_TABLE_COUNTS_DIFFER);
     const invariants = await target.query(
       'SELECT count(*)::int n FROM room_allocations a LEFT JOIN rooms r ON r.id=a.room_id WHERE r.id IS NULL',
@@ -122,10 +119,7 @@ export async function verifyRecovery(databaseUrl: string, container: string) {
       throw new Error(ERROR_MESSAGES.RESTORED_ALLOCATION_EXCLUSION_IS_MISSING);
     return {
       tablesVerified: tables.length,
-      rowsVerified: Object.values(before).reduce<number>(
-        (n, v) => n + Number(v),
-        0,
-      ),
+      rowsVerified: before.reduce((sum, count) => sum + count, 0),
       archiveBytes: archive.length,
       elapsedMs: Date.now() - started,
     };

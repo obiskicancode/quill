@@ -146,6 +146,7 @@ export async function getDashboardAttentionItems(
     .where(
       and(
         eq(payments.provider, 'bank_transfer'),
+        sql`${payments.type} != 'refund'`,
         eq(payments.status, 'pending'),
       ),
     )
@@ -483,41 +484,30 @@ export async function getDashboardRevenue(
     start: Date,
     end: Date,
   ): Promise<RevenuePeriod> {
-    const paidResult = await db
+    const [cashFlow] = await db
       .select({
-        total: sql<number>`coalesce(sum(${payments.amountMinor}), 0)::int`,
+        total: sql`coalesce(sum(case when ${payments.type} = 'refund'
+          then -${payments.amountMinor} else ${payments.amountMinor} end), 0)`.mapWith(
+          Number,
+        ),
       })
       .from(payments)
       .where(
         and(
           eq(payments.status, 'paid'),
-          sql`${payments.type} != 'refund'`,
           gte(payments.paidAt, start),
           lte(payments.paidAt, end),
         ),
       );
-
-    const refundResult = await db
-      .select({
-        total: sql<number>`coalesce(sum(${payments.amountMinor}), 0)::int`,
-      })
-      .from(payments)
-      .where(
-        and(
-          eq(payments.status, 'paid'),
-          eq(payments.type, 'refund'),
-          gte(payments.paidAt, start),
-          lte(payments.paidAt, end),
-        ),
-      );
-    const paymentsReceivedMinor =
-      (paidResult[0]?.total ?? 0) - (refundResult[0]?.total ?? 0);
+    const paymentsReceivedMinor = cashFlow.total;
 
     const bookingsResult = await db
       .select({
         count: sql<number>`count(*)::int`,
         nights: sql<number>`coalesce(sum(${reservations.nights}), 0)::int`,
-        subtotal: sql<number>`coalesce(sum(${reservations.subtotalMinor}), 0)::int`,
+        subtotal: sql`coalesce(sum(${reservations.subtotalMinor}), 0)`.mapWith(
+          Number,
+        ),
       })
       .from(reservations)
       .where(
@@ -561,8 +551,8 @@ export async function getDashboardRevenue(
   ]);
 
   const calcChange = (curr: number, prev: number): number => {
-    if (prev === 0) return curr > 0 ? 100 : 0;
-    return Math.round(((curr - prev) / prev) * 100);
+    if (prev === 0) return Math.sign(curr) * 100;
+    return Math.round(((curr - prev) / Math.abs(prev)) * 100);
   };
 
   return {
@@ -628,7 +618,9 @@ export async function getDashboardActivity(
       })
       .from(payments)
       .innerJoin(reservations, eq(payments.reservationId, reservations.id))
-      .where(eq(payments.status, 'paid'))
+      .where(
+        and(eq(payments.status, 'paid'), sql`${payments.type} != 'refund'`),
+      )
       .orderBy(desc(payments.createdAt))
       .limit(limit),
   ]);

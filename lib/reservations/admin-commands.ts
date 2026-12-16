@@ -39,9 +39,14 @@ import { getManageSettings } from '@/lib/manage/settings';
 import { cancellationNoticeVariables } from '@/lib/notifications/cancellation';
 import { isPaymentProviderId } from '@/lib/payments/provider';
 import {
+  balanceFromLedger,
   insertRefundPayment,
   recomputeReservationFinancials,
 } from '@/lib/reservations/payment-ledger';
+import {
+  isPendingBankTransfer,
+  shouldConfirmAfterPayment,
+} from '@/lib/reservations/payment-state';
 import { requestReservationRefund } from '@/lib/reservations/refund-allocation';
 import { getRoomDetail } from '@/lib/rooms/detail';
 import type { AdminRole } from '@/types/auth.types';
@@ -265,9 +270,10 @@ export async function recordAdminPayment(
     if (res.status === 'cancelled' || res.status === 'expired') {
       throw new Error(ERROR_MESSAGES.CANNOT_RECORD_PAYMENT_CANCELLED);
     }
-    const balanceMinor = Math.max(
-      0,
-      res.totalMinor - (res.amountPaidMinor - res.amountRefundedMinor),
+    const balanceMinor = balanceFromLedger(
+      res.totalMinor,
+      res.amountPaidMinor,
+      res.amountRefundedMinor,
     );
     if (balanceMinor <= 0 && res.status !== 'pending') {
       throw new Error(ERROR_MESSAGES.RESERVATION_FULLY_PAID);
@@ -302,11 +308,7 @@ export async function recordAdminPayment(
     });
     const ledger = await recomputeReservationFinancials(tx, id, res.totalMinor);
     const newPaidMinor = ledger?.paidMinor ?? res.amountPaidMinor;
-    const shouldConfirm =
-      res.status === 'pending' &&
-      res.confirmationMode === 'instant' &&
-      (newPaidMinor >= res.depositRequiredMinor ||
-        newPaidMinor >= res.totalMinor);
+    const shouldConfirm = shouldConfirmAfterPayment(res, ledger);
     const [updated] = await tx
       .update(reservations)
       .set({
@@ -379,11 +381,7 @@ export async function verifyBankTransfer(
       .limit(1)
       .for('update');
     if (!pay) throw new Error(ERROR_MESSAGES.PAYMENT_RECORD_NOT_FOUND);
-    if (
-      pay.provider !== 'bank_transfer' ||
-      pay.type === 'refund' ||
-      pay.status !== 'pending'
-    ) {
+    if (!isPendingBankTransfer(pay)) {
       throw new Error(ERROR_MESSAGES.ONLY_PENDING_BANK_TRANSFERS);
     }
     const [res] = await tx
@@ -582,12 +580,7 @@ export async function verifyBankTransfer(
         id,
         res.totalMinor,
       );
-      const newPaidMinor = ledger?.paidMinor ?? res.amountPaidMinor;
-      const shouldConfirm =
-        res.status === 'pending' &&
-        res.confirmationMode === 'instant' &&
-        (newPaidMinor >= res.depositRequiredMinor ||
-          newPaidMinor >= res.totalMinor);
+      const shouldConfirm = shouldConfirmAfterPayment(res, ledger);
       const [updated] = await tx
         .update(reservations)
         .set({

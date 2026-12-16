@@ -1,3 +1,4 @@
+import type { PaymentReportPreset } from '@/lib/payments/report-period';
 import type { AdminReservationStatus } from '@/types/reservation.types';
 
 export interface DashboardKpi {
@@ -72,7 +73,7 @@ export interface OccupancyDay {
   occupancyPercent: number;
 }
 
-export type RevenueRange = 'today' | '7d' | 'this_month' | 'last_month';
+export type RevenueRange = PaymentReportPreset;
 
 export interface RevenuePeriod {
   paymentsReceivedMinor: number;

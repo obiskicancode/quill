@@ -8,28 +8,12 @@ import { queryKeys } from '@/hooks/services/query-keys';
 import type { CreateReservationInput } from '@/schemas/reservation.schema';
 import type { CheckoutQuoteResponse } from '@/types/checkout.types';
 import type {
+  AvailableRoomsInput,
   ReservationDetail,
   ReservationNeighbors,
+  ReservationQuoteInput,
   ReservationsListResponse,
 } from '@/types/reservation.types';
-
-export interface AvailableRoomsInput {
-  roomTypeId: string;
-  checkIn: string;
-  checkOut: string;
-  excludeReservationId?: string;
-}
-
-export interface ReservationQuoteInput {
-  roomTypeId: string;
-  checkIn: string;
-  checkOut: string;
-  adults: number;
-  children: number;
-  extraBed?: boolean;
-  extras?: { id: string; quantity: number }[];
-  discount?: { type: 'fixed' | 'percentage'; value: number };
-}
 
 function availableRoomsKey(input: AvailableRoomsInput): string {
   const params = new URLSearchParams({
@@ -123,14 +107,7 @@ export function useAvailableRooms(input: AvailableRoomsInput | null) {
       if (!input) {
         throw new Error(ERROR_MESSAGES.A_ROOM_TYPE_AND_STAY_DATES_ARE_REQUIRED);
       }
-      const response = await adminService.getAvailableRooms({
-        roomTypeId: input.roomTypeId,
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        ...(input.excludeReservationId
-          ? { excludeReservationId: input.excludeReservationId }
-          : {}),
-      });
+      const response = await adminService.getAvailableRooms(input);
       return response.data.rooms;
     },
     enabled,
@@ -147,16 +124,7 @@ export function useReservationQuote(input: ReservationQuoteInput | null) {
       if (!input) {
         throw new Error(ERROR_MESSAGES.A_ROOM_TYPE_AND_STAY_DATES_ARE_REQUIRED);
       }
-      const response = await adminService.quoteReservation({
-        roomTypeId: input.roomTypeId,
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        adults: input.adults,
-        children: input.children,
-        extraBed: input.extraBed,
-        extras: input.extras,
-        discount: input.discount,
-      });
+      const response = await adminService.quoteReservation(input);
       return response.data;
     },
     enabled: Boolean(input),

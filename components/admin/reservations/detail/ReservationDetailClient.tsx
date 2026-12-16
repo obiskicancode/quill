@@ -20,6 +20,7 @@ import {
   useReservationDetail,
   useReservationNeighbors,
 } from '@/hooks/services/admin/use-reservations-data';
+import { isPendingBankTransfer } from '@/lib/reservations/payment-state';
 import type { AdminRole, Permission } from '@/types/auth.types';
 import type {
   ReservationDetail,
@@ -266,7 +267,7 @@ export function ReservationDetailClient({
             }
             onVerifyTransfer={() => {
               const pendingTransfer = detail.payments?.find(
-                (p) => p.provider === 'bank_transfer' && p.status === 'pending',
+                isPendingBankTransfer,
               );
               if (pendingTransfer) {
                 setActiveModal({

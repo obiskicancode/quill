@@ -14,6 +14,7 @@ import { paymentReportPeriod } from '../lib/payments/report-period';
 import {
   computeBalanceDue,
   computePaymentState,
+  shouldConfirmAfterPayment,
 } from '../lib/reservations/payment-state';
 
 const timeZone = 'Africa/Lagos';
@@ -169,4 +170,24 @@ test('period boundaries use hotel calendar and the full local day', () => {
   assert.equal(p.from.toISOString(), '2026-12-15T23:00:00.000Z');
   assert.equal(p.to.toISOString(), '2026-12-16T22:59:59.999Z');
   assert.equal(p.previousTo.toISOString(), '2026-12-15T22:59:59.999Z');
+});
+
+test('instant confirmation requires the deposit to remain covered after refunds', () => {
+  const booking = {
+    status: 'pending',
+    confirmationMode: 'instant',
+    depositRequiredMinor: 50_000,
+    totalMinor: 100_000,
+  } as const;
+  const ledger = { paidMinor: 60_000, refundedMinor: 10_000 };
+  assert.equal(
+    shouldConfirmAfterPayment(booking, { ...ledger, refundedMinor: 10_001 }),
+    false,
+  );
+  assert.equal(shouldConfirmAfterPayment(booking, ledger), true);
+  assert.equal(
+    shouldConfirmAfterPayment({ ...booking, status: 'cancelled' }, ledger),
+    false,
+  );
+  assert.equal(shouldConfirmAfterPayment(booking, null), false);
 });

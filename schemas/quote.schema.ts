@@ -31,3 +31,5 @@ export const reservationQuoteSchema = z.object({
     })
     .optional(),
 });
+
+export type ReservationQuoteInput = z.input<typeof reservationQuoteSchema>;

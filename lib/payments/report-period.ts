@@ -9,6 +9,20 @@ export const PAYMENT_REPORT_PRESETS = [
 ] as const;
 export type PaymentReportPreset = (typeof PAYMENT_REPORT_PRESETS)[number];
 
+export const PAYMENT_REPORT_LABELS: Record<PaymentReportPreset, string> = {
+  today: 'Today',
+  '7d': 'Last 7 days',
+  this_month: 'This month',
+  last_month: 'Last month',
+};
+
+export function parsePaymentReportPreset(
+  value: string | null,
+  fallback: PaymentReportPreset,
+) {
+  return PAYMENT_REPORT_PRESETS.find((preset) => preset === value) ?? fallback;
+}
+
 /** Report boundaries follow the hotel's calendar, not the staff/browser timezone. */
 export function paymentReportPeriod(
   preset: PaymentReportPreset,

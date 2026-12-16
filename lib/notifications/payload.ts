@@ -7,7 +7,8 @@ import { reservations } from '@/db/schema';
 import type { NotificationLog } from '@/db/types';
 import { loadStoredReservation } from '@/lib/booking/store';
 import { getBankAccountRows, getHotelRow } from '@/lib/db/queries/content-data';
-import { formatMinor, formatMinorExact } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
+import { balanceFromLedger } from '@/lib/reservations/ledger';
 
 import type { NotificationInput } from './client';
 import {
@@ -47,9 +48,11 @@ export async function buildNotificationInput(
     const hotel = ['arrival_reminder', 'thank_you'].includes(key)
       ? await getHotelRow()
       : null;
-    const balance = Math.max(
-      0,
-      r.totals.totalMinor - r.paidMinor + r.refundedMinor,
+    const netPaid = Math.max(0, r.paidMinor - r.refundedMinor);
+    const balance = balanceFromLedger(
+      r.totals.totalMinor,
+      r.paidMinor,
+      r.refundedMinor,
     );
     variables = {
       guest_name: r.guest.fullName,
@@ -70,9 +73,9 @@ export async function buildNotificationInput(
       review_url: hotel?.googleReviewsUrl ?? '',
       admin_url: `${config.SITE.URL.replace(/\/$/, '')}/admin/reservations/${r.id}`,
       payment_status:
-        r.paidMinor >= r.totals.totalMinor
+        netPaid >= r.totals.totalMinor
           ? 'paid'
-          : r.paidMinor > 0
+          : netPaid > 0
             ? 'partially_paid'
             : 'unpaid',
       refund_method: r.refunds.at(-1)?.method ?? '',
@@ -103,19 +106,17 @@ export async function buildNotificationInput(
       check_out: r.stay.checkOut,
       nights: String(r.snapshot.breakdown.nights),
       guests: String(r.stay.adults + r.stay.children),
-      total_amount: formatMinor(r.totals.totalMinor),
-      paid_amount: formatMinor(r.paidMinor),
-      balance_amount: formatMinor(
-        Math.max(0, r.totals.totalMinor - r.paidMinor + r.refundedMinor),
-      ),
-      amount: formatMinor(r.paidMinor),
+      total_amount: formatMinorExact(r.totals.totalMinor),
+      paid_amount: formatMinorExact(netPaid),
+      balance_amount: formatMinorExact(balance),
+      amount: formatMinorExact(r.paidMinor),
       payment_reference: r.paymentReference ?? '',
       payment_method: r.method ?? 'Pay at hotel',
       payment_date: r.paidAt ? new Date(r.paidAt).toISOString() : '',
       hotel_name: r.snapshot.hotel.name,
       hotel_address: r.snapshot.hotel.addressLines.join(', '),
       hotel_phone: r.snapshot.hotel.phoneDisplay,
-      manage_url: `${config.SITE.URL}/booking/manage?ref=${encodeURIComponent(r.reference)}`,
+      manage_url: manageUrl,
     };
 
     // A delayed confirmation must report current booking truth.

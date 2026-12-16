@@ -28,6 +28,7 @@ import { addDays } from '@/lib/dates';
 import {
   computeBalanceDue,
   computePaymentState,
+  isPendingBankTransfer,
 } from '@/lib/reservations/payment-state';
 import { projectAdminPolicySnapshot } from '@/lib/reservations/policy-snapshot';
 import type { AdminRole } from '@/types/auth.types';
@@ -129,21 +130,14 @@ function buildWhereConditions(
     conditions.push(eq(reservations.bookingSource, params.source));
   }
   if (params.paymentState) {
-    if (params.paymentState === 'refunded') {
-      conditions.push(sql`${reservations.amountRefundedMinor} > 0`);
-    } else if (params.paymentState === 'fully_paid') {
-      conditions.push(
-        sql`${reservations.amountPaidMinor} >= ${reservations.totalMinor} AND ${reservations.totalMinor} > 0 AND ${reservations.amountRefundedMinor} = 0`,
-      );
-    } else if (params.paymentState === 'deposit_paid') {
-      conditions.push(
-        sql`${reservations.amountPaidMinor} > 0 AND ${reservations.amountPaidMinor} < ${reservations.totalMinor} AND ${reservations.amountRefundedMinor} = 0`,
-      );
-    } else if (params.paymentState === 'unpaid') {
-      conditions.push(
-        sql`${reservations.amountPaidMinor} = 0 AND ${reservations.amountRefundedMinor} = 0`,
-      );
-    }
+    // Keep paginated results and totals consistent with computePaymentState.
+    const net = sql`${reservations.amountPaidMinor} - ${reservations.amountRefundedMinor}`;
+    conditions.push(sql`CASE
+      WHEN ${net} <= 0 AND ${reservations.amountRefundedMinor} > 0 THEN 'refunded'
+      WHEN ${net} >= ${reservations.totalMinor} AND ${reservations.totalMinor} > 0 THEN 'fully_paid'
+      WHEN ${net} > 0 THEN 'deposit_paid'
+      ELSE 'unpaid'
+    END = ${params.paymentState}`);
   }
   if (params.filter) {
     if (params.filter === 'arriving_today') {
@@ -168,7 +162,7 @@ function buildWhereConditions(
       const twoDaysLater = addDays(today, 2);
       conditions.push(
         or(
-          sql`EXISTS (SELECT 1 FROM payments WHERE payments.reservation_id = ${reservations.id} AND payments.provider = 'bank_transfer' AND payments.status = 'pending')`,
+          sql`EXISTS (SELECT 1 FROM payments WHERE payments.reservation_id = ${reservations.id} AND payments.provider = 'bank_transfer' AND payments.status = 'pending' AND payments.type <> 'refund')`,
           sql`(${reservations.confirmationMode} = 'manual_approval' AND ${reservations.status} = 'pending')`,
           sql`(${reservations.status} IN ('confirmed', 'pending') AND ${reservations.balanceMinor} > 0 AND ${reservations.checkIn} >= ${today}::date AND ${reservations.checkIn} <= ${twoDaysLater}::date)`,
         ),
@@ -380,7 +374,9 @@ export function computeAllowedActions(
   } else if (!isPending || res.confirmationMode !== 'manual_approval') {
     declineReason = ERROR_MESSAGES.RESERVATION_NOT_AWAITING_APPROVAL;
   } else {
-    declineAllowed = true;
+    declineAllowed = res.amountPaidMinor <= res.amountRefundedMinor;
+    if (!declineAllowed)
+      declineReason = ERROR_MESSAGES.PAID_DECLINE_REQUIRES_CANCELLATION;
   }
   // 10. Mark No-Show: reception, manager, owner. Confirmed reservations after check-in date has begun.
   let noShowAllowed = false;
@@ -666,9 +662,8 @@ export async function getReservationAdminDetail(
   );
   const tenMinutesFromNow = new Date(now.getTime() + 10 * 60 * 1000);
   const twoDaysLater = addDays(today, 2);
-  const hasPendingProof = paymentsRaw.some(
-    ({ payment: p }) =>
-      p.provider === 'bank_transfer' && p.status === 'pending',
+  const hasPendingProof = paymentsRaw.some(({ payment }) =>
+    isPendingBankTransfer(payment),
   );
   const alerts: ReservationAlertFlags = {
     bankTransferPendingVerification: hasPendingProof,
@@ -685,7 +680,7 @@ export async function getReservationAdminDetail(
       res.holdExpiresAt! <= now,
     balanceDueArrivingSoon:
       res.balanceMinor > 0 &&
-      res.status !== 'cancelled' &&
+      (res.status === 'pending' || res.status === 'confirmed') &&
       res.checkIn >= today &&
       res.checkIn <= twoDaysLater,
     roomBlockedOrMaintenance:

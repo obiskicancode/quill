@@ -15,6 +15,15 @@ import type {
 } from '@/schemas/reservation.schema';
 import type { ActionGate } from '@/types/base.types';
 
+export type { ReservationQuoteInput } from '@/schemas/quote.schema';
+
+export interface AvailableRoomsInput {
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  excludeReservationId?: string;
+}
+
 export type ReservationsListQueryParams = ReservationsListQueryParamsSchema;
 export type CreateReservationInput = AdminCreateReservationInputSchema;
 export type EditDetailsInput = AdminEditDetailsInputSchema;

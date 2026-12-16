@@ -15,18 +15,13 @@ export const metadata: Metadata = {
 
 export default async function PoliciesPage() {
   const contact = await getPublishedSitePage('contact');
-  const configuredHero = contact?.heroImage;
-  const hero = configuredHero?.src.startsWith('https://')
-    ? configuredHero
-    : { src: '', alt: '' };
-
   return (
     <>
       <PageHero
         crumbs={[{ label: 'Home', href: '/' }, { label: 'Policies' }]}
         title="Policies"
         intro="Everything that applies when you book and stay with us."
-        image={hero}
+        image={contact?.heroImage ?? { src: '', alt: '' }}
       />
 
       <Section
