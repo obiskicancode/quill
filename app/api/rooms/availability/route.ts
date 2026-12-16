@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { addDays, isValidDate, nightsBetween, zonedClock } from '@/lib/dates';
+import { isValidDate, nightsBetween, zonedClock } from '@/lib/dates';
 import {
   getAvailabilityRooms,
   getHotelRow,
@@ -12,6 +12,7 @@ import { clientIp } from '@/lib/http/request';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rate-limit';
 import { fetchAvailability } from '@/lib/rooms/availability';
+import { arrivalRestriction } from '@/lib/rooms/stay-rules';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,10 +38,16 @@ export async function GET(req: NextRequest) {
   const settings = await getHotelRow();
   if (!settings) return apiFail(503, ERROR_MESSAGES.AVAILABILITY_UNAVAILABLE);
   const clock = zonedClock(new Date(), settings.timezone);
+  const publicPolicy = {
+    clock,
+    minNights: settings.minNights,
+    childrenAllowed: settings.childrenAllowed,
+    bookingWindowDays: settings.maxAdvanceBookingDays,
+    sameDayCutoff: settings.sameDayCutoff,
+  };
   if (
     nightsBetween(checkIn, checkOut) > settings.maxNights ||
-    checkIn < clock.today ||
-    checkIn > addDays(clock.today, settings.maxAdvanceBookingDays)
+    arrivalRestriction(checkIn, clock, publicPolicy)
   )
     return apiFail(422, ERROR_MESSAGES.INVALID_OR_UNSUPPORTED_STAY_DATES);
   const adults = Number(sp.get('adults') ?? 2);
@@ -75,6 +82,8 @@ export async function GET(req: NextRequest) {
     const map = await fetchAvailability(
       { checkIn, checkOut, adults, children },
       rooms,
+      undefined,
+      publicPolicy,
     );
     return apiOk(map, { noCache: true });
   } catch (error) {

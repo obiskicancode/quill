@@ -74,7 +74,7 @@ function defaultValues(rule: AdminRateRule | null): RateRuleFormInput {
     adjustmentInput =
       rule.adjustmentType === 'percent_markup'
         ? String(bpsToPercentage(rule.adjustmentValue))
-        : minorToNaira(rule.adjustmentValue);
+        : minorToNaira(rule.adjustmentValue, true);
   }
   return {
     name: rule?.name || '',
@@ -262,6 +262,7 @@ export function RateRuleDialog({
                     <p className="mt-1 text-muted-foreground">
                       The rule with the highest priority wins. If priorities are
                       equal, a room-specific rule beats a property-wide rule.
+                      Otherwise, the largest actual price change wins.
                     </p>
                     <ul className="mt-2 space-y-1">
                       {overlapData.conflicts.map((c) => (

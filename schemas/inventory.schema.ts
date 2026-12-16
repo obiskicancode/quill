@@ -97,9 +97,13 @@ export const RateRuleFieldsSchema = z.object({
     .nullable()
     .optional(),
   adjustmentType: RateAdjustmentTypeSchema,
-  adjustmentValue: z.coerce.number().int(),
-  minNights: z.coerce.number().int().min(1).nullable().optional(),
-  maxNights: z.coerce.number().int().min(1).nullable().optional(),
+  adjustmentValue: z.coerce
+    .number()
+    .int()
+    .min(-2_147_483_648)
+    .max(2_147_483_647),
+  minNights: z.coerce.number().int().min(1).max(32767).nullable().optional(),
+  maxNights: z.coerce.number().int().min(1).max(32767).nullable().optional(),
   priority: z.coerce.number().int().default(0),
   isActive: z.boolean().default(true),
 });
@@ -110,7 +114,31 @@ export const RateRuleInputSchema = RateRuleFieldsSchema.refine(
     message: ERROR_MESSAGES.END_DATE_ON_OR_AFTER_START,
     path: ['endDate'],
   },
-);
+)
+  .refine(
+    (data) =>
+      data.minNights == null ||
+      data.maxNights == null ||
+      data.minNights <= data.maxNights,
+    {
+      message: 'Maximum stay cannot be shorter than minimum stay.',
+      path: ['maxNights'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.adjustmentType !== 'fixed_price' || data.adjustmentValue >= 0,
+    { message: 'Fixed prices cannot be negative.', path: ['adjustmentValue'] },
+  )
+  .refine(
+    (data) =>
+      data.adjustmentType !== 'percent_markup' ||
+      data.adjustmentValue >= -10_000,
+    {
+      message: 'A percentage discount cannot exceed 100%.',
+      path: ['adjustmentValue'],
+    },
+  );
 export type RateRuleInput = z.infer<typeof RateRuleInputSchema>;
 
 export const ExtraInputSchema = z.object({

@@ -22,7 +22,7 @@ import { useUrlQuery } from '@/hooks/use-url-query';
 import { bookingHref } from '@/lib/booking/links';
 import { bookingStayPatch, parseBookingStay } from '@/lib/booking/query';
 import { formatShort } from '@/lib/dates';
-import { formatMinor, formatNaira } from '@/lib/format';
+import { formatDeadline, formatMinor, formatNaira } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { whatsappHref } from '@/lib/site';
 import { useSite } from '@/providers/site.provider';
@@ -418,7 +418,7 @@ export function BookingCard({ room, bestPriceDirect }: BookingCardProps) {
               aria-hidden
             />
             Free cancellation until{' '}
-            {formatShort(available.quote.freeCancellationUntil)}
+            {formatDeadline(available.quote.freeCancellationUntil)}
           </li>
         )}
         {bestPriceDirect && (

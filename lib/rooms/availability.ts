@@ -1,14 +1,16 @@
 import { addDays, nightsBetween, zonedClock } from '@/lib/dates';
 import { isWeekendNight } from '@/lib/rate-resolution';
-import type { ISODate } from '@/types/dates.types';
+import type { Clock, ISODate } from '@/types/dates.types';
 import type {
   AvailabilityMap,
   AvailabilityRoom,
   DateSuggestion,
+  HotelPricingSettings,
   StayParams,
 } from '@/types/rooms.types';
 
 import { countAvailableRoomsForStays } from '../db/repositories/rooms.repo';
+import { allowsParty, arrivalRestriction, minimumStay } from './stay-rules';
 
 function countWeekendNights(checkIn: ISODate, nights: number): number {
   let weekends = 0;
@@ -34,24 +36,37 @@ export async function fetchAvailability(
   stay: StayParams,
   rooms: AvailabilityRoom[],
   excludeReservationId?: string,
+  publicPolicy?: Pick<
+    HotelPricingSettings,
+    'childrenAllowed' | 'minNights' | 'bookingWindowDays' | 'sameDayCutoff'
+  > & { clock: Clock },
 ): Promise<AvailabilityMap> {
   const nights = nightsBetween(stay.checkIn, stay.checkOut);
   const result: AvailabilityMap = {};
   const eligible: AvailabilityRoom[] = [];
   for (const room of rooms) {
-    if (stay.adults > room.maxAdults || stay.children > room.maxChildren) {
+    const min = minimumStay(publicPolicy?.minNights ?? 0, room.minStayNights);
+    const childrenAllowed = allowsParty(
+      publicPolicy?.childrenAllowed,
+      stay.children,
+    );
+    if (
+      stay.adults > room.maxAdults ||
+      stay.children > room.maxChildren ||
+      !childrenAllowed
+    ) {
       result[room.id] = {
         status: 'over-capacity',
         maxAdults: room.maxAdults,
-        maxChildren: room.maxChildren,
+        maxChildren: childrenAllowed ? room.maxChildren : 0,
       };
     } else if (!room.showPrice) {
       result[room.id] = { status: 'on-request' };
-    } else if (nights < room.minStayNights) {
+    } else if (nights < min) {
       result[room.id] = {
         status: 'min-stay',
-        minNights: room.minStayNights,
-        suggestedCheckOut: addDays(stay.checkIn, room.minStayNights),
+        minNights: min,
+        suggestedCheckOut: addDays(stay.checkIn, min),
       };
     } else {
       eligible.push(room);
@@ -65,11 +80,15 @@ export async function fetchAvailability(
     excludeReservationId,
   );
   const soldOut = eligible.filter((room) => !availability.has(room.id));
-  const today = zonedClock().today;
+  const today = publicPolicy?.clock.today ?? zonedClock().today;
   const nearby = soldOut.length
     ? [-2, -1, 1, 2, 3]
         .map((offset) => addDays(stay.checkIn, offset))
-        .filter((date) => date >= today)
+        .filter((date) =>
+          publicPolicy
+            ? !arrivalRestriction(date, publicPolicy.clock, publicPolicy)
+            : date >= today,
+        )
         .map((checkIn) => ({
           checkIn,
           checkOut: addDays(checkIn, nights),

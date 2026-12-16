@@ -27,13 +27,14 @@ import type {
 
 import { fetchAvailability } from './availability';
 import { baseGuests, getPricingSettings } from './detail';
+import {
+  activeFreeCancellationDeadline,
+  allowsParty,
+  arrivalRestriction,
+  minimumStay,
+} from './stay-rules';
 
 export { zonedClock };
-
-const toMinutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
 
 function nightRate(
   room: RoomDetail,
@@ -71,7 +72,7 @@ export function priceStay(
   checkIn: ISODate,
   checkOut: ISODate,
   extraBedSelected: boolean,
-  today: ISODate,
+  clock: Clock,
 ): StayQuote {
   const nights = nightsBetween(checkIn, checkOut);
   const lines = Array.from({ length: nights }, (_, i) =>
@@ -95,14 +96,14 @@ export function priceStay(
     ? Math.round(taxable - taxable / (1 + rate))
     : Math.round(taxable * rate);
 
-  let freeCancellationUntil: ISODate | null = null;
-  if (hotel.freeCancellationHours !== null) {
-    const deadline = addDays(
-      checkIn,
-      -Math.ceil(hotel.freeCancellationHours / 24),
-    );
-    if (deadline >= today) freeCancellationUntil = deadline;
-  }
+  const freeCancellationUntil = activeFreeCancellationDeadline(
+    checkIn,
+    hotel.checkInTime,
+    hotel.freeCancellationHours,
+    hotel.nonRefundable === true,
+    hotel.timeZone,
+    clock,
+  );
 
   return {
     nights,
@@ -135,12 +136,12 @@ export function validateStay(
         message: ERROR_MESSAGES.INVALID_CALENDAR_DATE,
       },
     ];
-  if (hotel.childrenAllowed === false && s.children > 0)
+  if (!allowsParty(hotel.childrenAllowed, s.children))
     out.push({
       code: ERROR_CODES.OVER_CAPACITY,
       message: ERROR_MESSAGES.CHILDREN_CANNOT_BE_ACCOMMODATED_AT_THIS_PROPERTY,
     });
-  const minNights = Math.max(hotel.minNights, room.minStayNights);
+  const minNights = minimumStay(hotel.minNights, room.minStayNights);
   const nights = nightsBetween(s.checkIn, s.checkOut);
   const guests = s.adults + s.children;
   const setCheckOut = (n: number) => ({ checkOut: addDays(s.checkIn, n) });
@@ -155,16 +156,14 @@ export function validateStay(
       },
     });
   } else {
-    if (s.checkIn < clock.today) {
+    const arrival = arrivalRestriction(s.checkIn, clock, hotel);
+    if (arrival === 'past') {
       out.push({
         code: ERROR_CODES.CHECKIN_PAST,
         message: ERROR_MESSAGES.CHECKIN_IN_PAST,
         fix: { label: 'Clear dates', patch: { checkIn: null, checkOut: null } },
       });
-    } else if (
-      s.checkIn === clock.today &&
-      clock.minutes > toMinutes(hotel.sameDayCutoff)
-    ) {
+    } else if (arrival === 'same-day-cutoff') {
       out.push({
         code: ERROR_CODES.SAME_DAY_CUTOFF,
         message: ERROR_MESSAGES.SAME_DAY_CUTOFF(hotel.sameDayCutoff),
@@ -197,7 +196,7 @@ export function validateStay(
         },
       });
     }
-    if (s.checkIn > addDays(clock.today, hotel.bookingWindowDays)) {
+    if (arrival === 'booking-window') {
       out.push({
         code: ERROR_CODES.BOOKING_WINDOW,
         message: ERROR_MESSAGES.BOOKING_WINDOW(hotel.bookingWindowDays),
@@ -265,18 +264,20 @@ export async function getQuoteResponse(
   if (result.status === 'sold-out') {
     return {
       status: 'sold-out',
-      suggestions: result.suggestions.map((s) => ({
-        checkIn: s.checkIn,
-        checkOut: s.checkOut,
-        totalMinor: priceStay(
-          room,
-          hotelSettings,
-          s.checkIn,
-          s.checkOut,
-          extraBed,
-          clock.today,
-        ).totalMinor,
-      })),
+      suggestions: result.suggestions
+        .filter((s) => !arrivalRestriction(s.checkIn, clock, hotelSettings))
+        .map((s) => ({
+          checkIn: s.checkIn,
+          checkOut: s.checkOut,
+          totalMinor: priceStay(
+            room,
+            hotelSettings,
+            s.checkIn,
+            s.checkOut,
+            extraBed,
+            clock,
+          ).totalMinor,
+        })),
     };
   }
   if (result.status === 'on-request') return { status: 'on-request' };
@@ -300,7 +301,7 @@ export async function getQuoteResponse(
       input.checkIn,
       input.checkOut,
       extraBed,
-      clock.today,
+      clock,
     ),
   };
 }

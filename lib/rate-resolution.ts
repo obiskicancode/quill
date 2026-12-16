@@ -84,6 +84,15 @@ export function resolveNightlyRate(params: {
 
   const eligibleRules = activeRules.filter((rule) => {
     if (!rule.isActive) return false;
+    // Old invalid rows remain in admin for correction but must not sell a free
+    // room in place of a negative configured rate.
+    if (rule.adjustmentType === 'fixed_price' && rule.adjustmentValue < 0)
+      return false;
+    if (
+      rule.adjustmentType === 'percent_markup' &&
+      rule.adjustmentValue < -10_000
+    )
+      return false;
 
     if (rule.roomTypeId !== null && rule.roomTypeId !== roomTypeId) {
       return false;
@@ -122,38 +131,32 @@ export function resolveNightlyRate(params: {
     };
   }
 
-  // Tie-breaker 1: Room-specific rule beats property-wide rule
-  // Tie-breaker 2: Highest absolute adjustment value
+  const rateFor = (rule: RateRuleLike): number => {
+    switch (rule.adjustmentType) {
+      case 'fixed_price':
+        return Math.max(0, rule.adjustmentValue);
+      case 'percent_markup':
+        return Math.max(
+          0,
+          Math.round(startingRate * (1 + rule.adjustmentValue / 10_000)),
+        );
+      case 'amount_markup':
+        return Math.max(0, startingRate + rule.adjustmentValue);
+    }
+  };
+
+  // Compare the actual effect in kobo, not raw values in mixed units.
   eligibleRules.sort((a, b) => {
-    if (b.priority !== a.priority) {
-      return b.priority - a.priority;
-    }
-    const aSpecific = a.roomTypeId !== null ? 1 : 0;
-    const bSpecific = b.roomTypeId !== null ? 1 : 0;
-    if (bSpecific !== aSpecific) {
-      return bSpecific - aSpecific;
-    }
-    return b.adjustmentValue - a.adjustmentValue;
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    const specificity =
+      Number(b.roomTypeId !== null) - Number(a.roomTypeId !== null);
+    if (specificity) return specificity;
+    const effect =
+      Math.abs(rateFor(b) - startingRate) - Math.abs(rateFor(a) - startingRate);
+    return effect || a.id.localeCompare(b.id);
   });
-
   const winningRule = eligibleRules[0];
-  let calculatedRate = startingRate;
-
-  switch (winningRule.adjustmentType) {
-    case 'fixed_price':
-      calculatedRate = winningRule.adjustmentValue;
-      break;
-    case 'percent_markup':
-      // adjustmentValue is in basis points e.g. 2000 = +20.00%, -1500 = -15.00%
-      calculatedRate = Math.round(
-        startingRate * (1 + winningRule.adjustmentValue / 10000),
-      );
-      break;
-    case 'amount_markup':
-      // adjustmentValue is in minor units (kobo)
-      calculatedRate = Math.max(0, startingRate + winningRule.adjustmentValue);
-      break;
-  }
+  const calculatedRate = rateFor(winningRule);
 
   return {
     date,
