@@ -365,7 +365,13 @@ export function computeAllowedActions(
   } else if (!isPending || res.confirmationMode !== 'manual_approval') {
     approveReason = ERROR_MESSAGES.RESERVATION_NOT_AWAITING_APPROVAL;
   } else {
-    approveAllowed = true;
+    if (
+      res.paymentMode !== 'pay_at_hotel' &&
+      res.amountPaidMinor - res.amountRefundedMinor <
+        Math.min(res.totalMinor, res.depositRequiredMinor || res.totalMinor)
+    )
+      approveReason = 'Verify the required payment before approval.';
+    else approveAllowed = true;
   }
   let declineAllowed = false;
   let declineReason: string | undefined;
@@ -408,7 +414,8 @@ export function computeAllowedActions(
   } else if (res.checkIn > today) {
     checkInReason = ERROR_MESSAGES.CHECKIN_ON_OR_AFTER_ARRIVAL;
   } else {
-    checkInAllowed = true;
+    if (today >= res.checkOut) checkInReason = 'The booked nights have ended.';
+    else checkInAllowed = true;
   }
   let checkOutAllowed = false;
   let checkOutReason: string | undefined;

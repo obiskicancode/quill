@@ -3,8 +3,10 @@ import { NextRequest } from 'next/server';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
+import { getCheckoutSettings } from '@/lib/checkout/settings';
 import { getRoomTypeById } from '@/lib/db/repositories/rooms.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
+import { staffQuote } from '@/lib/reservations/pricing';
 import { reservationQuoteSchema } from '@/schemas/quote.schema';
 
 export const dynamic = 'force-dynamic';
@@ -57,35 +59,11 @@ export async function POST(request: NextRequest) {
       return apiOk(quote);
     }
 
-    let totalMinor = quote.breakdown.totalMinor;
-    let discountMinor = 0;
-
-    if (discount) {
-      if (discount.type === 'percentage') {
-        discountMinor = Math.round((totalMinor * discount.value) / 100);
-      } else {
-        discountMinor = Math.round(discount.value * 100);
-      }
-      totalMinor = Math.max(0, totalMinor - discountMinor);
-    }
-
-    const modifiedQuote = {
-      ...quote,
-      breakdown: {
-        ...quote.breakdown,
-        discount: discount
-          ? {
-              label:
-                discount.type === 'percentage'
-                  ? `Staff Discount (${discount.value}%)`
-                  : 'Staff Discount (Fixed)',
-              amountMinor: discountMinor,
-            }
-          : quote.breakdown.discount,
-        totalMinor,
-      },
-    };
-
+    const modifiedQuote = staffQuote(
+      quote,
+      discount,
+      discount ? (await getCheckoutSettings()).depositPercent : 0,
+    );
     return apiOk(modifiedQuote, { noCache: true });
   } catch (error) {
     const message =

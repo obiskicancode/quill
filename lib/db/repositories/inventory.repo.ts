@@ -682,10 +682,11 @@ export async function updateRoomTypeAmenities(
  */
 export async function checkRoomStatusImpact(
   roomId: string,
+  executor: Pick<typeof db, 'select'> = db,
 ): Promise<RoomImpactCheckResponse> {
   const today = todayISO();
 
-  const activeReservations = await db
+  const activeReservations = await executor
     .select({
       id: reservations.id,
       reference: reservations.reference,
@@ -704,7 +705,7 @@ export async function checkRoomStatusImpact(
     )
     .orderBy(asc(reservations.checkIn));
 
-  const activeBlocks = await db
+  const activeBlocks = await executor
     .select({
       id: roomBlocks.id,
       startDate: roomBlocks.startDate,
@@ -794,69 +795,80 @@ export async function updateAdminRoom(params: {
 }): Promise<void> {
   const { id, input, actorId, actorRole, ipAddress } = params;
 
-  const [existing] = await db
-    .select()
-    .from(rooms)
-    .where(eq(rooms.id, id))
-    .limit(1);
-
-  if (!existing) throw new Error(ERROR_MESSAGES.ROOM_NOT_FOUND);
-
-  if (existing.roomNumber !== input.roomNumber) {
-    const [conflict] = await db
-      .select({ id: rooms.id })
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
       .from(rooms)
-      .where(
-        and(eq(rooms.roomNumber, input.roomNumber), sql`${rooms.id} != ${id}`),
-      )
-      .limit(1);
+      .where(eq(rooms.id, id))
+      .limit(1)
+      .for('update');
 
-    if (conflict) {
-      throw new Error(ERROR_MESSAGES.ROOM_NUMBER_IN_USE(input.roomNumber));
+    if (!existing) throw new Error(ERROR_MESSAGES.ROOM_NOT_FOUND);
+
+    if (existing.roomNumber !== input.roomNumber) {
+      const [conflict] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(
+          and(
+            eq(rooms.roomNumber, input.roomNumber),
+            sql`${rooms.id} != ${id}`,
+          ),
+        )
+        .limit(1);
+
+      if (conflict) {
+        throw new Error(ERROR_MESSAGES.ROOM_NUMBER_IN_USE(input.roomNumber));
+      }
     }
-  }
 
-  if (
-    (input.status === 'maintenance' || input.status === 'inactive') &&
-    existing.status !== input.status
-  ) {
-    const impact = await checkRoomStatusImpact(id);
-    if (impact.hasImpact) {
-      const resCount = impact.reservations.length;
-      const blkCount = impact.blocks.length;
-      throw new Error(
-        ERROR_MESSAGES.ROOM_STATUS_CHANGE_BLOCKED(
-          input.status,
-          resCount,
-          blkCount,
-        ),
+    if (!input.isActive || input.status !== 'active') {
+      const claim = await tx.execute(
+        sql`select 1 from room_allocations where room_id=${id} and owner_kind='change' and end_date>current_date limit 1`,
       );
+      if (claim.rows.length)
+        throw new Error('Resolve the pending date change first.');
+      const impact = await checkRoomStatusImpact(id, tx);
+      if (impact.hasImpact) {
+        const resCount = impact.reservations.length;
+        const blkCount = impact.blocks.length;
+        throw new Error(
+          ERROR_MESSAGES.ROOM_STATUS_CHANGE_BLOCKED(
+            input.status,
+            resCount,
+            blkCount,
+          ),
+        );
+      }
     }
-  }
 
-  await db
-    .update(rooms)
-    .set({
-      roomNumber: input.roomNumber,
-      floor: input.floor,
-      status: input.status,
-      notes: input.notes,
-      isActive: input.isActive,
-      updatedAt: new Date(),
-    })
-    .where(eq(rooms.id, id));
+    await tx
+      .update(rooms)
+      .set({
+        roomNumber: input.roomNumber,
+        floor: input.floor,
+        status: input.status,
+        notes: input.notes,
+        isActive: input.isActive,
+        updatedAt: new Date(),
+      })
+      .where(eq(rooms.id, id));
 
-  await createAuditLog({
-    actorId,
-    actorRole,
-    entity: 'room',
-    entityId: id,
-    action: 'update',
-    changes: {
-      before: { status: existing.status, roomNumber: existing.roomNumber },
-      after: { status: input.status, roomNumber: input.roomNumber },
-    },
-    ipAddress,
+    await createAuditLog(
+      {
+        actorId,
+        actorRole,
+        entity: 'room',
+        entityId: id,
+        action: 'update',
+        changes: {
+          before: { status: existing.status, roomNumber: existing.roomNumber },
+          after: { status: input.status, roomNumber: input.roomNumber },
+        },
+        ipAddress,
+      },
+      tx,
+    );
   });
 }
 

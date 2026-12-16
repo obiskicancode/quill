@@ -29,6 +29,10 @@ export const reservationQuoteSchema = z.object({
       type: z.enum(['fixed', 'percentage']),
       value: z.number().positive(),
     })
+    .refine(
+      (d) => d.type !== 'percentage' || d.value <= 100,
+      'Discount cannot exceed 100%.',
+    )
     .optional(),
 });
 

@@ -1,6 +1,7 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { nightsBetween, zonedClock } from '@/lib/dates';
 import { unitLabels } from '@/lib/format';
+import { requiredPayment } from '@/lib/reservations/pricing';
 import { activeFreeCancellationDeadline } from '@/lib/rooms/stay-rules';
 import type {
   BreakdownExtraLine,
@@ -19,10 +20,8 @@ import { getCheckoutSettings } from './settings';
 
 /**
  * The only place prices, discount, levy, tax, deposit and availability are decided.
- * It builds on the room page's pricing (stay-quote.ts) and adds extras, discount, levy and the payment plan.
+ * It builds on the room page's pricing (rooms/pricing.ts) and adds extras, discount, levy and the payment plan.
  */
-
-const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
 
 function unitMultiplier(
   unit: ExtraItem['unit'],
@@ -166,12 +165,11 @@ export async function buildCheckoutQuote(
     : Math.round(taxable * rate);
   const totalMinor = q.taxIncluded ? taxable : taxable + taxMinor;
 
-  const dueNowMinor =
-    settings.paymentMode === 'full'
-      ? totalMinor
-      : settings.paymentMode === 'deposit'
-        ? roundToNaira((totalMinor * settings.depositPercent) / 100)
-        : 0;
+  const dueNowMinor = requiredPayment(
+    totalMinor,
+    settings.paymentMode,
+    settings.depositPercent,
+  );
   const payment: PaymentPlan = {
     mode: settings.paymentMode,
     totalMinor,

@@ -8,7 +8,6 @@ import {
   auditLogs,
   enquiries,
   notificationLogs,
-  paymentProofs,
   payments,
   refunds,
   reservationChanges,
@@ -47,6 +46,7 @@ import {
   isPendingBankTransfer,
   shouldConfirmAfterPayment,
 } from '@/lib/reservations/payment-state';
+import { staffQuote } from '@/lib/reservations/pricing';
 import { requestReservationRefund } from '@/lib/reservations/refund-allocation';
 import { getRoomDetail } from '@/lib/rooms/detail';
 import type { AdminRole } from '@/types/auth.types';
@@ -718,18 +718,10 @@ export async function approveOrDeclineBooking(
     if (action === 'approve') {
       if (
         res.paymentMode !== 'pay_at_hotel' &&
-        res.holdExpiresAt &&
-        res.holdExpiresAt < new Date() &&
-        res.amountPaidMinor === 0
-      ) {
-        const [proof] = await tx
-          .select({ id: paymentProofs.id })
-          .from(paymentProofs)
-          .innerJoin(payments, eq(payments.id, paymentProofs.paymentId))
-          .where(eq(payments.reservationId, id))
-          .limit(1);
-        if (!proof) throw new Error(ERROR_MESSAGES.HOLD_EXPIRED);
-      }
+        res.amountPaidMinor - res.amountRefundedMinor <
+          Math.min(res.totalMinor, res.depositRequiredMinor || res.totalMinor)
+      )
+        throw new Error('Verify the required payment before approval.');
       const [updated] = await tx
         .update(reservations)
         .set({
@@ -836,6 +828,18 @@ export async function quoteStaffDateChange(
   );
   if (quote.status !== 'ok')
     throw new Error(ERROR_MESSAGES.QUOTE_NEW_STAY_FAILED(quote.status));
+  const dueNowMinor =
+    stored.mode === 'full'
+      ? quote.breakdown.totalMinor
+      : stored.mode === 'deposit'
+        ? Math.min(stored.totals.dueNowMinor, quote.breakdown.totalMinor)
+        : 0;
+  quote.payment = {
+    ...quote.payment,
+    mode: stored.mode,
+    dueNowMinor,
+    balanceAtHotelMinor: quote.breakdown.totalMinor - dueNowMinor,
+  };
   const policy = freeDeadline(
     stored.snapshot.policy,
     dates.checkIn,
@@ -1383,42 +1387,28 @@ export async function adminCreateReservation(
         ERROR_MESSAGES.PRICING_QUOTE_CALCULATION_FAILED(quote.status),
       );
     }
-    const subtotalMinor = quote.breakdown.roomSubtotalMinor;
+    const subtotalMinor =
+      quote.breakdown.roomSubtotalMinor +
+      (quote.breakdown.extraBed?.totalMinor ?? 0);
     const serviceChargeMinor = quote.breakdown.serviceChargeMinor;
     const taxMinor = quote.breakdown.taxMinor;
-    let totalMinor = quote.breakdown.totalMinor;
-    let discountMinor = 0;
-    if (input.discount) {
-      if (staffRole === 'reception') {
-        throw new Error(ERROR_MESSAGES.RECEPTION_CANNOT_DISCOUNT);
-      }
-      if (input.discount.type === 'percentage') {
-        discountMinor = Math.round((totalMinor * input.discount.value) / 100);
-      } else {
-        discountMinor = Math.round(input.discount.value * 100);
-      }
-      totalMinor = Math.max(0, totalMinor - discountMinor);
-    }
+    if (input.discount && staffRole === 'reception')
+      throw new Error(ERROR_MESSAGES.RECEPTION_CANNOT_DISCOUNT);
     const [roomDetail, checkoutSettings] = await Promise.all([
       getRoomDetail(rt.slug),
       getCheckoutSettings(),
     ]);
     if (!roomDetail) throw new Error(ERROR_MESSAGES.ROOM_TYPE_NOT_FOUND);
-    const totalDiscountMinor =
-      (quote.breakdown.discount?.amountMinor ?? 0) + discountMinor;
+    const adjusted = staffQuote(
+      quote,
+      input.discount,
+      checkoutSettings.depositPercent,
+    );
+    const { totalMinor } = adjusted.breakdown;
+    const totalDiscountMinor = adjusted.breakdown.discount?.amountMinor ?? 0;
     const snapshot = await buildSnapshot(
       roomDetail,
-      {
-        ...quote,
-        breakdown: {
-          ...quote.breakdown,
-          discount:
-            totalDiscountMinor > 0
-              ? { label: 'Discount', amountMinor: totalDiscountMinor }
-              : null,
-          totalMinor,
-        },
-      },
+      adjusted,
       checkoutSettings,
     );
     const reference = createReference();
@@ -1445,19 +1435,24 @@ export async function adminCreateReservation(
       throw new Error(
         ERROR_MESSAGES.PAYMENT_EXCEEDS_BALANCE(initialPaidMinor, totalMinor),
       );
-    const fullyPaid = initialPaidMinor >= totalMinor && totalMinor > 0;
+    const fullyPaid = initialPaidMinor === totalMinor;
+    if (input.paymentChoice.mode === 'record_payment' && !fullyPaid)
+      throw new Error(
+        'Record the full quoted amount or create a hold and add the deposit separately.',
+      );
     const paymentMode =
       input.paymentChoice.mode === 'pay_at_hotel'
         ? 'pay_at_hotel'
-        : initialPaidMinor > 0 && !fullyPaid
+        : input.paymentChoice.mode === 'hold' &&
+            adjusted.payment.mode === 'deposit'
           ? 'deposit_online'
           : 'full_online';
     const depositRequiredMinor =
-      input.paymentChoice.mode === 'pay_at_hotel'
+      paymentMode === 'pay_at_hotel'
         ? 0
-        : fullyPaid
-          ? totalMinor
-          : Math.round(totalMinor * 0.3);
+        : paymentMode === 'deposit_online'
+          ? adjusted.payment.dueNowMinor
+          : totalMinor;
     const [res] = await tx
       .insert(reservations)
       .values({
@@ -1482,7 +1477,11 @@ export async function adminCreateReservation(
         paymentMode,
         confirmationMode: 'instant',
         subtotalMinor,
-        discountMinor,
+        extrasMinor: quote.breakdown.extras.reduce(
+          (sum, e) => sum + e.totalMinor,
+          0,
+        ),
+        discountMinor: totalDiscountMinor,
         serviceChargeMinor,
         taxMinor,
         totalMinor,

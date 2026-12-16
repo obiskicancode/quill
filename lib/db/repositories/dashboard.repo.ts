@@ -727,6 +727,18 @@ export async function checkInReservation(
       throw new Error(
         ERROR_MESSAGES.CHECK_IN_IS_ONLY_ALLOWED_ON_OR_AFTER_ARRIVAL,
       );
+    const today = zonedClock(now, settings?.timezone ?? 'Africa/Lagos').today;
+    if (today >= res.checkOut)
+      throw new Error(
+        'The booked nights have ended. Update the stay before check-in.',
+      );
+    const [unit] = await tx
+      .select()
+      .from(rooms)
+      .where(eq(rooms.id, res.roomId))
+      .for('update');
+    if (!unit?.isActive || unit.status !== 'active')
+      throw new Error('Assign an active room before check-in.');
     if (res.status !== 'confirmed') {
       throw new Error(ERROR_MESSAGES.CANNOT_CHECK_IN_STATUS(res.status));
     }
