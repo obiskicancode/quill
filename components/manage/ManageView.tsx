@@ -322,7 +322,7 @@ export function ManageView({
               variant="secondary"
               icon={<MessageSquare className="size-5" aria-hidden />}
             >
-              Message the hotel about this booking
+              Send a booking enquiry
             </ButtonLink>
           </HelpBlock>
         }

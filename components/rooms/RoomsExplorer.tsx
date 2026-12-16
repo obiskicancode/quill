@@ -198,7 +198,7 @@ export function RoomsExplorer({ rooms }: { rooms: RoomType[] }) {
                     </span>
                   )}
                 </p>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <Button
                     variant="secondary"
                     className="lg:hidden"

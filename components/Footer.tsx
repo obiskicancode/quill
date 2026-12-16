@@ -91,12 +91,14 @@ export function Footer({ site }: { site: SiteConfig }) {
                 WhatsApp<span className="sr-only"> (opens in a new tab)</span>
               </a>
             </li>
-            <li>
-              <a href={`mailto:${site.contact.email}`} className={link}>
-                <Mail className="mr-3 size-4" aria-hidden />
-                {site.contact.email}
-              </a>
-            </li>
+            {site.contact.email?.trim() && (
+              <li>
+                <a href={`mailto:${site.contact.email}`} className={link}>
+                  <Mail className="mr-3 size-4" aria-hidden />
+                  {site.contact.email}
+                </a>
+              </li>
+            )}
           </ul>
         </div>
 

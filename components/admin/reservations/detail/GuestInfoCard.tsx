@@ -57,7 +57,7 @@ export function GuestInfoCard({
           </div>
         </div>
 
-        <div className="grid gap-3 border-t border-line pt-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 border-t border-line pt-2 sm:grid-cols-2">
           <div className="rounded-control border border-line bg-paper/50 p-2.5">
             <span className="text-caption font-semibold text-muted-foreground uppercase">
               Phone number

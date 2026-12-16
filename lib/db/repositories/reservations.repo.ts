@@ -177,12 +177,7 @@ function buildWhereConditions(
   }
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
-export async function getReservationsAdminList(
-  params: ReservationsListQueryParams,
-  today: ISODate,
-  canViewGuestContact = true,
-) {
-  const where = buildWhereConditions(params, today);
+function reservationOrder(params:ReservationsListQueryParams) {
   const sortMap = {
     check_in: reservations.checkIn,
     created_at: reservations.createdAt,
@@ -192,6 +187,14 @@ export async function getReservationsAdminList(
   const selectedSort = sortMap[params.sort] ?? reservations.checkIn;
   const orderDirection =
     params.order === 'desc' ? desc(selectedSort) : selectedSort;
+  return [orderDirection,desc(reservations.createdAt),reservations.id];
+}
+export async function getReservationsAdminList(
+  params: ReservationsListQueryParams,
+  today: ISODate,
+  canViewGuestContact = true,
+) {
+  const where = buildWhereConditions(params, today);
   const countQuery = db
     .select({ count: sql<number>`count(*)::int` })
     .from(reservations)
@@ -235,7 +238,7 @@ export async function getReservationsAdminList(
     rowsQuery.where(where);
   }
   const rawRows = await rowsQuery
-    .orderBy(orderDirection, desc(reservations.createdAt))
+    .orderBy(...reservationOrder(params))
     .limit(params.pageSize)
     .offset((params.page - 1) * params.pageSize);
   const rows: ReservationListItem[] = rawRows.map((r) => {
@@ -807,30 +810,17 @@ export async function getReservationNeighbors(
   today: ISODate,
 ): Promise<ReservationNeighbors> {
   const where = buildWhereConditions(params, today);
-  const sortMap = {
-    check_in: reservations.checkIn,
-    created_at: reservations.createdAt,
-    total_minor: reservations.totalMinor,
-    guest_name: reservations.guestName,
-  };
-  const selectedSort = sortMap[params.sort] ?? reservations.checkIn;
-  const orderDirection =
-    params.order === 'desc' ? desc(selectedSort) : selectedSort;
-  const query = db
-    .select({ id: reservations.id })
-    .from(reservations)
+  const order=sql.join(reservationOrder(params),sql`, `);
+  const ordered=db.select({
+    id:reservations.id,
+    prevId:sql<string|null>`lag(${reservations.id}) over (order by ${order})`.as('prev_id'),
+    nextId:sql<string|null>`lead(${reservations.id}) over (order by ${order})`.as('next_id'),
+  }).from(reservations)
     .innerJoin(rooms, eq(reservations.roomId, rooms.id))
-    .innerJoin(roomTypes, eq(reservations.roomTypeId, roomTypes.id));
-  if (where) query.where(where);
-  const allIds = await query.orderBy(orderDirection).limit(500);
-  const idx = allIds.findIndex((r) => r.id === currentId);
-  if (idx === -1) {
-    return { prevId: null, nextId: null };
-  }
-  return {
-    prevId: idx > 0 ? allIds[idx - 1].id : null,
-    nextId: idx < allIds.length - 1 ? allIds[idx + 1].id : null,
-  };
+    .innerJoin(roomTypes, eq(reservations.roomTypeId, roomTypes.id))
+    .where(where).as('ordered_stays');
+  const [neighbors]=await db.select({prevId:ordered.prevId,nextId:ordered.nextId}).from(ordered).where(eq(ordered.id,currentId));
+  return neighbors??{prevId:null,nextId:null};
 }
 /** Records that a staff member viewed a payment proof. */
 export async function logProofViewAudit(

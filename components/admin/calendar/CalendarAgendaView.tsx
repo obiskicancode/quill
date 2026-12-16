@@ -70,7 +70,7 @@ export function CalendarAgendaView({
               type="button"
               variant="ghost"
               onClick={() => toggleDate(stat.date)}
-              className="h-auto w-full justify-between px-4 py-3 text-left font-normal"
+              className="h-auto w-full justify-between px-4 py-3 text-left font-normal whitespace-normal"
               aria-expanded={isExpanded}
             >
               <div className="flex items-center gap-3">
@@ -82,7 +82,7 @@ export function CalendarAgendaView({
                   )}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-sans text-small font-semibold text-ink">
                       {formatLong(stat.date)}
                     </span>

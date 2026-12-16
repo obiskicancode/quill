@@ -432,6 +432,7 @@ export default function GalleryAdminPage() {
                 setSearchQuery(e.target.value);
                 setSelectedIds([]);
               }}
+              aria-label="Search captions and alt text"
               placeholder="Search captions & alt text..."
               className="h-9 pl-9 text-caption"
             />

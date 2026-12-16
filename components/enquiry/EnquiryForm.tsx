@@ -66,7 +66,7 @@ function renderStay(ctx: EnquiryFormShellContext, rooms: RoomTypeOption[]) {
         }
       : null;
   return (
-    <FieldSet className="space-y-5 rounded-card border border-line bg-card p-5">
+    <FieldSet className="min-w-0 space-y-5 rounded-card border border-line bg-card p-5">
       <FieldLegend className="px-2 font-semibold">Your stay</FieldLegend>
       {ctx.dates}
       <div className="divide-y divide-line border-t border-line">

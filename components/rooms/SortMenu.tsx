@@ -28,7 +28,10 @@ export function SortMenu({
 
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor={id} className="text-small font-semibold">
+      <Label
+        htmlFor={id}
+        className="sr-only text-small font-semibold sm:not-sr-only"
+      >
         Sort by
       </Label>
       <Select

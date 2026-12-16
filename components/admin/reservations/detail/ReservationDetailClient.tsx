@@ -297,7 +297,7 @@ export function ReservationDetailClient({
             }
           />
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-2">
             <div className="space-y-6">
               <StayInfoCard reservation={detail} />
               {(detail.status === 'checked_in' || detail.departure) && (

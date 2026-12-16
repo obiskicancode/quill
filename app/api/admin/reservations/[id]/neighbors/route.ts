@@ -40,8 +40,6 @@ export async function GET(
     filter: url.searchParams.get('filter') ?? undefined,
     sort: url.searchParams.get('sort') ?? 'check_in',
     order: url.searchParams.get('order') ?? 'asc',
-    page: 1,
-    pageSize: 500,
   };
 
   const parsed = reservationsListQuerySchema.safeParse(rawParams);

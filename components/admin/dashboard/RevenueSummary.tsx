@@ -83,7 +83,7 @@ export function RevenueSummary({
           <TabsList
             variant="line"
             aria-label="Revenue time periods"
-            className="grid w-full grid-cols-2 gap-3 border-b border-line p-0 group-data-[orientation=horizontal]/tabs:h-auto @md:grid-cols-4"
+            className="grid w-full grid-cols-2 gap-3 border-b border-line p-0 @md:grid-cols-4"
           >
             {PAYMENT_REPORT_PRESETS.map((preset) => (
               <TabsTrigger

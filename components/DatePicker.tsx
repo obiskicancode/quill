@@ -44,7 +44,7 @@ export function DatePicker({
       : `${formatShort(checkIn)} to ${formatShort(checkOut)}, ${nightsBetween(checkIn, checkOut)} ${nightsBetween(checkIn, checkOut) === 1 ? 'night' : 'nights'}.`;
 
   return (
-    <div>
+    <div className="@container min-w-0">
       <p aria-live="polite" className="mb-3 text-small font-medium">
         {guidance}
       </p>
@@ -84,7 +84,7 @@ export function DatePicker({
           },
         }}
         formatters={{ formatCaption: (date) => formatMonthYear(toISO(date)) }}
-        className="w-full bg-transparent p-0 [--cell-radius:9999px] [--cell-size:--spacing(11)]"
+        className="w-full bg-transparent p-0 [--cell-radius:9999px] [--cell-size:min(2.75rem,14cqi)]"
         classNames={{
           root: 'w-full',
           months:

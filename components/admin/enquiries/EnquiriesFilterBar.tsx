@@ -119,6 +119,7 @@ export function EnquiriesFilterBar({
             <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
             <Input
               type="search"
+              aria-label="Search enquiries"
               placeholder="Search by name, email, phone, message..."
               value={filters.q}
               onChange={(e) =>
@@ -225,6 +226,7 @@ export function EnquiriesFilterBar({
           <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
           <Input
             type="search"
+            aria-label="Search enquiries"
             placeholder="Search enquiries..."
             value={filters.q}
             onChange={(e) => onFilterChange({ ...filters, q: e.target.value })}

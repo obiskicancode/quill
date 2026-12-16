@@ -835,6 +835,7 @@ function StayRulesEditor({
 
             <div className="flex items-center gap-2 pt-2">
               <Input
+                aria-label="New house rule"
                 value={newRule}
                 onChange={(e) => setNewRule(e.target.value)}
                 placeholder="e.g. Quiet hours from 22:00 to 07:00"

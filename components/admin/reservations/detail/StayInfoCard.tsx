@@ -10,7 +10,7 @@ export function StayInfoCard({
 }) {
   return (
     <AdminCard title="Stay details">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex items-start gap-2.5">
           <Bed
             className="mt-1 size-4 shrink-0 text-muted-foreground"
