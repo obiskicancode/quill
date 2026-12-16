@@ -270,17 +270,24 @@ test('staff email outbox for first booking confirmations and enquiry submissions
       SELECT 'payment_link','email','already@example.test','failed','{"resendNotificationId":"already-queued"}'::jsonb
       FROM generate_series(1, 50)
     `);
-    await pool.query(`
-      INSERT INTO notification_logs(template_key,channel,recipient,status)
-      VALUES('payment_link','email','retry@example.test','failed')
+    const accepted = await pool.query<{ id: string }>(`
+      INSERT INTO notification_logs(template_key,channel,recipient,status,service_notification_id)
+      VALUES('payment_link','email','retry@example.test','failed','22222222-2222-4222-8222-222222222222')
+      RETURNING id
     `);
-    assert.deepEqual(
-      await queueFailedNotificationLogs({ templateKey: 'payment_link' }),
-      {
-        eligibleCount: 1,
-        retriedCount: 1,
-      },
+    const bulkRetries = await Promise.all([
+      queueFailedNotificationLogs({ templateKey: 'payment_link' }),
+      queueFailedNotificationLogs({ templateKey: 'payment_link' }),
+    ]);
+    assert.equal(
+      bulkRetries.reduce((sum, run) => sum + run.retriedCount, 0),
+      1,
     );
+    const resends = await pool.query(
+      "SELECT id FROM notification_logs WHERE provider_response->>'resendOf'=$1",
+      [accepted.rows[0].id],
+    );
+    assert.equal(resends.rowCount, 1);
     assert.deepEqual(
       await queueFailedNotificationLogs({ templateKey: 'payment_link' }),
       {

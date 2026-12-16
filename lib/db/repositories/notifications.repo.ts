@@ -202,10 +202,12 @@ export async function getNotificationLogById(
   return row ?? null;
 }
 
-/** Retry an unaccepted request unchanged; confirmed service failures get a new identity. */
-export async function queueNotificationLogRetry(
+type RetryActor = Pick<AuditLog, 'actorId' | 'actorRole'>;
+
+async function retryNotificationLog(
   id: string,
-  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
+  actor: RetryActor | undefined,
+  returnExistingResend: boolean,
 ) {
   return db.transaction(async (tx) => {
     const [log] = await tx
@@ -218,7 +220,15 @@ export async function queueNotificationLogRetry(
       resendNotificationId?: string;
       obsolete?: boolean;
     } | null;
-    if (response?.resendNotificationId || response?.obsolete) return null;
+    if (response?.obsolete) return null;
+    if (response?.resendNotificationId) {
+      if (!returnExistingResend) return null;
+      const [existing] = await tx
+        .select()
+        .from(notificationLogs)
+        .where(eq(notificationLogs.id, response.resendNotificationId));
+      return existing ?? null;
+    }
     if (log.serviceNotificationId) {
       // Only a recorded terminal failure permits a new service request.
       const resendId = randomUUID();
@@ -267,6 +277,14 @@ export async function queueNotificationLogRetry(
   });
 }
 
+/** Retry an unaccepted request unchanged; confirmed service failures get a new identity. */
+export async function queueNotificationLogRetry(
+  id: string,
+  actor?: RetryActor,
+) {
+  return retryNotificationLog(id, actor, true);
+}
+
 /** Bounded explicit retries. Each row is locked and rechecked before a resend. */
 export async function queueFailedNotificationLogs(
   filters: {
@@ -275,7 +293,7 @@ export async function queueFailedNotificationLogs(
     startDate?: Date;
     endDate?: Date;
   },
-  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
+  actor?: RetryActor,
 ) {
   const conditions = [
     eq(notificationLogs.status, 'failed'),
@@ -299,6 +317,6 @@ export async function queueFailedNotificationLogs(
     .limit(50);
   let retriedCount = 0;
   for (const { id } of eligible)
-    if (await queueNotificationLogRetry(id, actor)) retriedCount++;
+    if (await retryNotificationLog(id, actor, false)) retriedCount++;
   return { eligibleCount: eligible.length, retriedCount };
 }
