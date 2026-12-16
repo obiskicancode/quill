@@ -40,6 +40,7 @@ export interface StoredReservation {
   };
   mode: 'full' | 'deposit' | 'pay_at_hotel';
   confirmationMode: ConfirmationMode;
+  deskTender?: 'cash' | 'pos';
   method: PaymentMethod | null;
   status: GuestReservationStatus;
   holdExpiresAt: number;
@@ -55,7 +56,7 @@ export interface StoredReservation {
   refundedMinor: number;
   pendingRefundMinor?: number;
   paymentReference: string | null;
-  paymentProvider: PaymentProvider | 'bank_transfer' | 'cash' | null;
+  paymentProvider: PaymentProvider | 'bank_transfer' | 'cash' | 'pos' | null;
   paidAt: number | null;
   history: HistoryEntry[];
   changeCount: number;

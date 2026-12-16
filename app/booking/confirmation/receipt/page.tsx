@@ -7,7 +7,7 @@ import { PriceBreakdown } from '@/components/room-detail/PriceBreakdown';
 import { getAccess } from '@/lib/booking/session';
 import { buildGuestReservation, loadReservation } from '@/lib/booking/view';
 import { formatDayMonthYear, zonedClock } from '@/lib/dates';
-import { formatMinor, pluralCount } from '@/lib/format';
+import { formatMinorExact, pluralCount } from '@/lib/format';
 import { formatRange } from '@/lib/rooms';
 import { referenceSchema } from '@/schemas/booking.schema';
 
@@ -105,16 +105,32 @@ export default async function ReceiptPage({
             </h2>
             <dl className="mt-2 text-small">
               <div className={row}>
-                <dt>Amount paid</dt>
+                <dt>Gross payments</dt>
                 <dd className="font-semibold tabular-nums">
-                  {formatMinor(v.amounts.paidMinor)}
+                  {formatMinorExact(v.amounts.paidMinor)}
                 </dd>
               </div>
+              {v.amounts.refundedMinor > 0 && (
+                <>
+                  <div className={row}>
+                    <dt>Refunds paid</dt>
+                    <dd>{formatMinorExact(v.amounts.refundedMinor)}</dd>
+                  </div>
+                  <div className={row}>
+                    <dt>Net paid</dt>
+                    <dd>
+                      {formatMinorExact(
+                        v.amounts.paidMinor - v.amounts.refundedMinor,
+                      )}
+                    </dd>
+                  </div>
+                </>
+              )}
               {v.amounts.balanceMinor > 0 && (
                 <div className={row}>
                   <dt>Balance due at the hotel</dt>
                   <dd className="font-semibold tabular-nums">
-                    {formatMinor(v.amounts.balanceMinor)}
+                    {formatMinorExact(v.amounts.balanceMinor)}
                   </dd>
                 </div>
               )}
@@ -124,7 +140,7 @@ export default async function ReceiptPage({
               </div>
               {v.payment.reference && (
                 <div className={row}>
-                  <dt>Payment reference</dt>
+                  <dt>Latest payment reference</dt>
                   <dd className="tabular-nums">{v.payment.reference}</dd>
                 </div>
               )}

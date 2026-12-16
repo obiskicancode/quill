@@ -48,6 +48,7 @@ export const paymentProviderEnum = pgEnum('payment_provider', [
   'stripe',
   'bank_transfer',
   'cash',
+  'pos',
 ]);
 
 export const paymentTypeEnum = pgEnum('payment_type', [

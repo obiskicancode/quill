@@ -49,11 +49,10 @@ export async function buildNotificationInput(
       ? await getHotelRow()
       : null;
     const netPaid = Math.max(0, r.paidMinor - r.refundedMinor);
-    const balance = balanceFromLedger(
-      r.totals.totalMinor,
-      r.paidMinor,
-      r.refundedMinor,
-    );
+    const balance =
+      r.status === 'cancelled' || r.status === 'expired'
+        ? 0
+        : balanceFromLedger(r.totals.totalMinor, r.paidMinor, r.refundedMinor);
     variables = {
       guest_name: r.guest.fullName,
       amount_due: formatMinorExact(balance),
@@ -111,7 +110,7 @@ export async function buildNotificationInput(
       balance_amount: formatMinorExact(balance),
       amount: formatMinorExact(r.paidMinor),
       payment_reference: r.paymentReference ?? '',
-      payment_method: r.method ?? 'Pay at hotel',
+      payment_method: r.deskTender ?? r.method ?? 'Pay at hotel',
       payment_date: r.paidAt ? new Date(r.paidAt).toISOString() : '',
       hotel_name: r.snapshot.hotel.name,
       hotel_address: r.snapshot.hotel.addressLines.join(', '),

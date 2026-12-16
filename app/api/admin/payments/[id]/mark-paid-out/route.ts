@@ -2,12 +2,9 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { requireStepUp } from '@/lib/auth/step-up';
-import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { markManualRefundPaidOut } from '@/lib/db/repositories/payments.repo';
-import { formatMinor } from '@/lib/format';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
-import { logger } from '@/lib/logger';
 import { ManualRefundPayoutInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +46,8 @@ export async function POST(
     input: parsed.data,
     staffUserId: context.user.id,
     actorRole: context.role,
+    ipAddress: clientIp(request),
+    userAgent: userAgent(request),
   });
 
   if (!result.ok) {
@@ -61,22 +60,6 @@ export async function POST(
       },
     );
   }
-
-  await recordAuditLog({
-    actorId: context.user.id,
-    actorRole: context.role,
-    entity: 'payment',
-    entityId: id,
-    action: 'manual_refund_paid_out',
-    reason: `Manual refund paid out: ${formatMinor(parsed.data.amountMinor)} via ${parsed.data.method}`,
-    ipAddress: clientIp(request),
-    userAgent: userAgent(request),
-  }).catch((error: unknown) => {
-    logger.warn('audit.write_failed', {
-      error,
-      source: 'app/api/admin/payments/[id]/mark-paid-out/route.ts',
-    });
-  });
 
   return apiOk(
     { success: true, message: SUCCESS_MESSAGES.REFUND_PAYOUT_MARKED_PAID },

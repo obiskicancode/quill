@@ -146,6 +146,8 @@ export async function sendSecurityAlertEmail(
 }
 
 export interface RefundIssuedEmail {
+  reservationId: string;
+  paymentId: string;
   reservationReference: string;
   guestEmail: string;
   guestName: string;
@@ -155,19 +157,26 @@ export interface RefundIssuedEmail {
   note?: string;
 }
 
-export async function sendRefundIssuedEmail({
-  reservationReference,
-  guestEmail,
-  guestName,
-  amountMinor,
-  method,
-  reference,
-  note,
-}: RefundIssuedEmail): Promise<void> {
+export async function sendRefundIssuedEmail(
+  {
+    reservationId,
+    paymentId,
+    reservationReference,
+    guestEmail,
+    guestName,
+    amountMinor,
+    method,
+    reference,
+    note,
+  }: RefundIssuedEmail,
+  tx: Pick<typeof db, 'insert'>,
+): Promise<void> {
   const formattedAmount = formatMinorExact(amountMinor);
 
-  try {
-    await createNotificationLog({
+  await createNotificationLog(
+    {
+      reservationId,
+      dedupeKey: 'refund-issued:' + paymentId,
       templateKey: 'refund_issued',
       channel: 'email',
       recipient: guestEmail,
@@ -181,15 +190,7 @@ export async function sendRefundIssuedEmail({
         note: note ?? '',
       },
       status: 'queued',
-    });
-    logger.info('notification.queued', {
-      templateKey: 'refund_issued',
-      reservationReference,
-    });
-  } catch (error) {
-    logger.error(ERROR_MESSAGES.COULD_NOT_QUEUE_REFUND_ISSUED_EMAIL, {
-      guestEmail,
-      error: error,
-    });
-  }
+    },
+    tx,
+  );
 }

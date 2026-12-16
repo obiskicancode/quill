@@ -50,7 +50,7 @@ export async function requestReservationRefund(
   const records = [];
   for (const { source, amount } of plan) {
     if (amount <= 0) continue;
-    const online = !['cash', 'bank_transfer'].includes(source.provider);
+    const online = !['cash', 'bank_transfer', 'pos'].includes(source.provider);
     const method = online ? 'original_payment' : 'manual_bank';
     const result = await insertRefundPayment(tx, {
       reservationId,

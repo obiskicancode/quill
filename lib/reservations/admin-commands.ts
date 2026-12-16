@@ -289,7 +289,7 @@ export async function recordAdminPayment(
         ? 'cash'
         : data.method === 'bank_transfer'
           ? 'bank_transfer'
-          : 'paystack';
+          : 'pos';
     await tx.insert(payments).values({
       id: paymentId,
       reservationId: id,
@@ -1042,11 +1042,23 @@ export async function cancelReservationAdmin(
         data.refundAmountMinor,
         `Cancellation refund: ${data.reason}`,
       );
-    await recomputeReservationFinancials(tx, id, res.totalMinor);
+    const cancelledLedger = await recomputeReservationFinancials(
+      tx,
+      id,
+      res.totalMinor,
+    );
     const [updated] = await tx
       .update(reservations)
       .set({
         status: 'cancelled',
+        balanceMinor: 0,
+        snapshot: {
+          ...(res.snapshot as Record<string, unknown>),
+          staffRetentionMinor: Math.max(
+            0,
+            netPaid - (cancelledLedger?.pendingRefundMinor ?? 0),
+          ),
+        },
         cancelledAt: new Date(),
         cancellationReason: data.reason,
         updatedAt: new Date(),
@@ -1515,7 +1527,7 @@ export async function adminCreateReservation(
             ? 'cash'
             : pChoice.method === 'bank_transfer'
               ? 'bank_transfer'
-              : 'paystack',
+              : 'pos',
         type: fullyPaid ? 'full' : 'deposit',
         status: 'paid',
         amountMinor: pChoice.amountMinor,

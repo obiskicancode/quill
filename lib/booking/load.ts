@@ -196,12 +196,18 @@ export async function loadStoredReservation(
     },
     mode: paymentModeOf(row.paymentMode),
     confirmationMode: confirmationOf(row.confirmationMode),
+    deskTender:
+      latestPayment?.provider === 'cash' || latestPayment?.provider === 'pos'
+        ? latestPayment.provider
+        : undefined,
     method:
-      latestPayment?.provider === 'bank_transfer'
-        ? 'bank_transfer'
-        : latestPayment
-          ? 'online'
-          : null,
+      latestPayment?.provider === 'cash' || latestPayment?.provider === 'pos'
+        ? null
+        : latestPayment?.provider === 'bank_transfer'
+          ? 'bank_transfer'
+          : latestPayment
+            ? 'online'
+            : null,
     status: apiStatus(row, latestPayment, Boolean(proof)),
     holdExpiresAt: (row.holdExpiresAt ?? row.createdAt).getTime(),
     termsAcceptedAt: (row.termsAcceptedAt ?? row.createdAt).toISOString(),

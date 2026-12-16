@@ -42,13 +42,27 @@ export async function POST(request: Request) {
   const sampleNights = 3;
   const samplePricePerNightMinor = 5000000; // ₦50,000
 
+  const manage = current.manageSettings as {
+    levyMinor?: number;
+    levyLabel?: string;
+    levyPercent?: number;
+  } | null;
+  const amountMinor =
+    manage?.levyMinor ||
+    Math.round(
+      (sampleNights * samplePricePerNightMinor * (manage?.levyPercent ?? 0)) /
+        100,
+    );
+  const currentLevy = amountMinor
+    ? { label: manage?.levyLabel ?? 'Tourism levy', amountMinor }
+    : null;
   const currentResult = calculatePricingWorkedExample({
     sampleNights,
     samplePricePerNightMinor,
     taxBps: current.taxBps,
     serviceChargeBps: current.serviceChargeBps,
     priceDisplayIncludesTax: current.priceDisplayIncludesTax,
-    otherLevy: null,
+    otherLevy: currentLevy,
   });
 
   const proposedTaxBps =
@@ -63,9 +77,14 @@ export async function POST(request: Request) {
       : current.priceDisplayIncludesTax;
 
   const proposedLevy =
-    body.otherLevyLabel && body.otherLevyMinor
-      ? { label: body.otherLevyLabel, amountMinor: Number(body.otherLevyMinor) }
-      : null;
+    body.otherLevyMinor === undefined
+      ? currentLevy
+      : body.otherLevyLabel && body.otherLevyMinor
+        ? {
+            label: body.otherLevyLabel,
+            amountMinor: Number(body.otherLevyMinor),
+          }
+        : null;
 
   const proposedResult = calculatePricingWorkedExample({
     sampleNights,

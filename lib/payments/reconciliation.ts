@@ -15,7 +15,8 @@ export interface RawPaymentRecord {
   type: 'deposit' | 'balance' | 'full' | 'refund';
   status: 'pending' | 'paid' | 'failed' | 'refunded';
   method: 'card' | 'ussd' | 'bank_transfer' | 'cash';
-  provider: 'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash';
+  provider:
+    'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
   amountMinor: number;
   reconciled: boolean;
   reconciledAt?: Date | string | null;

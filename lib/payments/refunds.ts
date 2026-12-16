@@ -8,6 +8,7 @@ import {
   reservations,
   reservationStatusHistory,
 } from '@/db/schema';
+import { sendRefundIssuedEmail } from '@/lib/mail';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { PaymentProvider } from '@/types/checkout.types';
 
@@ -101,6 +102,20 @@ export async function settleProviderRefund(
       })
       .where(eq(refunds.paymentId, payment.id));
     await recomputeReservationFinancials(tx, reservation.id);
+    if (status === 'paid' && reservation.guestEmail)
+      await sendRefundIssuedEmail(
+        {
+          reservationId: reservation.id,
+          paymentId: payment.id,
+          reservationReference: reservation.reference,
+          guestEmail: reservation.guestEmail,
+          guestName: reservation.guestName,
+          amountMinor: payment.amountMinor,
+          method: 'Original payment',
+          reference: payment.reference,
+        },
+        tx,
+      );
     if (status !== 'pending')
       await tx.insert(reservationStatusHistory).values({
         reservationId: reservation.id,

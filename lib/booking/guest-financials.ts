@@ -21,7 +21,8 @@ export function guestCancellation(
   const rows = cancellationRefundRecords(r.refunds);
   const base = {
     at: new Date(at).toISOString(),
-    retainedMinor: snapshot?.refund.retainedMinor ?? 0,
+    retainedMinor:
+      snapshot?.refund.retainedMinor ?? r.snapshot?.staffRetentionMinor ?? 0,
     timeline: snapshot?.refund.timeline ?? null,
   };
   if (rows.length === 0) {

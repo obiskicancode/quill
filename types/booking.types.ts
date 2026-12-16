@@ -49,6 +49,7 @@ export interface PolicySnapshot {
 }
 
 export interface ReservationSnapshot {
+  staffRetentionMinor?: number;
   room: {
     slug: string;
     name: string;

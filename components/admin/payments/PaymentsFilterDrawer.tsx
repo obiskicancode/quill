@@ -43,6 +43,7 @@ const METHOD_OPTIONS = [
 const PROVIDER_OPTIONS = [
   { value: 'all', label: 'All providers' },
   { value: 'paystack', label: 'Paystack' },
+  { value: 'pos', label: 'POS' },
   { value: 'flutterwave', label: 'Flutterwave' },
   { value: 'stripe', label: 'Stripe' },
   { value: 'bank_transfer', label: 'Bank transfer' },

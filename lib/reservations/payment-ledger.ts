@@ -39,7 +39,10 @@ export async function recomputeReservationFinancials(
   totalMinorOverride?: number,
 ): Promise<(ReservationLedger & { totalMinor: number }) | null> {
   const [reservation] = await executor
-    .select({ totalMinor: reservations.totalMinor })
+    .select({
+      totalMinor: reservations.totalMinor,
+      status: reservations.status,
+    })
     .from(reservations)
     .where(eq(reservations.id, reservationId))
     .limit(1);
@@ -57,7 +60,10 @@ export async function recomputeReservationFinancials(
   const totalMinor = totalMinorOverride ?? reservation.totalMinor;
   const { paidMinor, refundedMinor, pendingRefundMinor } =
     ledgerFromPayments(rows);
-  const balanceMinor = balanceFromLedger(totalMinor, paidMinor, refundedMinor);
+  const balanceMinor =
+    reservation.status === 'cancelled' || reservation.status === 'expired'
+      ? 0
+      : balanceFromLedger(totalMinor, paidMinor, refundedMinor);
 
   await executor
     .update(reservations)
@@ -88,7 +94,8 @@ export async function insertRefundPayment(
     reservationId: string;
     amountMinor: number;
     method: string;
-    provider: 'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash';
+    provider:
+      'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
     status: 'pending' | 'paid';
     reason: string;
     originalPaymentReference?: string | null;

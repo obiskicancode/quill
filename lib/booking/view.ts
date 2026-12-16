@@ -71,11 +71,15 @@ export async function buildGuestReservation(
   const showFull = verified && !opts.manage;
   const snap = r.snapshot;
   const methodLabel =
-    r.method === 'online'
-      ? `Card or USSD (${snap.providerName})`
-      : r.method === 'bank_transfer'
-        ? 'Bank transfer'
-        : 'Pay at the hotel';
+    r.deskTender === 'cash'
+      ? 'Cash'
+      : r.deskTender === 'pos'
+        ? 'Card (POS)'
+        : r.method === 'online'
+          ? `Card or USSD (${snap.providerName})`
+          : r.method === 'bank_transfer'
+            ? 'Bank transfer'
+            : 'Pay at the hotel';
   const cancellation = guestCancellation(r);
   const settings =
     r.status === 'awaiting_transfer' ? await getCheckoutSettings() : null;

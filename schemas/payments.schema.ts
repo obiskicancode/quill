@@ -25,6 +25,7 @@ export const PaymentProviderFilter = z.enum([
   'stripe',
   'bank_transfer',
   'cash',
+  'pos',
 ]);
 
 export const PaymentMethodFilter = z.enum([
@@ -96,7 +97,15 @@ export type ManualRefundPayoutInput = z.infer<
 
 export const WebhookEventsQuerySchema = z.object({
   provider: z
-    .enum(['all', 'paystack', 'flutterwave', 'stripe', 'bank_transfer', 'cash'])
+    .enum([
+      'all',
+      'paystack',
+      'flutterwave',
+      'stripe',
+      'bank_transfer',
+      'cash',
+      'pos',
+    ])
     .default('all'),
   processed: z.enum(['all', 'yes', 'no']).default('all'),
   from: z.string().optional(),

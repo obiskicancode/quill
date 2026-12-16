@@ -57,7 +57,8 @@ export interface PaymentListItem {
   guestName: string;
   guestEmail: string;
   type: 'deposit' | 'balance' | 'full' | 'refund';
-  provider: 'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash';
+  provider:
+    'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
   method: 'card' | 'ussd' | 'bank_transfer' | 'cash';
   status: 'pending' | 'paid' | 'failed' | 'refunded';
   amountMinor: number;
@@ -125,7 +126,8 @@ export interface ManualRefundItem {
   guestEmail: string;
   amountMinor: number;
   refundDueMinor: number;
-  provider: 'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash';
+  provider:
+    'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
   method: 'card' | 'bank_transfer' | 'cash';
   status: 'pending' | 'paid' | 'failed';
   providerState?: string | null;
@@ -137,7 +139,8 @@ export type WebhookEventsQueryParams = WebhookEventsQueryParamsSchema;
 
 export interface WebhookEventItem {
   id: string;
-  provider: 'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash';
+  provider:
+    'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
   eventId: string;
   eventType: string | null;
   receivedAt: string;

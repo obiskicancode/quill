@@ -244,7 +244,8 @@ export function ManualRefundsTab({
             {refunds.map((refund) => {
               const isManual =
                 refund.provider === 'bank_transfer' ||
-                refund.provider === 'cash';
+                refund.provider === 'cash' ||
+                refund.provider === 'pos';
 
               return (
                 <TableRow

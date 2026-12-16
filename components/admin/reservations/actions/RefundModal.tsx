@@ -21,7 +21,7 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useIssueReservationRefund } from '@/hooks/services/admin/use-reservations';
-import { formatMinor, formatNaira } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { StepUpCancelledError } from '@/lib/forms/step-up';
 import { refundSchema } from '@/schemas/reservation.schema';
@@ -44,7 +44,7 @@ function makeRefundFormSchema(maxNaira: number) {
       amountNaira: z.string().superRefine((value, ctx) => {
         const amount = Number.parseFloat(value);
 
-        if (Number.isNaN(amount) || amount <= 0) {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(value) || amount <= 0) {
           ctx.addIssue({
             code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.REFUND_AMOUNT_POSITIVE,
@@ -53,7 +53,7 @@ function makeRefundFormSchema(maxNaira: number) {
           ctx.addIssue({
             code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.AMOUNT_EXCEEDS_PAYMENT_BALANCE(
-              formatNaira(maxNaira),
+              formatMinorExact(Math.round(maxNaira * 100)),
             ),
           });
         }
@@ -85,7 +85,7 @@ export function RefundModal({
   const defaultMethod =
     payment.provider === 'cash'
       ? 'manual_cash'
-      : payment.provider === 'bank_transfer'
+      : payment.provider === 'bank_transfer' || payment.provider === 'pos'
         ? 'manual_bank'
         : 'provider';
   const withStepUp = useAdminStepUp();
@@ -162,7 +162,7 @@ export function RefundModal({
               Original Payment:
             </span>
             <p className="font-semibold text-ink">
-              {formatMinor(payment.amountMinor)} ({payment.provider})
+              {formatMinorExact(payment.amountMinor)} ({payment.provider})
             </p>
           </div>
           <span className="font-mono text-caption text-muted-foreground">
@@ -181,8 +181,8 @@ export function RefundModal({
                 {...a}
                 {...register('amountNaira')}
                 type="number"
-                step="any"
-                min="1"
+                step="0.01"
+                min="0.01"
                 max={maxNaira}
                 disabled={busy}
                 className={inputClass(errors.amountNaira?.message)}
@@ -203,6 +203,7 @@ export function RefundModal({
                   <Select
                     items={[
                       ...(payment.provider !== 'cash' &&
+                      payment.provider !== 'pos' &&
                       payment.provider !== 'bank_transfer'
                         ? [
                             {
@@ -241,6 +242,7 @@ export function RefundModal({
                     </SelectTrigger>
                     <SelectContent>
                       {payment.provider !== 'cash' &&
+                        payment.provider !== 'pos' &&
                         payment.provider !== 'bank_transfer' && (
                           <SelectItem value="provider">
                             Original Payment Gateway ({payment.provider})

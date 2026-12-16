@@ -178,6 +178,7 @@ export async function getPaymentsBreakdown(
   };
 
   const providerMap: Record<string, { count: number; amountMinor: number }> = {
+    pos: { count: 0, amountMinor: 0 },
     paystack: { count: 0, amountMinor: 0 },
     flutterwave: { count: 0, amountMinor: 0 },
     stripe: { count: 0, amountMinor: 0 },
@@ -224,6 +225,7 @@ export async function getPaymentsBreakdown(
   );
 
   const providerLabels: Record<string, string> = {
+    pos: 'POS',
     paystack: 'Paystack',
     flutterwave: 'Flutterwave',
     stripe: 'Stripe',
@@ -754,6 +756,8 @@ export async function markManualRefundPaidOut(params: {
   input: ManualRefundPayoutInput;
   staffUserId: string;
   actorRole: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
 }): Promise<{ ok: boolean; error?: string; already?: boolean }> {
   const result = await db.transaction(async (tx) => {
     const [candidate] = await tx
@@ -884,31 +888,39 @@ export async function markManualRefundPaidOut(params: {
       changedBy: params.staffUserId,
     });
 
-    return { ok: true as const, reservation: r, payment: p };
+    await recordAuditLog(
+      {
+        actorId: params.staffUserId,
+        actorRole: params.actorRole as import('@/types/auth.types').AdminRole,
+        entity: 'payment',
+        entityId: p.id,
+        action: 'manual_refund_paid_out',
+        reason: 'Manual refund paid out via ' + params.input.method,
+        changes: { amountMinor: p.amountMinor },
+        ipAddress: params.ipAddress,
+        userAgent: params.userAgent,
+      },
+      tx,
+    );
+    if (!params.input.doNotEmailGuest && r.guestEmail) {
+      await sendRefundIssuedEmail(
+        {
+          reservationId: r.id,
+          paymentId: p.id,
+          reservationReference: r.reference,
+          guestEmail: r.guestEmail,
+          guestName: r.guestName,
+          amountMinor: params.input.amountMinor,
+          method: params.input.method,
+          reference: params.input.reference,
+          note: params.input.note,
+        },
+        tx,
+      );
+    }
+    return { ok: true as const };
   });
-
-  if (!result.ok) return result;
-  if ('already' in result && result.already) return result;
-  if (!('reservation' in result) || !result.reservation)
-    return {
-      ok: false,
-      error: ERROR_MESSAGES.ASSOCIATED_RESERVATION_NOT_FOUND,
-    };
-  const r = result.reservation;
-
-  if (!params.input.doNotEmailGuest && r.guestEmail) {
-    await sendRefundIssuedEmail({
-      reservationReference: r.reference,
-      guestEmail: r.guestEmail,
-      guestName: r.guestName,
-      amountMinor: params.input.amountMinor,
-      method: params.input.method,
-      reference: params.input.reference,
-      note: params.input.note,
-    });
-  }
-
-  return { ok: true };
+  return result;
 }
 
 export async function listWebhookEvents(
