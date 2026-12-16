@@ -11,7 +11,7 @@ import {
   statusLabel,
 } from '@/components/admin/AdminStatusBadge';
 import { Button } from '@/components/ui/button';
-import { formatHotelDate, formatMinor } from '@/lib/format';
+import { formatHotelDate, formatMinorExact } from '@/lib/format';
 import type { ReservationPaymentItem } from '@/types/reservation.types';
 
 import { ProofLightbox } from './ProofLightbox';
@@ -60,7 +60,7 @@ export function PaymentsPanel({
                     </span>
                     <div>
                       <p className="text-small font-semibold text-ink">
-                        {formatMinor(p.amountMinor)}
+                        {formatMinorExact(p.amountMinor)}
                       </p>
                       <p className="text-caption text-muted-foreground capitalize">
                         {p.provider} • {p.type}

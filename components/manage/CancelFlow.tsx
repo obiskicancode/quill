@@ -21,7 +21,7 @@ import {
   useCancellationPreview,
 } from '@/hooks/services/guest/use-manage';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import {
   cancelRequestSchema,
   type CancelRequest,
@@ -86,17 +86,17 @@ function RefundSummary({ p }: { p: CancellationPreview }) {
       <dl className="divide-y divide-line rounded-card border border-line bg-card px-4">
         <div className={row}>
           <dt className="text-muted-foreground">You paid</dt>
-          <dd className="tabular-nums">{formatMinor(p.paidMinor)}</dd>
+          <dd className="tabular-nums">{formatMinorExact(p.paidMinor)}</dd>
         </div>
         <div className={row}>
           <dt className="font-semibold">You would get back</dt>
           <dd className="font-display text-figure-sm tabular-nums">
-            {formatMinor(p.refundMinor)}
+            {formatMinorExact(p.refundMinor)}
           </dd>
         </div>
         <div className={row}>
           <dt className="text-muted-foreground">The hotel would keep</dt>
-          <dd className="tabular-nums">{formatMinor(p.retainedMinor)}</dd>
+          <dd className="tabular-nums">{formatMinorExact(p.retainedMinor)}</dd>
         </div>
         {p.refundMinor > 0 && (
           <>
@@ -271,9 +271,9 @@ export function CancelFlow({
                   </p>
                   <p className="mt-2 text-ink/85">
                     {c?.refundStatus === 'initiated' &&
-                      `We've started a refund of ${formatMinor(c.refundMinor)} to your original payment method. Expect it within ${c.timeline}.`}
+                      `We've started a refund of ${formatMinorExact(c.refundMinor)} to your original payment method. Expect it within ${c.timeline}.`}
                     {c?.refundStatus === 'pending_manual' &&
-                      `The hotel will refund ${formatMinor(c.refundMinor)} to your bank by transfer. Expect it within ${c.timeline}. They may contact you for your account details.`}
+                      `The hotel will refund ${formatMinorExact(c.refundMinor)} to your bank by transfer. Expect it within ${c.timeline}. They may contact you for your account details.`}
                     {c?.refundStatus === 'none' &&
                       'No refund is due under the cancellation policy.'}
                   </p>
@@ -367,11 +367,11 @@ export function CancelFlow({
                 <AlertDescription>
                   You will get back{' '}
                   <span className="font-semibold">
-                    {formatMinor(preview.refundMinor)}
+                    {formatMinorExact(preview.refundMinor)}
                   </span>
                   . The hotel keeps{' '}
                   <span className="font-semibold">
-                    {formatMinor(preview.retainedMinor)}
+                    {formatMinorExact(preview.retainedMinor)}
                   </span>
                   .
                 </AlertDescription>

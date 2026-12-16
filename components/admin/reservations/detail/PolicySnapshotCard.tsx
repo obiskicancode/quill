@@ -10,8 +10,8 @@ export function PolicySnapshotCard({
 }: {
   policy: ReservationPolicySnapshot;
 }) {
-  const formattedDeadline = policy.freeCancellationUntil
-    ? formatHotelDateTime(policy.freeCancellationUntil)
+  const formattedDeadline = policy.cancellationCutoff
+    ? formatHotelDateTime(policy.cancellationCutoff, policy.timeZone)
     : null;
 
   return (
@@ -23,19 +23,31 @@ export function PolicySnapshotCard({
             aria-hidden="true"
           />
           <div>
-            <p className="font-semibold text-ink capitalize">
-              {policy.cancellationPolicyType} policy
+            <p className="font-semibold text-ink">Cancellation terms</p>
+            <p className="text-caption text-muted-foreground">
+              {policy.cancellationState === 'free_window' &&
+              formattedDeadline ? (
+                <>
+                  Free cancellation allowed until{' '}
+                  <strong className="text-ink">{formattedDeadline}</strong>.
+                </>
+              ) : policy.cancellationState === 'non_refundable' ? (
+                'Non-refundable cancellation terms apply.'
+              ) : policy.cancellationState === 'not_recorded' ? (
+                'No cancellation terms were saved with this booking.'
+              ) : (
+                <>
+                  No free cancellation window was available for this stay.
+                  {formattedDeadline && (
+                    <>
+                      {' '}
+                      Policy cutoff:{' '}
+                      <strong className="text-ink">{formattedDeadline}</strong>.
+                    </>
+                  )}
+                </>
+              )}
             </p>
-            {formattedDeadline ? (
-              <p className="text-caption text-muted-foreground">
-                Free cancellation allowed until{' '}
-                <strong className="text-ink">{formattedDeadline}</strong>.
-              </p>
-            ) : (
-              <p className="text-caption text-muted-foreground">
-                Non-refundable cancellation terms apply.
-              </p>
-            )}
           </div>
         </div>
 

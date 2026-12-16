@@ -169,9 +169,10 @@ export interface ReservationAuditEntry {
 }
 
 export interface ReservationPolicySnapshot {
-  cancellationPolicyType: string;
-  freeCancellationHours: number | null;
-  freeCancellationUntil: string | null;
+  cancellationState:
+    'free_window' | 'no_free_window' | 'non_refundable' | 'not_recorded';
+  cancellationCutoff: string | null;
+  timeZone: string;
   checkInTime: string;
   checkOutTime: string;
   houseRules: string[];

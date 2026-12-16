@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import {
   calculateCancellationWorkedExample,
   checkPolicyTextContradictions,
@@ -123,7 +123,7 @@ export function WorkedCancellationExample({
                           : 'text-muted-foreground'
                       }
                     >
-                      {formatMinor(ex.refundMinor)}
+                      {formatMinorExact(ex.refundMinor)}
                     </span>
                     <span className="block font-sans text-caption font-normal text-muted-foreground">
                       {ex.inFreeWindow
@@ -132,7 +132,7 @@ export function WorkedCancellationExample({
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-2.5 font-mono text-muted-foreground">
-                    {formatMinor(ex.retainedMinor)}
+                    {formatMinorExact(ex.retainedMinor)}
                   </TableCell>
                 </TableRow>
               ))}

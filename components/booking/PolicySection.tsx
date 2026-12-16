@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { TextLink } from '@/components/ui/text-link';
-import { formatDeadline, formatMinor } from '@/lib/format';
+import { formatDeadline, formatMinorExact } from '@/lib/format';
 import type { GuestReservation } from '@/types/booking.types';
 import type { CancellationPreview } from '@/types/manage.types';
 
@@ -55,13 +55,13 @@ export function PolicySection({
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">You would get back</dt>
                 <dd className="font-semibold tabular-nums">
-                  {formatMinor(refundNow.refundMinor)}
+                  {formatMinorExact(refundNow.refundMinor)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">The hotel would keep</dt>
                 <dd className="tabular-nums">
-                  {formatMinor(refundNow.retainedMinor)}
+                  {formatMinorExact(refundNow.retainedMinor)}
                 </dd>
               </div>
             </dl>
