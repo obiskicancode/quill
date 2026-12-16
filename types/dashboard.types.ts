@@ -18,7 +18,8 @@ export type AttentionType =
   | 'hold_expiring_soon'
   | 'enquiry_unanswered'
   | 'notification_failed'
-  | 'balance_due_arriving_soon';
+  | 'balance_due_arriving_soon'
+  | 'departure_balance';
 
 export interface AttentionItem {
   type: AttentionType;

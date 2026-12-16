@@ -20,6 +20,7 @@ import type {
   TeamMemberSchema,
   TestimonialSchema,
 } from '@/schemas/content-admin.schema';
+import { DepartureInput } from '@/schemas/departure.schema';
 import type {
   EnquiryAnonymiseInput,
   EnquiryBulkActionInput,
@@ -615,10 +616,10 @@ class AdminService extends BaseService {
     );
   }
 
-  checkOutReservation(id: string) {
-    return this.httpPost<undefined, CheckInOutResponse>(
+  checkOutReservation(id: string, input: DepartureInput = {}) {
+    return this.httpPost<typeof input, CheckInOutResponse>(
       `/reservations/${encodeURIComponent(id)}/check-out`,
-      undefined,
+      input,
     );
   }
 

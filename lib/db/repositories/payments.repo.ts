@@ -295,12 +295,20 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
   if (params.from) {
     const col =
       params.dateField === 'paid' ? payments.paidAt : payments.createdAt;
-    conditions.push(sql`${col} >= ${params.from}::timestamptz`);
+    conditions.push(
+      params.from.length > 10
+        ? sql`${col} >= ${params.from}::timestamptz`
+        : sql`${col} >= (${params.from}::date::timestamp at time zone coalesce((select timezone from hotel_settings limit 1),'Africa/Lagos'))`,
+    );
   }
   if (params.to) {
     const col =
       params.dateField === 'paid' ? payments.paidAt : payments.createdAt;
-    conditions.push(sql`${col} <= ${params.to}::timestamptz`);
+    conditions.push(
+      params.to.length > 10
+        ? sql`${col} <= ${params.to}::timestamptz`
+        : sql`${col} < ((${params.to}::date+1)::timestamp at time zone coalesce((select timezone from hotel_settings limit 1),'Africa/Lagos'))`,
+    );
   }
 
   if (params.minAmount) {

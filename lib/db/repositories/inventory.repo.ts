@@ -118,64 +118,66 @@ export async function getAdminRoomTypeById(
 
   const today = todayISO();
 
-  const populatedUnits: AdminRoomUnit[] = await Promise.all(
-    units.map(async (u) => {
-      const [nextRes] = await db
-        .select({
-          id: reservations.id,
-          reference: reservations.reference,
-          guestName: reservations.guestName,
-          checkIn: reservations.checkIn,
-          checkOut: reservations.checkOut,
-          status: reservations.status,
-        })
-        .from(reservations)
-        .where(
-          and(
-            eq(reservations.roomId, u.id),
-            inArray(reservations.status, [
-              'pending',
-              'confirmed',
-              'checked_in',
-            ]),
-            sql`${reservations.checkOut} > ${today}::date`,
-          ),
-        )
-        .orderBy(asc(reservations.checkIn))
-        .limit(1);
+  const nextRes = await db
+    .selectDistinctOn([reservations.roomId], {
+      roomId: reservations.roomId,
+      id: reservations.id,
+      reference: reservations.reference,
+      guestName: reservations.guestName,
+      checkIn: reservations.checkIn,
+      checkOut: reservations.checkOut,
+      status: reservations.status,
+    })
+    .from(reservations)
+    .where(
+      and(
+        inArray(
+          reservations.roomId,
+          units.map((u) => u.id),
+        ),
+        inArray(reservations.status, ['pending', 'confirmed', 'checked_in']),
+        sql`${reservations.checkOut} > ${today}::date`,
+      ),
+    )
+    .orderBy(reservations.roomId, asc(reservations.checkIn), reservations.id);
 
-      const [nextBlk] = await db
-        .select({
-          id: roomBlocks.id,
-          startDate: roomBlocks.startDate,
-          endDate: roomBlocks.endDate,
-          reason: roomBlocks.reason,
-        })
-        .from(roomBlocks)
-        .where(
-          and(
-            eq(roomBlocks.roomId, u.id),
-            sql`${roomBlocks.endDate} > ${today}::date`,
-          ),
-        )
-        .orderBy(asc(roomBlocks.startDate))
-        .limit(1);
+  const nextBlk = await db
+    .selectDistinctOn([roomBlocks.roomId], {
+      roomId: roomBlocks.roomId,
+      id: roomBlocks.id,
+      startDate: roomBlocks.startDate,
+      endDate: roomBlocks.endDate,
+      reason: roomBlocks.reason,
+    })
+    .from(roomBlocks)
+    .where(
+      and(
+        inArray(
+          roomBlocks.roomId,
+          units.map((u) => u.id),
+        ),
+        sql`${roomBlocks.endDate} > ${today}::date`,
+      ),
+    )
+    .orderBy(roomBlocks.roomId, asc(roomBlocks.startDate), roomBlocks.id);
 
-      return {
-        id: u.id,
-        roomTypeId: u.roomTypeId,
-        roomNumber: u.roomNumber,
-        floor: u.floor,
-        status: u.status,
-        notes: u.notes,
-        isActive: u.isActive,
-        createdAt: u.createdAt.toISOString(),
-        updatedAt: u.updatedAt.toISOString(),
-        nextReservation: nextRes || null,
-        nextBlock: nextBlk || null,
-      };
-    }),
-  );
+  const byUnit = new Map(nextRes.map((r) => [r.roomId, r]));
+  const blocksByUnit = new Map(nextBlk.map((b) => [b.roomId, b]));
+  const populatedUnits: AdminRoomUnit[] = units.map((u) => {
+    return {
+      id: u.id,
+      roomTypeId: u.roomTypeId,
+      roomNumber: u.roomNumber,
+      floor: u.floor,
+      status: u.status,
+      notes: u.notes,
+      isActive: u.isActive,
+      createdAt: u.createdAt.toISOString(),
+      updatedAt: u.updatedAt.toISOString(),
+      nextReservation: byUnit.get(u.id) || null,
+      nextBlock: blocksByUnit.get(u.id) || null,
+    };
+  });
 
   const [resCount] = await db
     .select({ count: count() })

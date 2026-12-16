@@ -661,6 +661,149 @@ test(
         },
       );
       await t.test(
+        'a desk receipt reduces the remaining installment and a delayed full charge returns only the surplus',
+        async () => {
+          const b = await booking(52);
+          const ref = await payment(b.reference);
+          const row = await store.loadStoredReservation(b.reference);
+          assert.ok(row?.version);
+          const owner = (
+            await pool.query("select id from staff_users where role='owner'")
+          ).rows[0].id;
+          const { recordAdminPayment } =
+            await import('../lib/reservations/admin-commands');
+          await recordAdminPayment(
+            row.id,
+            row.version,
+            {
+              method: 'cash',
+              version: row.version,
+              idempotencyKey: randomUUID(),
+              amountMinor: 10000,
+              type: 'deposit',
+              reference: randomUUID().slice(0, 16),
+            },
+            owner,
+            'owner',
+          );
+          await Promise.all([settle(ref), settle(ref)]);
+          const refunds = await refundRows(b.reference);
+          assert.equal(refunds.length, 1);
+          assert.equal(Number(refunds[0].amount_minor), 10000);
+          const receipts = await pool.query(
+            "select variables from notification_logs where reservation_id=$1 and template_key='payment_receipt'",
+            [row.id],
+          );
+          assert.equal(receipts.rowCount, 1);
+          assert.equal(receipts.rows[0].variables.payment_reference, ref);
+          assert.equal(receipts.rows[0].variables.amount, '₦2,000.00');
+          assert.equal(
+            (await store.loadStoredReservation(b.reference))?.paidMinor,
+            210000,
+          );
+        },
+      );
+      await t.test('a delayed charge cannot reopen a no-show', async () => {
+        const b = await booking(57);
+        const ref = await payment(b.reference);
+        await pool.query(
+          "update reservations set status='no_show' where reference=$1",
+          [b.reference],
+        );
+        await settle(ref);
+        await settle(ref);
+        assert.equal(
+          (await store.loadStoredReservation(b.reference))?.status,
+          'no_show',
+        );
+        assert.equal((await refundRows(b.reference)).length, 1);
+      });
+      await t.test(
+        'checkout locks outstanding balances and preserves itemized departure decisions',
+        async () => {
+          const { checkOutReservation, getDashboardOccupancy } =
+            await import('../lib/db/repositories/dashboard.repo');
+          const owner = (
+            await pool.query("select id from staff_users where role='owner'")
+          ).rows[0].id;
+          for (const offset of [61, 65]) {
+            const b = await booking(offset);
+            if (offset === 65) await settle(await payment(b.reference));
+            const row = await store.loadStoredReservation(b.reference);
+            assert.ok(row);
+            await pool.query(
+              "update reservations set status='checked_in' where id=$1",
+              [row.id],
+            );
+            const version = (await store.loadStoredReservation(b.reference))
+              ?.version;
+            const credit = {
+              payer: 'Company account',
+              dueDate: future(90),
+              reason: 'Approved invoice',
+            };
+            const line = { date: future(offset + 1), amountMinor: 50000 };
+            const adjustment = { lines: [line], reason: 'Unused night' };
+            if (offset === 61) {
+              await assert.rejects(
+                checkOutReservation(row.id, owner, {
+                  version: new Date(0).toISOString(),
+                  credit,
+                }),
+                /Refresh/,
+              );
+              await assert.rejects(
+                checkOutReservation(row.id, owner, {
+                  version,
+                  credit: { ...credit, dueDate: '2000-01-01' },
+                }),
+                /due date/,
+              );
+              await assert.rejects(
+                checkOutReservation(row.id, owner),
+                /balance/,
+              );
+              await assert.rejects(
+                checkOutReservation(row.id, owner, {
+                  version,
+                  credit,
+                  adjustment: { ...adjustment, lines: [line, line] },
+                }),
+                /unused nights/,
+              );
+              await checkOutReservation(row.id, owner, { version, credit });
+            } else
+              await checkOutReservation(row.id, owner, { version, adjustment });
+            const result = (
+              await pool.query(
+                'select status,total_minor,snapshot from reservations where id=$1',
+                [row.id],
+              )
+            ).rows[0];
+            assert.equal(result.status, 'checked_out');
+            assert.equal(
+              Number(result.total_minor),
+              offset === 61 ? 200000 : 150000,
+            );
+            if (offset === 61)
+              assert.equal(
+                result.snapshot.departure.credit.payer,
+                credit.payer,
+              );
+            else
+              assert.equal(
+                Number((await refundRows(b.reference))[0].amount_minor),
+                50000,
+              );
+            assert.equal(
+              (await getDashboardOccupancy(future(offset), 2))[0].occupied,
+              0,
+            );
+            await assert.rejects(checkOutReservation(row.id, owner));
+          }
+        },
+      );
+      await t.test(
         'signed webhook duplicates and typed events are idempotent',
         async () => {
           const row = (

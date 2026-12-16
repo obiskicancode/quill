@@ -232,6 +232,20 @@ test('staff email outbox for first booking confirmations and enquiry submissions
 
     const staff = (await pool.query('SELECT id FROM staff_users LIMIT 1'))
       .rows[0].id;
+    await assert.rejects(checkOutReservation(instant, staff), /balance/);
+    assert.equal(
+      (
+        await pool.query(
+          "SELECT count(*)::int AS n FROM notification_logs WHERE template_key='thank_you'",
+        )
+      ).rows[0].n,
+      0,
+    );
+    await pool.query(
+      `INSERT INTO payments(reservation_id,reference,provider,type,status,amount_minor,currency,paid_at)
+    VALUES ($1,'STAFF-CHECKOUT-CASH','cash','full','paid',100000,'NGN',now())`,
+      [instant],
+    );
     await checkOutReservation(instant, staff);
     const [thankYou] = await db
       .select()

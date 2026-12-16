@@ -5,7 +5,7 @@
  * transaction and record status history, audit logs, and queued notifications
  * alongside the reservation update.
  */
-import { and, desc, eq, gte, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
@@ -107,14 +107,18 @@ function buildWhereConditions(
           : reservations.checkIn;
     if (params.from) {
       if (params.dateField === 'created_at') {
-        conditions.push(gte(field, new Date(`${params.from}T00:00:00Z`)));
+        conditions.push(
+          sql`${field} >= (${params.from}::date::timestamp at time zone coalesce((select timezone from hotel_settings limit 1),'Africa/Lagos'))`,
+        );
       } else {
         conditions.push(sql`${field} >= ${params.from}::date`);
       }
     }
     if (params.to) {
       if (params.dateField === 'created_at') {
-        conditions.push(lte(field, new Date(`${params.to}T23:59:59Z`)));
+        conditions.push(
+          sql`${field} < ((${params.to}::date+1)::timestamp at time zone coalesce((select timezone from hotel_settings limit 1),'Africa/Lagos'))`,
+        );
       } else {
         conditions.push(sql`${field} <= ${params.to}::date`);
       }
@@ -162,6 +166,7 @@ function buildWhereConditions(
       const twoDaysLater = addDays(today, 2);
       conditions.push(
         or(
+          sql`(${reservations.status}='checked_out' AND ${reservations.balanceMinor}>0)`,
           sql`EXISTS (SELECT 1 FROM payments WHERE payments.reservation_id = ${reservations.id} AND payments.provider = 'bank_transfer' AND payments.status = 'pending' AND payments.type <> 'refund')`,
           sql`(${reservations.confirmationMode} = 'manual_approval' AND ${reservations.status} = 'pending')`,
           sql`(${reservations.status} IN ('confirmed', 'pending') AND ${reservations.balanceMinor} > 0 AND ${reservations.checkIn} >= ${today}::date AND ${reservations.checkIn} <= ${twoDaysLater}::date)`,
@@ -730,6 +735,15 @@ export async function getReservationAdminDetail(
     adults: res.adults,
     children: res.children,
     extraBedAvailable,
+    hotelToday: today,
+    departure: permissions.canViewPayments
+      ? (res.snapshot as { departure?: ReservationDetail['departure'] })
+          ?.departure
+      : undefined,
+    levyMinor: (res.snapshot as unknown as ReservationSnapshot)?.breakdown
+      ?.otherLevy?.amountMinor,
+    taxIncluded: (res.snapshot as unknown as ReservationSnapshot)?.breakdown
+      ?.taxIncluded,
     arrivalTime: res.arrivalTime,
     status: res.status,
     bookingSource: res.bookingSource,

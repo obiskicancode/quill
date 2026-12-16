@@ -199,6 +199,10 @@ export interface ReservationAlertFlags {
 }
 
 export interface ReservationDetail {
+  hotelToday?: string;
+  departure?: import('@/schemas/departure.schema').DepartureRecord;
+  levyMinor?: number;
+  taxIncluded?: boolean;
   id: string;
   reference: string;
   guestName: string;

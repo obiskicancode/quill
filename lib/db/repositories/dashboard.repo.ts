@@ -7,17 +7,25 @@ import {
   enquiries,
   notificationLogs,
   payments,
+  reservationNights,
   reservations,
   reservationStatusHistory,
   roomBlocks,
   rooms,
   roomTypes,
+  staffUsers,
 } from '@/db/schema';
 import { addDays, zonedClock } from '@/lib/dates';
 import { getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinor } from '@/lib/format';
 import { queueDepartureThankYou } from '@/lib/notifications/guest-events';
 import { paymentReportPeriod } from '@/lib/payments/report-period';
+import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
+import { requestReservationRefund } from '@/lib/reservations/refund-allocation';
+import {
+  departureSchema,
+  type DepartureInput,
+} from '@/schemas/departure.schema';
 import type {
   ActivityEvent,
   AttentionItem,
@@ -61,6 +69,14 @@ export async function getDashboardKpi(today: ISODate): Promise<DashboardKpi> {
   const blockedRows = await db
     .select({ roomId: roomBlocks.roomId })
     .from(roomBlocks)
+    .innerJoin(
+      rooms,
+      and(
+        eq(rooms.id, roomBlocks.roomId),
+        eq(rooms.isActive, true),
+        eq(rooms.status, 'active'),
+      ),
+    )
     .where(
       and(
         lte(roomBlocks.startDate, today),
@@ -309,6 +325,30 @@ export async function getDashboardAttentionItems(
     });
   }
 
+  const [debt] = await db
+    .select({
+      count: sql<number>`count(*)::int`,
+      oldest: sql<string>`min(${reservations.checkedOutAt})`,
+    })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.status, 'checked_out'),
+        sql`${reservations.balanceMinor}>0`,
+      ),
+    );
+  if (debt?.count) {
+    const oldest = debt.oldest ? new Date(debt.oldest) : now;
+    items.push({
+      type: 'departure_balance',
+      count: debt.count,
+      label: 'Outstanding balances after checkout',
+      oldestAge: formatRelativeTime(oldest, now),
+      oldestAt: oldest.toISOString(),
+      href: '/admin/reservations?filter=needs_attention&status=checked_out',
+      priority: 5,
+    });
+  }
   return items.sort((a, b) => a.priority - b.priority);
 }
 
@@ -391,74 +431,28 @@ export async function getDashboardOccupancy(
   startDate: ISODate,
   days = 14,
 ): Promise<OccupancyDay[]> {
-  const activeRooms = await db
-    .select({ id: rooms.id })
-    .from(rooms)
-    .where(and(eq(rooms.isActive, true), eq(rooms.status, 'active')));
-  const totalActive = activeRooms.length;
-
-  const result: OccupancyDay[] = [];
-
-  for (let i = 0; i < days; i++) {
-    const current = addDays(startDate, i);
-
-    const blocked = await db
-      .select({ roomId: roomBlocks.roomId })
-      .from(roomBlocks)
-      .where(
-        and(
-          lte(roomBlocks.startDate, current),
-          sql`${roomBlocks.endDate} > ${current}::date`,
-        ),
-      );
-    const blockedCount = new Set(blocked.map((b) => b.roomId)).size;
-    const sellable = Math.max(0, totalActive - blockedCount);
-
-    const inHouse = await db
-      .select({ roomId: reservations.roomId })
-      .from(reservations)
-      .where(
-        sql`(${reservations.status} = 'checked_in' OR ${reservations.status} = 'confirmed') AND ${reservations.checkIn} <= ${current}::date AND ${reservations.checkOut} > ${current}::date`,
-      );
-    const occupiedCount = new Set(inHouse.map((r) => r.roomId)).size;
-
-    const arrivals = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(reservations)
-      .where(
-        and(
-          eq(reservations.checkIn, current),
-          sql`${reservations.status} IN ('confirmed', 'checked_in')`,
-        ),
-      );
-
-    const departures = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(reservations)
-      .where(
-        and(
-          eq(reservations.checkOut, current),
-          sql`${reservations.status} IN ('checked_in', 'checked_out')`,
-        ),
-      );
-
-    const occupancyPercent =
-      sellable > 0
-        ? Math.min(100, Math.round((occupiedCount / sellable) * 100))
-        : 0;
-
-    result.push({
-      date: current,
-      occupied: occupiedCount,
-      available: Math.max(0, sellable - occupiedCount),
-      sellable,
-      arrivals: arrivals[0]?.count ?? 0,
-      departures: departures[0]?.count ?? 0,
-      occupancyPercent,
-    });
-  }
-
-  return result;
+  const data = await db.execute<{
+    date: string;
+    sellable: number;
+    occupied: number;
+    arrivals: number;
+    departures: number;
+  }>(sql`
+with dates as (select ${startDate}::date + n as day from generate_series(0,${days}::integer-1) n),
+units as (select id from rooms where is_active and status='active')
+select day::text as date,
+(select count(*)::int from units u where not exists(select 1 from room_blocks b where b.room_id=u.id and b.start_date<=day and b.end_date>day)) sellable,
+count(distinct r.room_id) filter(where r.status in ('confirmed','checked_in') and r.check_out>day and r.room_id in (select id from units))::int occupied,
+count(*) filter(where r.status in ('confirmed','checked_in') and r.check_in=day)::int arrivals,
+count(*) filter(where r.status in ('checked_in','checked_out') and r.check_out=day)::int departures
+from dates left join reservations r on r.check_in<=day and r.check_out>=day group by day order by day`);
+  return data.rows.map((r) => ({
+    ...r,
+    available: Math.max(0, r.sellable - r.occupied),
+    occupancyPercent: r.sellable
+      ? Math.min(100, Math.round((r.occupied * 100) / r.sellable))
+      : 0,
+  }));
 }
 
 /**
@@ -805,6 +799,7 @@ export async function checkInReservation(
 export async function checkOutReservation(
   reservationId: string,
   staffUserId: string,
+  input: DepartureInput = {},
 ): Promise<DashboardReservationRow> {
   const [res] = await db
     .select()
@@ -830,10 +825,109 @@ export async function checkOutReservation(
       .for('update');
     if (current?.status !== 'checked_in')
       throw new Error(ERROR_MESSAGES.RESERVATION_IS_NOT_CHECKED_IN);
+    const { credit, adjustment, version } = departureSchema.parse(input);
+    if (version && current.updatedAt.toISOString() !== version)
+      throw new Error('Refresh this reservation before checkout.');
+    const [actor] = await tx
+      .select({ role: staffUsers.role })
+      .from(staffUsers)
+      .where(eq(staffUsers.id, staffUserId));
+    if (
+      (credit || adjustment) &&
+      (!version || !actor || !['owner', 'manager'].includes(actor.role))
+    )
+      throw new Error(
+        'A manager or owner must review this reservation and approve exceptions.',
+      );
+    const today = zonedClock(
+      now,
+      (await getHotelRow())?.timezone ?? 'Africa/Lagos',
+    ).today;
+    let reduction = 0;
+    if (adjustment) {
+      const nights = await tx
+        .select()
+        .from(reservationNights)
+        .where(eq(reservationNights.reservationId, reservationId));
+      const unused = new Map(
+        nights
+          .filter((n) => n.date >= today && n.date < current.checkOut)
+          .map((n) => [n.date, n.rateMinor]),
+      );
+      for (const line of adjustment.lines) {
+        if (line.amountMinor > (unused.get(line.date) ?? 0))
+          throw new Error(
+            'Only unused nights can be adjusted, once each up to the night rate.',
+          );
+        unused.delete(line.date);
+        reduction += line.amountMinor;
+      }
+    }
+    const totalMinor = current.totalMinor - reduction;
+    if (totalMinor < 0)
+      throw new Error('Adjustment exceeds the agreed stay total.');
+    const ledger = await recomputeReservationFinancials(
+      tx,
+      reservationId,
+      totalMinor,
+    );
+    if (!ledger || ledger.pendingRefundMinor)
+      throw new Error('Resolve pending refunds before checkout.');
+    const { balanceMinor } = ledger;
+    if (balanceMinor && !credit)
+      throw new Error(
+        'Collect the balance or have a manager approve credit in reservation details.',
+      );
+    if (credit && (!balanceMinor || credit.dueDate < today))
+      throw new Error(
+        'Credit requires an outstanding balance and a due date of today or later.',
+      );
+    const refundMinor = Math.max(
+      0,
+      ledger.paidMinor - ledger.refundedMinor - totalMinor,
+    );
+    if (refundMinor > 0)
+      await requestReservationRefund(
+        tx,
+        reservationId,
+        refundMinor,
+        'Early departure adjustment',
+      );
+    const departure = {
+      credit,
+      adjustment,
+      approvedBy: staffUserId,
+      date: today,
+      originalMinor: current.totalMinor,
+      balanceMinor,
+      refundMinor,
+    };
+    const snapshot =
+      current.snapshot as unknown as import('@/types/booking.types').ReservationSnapshot;
+    const discountMinor = current.discountMinor + reduction;
     await tx
       .update(reservations)
       .set({
         status: 'checked_out',
+        totalMinor,
+        balanceMinor,
+        discountMinor,
+        snapshot: {
+          ...snapshot,
+          departure,
+          ...(reduction
+            ? {
+                breakdown: {
+                  ...snapshot.breakdown,
+                  totalMinor,
+                  discount: {
+                    label: 'Discounts including early departure',
+                    amountMinor: discountMinor,
+                  },
+                },
+              }
+            : {}),
+        },
         checkedOutAt: now,
         updatedAt: now,
       })
@@ -843,7 +937,7 @@ export async function checkOutReservation(
       reservationId,
       fromStatus: 'checked_in',
       toStatus: 'checked_out',
-      reason: 'Staff check-out via dashboard quick action',
+      reason: 'Staff checkout',
       changedBy: staffUserId,
     });
 
@@ -854,8 +948,10 @@ export async function checkOutReservation(
       entity: 'reservation',
       entityId: reservationId,
       action: 'check_out',
-      reason: 'Dashboard check-out',
+      reason: adjustment?.reason ?? credit?.reason ?? 'Dashboard check-out',
+      actorRole: actor?.role,
       changes: {
+        departure,
         status: { from: 'checked_in', to: 'checked_out' },
         checkedOutAt: now.toISOString(),
       },

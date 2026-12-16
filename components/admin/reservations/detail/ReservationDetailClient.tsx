@@ -38,6 +38,7 @@ import { RefundModal } from '../actions/RefundModal';
 import { ResendConfirmationModal } from '../actions/ResendConfirmationModal';
 import { VerifyTransferModal } from '../actions/VerifyTransferModal';
 import { AuditLogCard } from './AuditLogCard';
+import { DepartureCard } from './DepartureCard';
 import { GuestInfoCard } from './GuestInfoCard';
 import { NotificationsCard } from './NotificationsCard';
 import { PaymentsPanel } from './PaymentsPanel';
@@ -76,6 +77,7 @@ interface ReservationDetailClientProps {
 export function ReservationDetailClient({
   initialDetail,
   reservationId,
+  role,
 }: ReservationDetailClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -281,6 +283,13 @@ export function ReservationDetailClient({
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-6">
               <StayInfoCard reservation={detail} />
+              {(detail.status === 'checked_in' || detail.departure) && (
+                <DepartureCard
+                  stay={detail}
+                  manager={role === 'owner' || role === 'manager'}
+                  done={() => handleActionSuccess('Checked out')}
+                />
+              )}
               <GuestInfoCard reservation={detail} />
               <RatesAndExtrasCard reservation={detail} />
               <PriceBreakdownCard reservation={detail} />

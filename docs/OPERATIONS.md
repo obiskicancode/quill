@@ -214,3 +214,19 @@ Development Compose uses `redis:7.4.2-alpine`, AOF with `appendfsync everysec`,
 through `REDIS_URL`. Monitor memory and disk usage. Financial correctness relies
 on the durable PostgreSQL ledger and verified provider outcomes. In development,
 the worker resolves loopback Redis and PostgreSQL URLs to the Compose services.
+
+## Departure and credit controls
+
+For an ordinary departure, settle the balance first. Record only money actually received. Open the reservation detail to review checkout. The dashboard quick action cannot grant credit or reduce the agreed charge.
+
+- An owner or manager can approve credit for the outstanding balance. Enter the responsible payer, collection due date in the hotel's calendar and business reason. A same-day due date is valid. Do not put payment credentials or identity document numbers into these fields.
+- For early departure, leave unused nights unchanged to retain the agreed charge. To grant a concession, enter the reduction against each unused night and a reason. The hotel date of checkout is the first eligible unused night. Each reduction is limited to the recorded nightly rate. The combined reduction cannot exceed the remaining stay value. This is a final invoice concession. It preserves the rate history, taxes, extras and scheduled dates. Review the treatment of tax and service charges with the property's accountant before enabling concessions.
+- If a concession creates a surplus, checkout reserves a refund against the original payments. A request is not proof of payout. Reconcile the resulting provider or manual obligations in Payments. Existing unsettled refunds must be resolved first.
+- The checkout transaction records the actor, original price, adjustments and credit decision. It releases the unit and retains the actual departure timestamp separately from the scheduled departure. Refresh after a stale edit or uncertain response before retrying.
+- Review outstanding post-checkout balances in dashboard attention items each day. Follow the reservation link to review the payer and due date. Record later receipts against the same booking. The balance closes through ordinary collection. Credit approval is not a payment or a write-off.
+
+## Payment origin rollout
+
+Apply migration 0024 before deploying writers that use the POS provider. Upgrade the worker and API together. Retain the additive enum value if rolling back. A legacy process must not route a POS return to an online gateway. Pause such work until compatible readers are active.
+
+Review historical manual card receipts with the hotel's terminal records before releasing any associated online refunds. Do not relabel all card transactions. For previously cancelled bookings compare settled and pending refund records to the agreed cancellation fee before correcting any historical balance or retention. The migration does not rewrite old receipts or initiate payments.
