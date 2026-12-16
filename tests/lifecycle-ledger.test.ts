@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import {
   balanceFromLedger,
   ledgerFromPayments,
+  refundableByPayment,
 } from '../lib/reservations/ledger';
 
 console.log('=== RUNNING PAYMENT LEDGER TESTS ===\n');
@@ -34,3 +35,50 @@ assert.strictEqual(balanceFromLedger(100_000, 100_000, 30_000), 30_000);
 assert.strictEqual(balanceFromLedger(100_000, 120_000, 0), 0);
 
 console.log('\nAll payment ledger tests passed.');
+
+const capacity = refundableByPayment([
+  {
+    id: 'a',
+    type: 'full',
+    status: 'paid',
+    amountMinor: 1000,
+    refundOfPaymentId: null,
+  },
+  {
+    id: 'b',
+    type: 'balance',
+    status: 'paid',
+    amountMinor: 200,
+    refundOfPaymentId: null,
+  },
+  {
+    id: '1',
+    type: 'refund',
+    status: 'paid',
+    amountMinor: 250,
+    refundOfPaymentId: 'a',
+  },
+  {
+    id: '2',
+    type: 'refund',
+    status: 'pending',
+    amountMinor: 500,
+    refundOfPaymentId: 'a',
+  },
+  {
+    id: '3',
+    type: 'refund',
+    status: 'failed',
+    amountMinor: 250,
+    refundOfPaymentId: 'a',
+  },
+  {
+    id: '4',
+    type: 'refund',
+    status: 'pending',
+    amountMinor: 200,
+    refundOfPaymentId: 'b',
+  },
+]);
+assert.equal(capacity.get('a'), 250);
+assert.equal(capacity.get('b'), 0);

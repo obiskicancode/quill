@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { payments, reservations } from '@/db/schema';
 import type { Executor } from '@/lib/db/transaction';
 
+import { refundableByPayment } from './ledger';
 import { insertRefundPayment } from './payment-ledger';
 
 /** Reserve entitlement across original charges while holding the parent lock. */
@@ -28,20 +29,10 @@ export async function requestReservationRefund(
   const sources = rows.filter(
     (p) => p.type !== 'refund' && p.status === 'paid',
   );
+  const capacity = refundableByPayment(rows);
   let remaining = amountMinor;
   const plan = sources.map((source) => {
-    const reserved = rows
-      .filter(
-        (p) =>
-          p.refundOfPaymentId === source.id &&
-          p.type === 'refund' &&
-          ['pending', 'paid'].includes(p.status),
-      )
-      .reduce((n, p) => n + p.amountMinor, 0);
-    const amount = Math.min(
-      remaining,
-      Math.max(0, source.amountMinor - reserved),
-    );
+    const amount = Math.min(remaining, capacity.get(source.id) ?? 0);
     remaining -= amount;
     return { source, amount };
   });

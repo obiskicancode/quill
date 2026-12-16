@@ -141,6 +141,7 @@ export interface ReservationStatusHistoryItem {
 }
 
 export interface ReservationPaymentItem {
+  refundableMinor: number;
   id: string;
   reference: string;
   provider: string;

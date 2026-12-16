@@ -125,6 +125,7 @@ export function PaymentsPanel({
 
                   {p.status === 'paid' &&
                     p.type !== 'refund' &&
+                    p.refundableMinor > 0 &&
                     canRefund &&
                     onRefund && (
                       <Button

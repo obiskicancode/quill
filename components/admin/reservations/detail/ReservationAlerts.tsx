@@ -19,6 +19,8 @@ interface ReservationAlertsProps {
   alerts: ReservationAlertFlags;
   cancellationReason?: string | null;
   status: string;
+  approvalReason?: string;
+  onReviewCancellation?: () => void;
   onApprove?: () => void;
   onDecline?: () => void;
   onVerifyTransfer?: () => void;
@@ -49,6 +51,8 @@ export function ReservationAlerts({
   alerts,
   cancellationReason,
   status,
+  approvalReason,
+  onReviewCancellation,
   onApprove,
   onDecline,
   onVerifyTransfer,
@@ -78,15 +82,27 @@ export function ReservationAlerts({
         <AlertTriangle className="shrink-0 text-brand-ink" aria-hidden="true" />
       ),
       title: 'Reservation awaiting hotel approval.',
-      body: 'This reservation was submitted under manual confirmation mode.',
+      body:
+        approvalReason ??
+        'This reservation was submitted under manual confirmation mode.',
       summary: 'Reservation is awaiting hotel approval.',
       action:
-        onApprove || onDecline ? (
-          <div className="col-start-1 row-start-2 flex items-center gap-2 sm:col-start-2 sm:row-start-1 sm:self-center">
+        onApprove || onDecline || onReviewCancellation ? (
+          <div className="col-start-1 row-start-2 flex flex-wrap items-center gap-2 sm:col-start-2 sm:row-start-1 sm:self-center">
             {onApprove && (
               <Button type="button" size="sm" onClick={onApprove}>
                 <Check className="size-3.5" aria-hidden="true" />
                 <span>Approve</span>
+              </Button>
+            )}
+            {onReviewCancellation && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={onReviewCancellation}
+              >
+                Review cancellation and refund
               </Button>
             )}
             {onDecline && (

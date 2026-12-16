@@ -255,29 +255,46 @@ export function ReservationDetailClient({
             alerts={detail.alerts}
             cancellationReason={detail.cancellationReason}
             status={detail.status}
-            onApprove={() =>
-              setActiveModal({
-                type: 'approve_decline',
-                initialAction: 'approve',
-              })
+            approvalReason={detail.allowedActions.approve.reason}
+            onReviewCancellation={
+              detail.allowedActions.cancel.allowed &&
+              detail.amountPaidMinor > detail.amountRefundedMinor
+                ? () => setActiveModal('cancel')
+                : undefined
             }
-            onDecline={() =>
-              setActiveModal({
-                type: 'approve_decline',
-                initialAction: 'decline',
-              })
+            onApprove={
+              detail.allowedActions.approve.allowed
+                ? () =>
+                    setActiveModal({
+                      type: 'approve_decline',
+                      initialAction: 'approve',
+                    })
+                : undefined
             }
-            onVerifyTransfer={() => {
-              const pendingTransfer = detail.payments?.find(
-                isPendingBankTransfer,
-              );
-              if (pendingTransfer) {
-                setActiveModal({
-                  type: 'verify_transfer',
-                  payment: pendingTransfer,
-                });
-              }
-            }}
+            onDecline={
+              detail.allowedActions.decline.allowed
+                ? () =>
+                    setActiveModal({
+                      type: 'approve_decline',
+                      initialAction: 'decline',
+                    })
+                : undefined
+            }
+            onVerifyTransfer={
+              detail.allowedActions.verify_bank_transfer.allowed
+                ? () => {
+                    const pendingTransfer = detail.payments?.find(
+                      isPendingBankTransfer,
+                    );
+                    if (pendingTransfer) {
+                      setActiveModal({
+                        type: 'verify_transfer',
+                        payment: pendingTransfer,
+                      });
+                    }
+                  }
+                : undefined
+            }
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -418,11 +435,6 @@ export function ReservationDetailClient({
                 onClose={() => setActiveModal(null)}
                 reservation={detail}
                 initialAction={activeModal.initialAction}
-                onReviewCancellation={
-                  detail.allowedActions.cancel.allowed
-                    ? () => setActiveModal('cancel')
-                    : undefined
-                }
                 onSuccess={handleActionSuccess}
                 onRefresh={() => loadDetail()}
               />

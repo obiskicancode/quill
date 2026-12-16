@@ -81,7 +81,7 @@ export function RefundModal({
   onSuccess,
   onRefresh,
 }: RefundModalProps) {
-  const maxNaira = payment.amountMinor / 100;
+  const maxNaira = payment.refundableMinor / 100;
   const defaultMethod =
     payment.provider === 'cash'
       ? 'manual_cash'
@@ -156,7 +156,7 @@ export function RefundModal({
         onSubmit={form.handleSubmit(onSubmit)}
         className="space-y-4"
       >
-        <div className="flex items-center justify-between rounded-control border border-line bg-muted p-3 text-small">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-muted p-3 text-small">
           <div>
             <span className="text-caption text-muted-foreground">
               Original Payment:
@@ -165,7 +165,7 @@ export function RefundModal({
               {formatMinorExact(payment.amountMinor)} ({payment.provider})
             </p>
           </div>
-          <span className="font-mono text-caption text-muted-foreground">
+          <span className="font-mono text-caption break-all text-muted-foreground">
             {payment.reference}
           </span>
         </div>
@@ -173,6 +173,7 @@ export function RefundModal({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
             id="refund-amount"
+            hint={`Available after pending and completed refunds: ${formatMinorExact(payment.refundableMinor)}`}
             label="Refund Amount (₦) *"
             error={errors.amountNaira?.message}
           >

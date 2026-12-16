@@ -25,6 +25,7 @@ import {
   staffUsers,
 } from '@/db/schema';
 import { addDays } from '@/lib/dates';
+import { refundableByPayment } from '@/lib/reservations/ledger';
 import {
   computeBalanceDue,
   computePaymentState,
@@ -294,6 +295,7 @@ export function computeAllowedActions(
   today: ISODate,
   hasPendingProof: boolean,
   balanceMinor: number,
+  hasRefundablePayment: boolean,
 ): AdminAllowedActions {
   const isManagerOrOwner = role === 'owner' || role === 'manager';
   const isPending = res.status === 'pending';
@@ -337,7 +339,7 @@ export function computeAllowedActions(
     recordPaymentReason = ERROR_MESSAGES.ONLY_MANAGERS_RECORD_PAYMENTS;
   } else if (isCancelled || isExpired) {
     recordPaymentReason = ERROR_MESSAGES.CANNOT_RECORD_PAYMENT_CANCELLED;
-  } else if (balanceMinor <= 0 && !isPending) {
+  } else if (balanceMinor <= 0) {
     recordPaymentReason = ERROR_MESSAGES.RESERVATION_FULLY_PAID;
   } else {
     recordPaymentAllowed = true;
@@ -347,7 +349,10 @@ export function computeAllowedActions(
   let refundReason: string | undefined;
   if (!isManagerOrOwner) {
     refundReason = ERROR_MESSAGES.ONLY_MANAGERS_ISSUE_REFUNDS;
-  } else if (res.amountPaidMinor <= res.amountRefundedMinor) {
+  } else if (
+    !hasRefundablePayment ||
+    res.amountPaidMinor <= res.amountRefundedMinor
+  ) {
     refundReason = ERROR_MESSAGES.NO_REFUNDABLE_BALANCE;
   } else {
     refundAllowed = true;
@@ -622,8 +627,15 @@ export async function getReservationAdminDetail(
   });
   let paymentsList: ReservationPaymentItem[] | null = null;
   if (permissions.canViewPayments) {
-    paymentsList = paymentsRaw.map(({ payment: p, proof }) => ({
+    const uniquePayments = Array.from(
+      new Map(paymentsRaw.map((row) => [row.payment.id, row])).values(),
+    );
+    const capacity = refundableByPayment(
+      uniquePayments.map((row) => row.payment),
+    );
+    paymentsList = uniquePayments.map(({ payment: p, proof }) => ({
       id: p.id,
+      refundableMinor: capacity.get(p.id) ?? 0,
       reference: p.reference,
       provider: p.provider,
       type: p.type,
@@ -784,6 +796,7 @@ export async function getReservationAdminDetail(
       today,
       hasPendingProof,
       balanceMinor,
+      paymentsList?.some((p) => p.refundableMinor > 0) ?? false,
     ),
   };
 }

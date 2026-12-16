@@ -53,3 +53,27 @@ export function installmentDue(r: {
     r.refundedMinor,
   );
 }
+
+/** Pending and completed returns both consume the original payment's capacity. */
+export function refundableByPayment(
+  rows: (LedgerEntry & { id: string; refundOfPaymentId: string | null })[],
+) {
+  const available = new Map<string, number>();
+  for (const row of rows)
+    if (row.type !== 'refund' && row.status === 'paid')
+      available.set(row.id, row.amountMinor);
+  for (const row of rows) {
+    const id = row.refundOfPaymentId;
+    if (
+      id &&
+      row.type === 'refund' &&
+      (row.status === 'paid' || row.status === 'pending')
+    ) {
+      available.set(
+        id,
+        Math.max(0, (available.get(id) ?? 0) - row.amountMinor),
+      );
+    }
+  }
+  return available;
+}

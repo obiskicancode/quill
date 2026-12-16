@@ -64,7 +64,6 @@ interface ApproveDeclineModalProps {
   open: boolean;
   onClose: () => void;
   reservation: ReservationDetail;
-  onReviewCancellation?: () => void;
   initialAction?: 'approve' | 'decline';
   onSuccess: (message: string) => void;
   onRefresh: () => void;
@@ -74,7 +73,6 @@ export function ApproveDeclineModal({
   open,
   onClose,
   reservation,
-  onReviewCancellation,
   initialAction = 'approve',
   onSuccess,
   onRefresh,
@@ -101,14 +99,12 @@ export function ApproveDeclineModal({
     setValue,
   } = form;
   const action = useWatch({ control, name: 'action' });
-  const paidDecline =
-    action === 'decline' &&
-    reservation.amountPaidMinor > reservation.amountRefundedMinor;
+  const allowed = reservation.allowedActions[action].allowed;
   const busy = isSubmitting || approveDecline.isPending;
   const [error, setError] = useState<string | null>(null);
 
   const onSubmit = async (input: ApproveDeclineFormOutput) => {
-    if (paidDecline) return;
+    if (!allowed) return;
     setError(null);
 
     try {
@@ -171,7 +167,9 @@ export function ApproveDeclineModal({
             disabled={busy}
             className="gap-2 sm:grid-cols-2"
           >
-            {DECISIONS.map((decision) => {
+            {DECISIONS.filter(
+              (d) => reservation.allowedActions[d.value].allowed,
+            ).map((decision) => {
               const selected = action === decision.value;
               const Icon = decision.icon;
               return (
@@ -222,13 +220,9 @@ export function ApproveDeclineModal({
         {action === 'approve' ? (
           <p className="text-small text-muted-foreground">
             Approving moves this reservation to <strong>Confirmed</strong>{' '}
-            status and sends confirmation to{' '}
-            <strong>{reservation.guestEmail || 'the guest'}</strong> with
-            payment instructions.
-          </p>
-        ) : paidDecline ? (
-          <p className="text-small text-muted-foreground">
-            {ERROR_MESSAGES.PAID_DECLINE_REQUIRES_CANCELLATION}
+            status.
+            {reservation.guestEmail &&
+              ` Quill will email ${reservation.guestEmail}.`}
           </p>
         ) : (
           <Field
@@ -260,19 +254,9 @@ export function ApproveDeclineModal({
           >
             Cancel
           </Button>
-          {paidDecline && onReviewCancellation && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={onReviewCancellation}
-            >
-              Review cancellation and refund
-            </Button>
-          )}
           <Button
             type="submit"
-            disabled={paidDecline}
+            disabled={!allowed}
             variant={action === 'approve' ? 'primary' : 'destructive'}
             size="sm"
             loading={busy}
