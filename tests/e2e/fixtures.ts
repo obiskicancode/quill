@@ -11,6 +11,9 @@ import {
 
 import { startIsolatedApp, unusedPort } from '../support/isolated-app';
 
+export const E2E_AUTH_SECRET = 'synthetic-e2e-auth-secret-32-characters';
+export const E2E_ADMIN_CSRF_SECRET = 'synthetic-e2e-csrf-secret-32-characters';
+
 type WorkerFixtures = {
   databaseUrl: string;
   db: Pool;
@@ -86,8 +89,8 @@ export const test = base.extend<object, WorkerFixtures>({
           DATABASE_URL: databaseUrl,
           NEXT_PUBLIC_SITE_URL: url,
           BOOKING_COOKIE_SECRET: 'synthetic-e2e-booking-secret-32-characters',
-          AUTH_SECRET: 'synthetic-e2e-auth-secret-32-characters',
-          ADMIN_CSRF_SECRET: 'synthetic-e2e-csrf-secret-32-characters',
+          AUTH_SECRET: E2E_AUTH_SECRET,
+          ADMIN_CSRF_SECRET: E2E_ADMIN_CSRF_SECRET,
           ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
           PAYMENT_PAYSTACK_BASE_URL: 'http://127.0.0.1:1',
         },

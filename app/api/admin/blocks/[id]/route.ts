@@ -5,6 +5,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { zonedClock } from '@/lib/dates';
+import { isExclusionViolation } from '@/lib/db/errors';
 import {
   deleteRoomBlockAdmin,
   updateRoomBlockAdmin,
@@ -102,8 +103,7 @@ export async function PATCH(
       operation: 'PATCH',
     });
 
-    const errObj = error as { code?: string; message?: string };
-    if (errObj.code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
+    if (isExclusionViolation(error)) {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_UPDATE_CONFLICT, {
         sqlState: ERROR_CODES.DB_EXCLUSION_VIOLATION,
       });

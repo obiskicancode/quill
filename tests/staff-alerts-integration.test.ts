@@ -200,6 +200,10 @@ test('staff email outbox for first booking confirmations and enquiry submissions
       .where(eq(notificationLogs.templateKey, 'arrival_reminder'));
     assert.equal(reminder.recipient, email);
     assert.equal(await isGuestEventObsolete(reminder, now), false);
+    assert.equal(
+      await isGuestEventObsolete(reminder, new Date('2090-07-14T23:00:00Z')),
+      true,
+    );
     await pool.query(
       "UPDATE reservations SET status='checked_in' WHERE id=$1",
       [instant],

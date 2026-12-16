@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
+import { ServiceError } from '@/app/api/services/base.service';
 import { ActionModal } from '@/components/admin/reservations/actions/ActionModal';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -205,6 +206,30 @@ export function BlockModal({
 
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [createAttempt, setCreateAttempt] = useState<{
+    signature: string;
+    key: string;
+  } | null>(null);
+
+  function blockCreateBody(input: BlockFormInput) {
+    return {
+      roomIds: [...input.roomIds].sort(),
+      startDate: input.startDate,
+      endDate: addDays(input.lastNight || input.startDate || today, 1),
+      reason: input.reason,
+      notes: input.notes?.trim() || undefined,
+      backdateReason:
+        input.startDate < today ? input.backdateReason?.trim() : undefined,
+    };
+  }
+  const retryingCreate =
+    !isEditing &&
+    createAttempt?.signature === JSON.stringify(blockCreateBody(values));
+
+  // A conflict found after an uncertain POST may be our own committed block.
+  // Let the server replay that exact submission rather than locking the UI.
+  const conflictBlocksSubmit =
+    !retryingCreate && (checking || conflicts.length > 0);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -268,7 +293,7 @@ export function BlockModal({
   const onSubmit = async (input: BlockFormOutput) => {
     setFormError(null);
 
-    if (conflicts.length > 0) {
+    if (conflictBlocksSubmit) {
       setFormError(ERROR_MESSAGES.BLOCK_CONFLICT_CANNOT_SAVE);
       return;
     }
@@ -293,15 +318,15 @@ export function BlockModal({
           },
         });
       } else {
-        await createBlocks.mutateAsync({
-          roomIds: input.roomIds,
-          startDate: input.startDate,
-          endDate,
-          reason: input.reason,
-          notes,
-          backdateReason,
-          idempotencyKey: crypto.randomUUID(),
-        });
+        const body = blockCreateBody(input);
+        const signature = JSON.stringify(body);
+        const key =
+          createAttempt?.signature === signature
+            ? createAttempt.key
+            : crypto.randomUUID();
+        setCreateAttempt({ signature, key });
+        await createBlocks.mutateAsync({ ...body, idempotencyKey: key });
+        setCreateAttempt(null);
       }
 
       toast.add({
@@ -313,6 +338,13 @@ export function BlockModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
+      if (
+        err instanceof ServiceError &&
+        err.status >= 400 &&
+        err.status < 500
+      ) {
+        setCreateAttempt(null);
+      }
       setFormError(
         err instanceof Error
           ? err.message
@@ -618,7 +650,11 @@ export function BlockModal({
         </div>
 
         <div className="pt-1">
-          {checking ? (
+          {retryingCreate ? (
+            <p className="text-caption text-muted-foreground">
+              Submit again to confirm the result of the previous request.
+            </p>
+          ) : checking ? (
             <div className="flex items-center gap-2 text-caption text-muted-foreground">
               <Spinner className="size-3.5 animate-spin" />
               <span>Verifying calendar availability...</span>
@@ -717,7 +753,7 @@ export function BlockModal({
               type="submit"
               size="sm"
               loading={busy}
-              disabled={busy || checking || conflicts.length > 0}
+              disabled={busy || conflictBlocksSubmit}
             >
               {isEditing
                 ? 'Update Block'

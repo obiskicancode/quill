@@ -55,6 +55,12 @@ jobs:
           RECOVERY_TEST_CONTAINER: ${{ job.services.postgres.id }}
           TASK_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_test
           REDIS_TEST_URL: redis://localhost:6379
+      - run: node --import tsx scripts/seed/e2e.ts
+        env:
+          E2E_TEMPLATE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_e2e_template
+      - run: pnpm test:e2e
+        env:
+          E2E_TEMPLATE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quill_e2e_template
       - run: pnpm build
         env:
           NEXT_PUBLIC_SITE_URL: http://localhost:3002

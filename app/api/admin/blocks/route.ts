@@ -5,6 +5,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { zonedClock } from '@/lib/dates';
+import { isExclusionViolation } from '@/lib/db/errors';
 import {
   bulkCreateRoomBlocks,
   listBlocksPaginated,
@@ -107,15 +108,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (startDate < today) {
-    if (guard.context.role !== 'owner' && guard.context.role !== 'manager') {
-      return apiFail(403, ERROR_MESSAGES.MANAGERS_ONLY_CREATE_BACKDATE);
-    }
-    if (!backdateReason || backdateReason.trim().length === 0) {
-      return apiFail(422, ERROR_MESSAGES.BACKDATE_REASON_REQUIRED);
-    }
-  }
-
   const ipAddress =
     request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
     request.headers.get('x-real-ip') ||
@@ -134,7 +126,24 @@ export async function POST(request: NextRequest) {
       },
       guard.context.user,
       ipAddress,
+      today,
     );
+
+    if (result.error === 'different_request') {
+      return apiFail(409, ERROR_MESSAGES.REQUEST_KEY_CONFLICT);
+    }
+    if (result.error === 'in_progress') {
+      return apiFail(
+        409,
+        ERROR_MESSAGES.VERSION_CONFLICT_REQUEST_IS_IN_PROGRESS,
+      );
+    }
+    if (result.error === 'backdate_role') {
+      return apiFail(403, ERROR_MESSAGES.MANAGERS_ONLY_CREATE_BACKDATE);
+    }
+    if (result.error === 'backdate_reason') {
+      return apiFail(422, ERROR_MESSAGES.BACKDATE_REASON_REQUIRED);
+    }
 
     if (!result.ok) {
       return apiFail(409, ERROR_MESSAGES.ROOMS_HAVE_CONFLICTS, {
@@ -157,8 +166,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Database exclusion constraint violation check (SQLSTATE 23P01)
-    const errObj = error as { code?: string; message?: string };
-    if (errObj.code === ERROR_CODES.DB_EXCLUSION_VIOLATION) {
+    if (isExclusionViolation(error)) {
       return apiFail(409, ERROR_MESSAGES.ROOM_BLOCK_CREATE_CONFLICT, {
         sqlState: ERROR_CODES.DB_EXCLUSION_VIOLATION,
       });

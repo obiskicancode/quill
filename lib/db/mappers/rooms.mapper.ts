@@ -66,14 +66,29 @@ export function mapAvailabilityRoom(
   };
 }
 
-/**
- * Maps a room type with sorted images, a derived bed type, and a cover-image
- * fallback when no gallery images are linked.
- */
+function publishedRoomPhotos(row: DbRoomType, rel: RoomCardRelations) {
+  return (rel.images.get(row.id) ?? [])
+    .filter((image) => image.isActive)
+    .sort((a, b) => {
+      const pinned =
+        Number(b.imageUrl === row.coverImageUrl) -
+        Number(a.imageUrl === row.coverImageUrl);
+      return pinned || a.sortOrder - b.sortOrder || a.id.localeCompare(b.id);
+    });
+}
+
+/** Maps a room type with its active pinned cover first, then display order. */
 export function mapRoomType(row: DbRoomType, rel: RoomCardRelations): RoomType {
-  const images = (rel.images.get(row.id) ?? []).sort(
-    (a, b) => a.sortOrder - b.sortOrder,
-  );
+  const images = publishedRoomPhotos(row, rel);
+  // Keep standalone/legacy covers, but never fall back to an unpublished
+  // gallery-managed image. Keeping the pin lets publishing restore it.
+  const standaloneCover =
+    row.coverImageUrl &&
+    !(rel.images.get(row.id) ?? []).some(
+      (image) => image.imageUrl === row.coverImageUrl,
+    )
+      ? { src: row.coverImageUrl, alt: row.coverImageAlt ?? row.name }
+      : null;
   const amenities = (rel.amenities.get(row.id) ?? []).map(
     (a) => a.key as RoomAmenityKey,
   );
@@ -94,8 +109,8 @@ export function mapRoomType(row: DbRoomType, rel: RoomCardRelations): RoomType {
     amenities,
     images: images.length
       ? images.map(toImage)
-      : row.coverImageUrl
-        ? [{ src: row.coverImageUrl, alt: row.coverImageAlt ?? row.name }]
+      : standaloneCover
+        ? [standaloneCover]
         : [],
   };
 }
@@ -106,9 +121,7 @@ export function mapRoomType(row: DbRoomType, rel: RoomCardRelations): RoomType {
  */
 export function mapRoomDetail(row: DbRoomType, rel: RoomRelations): RoomDetail {
   const room = mapRoomType(row, rel);
-  const images = (rel.images.get(row.id) ?? []).sort(
-    (a, b) => a.sortOrder - b.sortOrder,
-  );
+  const images = publishedRoomPhotos(row, rel);
   return {
     ...room,
     active: row.isActive,
@@ -120,11 +133,13 @@ export function mapRoomDetail(row: DbRoomType, rel: RoomRelations): RoomDetail {
     viewNotes: row.viewNotes ?? '',
     metaTitle: row.metaTitle,
     metaDescription: row.metaDescription,
-    gallery: images.map((image) => ({
-      src: image.imageUrl,
-      alt: image.altText,
-      caption: image.caption ?? image.title ?? '',
-    })),
+    gallery: images.length
+      ? images.map((image) => ({
+          src: image.imageUrl,
+          alt: image.altText,
+          caption: image.caption ?? image.title ?? '',
+        }))
+      : room.images.map((image) => ({ ...image, caption: '' })),
     testimonials: (rel.testimonials.get(row.id) ?? []).map(
       (t): RoomTestimonial => ({
         id: t.id,
