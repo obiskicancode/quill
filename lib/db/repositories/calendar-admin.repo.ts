@@ -4,6 +4,7 @@
  * window; block mutations check overlap and record an audit entry.
  */
 
+import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
@@ -17,6 +18,11 @@ import {
 } from '@/db/schema';
 import { addDays, nightsBetween, zonedClock } from '@/lib/dates';
 import { createAuditLog } from '@/lib/db/repositories/audit.repo';
+import {
+  claimIdempotency,
+  finishIdempotency,
+  releaseIdempotency,
+} from '@/lib/db/repositories/idempotency.repo';
 import type {
   BlockCheckConflict,
   BlockCheckResponse,
@@ -487,20 +493,23 @@ export async function getCalendarDayData(
  * Checks whether a proposed block overlaps reservations or existing blocks for
  * any of the selected rooms.
  */
-export async function checkBlockConflicts(options: {
-  roomIds: string[];
-  startDate: string;
-  endDate: string;
-  excludeBlockId?: string;
-  excludeReservationId?: string;
-}): Promise<BlockCheckResponse> {
+export async function checkBlockConflicts(
+  options: {
+    roomIds: string[];
+    startDate: string;
+    endDate: string;
+    excludeBlockId?: string;
+    excludeReservationId?: string;
+  },
+  executor: Pick<typeof db, 'select'> = db,
+): Promise<BlockCheckResponse> {
   const { roomIds, startDate, endDate, excludeBlockId, excludeReservationId } =
     options;
   if (!roomIds.length) return { ok: true, conflicts: [] };
 
   const conflicts: BlockCheckConflict[] = [];
 
-  const overlappingRes = await db
+  const overlappingRes = await executor
     .select({
       id: reservations.id,
       reference: reservations.reference,
@@ -546,7 +555,7 @@ export async function checkBlockConflicts(options: {
     blockConditions.push(ne(roomBlocks.id, excludeBlockId));
   }
 
-  const overlappingBlocks = await db
+  const overlappingBlocks = await executor
     .select({
       id: roomBlocks.id,
       roomId: roomBlocks.roomId,
@@ -597,25 +606,78 @@ export async function bulkCreateRoomBlocks(
     email?: string;
   },
   ipAddress?: string,
-): Promise<{ ok: boolean; count: number; conflicts?: BlockCheckConflict[] }> {
-  const conflictCheck = await checkBlockConflicts({
-    roomIds: data.roomIds,
-    startDate: data.startDate,
-    endDate: data.endDate,
-  });
+  today?: string,
+): Promise<{
+  ok: boolean;
+  count: number;
+  conflicts?: BlockCheckConflict[];
+  error?:
+    'different_request' | 'in_progress' | 'backdate_role' | 'backdate_reason';
+}> {
+  const roomIds = [...new Set(data.roomIds)].sort();
+  const keyHash = createHash('sha256')
+    .update(data.idempotencyKey)
+    .digest('hex');
+  const key = `admin:blocks:create:${staffUser.id}:${keyHash}`;
+  const requestHash = createHash('sha256')
+    .update(
+      JSON.stringify([
+        roomIds,
+        data.startDate,
+        data.endDate,
+        data.reason,
+        data.notes || null,
+        data.backdateReason || null,
+      ]),
+    )
+    .digest('hex');
 
-  if (!conflictCheck.ok) {
-    return {
-      ok: false,
-      count: 0,
-      conflicts: conflictCheck.conflicts,
-    };
-  }
+  return db.transaction(async (tx) => {
+    const claim = await claimIdempotency(
+      key,
+      120,
+      { requestHash, method: 'POST', path: '/api/admin/blocks' },
+      tx,
+    );
+    if (!claim.claimed) {
+      if (!claim.record) return { ok: false, count: 0, error: 'in_progress' };
+      if (claim.record.requestHash !== requestHash) {
+        return { ok: false, count: 0, error: 'different_request' };
+      }
+      const replay = claim.record.response as { count?: number } | null;
+      if (
+        claim.record.statusCode === 201 &&
+        typeof replay?.count === 'number'
+      ) {
+        return { ok: true, count: replay.count };
+      }
+      return { ok: false, count: 0, error: 'in_progress' };
+    }
 
-  return await db.transaction(async (tx) => {
-    let createdCount = 0;
+    if (today && data.startDate < today) {
+      if (staffUser.role !== 'owner' && staffUser.role !== 'manager') {
+        await releaseIdempotency(key, tx);
+        return { ok: false, count: 0, error: 'backdate_role' };
+      }
+      if (!data.backdateReason?.trim()) {
+        await releaseIdempotency(key, tx);
+        return { ok: false, count: 0, error: 'backdate_reason' };
+      }
+    }
+    const conflictCheck = await checkBlockConflicts(
+      {
+        roomIds,
+        startDate: data.startDate,
+        endDate: data.endDate,
+      },
+      tx,
+    );
+    if (!conflictCheck.ok) {
+      await releaseIdempotency(key, tx);
+      return { ok: false, count: 0, conflicts: conflictCheck.conflicts };
+    }
 
-    for (const roomId of data.roomIds) {
+    for (const roomId of roomIds) {
       const [block] = await tx
         .insert(roomBlocks)
         .values({
@@ -628,31 +690,34 @@ export async function bulkCreateRoomBlocks(
         })
         .returning();
 
-      createdCount += 1;
-
-      await createAuditLog({
-        actorId: staffUser.id,
-        actorRole: staffUser.role,
-        action: 'block.create',
-        entity: 'room_block',
-        entityId: block.id,
-        changes: {
-          before: null,
-          after: {
-            roomId,
-            startDate: data.startDate,
-            endDate: data.endDate,
-            reason: data.reason,
-            notes: data.notes,
-            backdateReason: data.backdateReason,
-            idempotencyKey: data.idempotencyKey,
+      await createAuditLog(
+        {
+          actorId: staffUser.id,
+          actorRole: staffUser.role,
+          action: 'block.create',
+          entity: 'room_block',
+          entityId: block.id,
+          changes: {
+            before: null,
+            after: {
+              roomId,
+              startDate: data.startDate,
+              endDate: data.endDate,
+              reason: data.reason,
+              notes: data.notes,
+              backdateReason: data.backdateReason,
+              idempotencyKey: data.idempotencyKey,
+            },
           },
+          ipAddress: ipAddress ?? null,
         },
-        ipAddress: ipAddress ?? null,
-      });
+        tx,
+      );
     }
 
-    return { ok: true, count: createdCount };
+    const count = roomIds.length;
+    await finishIdempotency(key, { count }, 201, 60 * 24, undefined, tx);
+    return { ok: true, count };
   });
 }
 
@@ -680,71 +745,89 @@ export async function updateRoomBlockAdmin(
   conflicts?: BlockCheckConflict[];
   stale?: boolean;
 }> {
-  const [existing] = await db
-    .select()
-    .from(roomBlocks)
-    .where(eq(roomBlocks.id, id))
-    .limit(1);
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(roomBlocks)
+      .where(eq(roomBlocks.id, id))
+      .limit(1);
 
-  if (!existing) {
-    return { ok: false };
-  }
+    if (!existing) {
+      return { ok: false };
+    }
 
-  if (existing.updatedAt.toISOString() !== data.version) {
-    return { ok: false, stale: true };
-  }
+    if (existing.updatedAt.toISOString() !== data.version) {
+      return { ok: false, stale: true };
+    }
 
-  const conflictCheck = await checkBlockConflicts({
-    roomIds: [data.roomId],
-    startDate: data.startDate,
-    endDate: data.endDate,
-    excludeBlockId: id,
-  });
-
-  if (!conflictCheck.ok) {
-    return { ok: false, conflicts: conflictCheck.conflicts };
-  }
-
-  const [updated] = await db
-    .update(roomBlocks)
-    .set({
-      roomId: data.roomId,
-      startDate: data.startDate,
-      endDate: data.endDate,
-      reason: data.reason,
-      notes: data.notes ?? null,
-      updatedAt: new Date(),
-    })
-    .where(eq(roomBlocks.id, id))
-    .returning();
-
-  await createAuditLog({
-    actorId: staffUser.id,
-    actorRole: staffUser.role,
-    action: 'block.update',
-    entity: 'room_block',
-    entityId: id,
-    changes: {
-      before: {
-        roomId: existing.roomId,
-        startDate: existing.startDate,
-        endDate: existing.endDate,
-        reason: existing.reason,
-        notes: existing.notes,
+    const conflictCheck = await checkBlockConflicts(
+      {
+        roomIds: [data.roomId],
+        startDate: data.startDate,
+        endDate: data.endDate,
+        excludeBlockId: id,
       },
-      after: {
+      tx,
+    );
+
+    if (!conflictCheck.ok) {
+      return { ok: false, conflicts: conflictCheck.conflicts };
+    }
+
+    const [updated] = await tx
+      .update(roomBlocks)
+      .set({
         roomId: data.roomId,
         startDate: data.startDate,
         endDate: data.endDate,
         reason: data.reason,
-        notes: data.notes,
-        backdateReason: data.backdateReason,
-      },
-    },
-    ipAddress: ipAddress ?? null,
-  });
+        notes: data.notes ?? null,
+        updatedAt: new Date(
+          Math.max(Date.now(), existing.updatedAt.getTime() + 1),
+        ),
+      })
+      .where(
+        and(
+          eq(roomBlocks.id, id),
+          // PostgreSQL defaults can have microseconds; the API exposes JS milliseconds.
+          sql`date_trunc('milliseconds', ${roomBlocks.updatedAt}) = ${existing.updatedAt.toISOString()}::timestamptz`,
+        ),
+      )
+      .returning();
 
-  return { ok: true, block: updated };
+    if (!updated) return { ok: false, stale: true };
+
+    await createAuditLog(
+      {
+        actorId: staffUser.id,
+        actorRole: staffUser.role,
+        action: 'block.update',
+        entity: 'room_block',
+        entityId: id,
+        changes: {
+          before: {
+            roomId: existing.roomId,
+            startDate: existing.startDate,
+            endDate: existing.endDate,
+            reason: existing.reason,
+            notes: existing.notes,
+          },
+          after: {
+            roomId: data.roomId,
+            startDate: data.startDate,
+            endDate: data.endDate,
+            reason: data.reason,
+            notes: data.notes,
+            backdateReason: data.backdateReason,
+          },
+        },
+        ipAddress: ipAddress ?? null,
+      },
+      tx,
+    );
+
+    return { ok: true, block: updated };
+  });
 }
 
 /** Deletes a block and records who removed it. */
@@ -757,36 +840,38 @@ export async function deleteRoomBlockAdmin(
   },
   ipAddress?: string,
 ): Promise<boolean> {
-  const [existing] = await db
-    .select()
-    .from(roomBlocks)
-    .where(eq(roomBlocks.id, id))
-    .limit(1);
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .delete(roomBlocks)
+      .where(eq(roomBlocks.id, id))
+      .returning();
 
-  if (!existing) return false;
+    if (!existing) return false;
 
-  await db.delete(roomBlocks).where(eq(roomBlocks.id, id));
-
-  await createAuditLog({
-    actorId: staffUser.id,
-    actorRole: staffUser.role,
-    action: 'block.delete',
-    entity: 'room_block',
-    entityId: id,
-    changes: {
-      before: {
-        roomId: existing.roomId,
-        startDate: existing.startDate,
-        endDate: existing.endDate,
-        reason: existing.reason,
-        notes: existing.notes,
+    await createAuditLog(
+      {
+        actorId: staffUser.id,
+        actorRole: staffUser.role,
+        action: 'block.delete',
+        entity: 'room_block',
+        entityId: id,
+        changes: {
+          before: {
+            roomId: existing.roomId,
+            startDate: existing.startDate,
+            endDate: existing.endDate,
+            reason: existing.reason,
+            notes: existing.notes,
+          },
+          after: null,
+        },
+        ipAddress: ipAddress ?? null,
       },
-      after: null,
-    },
-    ipAddress: ipAddress ?? null,
-  });
+      tx,
+    );
 
-  return true;
+    return true;
+  });
 }
 
 /** Lists blocks with filters and pagination for the admin blocks table. */

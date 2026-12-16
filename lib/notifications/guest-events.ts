@@ -260,7 +260,7 @@ export async function isGuestEventObsolete(
       row.status !== 'confirmed' ||
       row.email?.trim().toLowerCase() !== log.recipient.toLowerCase() ||
       log.dedupeKey !== `arrival:${log.reservationId}:${row.checkIn}` ||
-      row.checkIn < hotelClock(now, hotel.timezone).today
+      row.checkIn !== addDays(hotelClock(now, hotel.timezone).today, 1)
     );
   }
   if (

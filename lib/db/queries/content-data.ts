@@ -103,7 +103,7 @@ async function getRoomCardRelations(scope: SQL): Promise<RoomCardRelations> {
       .select({ image: galleryImages })
       .from(galleryImages)
       .innerJoin(roomTypes, eq(galleryImages.roomTypeId, roomTypes.id))
-      .where(and(scope, eq(galleryImages.isActive, true)))
+      .where(scope)
       .orderBy(asc(galleryImages.sortOrder)),
   ]);
   return {
