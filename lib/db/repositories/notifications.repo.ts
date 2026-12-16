@@ -214,16 +214,11 @@ export async function queueNotificationLogRetry(
       .where(eq(notificationLogs.id, id))
       .for('update');
     if (!log || log.status !== 'failed' || log.channel !== 'email') return null;
-    const priorResend = (
-      log.providerResponse as { resendNotificationId?: string } | null
-    )?.resendNotificationId;
-    if (priorResend) {
-      const [existing] = await tx
-        .select()
-        .from(notificationLogs)
-        .where(eq(notificationLogs.id, priorResend));
-      return existing ?? null;
-    }
+    const response = log.providerResponse as {
+      resendNotificationId?: string;
+      obsolete?: boolean;
+    } | null;
+    if (response?.resendNotificationId || response?.obsolete) return null;
     if (log.serviceNotificationId) {
       // Only a recorded terminal failure permits a new service request.
       const resendId = randomUUID();
@@ -239,6 +234,7 @@ export async function queueNotificationLogRetry(
           recipient: log.recipient,
           reservationId: log.reservationId,
           subject: log.subject,
+          dedupeKey: log.dedupeKey,
           variables: log.submissionPayload?.variables ?? log.variables,
           status: 'queued',
           providerResponse: { resendOf: log.id },
@@ -284,6 +280,8 @@ export async function queueFailedNotificationLogs(
   const conditions = [
     eq(notificationLogs.status, 'failed'),
     eq(notificationLogs.channel, 'email'),
+    sql`${notificationLogs.providerResponse}->>'resendNotificationId' IS NULL`,
+    sql`COALESCE(${notificationLogs.providerResponse}->>'obsolete', 'false') <> 'true'`,
   ];
   if (filters.templateKey)
     conditions.push(eq(notificationLogs.templateKey, filters.templateKey));
@@ -297,6 +295,7 @@ export async function queueFailedNotificationLogs(
     .select({ id: notificationLogs.id })
     .from(notificationLogs)
     .where(and(...conditions))
+    .orderBy(notificationLogs.createdAt, notificationLogs.id)
     .limit(50);
   let retriedCount = 0;
   for (const { id } of eligible)

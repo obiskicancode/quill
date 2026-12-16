@@ -21,6 +21,7 @@ import {
   useCancellationPreview,
 } from '@/hooks/services/guest/use-manage';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { cancellationRefundCopy } from '@/lib/booking/refund-copy';
 import { formatMinorExact } from '@/lib/format';
 import {
   cancelRequestSchema,
@@ -65,8 +66,7 @@ const kindNote: Record<
   CancellationPreview['kind'],
   (p: CancellationPreview) => string
 > = {
-  free: () =>
-    'Free cancellation applies, so everything you paid comes back to you.',
+  free: () => 'Free cancellation applies to this booking.',
   partial: () => 'Part of your payment is kept under the cancellation policy.',
   non_refundable: () =>
     'Nothing is refunded. You can still cancel if you no longer need the room.',
@@ -88,8 +88,20 @@ function RefundSummary({ p }: { p: CancellationPreview }) {
           <dt className="text-muted-foreground">You paid</dt>
           <dd className="tabular-nums">{formatMinorExact(p.paidMinor)}</dd>
         </div>
+        {(p.alreadyRefundedMinor ?? 0) > 0 && (
+          <div className={row}>
+            <dt className="text-muted-foreground">Already refunded</dt>
+            <dd>{formatMinorExact(p.alreadyRefundedMinor)}</dd>
+          </div>
+        )}
+        {(p.pendingRefundMinor ?? 0) > 0 && (
+          <div className={row}>
+            <dt className="text-muted-foreground">Prior refunds pending</dt>
+            <dd>{formatMinorExact(p.pendingRefundMinor)}</dd>
+          </div>
+        )}
         <div className={row}>
-          <dt className="font-semibold">You would get back</dt>
+          <dt className="font-semibold">New refund for this cancellation</dt>
           <dd className="font-display text-figure-sm tabular-nums">
             {formatMinorExact(p.refundMinor)}
           </dd>
@@ -117,7 +129,11 @@ function RefundSummary({ p }: { p: CancellationPreview }) {
       </dl>
       <Alert variant="neutral" size="panel">
         <AlertTitle>Why: {p.rule}</AlertTitle>
-        <AlertDescription>{kindNote[p.kind](p)}</AlertDescription>
+        <AlertDescription>
+          {p.refundMinor > 0 || p.kind !== 'bank_transfer'
+            ? kindNote[p.kind](p)
+            : 'No additional refund will be started for this cancellation.'}
+        </AlertDescription>
       </Alert>
     </div>
   );
@@ -270,12 +286,7 @@ export function CancelFlow({
                     Your booking is cancelled
                   </p>
                   <p className="mt-2 text-ink/85">
-                    {c?.refundStatus === 'initiated' &&
-                      `We've started a refund of ${formatMinorExact(c.refundMinor)} to your original payment method. Expect it within ${c.timeline}.`}
-                    {c?.refundStatus === 'pending_manual' &&
-                      `The hotel will refund ${formatMinorExact(c.refundMinor)} to your bank by transfer. Expect it within ${c.timeline}. They may contact you for your account details.`}
-                    {c?.refundStatus === 'none' &&
-                      'No refund is due under the cancellation policy.'}
+                    {c && cancellationRefundCopy(c)}
                   </p>
                   <p className="mt-2 text-small text-muted-foreground">
                     We emailed a confirmation to {result.guest.email}.
@@ -365,7 +376,7 @@ export function CancelFlow({
             <form noValidate onSubmit={submitForm} className="space-y-5">
               <Alert variant="neutral" size="panel">
                 <AlertDescription>
-                  You will get back{' '}
+                  New refund for this cancellation:{' '}
                   <span className="font-semibold">
                     {formatMinorExact(preview.refundMinor)}
                   </span>
@@ -374,6 +385,10 @@ export function CancelFlow({
                     {formatMinorExact(preview.retainedMinor)}
                   </span>
                   .
+                  {((preview.alreadyRefundedMinor ?? 0) > 0 ||
+                    (preview.pendingRefundMinor ?? 0) > 0) && (
+                    <span> This does not include earlier refunds.</span>
+                  )}
                 </AlertDescription>
               </Alert>
               <div className="space-y-1.5">

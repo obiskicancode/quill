@@ -1,5 +1,5 @@
 import { TextLink } from '@/components/ui/text-link';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import type { GuestReservation } from '@/types/booking.types';
 
 import { PriceBreakdown } from '../room-detail/PriceBreakdown';
@@ -41,9 +41,17 @@ export function PaymentSummary({ v }: { v: GuestReservation }) {
           <div className={row}>
             <dt className="text-muted-foreground">Amount paid</dt>
             <dd className="font-semibold tabular-nums">
-              {formatMinor(amounts.paidMinor)}
+              {formatMinorExact(amounts.paidMinor)}
             </dd>
           </div>
+          {(amounts.refundedMinor ?? 0) > 0 && (
+            <div className={row}>
+              <dt className="text-muted-foreground">Amount refunded</dt>
+              <dd className="tabular-nums">
+                {formatMinorExact(amounts.refundedMinor)}
+              </dd>
+            </div>
+          )}
           {amounts.balanceMinor > 0 && (
             <div className={row}>
               <dt className="text-muted-foreground">
@@ -54,7 +62,7 @@ export function PaymentSummary({ v }: { v: GuestReservation }) {
                   : 'Amount still to pay'}
               </dt>
               <dd className="font-semibold tabular-nums">
-                {formatMinor(amounts.balanceMinor)}
+                {formatMinorExact(amounts.balanceMinor)}
               </dd>
             </div>
           )}

@@ -13,19 +13,20 @@ export function computePaymentState(
   amountPaidMinor: number,
   amountRefundedMinor: number,
 ): PaymentState {
-  if (amountRefundedMinor > 0) return 'refunded';
-  if (amountPaidMinor >= totalMinor && totalMinor > 0) return 'fully_paid';
-  if (amountPaidMinor > 0) return 'deposit_paid';
+  const net = Math.max(0, amountPaidMinor - amountRefundedMinor);
+  if (net === 0 && amountRefundedMinor > 0) return 'refunded';
+  if (net >= totalMinor && totalMinor > 0) return 'fully_paid';
+  if (net > 0) return 'deposit_paid';
   return 'unpaid';
 }
 
-/** Remaining balance due; cancelled reservations always owe zero. */
+/** Remaining balance due; cancelled or expired reservations owe zero. */
 export function computeBalanceDue(
   totalMinor: number,
   amountPaidMinor: number,
   amountRefundedMinor: number,
   status: AdminReservationStatus,
 ): number {
-  if (status === 'cancelled') return 0;
+  if (status === 'cancelled' || status === 'expired') return 0;
   return Math.max(0, totalMinor - amountPaidMinor + amountRefundedMinor);
 }

@@ -14,9 +14,14 @@ import {
   staffUsers,
 } from '@/db/schema';
 import { completeOnlinePayment, failOnlinePayment } from '@/lib/booking/store';
-import { formatWeekdayDay } from '@/lib/dates';
+import {
+  addDays,
+  formatWeekdayDay,
+  hotelClock,
+  nightsBetween,
+} from '@/lib/dates';
 import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
-import { formatMinor } from '@/lib/format';
+import { formatMinor, HOTEL_TIME_ZONE } from '@/lib/format';
 import { sendRefundIssuedEmail } from '@/lib/mail';
 import { createPaymentProvider as getPaymentProvider } from '@/lib/payments/factory';
 import { isPaymentProviderId } from '@/lib/payments/provider';
@@ -88,15 +93,14 @@ export async function getPaymentsSummary(
 ): Promise<PaymentSummaryResponse> {
   const fromDate = new Date(from);
   const toDate = new Date(to);
-  const durationMs = Math.max(
-    toDate.getTime() - fromDate.getTime(),
-    24 * 60 * 60 * 1000,
-  );
+  const durationMs = Math.max(toDate.getTime() - fromDate.getTime() + 1, 1);
   const prevFromDate = new Date(fromDate.getTime() - durationMs);
   const prevToDate = fromDate;
 
   const grouped = async (start: Date, end: Date, inclusive: boolean) => {
     const method = sql<string>`CASE WHEN channel IN ('cash','bank_transfer','card','ussd') THEN channel WHEN provider IN ('cash','bank_transfer') THEN provider::text ELSE 'card' END`;
+    // Settlement-based cash metrics, but failed/pending attempts are dated at creation.
+    const reportTime = sql`case when ${payments.status} = 'paid' then ${payments.paidAt} else ${payments.createdAt} end`;
     const rows = await db
       .select({
         type: payments.type,
@@ -109,10 +113,10 @@ export async function getPaymentsSummary(
       .from(payments)
       .where(
         and(
-          sql`${payments.createdAt} >= ${start.toISOString()}::timestamptz`,
+          sql`${reportTime} >= ${start.toISOString()}::timestamptz`,
           inclusive
-            ? sql`${payments.createdAt} <= ${end.toISOString()}::timestamptz`
-            : sql`${payments.createdAt} < ${end.toISOString()}::timestamptz`,
+            ? sql`${reportTime} <= ${end.toISOString()}::timestamptz`
+            : sql`${reportTime} < ${end.toISOString()}::timestamptz`,
         ),
       )
       .groupBy(payments.type, payments.status, method, payments.reconciled);
@@ -144,6 +148,7 @@ export async function getPaymentsSummary(
 export async function getPaymentsBreakdown(
   from?: string,
   to?: string,
+  timeZone = HOTEL_TIME_ZONE,
 ): Promise<PaymentsBreakdownResponse> {
   const fromDate = from
     ? new Date(from)
@@ -155,8 +160,9 @@ export async function getPaymentsBreakdown(
     .from(payments)
     .where(
       and(
-        sql`${payments.createdAt} >= ${fromDate.toISOString()}::timestamptz`,
-        sql`${payments.createdAt} <= ${toDate.toISOString()}::timestamptz`,
+        eq(payments.status, 'paid'),
+        sql`${payments.paidAt} >= ${fromDate.toISOString()}::timestamptz`,
+        sql`${payments.paidAt} <= ${toDate.toISOString()}::timestamptz`,
       ),
     );
 
@@ -179,28 +185,21 @@ export async function getPaymentsBreakdown(
   const dayMap: Record<string, { collectedMinor: number; count: number }> = {};
 
   for (const p of list) {
-    if (p.status === 'paid' && p.type !== 'refund') {
-      totalCollectedMinor += p.amountMinor;
+    if (!p.paidAt) continue;
+    const dateKey = hotelClock(p.paidAt, timeZone).today;
+    const day = (dayMap[dateKey] ??= { collectedMinor: 0, count: 0 });
+    day.collectedMinor += p.type === 'refund' ? -p.amountMinor : p.amountMinor;
+    day.count += 1;
+    if (p.type === 'refund') continue;
 
-      const methodKey = p.channel || 'card';
-      if (!methodMap[methodKey])
-        methodMap[methodKey] = { count: 0, amountMinor: 0 };
-      methodMap[methodKey].count += 1;
-      methodMap[methodKey].amountMinor += p.amountMinor;
-
-      const providerKey = p.provider;
-      if (!providerMap[providerKey])
-        providerMap[providerKey] = { count: 0, amountMinor: 0 };
-      providerMap[providerKey].count += 1;
-      providerMap[providerKey].amountMinor += p.amountMinor;
-
-      const dateKey = p.createdAt.toISOString().slice(0, 10);
-      if (!dayMap[dateKey]) dayMap[dateKey] = { collectedMinor: 0, count: 0 };
-      dayMap[dateKey].collectedMinor += p.amountMinor;
-      dayMap[dateKey].count += 1;
-    }
+    totalCollectedMinor += p.amountMinor;
+    const methodKey = resolveMethod(p.channel, p.provider);
+    methodMap[methodKey].count += 1;
+    methodMap[methodKey].amountMinor += p.amountMinor;
+    const provider = (providerMap[p.provider] ??= { count: 0, amountMinor: 0 });
+    provider.count += 1;
+    provider.amountMinor += p.amountMinor;
   }
-
   const methodLabels: Record<string, string> = {
     card: 'Card (Online)',
     bank_transfer: 'Bank Transfer',
@@ -243,10 +242,11 @@ export async function getPaymentsBreakdown(
   );
 
   const dailyStrip: DailyPaymentStripItem[] = [];
-  const daysCount = 7;
+  const firstDay = hotelClock(fromDate, timeZone).today;
+  const lastDay = hotelClock(toDate, timeZone).today;
+  const daysCount = Math.min(7, nightsBetween(firstDay, lastDay) + 1);
   for (let i = daysCount - 1; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-    const dateKey = d.toISOString().slice(0, 10);
+    const dateKey = addDays(lastDay, -i);
     const label = formatWeekdayDay(dateKey);
     const stat = dayMap[dateKey] || { collectedMinor: 0, count: 0 };
     dailyStrip.push({

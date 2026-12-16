@@ -7,17 +7,17 @@ import {
   enquiries,
   notificationLogs,
   payments,
-  refunds,
   reservations,
   reservationStatusHistory,
   roomBlocks,
   rooms,
   roomTypes,
 } from '@/db/schema';
-import { addDays, fromISO, zonedClock } from '@/lib/dates';
+import { addDays, zonedClock } from '@/lib/dates';
 import { getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinor } from '@/lib/format';
 import { queueDepartureThankYou } from '@/lib/notifications/guest-events';
+import { paymentReportPeriod } from '@/lib/payments/report-period';
 import type {
   ActivityEvent,
   AttentionItem,
@@ -471,49 +471,13 @@ export async function getDashboardOccupancy(
 export async function getDashboardRevenue(
   range: RevenueRange,
   today: ISODate,
+  timeZone = 'Africa/Lagos',
 ): Promise<RevenueData> {
-  const getPeriodBounds = (
-    r: RevenueRange,
-  ): { currStart: Date; currEnd: Date; prevStart: Date; prevEnd: Date } => {
-    const todayObj = fromISO(today);
-
-    if (r === 'today') {
-      const currStart = new Date(todayObj.getTime());
-      const currEnd = new Date(todayObj.getTime() + 86400000 - 1);
-      const prevStart = new Date(todayObj.getTime() - 86400000);
-      const prevEnd = new Date(todayObj.getTime() - 1);
-      return { currStart, currEnd, prevStart, prevEnd };
-    }
-
-    if (r === '7d') {
-      const currStart = new Date(todayObj.getTime() - 6 * 86400000);
-      const currEnd = new Date(todayObj.getTime() + 86400000 - 1);
-      const prevStart = new Date(todayObj.getTime() - 13 * 86400000);
-      const prevEnd = new Date(todayObj.getTime() - 6 * 86400000 - 1);
-      return { currStart, currEnd, prevStart, prevEnd };
-    }
-
-    if (r === 'this_month') {
-      const y = todayObj.getFullYear();
-      const m = todayObj.getMonth();
-      const currStart = new Date(y, m, 1);
-      const currEnd = new Date(y, m + 1, 0, 23, 59, 59, 999);
-      const prevStart = new Date(y, m - 1, 1);
-      const prevEnd = new Date(y, m, 0, 23, 59, 59, 999);
-      return { currStart, currEnd, prevStart, prevEnd };
-    }
-
-    // last_month
-    const y = todayObj.getFullYear();
-    const m = todayObj.getMonth();
-    const currStart = new Date(y, m - 1, 1);
-    const currEnd = new Date(y, m, 0, 23, 59, 59, 999);
-    const prevStart = new Date(y, m - 2, 1);
-    const prevEnd = new Date(y, m - 1, 0, 23, 59, 59, 999);
-    return { currStart, currEnd, prevStart, prevEnd };
-  };
-
-  const { currStart, currEnd, prevStart, prevEnd } = getPeriodBounds(range);
+  const period = paymentReportPeriod(range, today, timeZone);
+  const currStart = period.from;
+  const currEnd = period.to;
+  const prevStart = period.previousFrom;
+  const prevEnd = period.previousTo;
 
   async function calculatePeriodMetrics(
     start: Date,
@@ -535,21 +499,19 @@ export async function getDashboardRevenue(
 
     const refundResult = await db
       .select({
-        total: sql<number>`coalesce(sum(${refunds.amountMinor}), 0)::int`,
+        total: sql<number>`coalesce(sum(${payments.amountMinor}), 0)::int`,
       })
-      .from(refunds)
+      .from(payments)
       .where(
         and(
-          eq(refunds.status, 'processed'),
-          gte(refunds.processedAt, start),
-          lte(refunds.processedAt, end),
+          eq(payments.status, 'paid'),
+          eq(payments.type, 'refund'),
+          gte(payments.paidAt, start),
+          lte(payments.paidAt, end),
         ),
       );
-
-    const paymentsReceivedMinor = Math.max(
-      0,
-      (paidResult[0]?.total ?? 0) - (refundResult[0]?.total ?? 0),
-    );
+    const paymentsReceivedMinor =
+      (paidResult[0]?.total ?? 0) - (refundResult[0]?.total ?? 0);
 
     const bookingsResult = await db
       .select({

@@ -42,21 +42,33 @@ export async function prepareNotification(id: string): Promise<TaskResult> {
   const accepted = Boolean(log.serviceNotificationId);
   const from = config.NOTIFICATIONS.FROM;
   try {
+    if (!accepted && (await isGuestEventObsolete(log))) {
+      const error =
+        'This notification is no longer applicable; no new submission was made.';
+      return {
+        state: 'dead',
+        error,
+        apply: async (tx) => {
+          await tx
+            .update(notificationLogs)
+            .set({
+              status: 'failed',
+              error,
+              providerResponse: {
+                ...(log.providerResponse as Record<string, unknown> | null),
+                obsolete: true,
+              },
+            })
+            .where(
+              and(
+                eq(notificationLogs.id, id),
+                isNull(notificationLogs.serviceNotificationId),
+              ),
+            );
+        },
+      };
+    }
     if (!accepted && !log.submissionPayload) {
-      if (await isGuestEventObsolete(log)) {
-        const error =
-          'This notification is no longer applicable and was not sent.';
-        return {
-          state: 'dead',
-          error,
-          apply: async (tx) => {
-            await tx
-              .update(notificationLogs)
-              .set({ status: 'failed', error })
-              .where(eq(notificationLogs.id, id));
-          },
-        };
-      }
       if (!from)
         return {
           state: 'blocked',

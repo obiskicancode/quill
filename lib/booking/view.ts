@@ -7,11 +7,7 @@ import { cookies } from 'next/headers';
 
 import { nightsBetween, zonedClock } from '@/lib/dates';
 import { arrivalOptions } from '@/schemas/checkout.schema';
-import type {
-  GuestCancellation,
-  GuestReservation,
-  PaymentLabel,
-} from '@/types/booking.types';
+import type { GuestReservation } from '@/types/booking.types';
 import type {
   CheckoutPendingRecovery,
   StatusResponse,
@@ -20,6 +16,7 @@ import type {
 import { getCheckoutSettings } from '../checkout/settings';
 import { formatGuestTime } from '../format';
 import { buildManageData } from '../manage/data';
+import { guestCancellation, guestPaymentLabel } from './guest-financials';
 import {
   isActionableForCheckout,
   pendingReferencesFromAccessCookies,
@@ -51,47 +48,6 @@ export function maskPhone(phone: string): string {
   return `${country} ••• ••• ${digits.slice(-4)}`.trim();
 }
 
-function paymentLabel(r: StoredReservation): PaymentLabel {
-  if (r.status === 'cancelled' && r.cancellation) {
-    return r.cancellation.refundStatus === 'initiated'
-      ? 'Refund started'
-      : r.cancellation.refundStatus === 'pending_manual'
-        ? 'Refund pending'
-        : 'Cancelled';
-  }
-  const paidInFull = r.paidMinor >= r.totals.totalMinor && r.paidMinor > 0;
-  switch (r.status) {
-    case 'confirmed':
-      if (r.paidMinor - r.refundedMinor <= 0) return 'Pay at hotel';
-      return r.mode === 'deposit' && !paidInFull ? 'Deposit paid' : 'Paid';
-    case 'checked_in':
-    case 'checked_out':
-    case 'no_show':
-      return paidInFull
-        ? 'Paid'
-        : r.paidMinor > 0
-          ? 'Deposit paid'
-          : 'Pay at hotel';
-    case 'pending_payment':
-      return 'Awaiting confirmation';
-    case 'awaiting_transfer':
-    case 'awaiting_verification':
-      return 'Awaiting verification';
-    case 'pending_approval':
-      return r.mode === 'pay_at_hotel'
-        ? 'Pay at hotel'
-        : r.paidMinor > 0
-          ? r.mode === 'deposit'
-            ? 'Deposit paid'
-            : 'Paid'
-          : 'Awaiting hotel approval';
-    case 'reserved_pay_at_hotel':
-      return 'Pay at hotel';
-    default:
-      return 'Not paid';
-  }
-}
-
 export interface ViewOptions {
   manage?: { csrf: string; expiresAt: number };
 }
@@ -119,17 +75,7 @@ export async function buildGuestReservation(
       : r.method === 'bank_transfer'
         ? 'Bank transfer'
         : 'Pay at the hotel';
-  const c = r.cancellation;
-  const cancellation: GuestCancellation | null = c
-    ? {
-        at: new Date(c.at).toISOString(),
-        refundMinor: c.refund.refundMinor,
-        retainedMinor: c.refund.retainedMinor,
-        refundStatus: c.refundStatus,
-        refundMethod: c.refund.refundMethod,
-        timeline: c.refund.timeline,
-      }
-    : null;
+  const cancellation = guestCancellation(r);
   const settings =
     r.status === 'awaiting_transfer' ? await getCheckoutSettings() : null;
 
@@ -174,14 +120,18 @@ export async function buildGuestReservation(
     amounts: {
       totalMinor: r.totals.totalMinor,
       paidMinor: r.paidMinor,
-      dueNowMinor: Math.max(0, r.totals.dueNowMinor - r.paidMinor),
+      refundedMinor: r.refundedMinor,
+      dueNowMinor:
+        r.status === 'cancelled' || r.status === 'expired'
+          ? 0
+          : Math.max(0, r.totals.dueNowMinor - r.paidMinor + r.refundedMinor),
       balanceMinor:
-        r.status === 'cancelled'
+        r.status === 'cancelled' || r.status === 'expired'
           ? 0
           : Math.max(0, r.totals.totalMinor - r.paidMinor + r.refundedMinor),
     },
     payment: {
-      label: paymentLabel(r),
+      label: guestPaymentLabel(r, cancellation),
       methodLabel,
       reference:
         r.paymentReference ??

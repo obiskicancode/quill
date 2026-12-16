@@ -60,6 +60,7 @@ export interface StoredReservation {
   history: HistoryEntry[];
   changeCount: number;
   cancellation: StoredCancellation | null;
+  cancelledAt?: number | null;
   refunds: RefundRecord[];
   pendingChange: PendingChange | null;
   notifications?: {

@@ -163,11 +163,16 @@ export const settingsService = {
         { validateStatus: () => true },
       ),
     ),
-  retryFailedNotifications: (channel: string | undefined) =>
+  retryFailedNotifications: (filters: {
+    channel?: string;
+    templateKey?: string;
+    startDate?: string;
+    endDate?: string;
+  }) =>
     requireSuccess(
       apiClient.post<ApiResponse<{ code?: string; recipient?: string }>>(
         '/admin/notifications/log/retry-failed',
-        { channel },
+        filters,
         { validateStatus: () => true },
       ),
     ),
