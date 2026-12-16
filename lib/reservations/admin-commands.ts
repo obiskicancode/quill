@@ -1,5 +1,6 @@
 /** Administrative commands. Every mutation joins or owns a locked reservation transaction. */
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { db } from '@/db';
@@ -24,6 +25,7 @@ import {
   loadStoredReservation,
   replaceReservationExtras,
   saveStoredReservation,
+  type StoredReservation,
 } from '@/lib/booking/store';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { getCheckoutSettings } from '@/lib/checkout/settings';
@@ -32,10 +34,13 @@ import { createReference } from '@/lib/db/reference';
 import { findAvailableRoom } from '@/lib/db/repositories/rooms.repo';
 import { reservationTransaction, type Executor } from '@/lib/db/transaction';
 import { formatMinor } from '@/lib/format';
-import { previewCancellation } from '@/lib/manage/rules';
+import { freeDeadline, previewCancellation } from '@/lib/manage/rules';
 import { getManageSettings } from '@/lib/manage/settings';
 import { isPaymentProviderId } from '@/lib/payments/provider';
-import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
+import {
+  insertRefundPayment,
+  recomputeReservationFinancials,
+} from '@/lib/reservations/payment-ledger';
 import { requestReservationRefund } from '@/lib/reservations/refund-allocation';
 import { getRoomDetail } from '@/lib/rooms/detail';
 import type { AdminRole } from '@/types/auth.types';
@@ -407,55 +412,83 @@ export async function verifyBankTransfer(
         })
         .where(eq(payments.id, paymentId));
 
-      // The money arrived, but the closed booking must not be reopened or changed.
-      if (closed) {
-        await recomputeReservationFinancials(tx, id, res.totalMinor);
-        await tx.insert(auditLogs).values({
-          actorId: staffId,
-          actorRole: staffRole,
-          entity: 'reservation_payment',
-          entityId: paymentId,
-          action: 'verify_transfer',
-          reason: note || 'Verified bank transfer for a closed reservation',
-          changes: { verifiedMinor, reservationStatus: res.status },
-        });
-        const [updated] = await tx
-          .select()
-          .from(reservations)
-          .where(eq(reservations.id, id))
-          .limit(1);
-        return updated;
-      }
-
-      const [pendingChange] = pay.note
-        ? await tx
-            .select()
-            .from(reservationChanges)
-            .where(
-              and(
-                eq(reservationChanges.id, pay.note),
-                eq(reservationChanges.reservationId, id),
-                inArray(reservationChanges.status, [
-                  'awaiting_payment',
-                  'awaiting_transfer',
-                  'awaiting_verification',
-                  'payment_failed',
-                ]),
-              ),
-            )
-            .limit(1)
-        : [];
+      const [pendingChange] = await tx
+        .select()
+        .from(reservationChanges)
+        .where(
+          and(
+            eq(reservationChanges.reservationId, id),
+            or(
+              eq(reservationChanges.paymentId, paymentId),
+              sql`${reservationChanges.id}::text = ${pay.note ?? ''}`,
+            ),
+          ),
+        )
+        .limit(1);
       if (pendingChange) {
-        const available = await findAvailableRoom(
-          res.roomTypeId,
-          pendingChange.checkIn,
-          pendingChange.checkOut,
-          tx,
-          id,
-          pendingChange.newRoomId ?? undefined,
-        );
-        if (!available)
-          throw new Error(ERROR_MESSAGES.ROOM_NOT_AVAILABLE_NEW_DATES);
+        const activeChange = [
+          'awaiting_payment',
+          'awaiting_transfer',
+          'awaiting_verification',
+          'payment_failed',
+        ].includes(pendingChange.status);
+        const canApply =
+          ['pending', 'confirmed'].includes(res.status) &&
+          activeChange &&
+          (!pendingChange.paymentId || pendingChange.paymentId === paymentId) &&
+          pendingChange.holdExpiresAt.getTime() > Date.now() &&
+          verifiedMinor >= pendingChange.amountDueMinor;
+        const available = canApply
+          ? await findAvailableRoom(
+              res.roomTypeId,
+              pendingChange.checkIn,
+              pendingChange.checkOut,
+              tx,
+              id,
+              pendingChange.newRoomId ?? undefined,
+            )
+          : null;
+        const refundDue = available
+          ? verifiedMinor - pendingChange.amountDueMinor
+          : verifiedMinor;
+        if (refundDue > 0)
+          await insertRefundPayment(tx, {
+            reservationId: id,
+            originalPaymentId: paymentId,
+            amountMinor: refundDue,
+            method: 'manual_bank',
+            provider: 'bank_transfer',
+            status: 'pending',
+            reason: available
+              ? 'Excess bank transfer for a date change'
+              : 'Bank transfer received without applying the date change',
+          });
+        if (!available) {
+          if (
+            activeChange &&
+            (!pendingChange.paymentId || pendingChange.paymentId === paymentId)
+          )
+            await tx
+              .update(reservationChanges)
+              .set({ status: 'cancelled', updatedAt: new Date() })
+              .where(eq(reservationChanges.id, pendingChange.id));
+          await recomputeReservationFinancials(tx, id, res.totalMinor);
+          await tx.insert(auditLogs).values({
+            actorId: staffId,
+            actorRole: staffRole,
+            entity: 'reservation_payment',
+            entityId: paymentId,
+            action: 'verify_transfer',
+            reason: 'Bank transfer received; date change not applied',
+            changes: { verifiedMinor, changeId: pendingChange.id, refundDue },
+          });
+          const [updated] = await tx
+            .select()
+            .from(reservations)
+            .where(eq(reservations.id, id))
+            .limit(1);
+          return updated;
+        }
         const stored = await loadStoredReservation(res.reference, tx);
         if (!stored) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
         const changeBreakdown =
@@ -519,10 +552,30 @@ export async function verifyBankTransfer(
           entityId: paymentId,
           action: 'verify_transfer',
           reason: note || 'Verified bank transfer payment',
-          changes: { verifiedMinor, changeId: pendingChange.id },
+          changes: { verifiedMinor, changeId: pendingChange.id, refundDue },
         });
         return updated;
       }
+      // The money arrived, but the closed booking must not be reopened or changed.
+      if (closed) {
+        await recomputeReservationFinancials(tx, id, res.totalMinor);
+        await tx.insert(auditLogs).values({
+          actorId: staffId,
+          actorRole: staffRole,
+          entity: 'reservation_payment',
+          entityId: paymentId,
+          action: 'verify_transfer',
+          reason: note || 'Verified bank transfer for a closed reservation',
+          changes: { verifiedMinor, reservationStatus: res.status },
+        });
+        const [updated] = await tx
+          .select()
+          .from(reservations)
+          .where(eq(reservations.id, id))
+          .limit(1);
+        return updated;
+      }
+
       const ledger = await recomputeReservationFinancials(
         tx,
         id,
@@ -743,6 +796,49 @@ export async function approveOrDeclineBooking(
     }
   });
 }
+export async function quoteStaffDateChange(
+  stored: StoredReservation,
+  dates: { checkIn: ISODate; checkOut: ISODate },
+) {
+  const clock = zonedClock(new Date(), stored.snapshot.times.timeZone);
+  const quote = await buildCheckoutQuote(
+    {
+      room: stored.roomSlug,
+      checkIn: dates.checkIn,
+      checkOut: dates.checkOut,
+      adults: stored.stay.adults,
+      children: stored.stay.children,
+      excludeReservationId: stored.id,
+      extraBed: stored.stay.extraBed,
+      extras: stored.extras,
+    },
+    { staffPricing: true },
+  );
+  if (quote.status !== 'ok')
+    throw new Error(ERROR_MESSAGES.QUOTE_NEW_STAY_FAILED(quote.status));
+  const policy = freeDeadline(
+    stored.snapshot.policy,
+    dates.checkIn,
+    stored.snapshot.times.checkIn24,
+    clock,
+    stored.snapshot.times.timeZone,
+  );
+  const fingerprint = createHash('sha256')
+    .update(
+      JSON.stringify([
+        stored.id,
+        stored.version,
+        dates.checkIn,
+        dates.checkOut,
+        quote.breakdown,
+        quote.payment,
+        policy,
+      ]),
+    )
+    .digest('hex');
+  return { quote: { ...quote, policy }, fingerprint };
+}
+
 /**
  * Re-prices and applies an admin date change, moving the room if needed and
  * recording the old/new totals and policy.
@@ -796,19 +892,11 @@ export async function changeReservationDates(
     }
     const stored = await loadStoredReservation(res.res.reference, tx);
     if (!stored) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
-    const quote = await buildCheckoutQuote({
-      room: res.roomSlug,
-      checkIn: data.checkIn,
-      checkOut: data.checkOut,
-      adults: res.res.adults,
-      children: res.res.children,
-      excludeReservationId: res.res.id,
-      extraBed: stored.stay.extraBed,
-      extras: stored.extras,
-    });
-    if (quote.status !== 'ok') {
-      throw new Error(ERROR_MESSAGES.QUOTE_NEW_STAY_FAILED(quote.status));
-    }
+    const { quote, fingerprint } = await quoteStaffDateChange(stored, data);
+    if (data.quoteFingerprint !== fingerprint)
+      throw new Error(ERROR_MESSAGES.RESERVATION_VERSION_CONFLICT);
+    if (stored.pendingChange)
+      throw new Error(ERROR_MESSAGES.DATE_CHANGE_AWAITING_PAYMENT);
     const b = quote.breakdown;
     await tx
       .delete(reservationNights)
@@ -842,13 +930,12 @@ export async function changeReservationDates(
       entity: 'reservation',
       entityId: id,
       action: 'change_dates',
-      reason: data.overrideReason || 'Stay dates changed by staff',
+      reason: 'Stay dates changed by staff',
       changes: {
         fromDates: `${res.res.checkIn} to ${res.res.checkOut}`,
         toDates: `${data.checkIn} to ${data.checkOut}`,
         fromTotalMinor: res.res.totalMinor,
         toTotalMinor: b.totalMinor,
-        overrideRules: data.overrideRules,
       },
     });
     if (res.res.guestEmail) {
@@ -1248,15 +1335,18 @@ export async function adminCreateReservation(
       assigned.status !== 'active'
     )
       throw new Error(ERROR_MESSAGES.ROOM_REASSIGN_TYPE_MISMATCH);
-    const quote = await buildCheckoutQuote({
-      room: rt.slug,
-      checkIn: input.checkIn,
-      checkOut: input.checkOut,
-      adults: input.adults,
-      children: input.children,
-      extraBed: input.extraBed,
-      extras: input.extras,
-    });
+    const quote = await buildCheckoutQuote(
+      {
+        room: rt.slug,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        adults: input.adults,
+        children: input.children,
+        extraBed: input.extraBed,
+        extras: input.extras,
+      },
+      { staffPricing: true },
+    );
     if (quote.status !== 'ok') {
       throw new Error(
         ERROR_MESSAGES.PRICING_QUOTE_CALCULATION_FAILED(quote.status),

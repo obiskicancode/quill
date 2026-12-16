@@ -9,10 +9,7 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field, inputClass } from '@/components/ui/form-field';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/form-field';
 import {
   Popover,
   PopoverContent,
@@ -26,7 +23,7 @@ import {
   useChangeDatesQuote,
   useChangeReservationDates,
 } from '@/hooks/services/admin/use-reservations';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { changeDatesSchema } from '@/schemas/reservation.schema';
 import type { ReservationDetail } from '@/types/reservation.types';
@@ -34,7 +31,7 @@ import type { ReservationDetail } from '@/types/reservation.types';
 import { ActionModal } from './ActionModal';
 
 const changeDatesFormSchema = changeDatesSchema
-  .omit({ version: true, idempotencyKey: true })
+  .omit({ version: true, idempotencyKey: true, quoteFingerprint: true })
   .extend({
     checkIn: z
       .string()
@@ -49,16 +46,6 @@ const changeDatesFormSchema = changeDatesSchema
         code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['checkOut'],
         message: ERROR_MESSAGES.CHECKOUT_AFTER_CHECKIN,
-      });
-    }
-    if (
-      value.overrideRules &&
-      (!value.overrideReason || value.overrideReason.trim().length < 3)
-    ) {
-      ctx.addIssue({
-        code: ERROR_CODES.VALIDATION_CUSTOM,
-        path: ['overrideReason'],
-        message: ERROR_MESSAGES.OVERRIDE_REASON_REQUIRED,
       });
     }
   });
@@ -97,26 +84,29 @@ export function ChangeDatesModal({
       checkIn: reservation.checkIn,
       checkOut: reservation.checkOut,
       roomId: reservation.roomId,
-      overrideRules: false,
-      overrideReason: '',
     },
     mode: 'onBlur',
   });
   const {
     control,
     formState: { errors, isSubmitting },
-    register,
     setError: setFieldError,
     setValue,
   } = form;
-  const [checkIn, checkOut, roomId, overrideRules] = useWatch({
+  const [checkIn, checkOut, roomId] = useWatch({
     control,
-    name: ['checkIn', 'checkOut', 'roomId', 'overrideRules'],
+    name: ['checkIn', 'checkOut', 'roomId'],
   });
 
   const busy = isSubmitting || changeDates.isPending;
   const [error, setError] = useState<string | null>(null);
-  const quoteData = quoteRequest ? (quoteQuery.data ?? null) : null;
+  const quoteData =
+    quoteRequest?.checkIn === checkIn &&
+    quoteRequest.checkOut === checkOut &&
+    !quoteQuery.isError &&
+    !quoteQuery.isFetching
+      ? (quoteQuery.data ?? null)
+      : null;
   const quoting = quoteQuery.isFetching;
   const quoteError = quoteQuery.error
     ? quoteQuery.error instanceof Error
@@ -157,7 +147,11 @@ export function ChangeDatesModal({
   };
 
   const onSubmit = async (input: ChangeDatesFormOutput) => {
-    if (!quoteData) {
+    if (
+      !quoteData ||
+      input.checkIn !== quoteRequest?.checkIn ||
+      input.checkOut !== quoteRequest.checkOut
+    ) {
       setError(ERROR_MESSAGES.CHECK_PRICE_AVAILABILITY_FIRST);
       return;
     }
@@ -171,9 +165,8 @@ export function ChangeDatesModal({
           checkIn: input.checkIn,
           checkOut: input.checkOut,
           roomId: input.roomId,
-          overrideRules: input.overrideRules,
-          overrideReason: input.overrideReason?.trim() || undefined,
-          version: reservation.updatedAt,
+          quoteFingerprint: quoteData.fingerprint,
+          version: quoteData.version,
           idempotencyKey: crypto.randomUUID(),
         },
       });
@@ -287,13 +280,13 @@ export function ChangeDatesModal({
             <div className="flex items-center justify-between border-b border-line pb-2">
               <span className="text-muted-foreground">Previous Total:</span>
               <span className="font-medium text-ink">
-                {formatMinor(quoteData.comparison.currentTotalMinor)}
+                {formatMinorExact(quoteData.comparison.currentTotalMinor)}
               </span>
             </div>
             <div className="flex items-center justify-between border-b border-line pb-2">
               <span className="text-muted-foreground">New Total:</span>
               <span className="font-bold text-ink">
-                {formatMinor(quoteData.comparison.newTotalMinor)}
+                {formatMinorExact(quoteData.comparison.newTotalMinor)}
               </span>
             </div>
 
@@ -309,9 +302,9 @@ export function ChangeDatesModal({
                 }`}
               >
                 {quoteData.comparison.guestOwesMinor > 0
-                  ? `Guest owes ${formatMinor(quoteData.comparison.guestOwesMinor)}`
+                  ? `Guest owes ${formatMinorExact(quoteData.comparison.guestOwesMinor)}`
                   : quoteData.comparison.refundDueMinor > 0
-                    ? `Refund due: ${formatMinor(quoteData.comparison.refundDueMinor)}`
+                    ? `Refund due: ${formatMinorExact(quoteData.comparison.refundDueMinor)}`
                     : 'No price difference'}
               </span>
             </div>
@@ -362,53 +355,6 @@ export function ChangeDatesModal({
             </div>
           </div>
         )}
-
-        <div className="space-y-2 border-t border-line pt-3">
-          <Label
-            htmlFor="override-rules-toggle"
-            className="flex cursor-pointer items-center gap-2 text-small text-ink"
-          >
-            <Controller
-              control={control}
-              name="overrideRules"
-              render={({ field }) => (
-                <Checkbox
-                  id="override-rules-toggle"
-                  name={field.name}
-                  ref={field.ref}
-                  checked={field.value === true}
-                  onCheckedChange={(checked) =>
-                    field.onChange(checked === true)
-                  }
-                  onBlur={field.onBlur}
-                  disabled={busy}
-                />
-              )}
-            />
-            <span>Override hotel policies (min notice, same-day cut-off)</span>
-          </Label>
-
-          {overrideRules && (
-            <div className="space-y-1.5 pt-2">
-              <Field
-                id="override-reason-input"
-                label="Override Reason *"
-                error={errors.overrideReason?.message}
-              >
-                {(a) => (
-                  <Input
-                    {...a}
-                    {...register('overrideReason')}
-                    type="text"
-                    disabled={busy}
-                    placeholder="e.g. VIP guest request approved by General Manager..."
-                    className={inputClass(errors.overrideReason?.message)}
-                  />
-                )}
-              </Field>
-            </div>
-          )}
-        </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
           <Button

@@ -659,7 +659,7 @@ export async function saveQuote(
     newTotalMinor: number;
     settle: 'now' | 'at_hotel';
     roomReassigned: boolean;
-    policy: PendingChange['policy'];
+    policy: PendingChange['policy'] & { reservationVersion: string | null };
     expiresAt: number;
   },
   executor: QueryExecutor = db,

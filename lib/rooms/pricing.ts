@@ -243,8 +243,10 @@ export async function getQuoteResponse(
   clock: Clock,
   excludeReservationId?: string,
   settingsOverride?: HotelPricingSettings,
+  options?: { staffPricing?: boolean },
 ): Promise<QuoteResponse> {
-  if (!room.showPrice) return { status: 'on-request' };
+  if (!room.showPrice && !options?.staffPricing)
+    return { status: 'on-request' };
 
   const hotelSettings = settingsOverride ?? (await getPricingSettings());
   const violations = validateStay(room, hotelSettings, input, clock);
@@ -258,9 +260,12 @@ export async function getQuoteResponse(
     adults: input.adults,
     children: input.children,
   };
-  const result = (await fetchAvailability(stay, [room], excludeReservationId))[
-    room.id
-  ];
+  const bookableRoom = options?.staffPricing
+    ? { ...room, showPrice: true }
+    : room;
+  const result = (
+    await fetchAvailability(stay, [bookableRoom], excludeReservationId)
+  )[room.id];
 
   if (result.status === 'sold-out') {
     return {

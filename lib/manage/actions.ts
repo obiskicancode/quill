@@ -3,6 +3,8 @@
  * date change. Every path re-checks the server-side rules and the saved policy
  * before writing, and all money is computed on the server.
  */
+import { isDeepStrictEqual } from 'node:util';
+
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -266,7 +268,7 @@ export async function quoteChange(
     newTotalMinor: newTotal,
     settle,
     roomReassigned,
-    policy,
+    policy: { ...policy, reservationVersion: r.version ?? null },
     expiresAt: Date.now() + settings.quoteTtlMinutes * 60_000,
   };
   await saveQuote(stored, executor);
@@ -309,6 +311,8 @@ export async function commitChange(
 ): Promise<CommitOutcome> {
   const settings = await getManageSettings();
   const quoteRow = await getStoredQuote(quoteId, executor);
+  const { reservationVersion, ...storedPolicy } = (quoteRow?.policy ??
+    {}) as PendingChange['policy'] & { reservationVersion?: string | null };
   const stored = quoteRow
     ? {
         id: quoteRow.id,
@@ -320,7 +324,7 @@ export async function commitChange(
         newTotalMinor: quoteRow.newTotalMinor,
         settle: quoteRow.settle as 'now' | 'at_hotel',
         roomReassigned: quoteRow.roomReassigned,
-        policy: quoteRow.policy as unknown as PendingChange['policy'],
+        policy: storedPolicy,
         expiresAt: quoteRow.expiresAt.getTime(),
       }
     : null;
@@ -346,7 +350,20 @@ export async function commitChange(
   );
   if (fresh.status === 'not_allowed')
     return { status: 'not_allowed', reason: fresh.reason };
-  if (fresh.status !== 'ok' || fresh.newTotalMinor !== stored.newTotalMinor)
+  if (
+    fresh.status !== 'ok' ||
+    !r.version ||
+    reservationVersion !== r.version ||
+    fresh.oldTotalMinor !== stored.oldTotalMinor ||
+    fresh.newTotalMinor !== stored.newTotalMinor ||
+    (r.mode === 'full' && r.paidMinor > 0 ? 'now' : 'at_hotel') !==
+      stored.settle ||
+    !isDeepStrictEqual(fresh.breakdown, stored.breakdown) ||
+    !isDeepStrictEqual(fresh.newPolicy, {
+      nonRefundable: stored.policy.nonRefundable,
+      freeCancellationUntil: stored.policy.freeCancellationUntil,
+    })
+  )
     return { status: 'stale', quote: fresh };
 
   const target = await findAvailableRoom(

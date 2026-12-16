@@ -40,15 +40,18 @@ export async function POST(request: NextRequest) {
   if (!rt) return apiFail(404, ERROR_MESSAGES.ROOM_TYPE_NOT_FOUND);
 
   try {
-    const quote = await buildCheckoutQuote({
-      room: rt.slug,
-      checkIn,
-      checkOut,
-      adults,
-      children,
-      extraBed,
-      extras,
-    });
+    const quote = await buildCheckoutQuote(
+      {
+        room: rt.slug,
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        extraBed,
+        extras,
+      },
+      { staffPricing: true },
+    );
 
     if (quote.status !== 'ok') {
       return apiOk(quote);

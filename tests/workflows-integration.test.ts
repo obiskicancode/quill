@@ -1379,7 +1379,28 @@ test(
           await manage(b);
           const original = await store.loadStoredReservation(b.reference);
           assert.ok(original);
-          const quote = await b.client.request(
+          let quote = await b.client.request(
+            `/api/reservations/${b.reference}/change-quote`,
+            {
+              checkIn: future(101),
+              checkOut: future(104),
+            },
+          );
+          assert.equal(quote.data.status, 'ok', JSON.stringify(quote.json));
+          await pool.query(
+            "UPDATE reservations SET updated_at=updated_at + interval '1 second' WHERE id=$1",
+            [original.id],
+          );
+          const stale = await b.client.request(
+            `/api/reservations/${b.reference}/change-dates`,
+            { quoteId: quote.data.quoteId, idempotencyKey: randomUUID() },
+          );
+          assert.equal(stale.status, 409, JSON.stringify(stale.json));
+          assert.equal(
+            (await store.loadStoredReservation(b.reference))?.pendingChange,
+            null,
+          );
+          quote = await b.client.request(
             `/api/reservations/${b.reference}/change-quote`,
             {
               checkIn: future(101),
@@ -1414,6 +1435,133 @@ test(
           assert.equal(after?.stay.checkIn, future(101));
           assert.equal(after?.totals.totalMinor, 300000);
           assert.equal(after?.paidMinor, 300000);
+        },
+      );
+      await t.test(
+        'date-change transfer records actual funds and queues only the owed refund',
+        async () => {
+          const { createAccessToken } = await import('../lib/auth/tokens');
+          const { createCsrfToken } = await import('../lib/http/csrf');
+          const { COOKIE_NAMES } = await import('../lib/cookies/constants');
+          const { createSession } =
+            await import('../lib/db/repositories/staff.repo');
+          const owner = (
+            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
+          ).rows[0].id;
+          const session = await createSession({
+            staffUserId: owner,
+            sessionTokenHash: randomUUID(),
+            expiresAt: new Date(Date.now() + 600_000),
+            stepUpVerifiedAt: new Date(),
+          });
+          const staff = new Guest();
+          staff.csrf = createCsrfToken();
+          staff.cookies.set(COOKIE_NAMES.ADMIN_CSRF, staff.csrf);
+          staff.cookies.set(
+            COOKIE_NAMES.ADMIN_ACCESS,
+            createAccessToken(
+              { sub: owner, sid: session.id, role: 'owner' },
+              600,
+            ),
+          );
+          for (const [offset, edge] of [
+            [190, 'short'],
+            [200, 'excess'],
+            [210, 'expired'],
+            [220, 'unavailable'],
+          ] as const) {
+            const bookingUnderTest = await booking(offset);
+            await settle(await payment(bookingUnderTest.reference));
+            await manage(bookingUnderTest);
+            const ref = bookingUnderTest.reference;
+            const q = await bookingUnderTest.client.request(
+              `/api/reservations/${ref}/change-quote`,
+              {
+                checkIn: future(offset + 1),
+                checkOut: future(offset + 4),
+              },
+            );
+            assert.equal(q.data.status, 'ok', JSON.stringify(q.json));
+            const commit = await bookingUnderTest.client.request(
+              `/api/reservations/${ref}/change-dates`,
+              {
+                quoteId: q.data.quoteId,
+                idempotencyKey: randomUUID(),
+              },
+            );
+            assert.equal(
+              commit.data.status,
+              'payment_required',
+              JSON.stringify(commit.json),
+            );
+            const r = await store.loadStoredReservation(ref);
+            assert.ok(r?.version && r.pendingChange);
+            const change = r.pendingChange;
+            const [received] = await db
+              .insert(payments)
+              .values({
+                reservationId: r.id,
+                reference: randomUUID().slice(0, 20),
+                provider: 'bank_transfer',
+                type: 'full',
+                status: 'pending',
+                amountMinor: change.amountDueMinor,
+                currency: 'NGN',
+              })
+              .returning();
+            await pool.query(
+              "UPDATE reservation_changes SET payment_id=$2, status='awaiting_verification' WHERE id=$1",
+              [change.changeId, received.id],
+            );
+            if (edge === 'expired')
+              await pool.query(
+                "UPDATE reservation_changes SET hold_expires_at=now()-interval '1 minute' WHERE id=$1",
+                [change.changeId],
+              );
+            if (edge === 'unavailable')
+              await pool.query('UPDATE rooms SET is_active=false WHERE id=$1', [
+                change.roomId,
+              ]);
+            const actual =
+              change.amountDueMinor +
+              (edge === 'short' ? -1000 : edge === 'excess' ? 1000 : 0);
+            try {
+              const verify = await staff.request(
+                `/api/admin/reservations/${r.id}/payments/${received.id}/verify`,
+                {
+                  action: 'verify',
+                  version: r.version,
+                  amountMinor: actual,
+                  idempotencyKey: randomUUID(),
+                },
+              );
+              assert.equal(verify.status, 200, JSON.stringify(verify.json));
+              const after = await store.loadStoredReservation(ref);
+              assert.equal(
+                after?.stay.checkIn,
+                edge === 'excess' ? change.checkIn : r.stay.checkIn,
+              );
+              assert.equal(after?.paidMinor, r.paidMinor + actual);
+              assert.equal(after?.pendingChange, null);
+              const due = await pool.query(
+                'SELECT amount_minor, status, provider FROM payments WHERE refund_of_payment_id=$1',
+                [received.id],
+              );
+              assert.deepEqual(due.rows, [
+                {
+                  amount_minor: edge === 'excess' ? 1000 : actual,
+                  status: 'pending',
+                  provider: 'bank_transfer',
+                },
+              ]);
+            } finally {
+              if (edge === 'unavailable')
+                await pool.query(
+                  'UPDATE rooms SET is_active=true WHERE id=$1',
+                  [change.roomId],
+                );
+            }
+          }
         },
       );
       await t.test(
@@ -1645,26 +1793,60 @@ test(
           const owner = (
             await pool.query("SELECT id FROM staff_users WHERE role='owner'")
           ).rows[0].id;
-          const { changeReservationDates } =
+          const { changeReservationDates, quoteStaffDateChange } =
             await import('../lib/reservations/admin-commands');
-          await changeReservationDates(
-            r.id,
-            r.version,
-            {
-              checkIn: future(131),
-              checkOut: future(134),
-              version: r.version,
-              idempotencyKey: randomUUID(),
-              overrideRules: false,
-            },
-            owner,
-            'owner',
+          const dates = { checkIn: future(131), checkOut: future(134) };
+          await pool.query(
+            'UPDATE room_types SET show_price=false WHERE id=$1',
+            [r.roomTypeId],
           );
+          await pool.query(
+            "UPDATE hotel_settings SET cancellation_policy_type='non_refundable'",
+          );
+          const { fingerprint } = await quoteStaffDateChange(r, dates);
+          await assert.rejects(
+            changeReservationDates(
+              r.id,
+              r.version,
+              {
+                ...dates,
+                version: r.version,
+                idempotencyKey: randomUUID(),
+                quoteFingerprint: '0'.repeat(64),
+              },
+              owner,
+              'owner',
+            ),
+          );
+          try {
+            await changeReservationDates(
+              r.id,
+              r.version,
+              {
+                checkIn: future(131),
+                checkOut: future(134),
+                version: r.version,
+                idempotencyKey: randomUUID(),
+                quoteFingerprint: fingerprint,
+              },
+              owner,
+              'owner',
+            );
+          } finally {
+            await pool.query(
+              'UPDATE room_types SET show_price=true WHERE id=$1',
+              [r.roomTypeId],
+            );
+            await pool.query(
+              "UPDATE hotel_settings SET cancellation_policy_type='moderate'",
+            );
+          }
           const after = await store.loadStoredReservation(r.reference);
           assert.ok(after);
           assert.equal(after.snapshot.breakdown.extras[0].totalMinor, 90000);
           assert.equal(after.totals.totalMinor, 390000);
           assert.equal(after.snapshot.breakdown.totalMinor, 390000);
+          assert.equal(after.snapshot.policy.cancellation.nonRefundable, false);
           assert.deepEqual(after.extras, [
             { id: 'workflow-breakfast', quantity: 2 },
           ]);

@@ -86,10 +86,11 @@ function cancellationPolicy(
  */
 export async function buildCheckoutQuote(
   req: QuoteRequest,
+  options?: { staffPricing?: boolean },
 ): Promise<CheckoutQuoteResponse> {
   const serverTime = new Date().toISOString();
   const room = await getRoomDetail(req.room);
-  if (!room || !room.showPrice)
+  if (!room || (!room.showPrice && !options?.staffPricing))
     return {
       status: 'invalid',
       reason: 'params',
@@ -111,6 +112,7 @@ export async function buildCheckoutQuote(
     clock,
     req.excludeReservationId,
     pricing,
+    options,
   );
 
   if (base.status === 'invalid')
