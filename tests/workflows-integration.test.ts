@@ -955,7 +955,7 @@ test(
           const {
             rows: [confirmed],
           } = await pool.query(
-            "UPDATE reservations SET status='confirmed', amount_paid_minor=$2 WHERE id=$1 RETURNING updated_at",
+            "UPDATE reservations SET status='pending', confirmation_mode='manual_approval', amount_paid_minor=$2 WHERE id=$1 RETURNING updated_at",
             [reservation.id, amount],
           );
           const { createAccessToken } = await import('../lib/auth/tokens');
@@ -983,6 +983,15 @@ test(
             ),
           );
           const route = `/api/admin/reservations/${reservation.id}`;
+          const declined = await staff.request(route + '/decline', {
+            action: 'decline',
+            reason: 'Hotel unavailable',
+            version: confirmed.updated_at.toISOString(),
+            idempotencyKey: randomUUID(),
+          });
+          assert.equal(declined.status, 400, JSON.stringify(declined.json));
+          assert.match(JSON.stringify(declined.json), /unrefunded payment/i);
+          assert.equal((await refundRows(fixture.reference)).length, 0);
           const preview = await staff.request(route + '/cancellation-preview');
           assert.equal(preview.status, 200, JSON.stringify(preview.json));
           assert.ok(preview.data.calculatedRefundMinor > 0);
@@ -1002,7 +1011,7 @@ test(
           assert.equal((await refundRows(fixture.reference)).length, 0);
           assert.equal(
             (await store.loadStoredReservation(fixture.reference))?.status,
-            'confirmed',
+            'pending_approval',
           );
           const valid = {
             ...body,
@@ -1028,6 +1037,48 @@ test(
           assert.equal(entries.length, 1);
           assert.equal(entries[0].provider, 'bank_transfer');
           assert.equal(entries[0].refundDueMinor, valid.refundAmountMinor);
+          const paymentPath = `/api/admin/payments/${entries[0].id}/mark-paid-out`;
+          const payout = {
+            amountMinor: Math.floor(valid.refundAmountMinor / 2),
+            method: 'bank_transfer',
+            reference: randomUUID(),
+            paidDate: new Date().toISOString().slice(0, 10),
+            idempotencyKey: randomUUID(),
+            doNotEmailGuest: true,
+          };
+          const partial = await staff.request(paymentPath, payout);
+          assert.equal(partial.status, 200, JSON.stringify(partial.json));
+          const retry = await staff.request(paymentPath, payout);
+          assert.equal(retry.status, 200, JSON.stringify(retry.json));
+          const after = await refundRows(fixture.reference);
+          assert.equal(after.length, 2);
+          assert.equal(
+            after.find((row) => row.status === 'paid')?.amount_minor,
+            payout.amountMinor,
+          );
+          assert.equal(
+            after.find((row) => row.status === 'pending')?.amount_minor,
+            valid.refundAmountMinor - payout.amountMinor,
+          );
+          assert.ok(
+            after.every((row) => row.refund_of_payment_id === chargeId),
+          );
+          const leftover = await staff.request(
+            '/api/admin/payments/manual-refunds',
+          );
+          const pending = leftover.data.filter(
+            (entry: { reservationId: string }) =>
+              entry.reservationId === reservation.id,
+          );
+          assert.equal(pending.length, 1);
+          assert.equal(
+            pending[0].refundDueMinor,
+            valid.refundAmountMinor - payout.amountMinor,
+          );
+          const refreshed = await store.loadStoredReservation(
+            fixture.reference,
+          );
+          assert.equal(refreshed?.refundedMinor, payout.amountMinor);
         },
       );
       await t.test(

@@ -408,6 +408,11 @@ export function ReservationDetailClient({
                 onClose={() => setActiveModal(null)}
                 reservation={detail}
                 initialAction={activeModal.initialAction}
+                onReviewCancellation={
+                  detail.allowedActions.cancel.allowed
+                    ? () => setActiveModal('cancel')
+                    : undefined
+                }
                 onSuccess={handleActionSuccess}
                 onRefresh={() => loadDetail()}
               />

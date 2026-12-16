@@ -26,7 +26,10 @@ import {
   validateManualRefundPayout,
 } from '@/lib/payments/reconciliation';
 import { applyStoredWebhookEvent } from '@/lib/payments/webhook';
-import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
+import {
+  insertRefundPayment,
+  recomputeReservationFinancials,
+} from '@/lib/reservations/payment-ledger';
 import type {
   DailyPaymentStripItem,
   ManualRefundItem,
@@ -784,7 +787,11 @@ export async function markManualRefundPaidOut(params: {
       };
     }
     if (p.status === 'paid') {
-      if (p.providerRef === params.input.reference)
+      if (
+        p.providerRef === params.input.reference &&
+        p.amountMinor === params.input.amountMinor &&
+        p.channel === params.input.method
+      )
         return { ok: true as const, already: true };
       return {
         ok: false as const,
@@ -830,6 +837,7 @@ export async function markManualRefundPaidOut(params: {
       .update(payments)
       .set({
         status: 'paid',
+        amountMinor: params.input.amountMinor,
         paidAt: new Date(params.input.paidDate),
         channel: params.input.method,
         providerRef: params.input.reference,
@@ -841,17 +849,32 @@ export async function markManualRefundPaidOut(params: {
       })
       .where(eq(payments.id, params.paymentId));
 
-    await recomputeReservationFinancials(tx, r.id, r.totalMinor);
-
     await tx
       .update(refunds)
       .set({
         status: 'processed',
+        amountMinor: params.input.amountMinor,
         method: params.input.method,
         providerRef: params.input.reference,
         processedAt: new Date(params.input.paidDate),
       })
       .where(eq(refunds.paymentId, params.paymentId));
+
+    const remainder = p.amountMinor - params.input.amountMinor;
+    if (remainder > 0) {
+      // Keep the completed payout at this ID for retries, and carry the
+      // outstanding obligation under a new ID linked to the original charge.
+      await insertRefundPayment(tx, {
+        reservationId: p.reservationId,
+        originalPaymentId: p.refundOfPaymentId,
+        amountMinor: remainder,
+        method: p.channel ?? resolveRefundMethod(null, p.provider),
+        provider: p.provider,
+        status: 'pending',
+        reason: p.note ?? 'Remaining amount from partial manual refund payout',
+      });
+    }
+    await recomputeReservationFinancials(tx, r.id, r.totalMinor);
 
     await tx.insert(reservationStatusHistory).values({
       reservationId: r.id,

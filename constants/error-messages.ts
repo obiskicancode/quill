@@ -497,6 +497,8 @@ export const ERROR_MESSAGES = {
   DATES_ONLY_PENDING_CONFIRMED:
     'Dates can only be changed for pending or confirmed reservations.',
   DECLINE_REASON_REQUIRED: 'Add a reason for declining this reservation.',
+  PAID_DECLINE_REQUIRES_CANCELLATION:
+    'This reservation has an unrefunded payment. Use Cancel reservation to review and record any refund before releasing the room.',
   DETAILS_CANNOT_EDIT: "These details can't be edited.",
   DETAILS_CANNOT_EDIT_STATUS:
     "Details can't be edited for a booking in this status.",
