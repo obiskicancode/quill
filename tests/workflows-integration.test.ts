@@ -938,6 +938,99 @@ test(
         },
       );
       await t.test(
+        'staff cancellation records the policy refund in Payments exactly once',
+        async () => {
+          const fixture = await booking(145);
+          const reservation = await store.loadStoredReservation(
+            fixture.reference,
+          );
+          assert.ok(reservation);
+          const chargeId = randomUUID();
+          const amount = reservation.totals.totalMinor;
+          await pool.query(
+            `INSERT INTO payments(id,reservation_id,reference,provider,type,status,amount_minor,currency,channel,paid_at)
+             VALUES($1,$2,$3,'bank_transfer','full','paid',$4,'NGN','bank_transfer',NOW())`,
+            [chargeId, reservation.id, randomUUID().slice(0, 20), amount],
+          );
+          const {
+            rows: [confirmed],
+          } = await pool.query(
+            "UPDATE reservations SET status='confirmed', amount_paid_minor=$2 WHERE id=$1 RETURNING updated_at",
+            [reservation.id, amount],
+          );
+          const { createAccessToken } = await import('../lib/auth/tokens');
+          const { createCsrfToken } = await import('../lib/http/csrf');
+          const { COOKIE_NAMES } = await import('../lib/cookies/constants');
+          const { createSession } =
+            await import('../lib/db/repositories/staff.repo');
+          const owner = (
+            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
+          ).rows[0].id;
+          const session = await createSession({
+            staffUserId: owner,
+            sessionTokenHash: randomUUID(),
+            expiresAt: new Date(Date.now() + 600_000),
+            stepUpVerifiedAt: new Date(),
+          });
+          const staff = new Guest();
+          staff.csrf = createCsrfToken();
+          staff.cookies.set(COOKIE_NAMES.ADMIN_CSRF, staff.csrf);
+          staff.cookies.set(
+            COOKIE_NAMES.ADMIN_ACCESS,
+            createAccessToken(
+              { sub: owner, sid: session.id, role: 'owner' },
+              600,
+            ),
+          );
+          const route = `/api/admin/reservations/${reservation.id}`;
+          const preview = await staff.request(route + '/cancellation-preview');
+          assert.equal(preview.status, 200, JSON.stringify(preview.json));
+          assert.ok(preview.data.calculatedRefundMinor > 0);
+          const body = {
+            reason: 'hotel_maintenance',
+            version: confirmed.updated_at.toISOString(),
+            doNotEmailGuest: true,
+            refundAmountMinor: 0,
+            idempotencyKey: randomUUID(),
+          };
+          const stale = await staff.request(route + '/cancel', body);
+          assert.equal(stale.status, 409, JSON.stringify(stale.json));
+          assert.match(
+            JSON.stringify(stale.json),
+            /refund amount has changed/i,
+          );
+          assert.equal((await refundRows(fixture.reference)).length, 0);
+          assert.equal(
+            (await store.loadStoredReservation(fixture.reference))?.status,
+            'confirmed',
+          );
+          const valid = {
+            ...body,
+            refundAmountMinor: preview.data.calculatedRefundMinor,
+            idempotencyKey: randomUUID(),
+          };
+          const cancelled = await staff.request(route + '/cancel', valid);
+          assert.equal(cancelled.status, 200, JSON.stringify(cancelled.json));
+          const replay = await staff.request(route + '/cancel', valid);
+          assert.equal(replay.status, 200, JSON.stringify(replay.json));
+          const rows = await refundRows(fixture.reference);
+          assert.equal(rows.length, 1);
+          assert.equal(rows[0].refund_of_payment_id, chargeId);
+          assert.equal(rows[0].status, 'pending');
+          const queue = await staff.request(
+            '/api/admin/payments/manual-refunds',
+          );
+          assert.equal(queue.status, 200, JSON.stringify(queue.json));
+          const entries = queue.data.filter(
+            (entry: { reservationId: string }) =>
+              entry.reservationId === reservation.id,
+          );
+          assert.equal(entries.length, 1);
+          assert.equal(entries[0].provider, 'bank_transfer');
+          assert.equal(entries[0].refundDueMinor, valid.refundAmountMinor);
+        },
+      );
+      await t.test(
         'settled cancelled charge is never automatically refunded a second time',
         async () => {
           const ref = (
@@ -1147,6 +1240,135 @@ test(
             (await new Guest().request('/api/quote', stay(90))).data.status,
             'ok',
           );
+        },
+      );
+      await t.test(
+        'staff can verify received funds and record a manual refund without reopening closed stays',
+        async () => {
+          const { createAccessToken } = await import('../lib/auth/tokens');
+          const { createCsrfToken } = await import('../lib/http/csrf');
+          const { COOKIE_NAMES } = await import('../lib/cookies/constants');
+          const { createSession } =
+            await import('../lib/db/repositories/staff.repo');
+          const owner = (
+            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
+          ).rows[0].id;
+          const session = await createSession({
+            staffUserId: owner,
+            sessionTokenHash: randomUUID(),
+            expiresAt: new Date(Date.now() + 600_000),
+            stepUpVerifiedAt: new Date(),
+          });
+          const staff = new Guest();
+          staff.csrf = createCsrfToken();
+          staff.cookies.set(COOKIE_NAMES.ADMIN_CSRF, staff.csrf);
+          staff.cookies.set(
+            COOKIE_NAMES.ADMIN_ACCESS,
+            createAccessToken(
+              { sub: owner, sid: session.id, role: 'owner' },
+              600,
+            ),
+          );
+
+          for (const [offset, status] of [
+            [94, 'cancelled'],
+            [97, 'expired'],
+          ] as const) {
+            const b = await booking(offset);
+            const r = await store.loadStoredReservation(b.reference);
+            assert.ok(r?.version);
+            await pool.query('UPDATE reservations SET status=$2 WHERE id=$1', [
+              r.id,
+              status,
+            ]);
+            const [original] = await db
+              .insert(payments)
+              .values({
+                reservationId: r.id,
+                reference: randomUUID().slice(0, 20),
+                provider: 'bank_transfer',
+                type: 'full',
+                status: 'pending',
+                amountMinor: 200000,
+                currency: 'NGN',
+              })
+              .returning();
+            await pool.query(
+              "INSERT INTO payment_proofs(payment_id,storage_key,mime_type,size_bytes) VALUES($1,'test/closed-proof.pdf','application/pdf',10)",
+              [original.id],
+            );
+            const before = await pool.query(
+              'SELECT updated_at FROM reservations WHERE id=$1',
+              [r.id],
+            );
+            const version = before.rows[0].updated_at.toISOString();
+            const reservationPath = `/api/admin/reservations/${r.id}`;
+            const proofPath = `${reservationPath}/payments/${original.id}/verify`;
+            const verify = await staff.request(proofPath, {
+              action: 'verify',
+              version,
+              amountMinor: 150000,
+              idempotencyKey: randomUUID(),
+            });
+            assert.equal(verify.status, 200, JSON.stringify(verify.json));
+            assert.equal(verify.data.status, status);
+            assert.equal(verify.data.amountPaidMinor, 150000);
+            const collected = await pool.query(
+              'SELECT status, amount_minor, reconciled_by FROM payments WHERE id=$1',
+              [original.id],
+            );
+            assert.deepEqual(collected.rows[0], {
+              status: 'paid',
+              amount_minor: 150000,
+              reconciled_by: owner,
+            });
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT booking_key FROM room_allocations WHERE booking_key=$1',
+                  [r.id],
+                )
+              ).rowCount,
+              0,
+            );
+            assert.equal(
+              (
+                await pool.query(
+                  "SELECT id FROM notification_logs WHERE reservation_id=$1 AND template_key='booking_confirmation'",
+                  [r.id],
+                )
+              ).rowCount,
+              0,
+            );
+            assert.equal(
+              (
+                await pool.query(
+                  "SELECT id FROM payments WHERE reservation_id=$1 AND type='refund'",
+                  [r.id],
+                )
+              ).rowCount,
+              0,
+            );
+            const refund = await staff.request(`${reservationPath}/refunds`, {
+              paymentId: original.id,
+              amountMinor: 150000,
+              method: 'manual_bank',
+              reason: 'Synthetic proof verification regression',
+              reference: randomUUID().slice(0, 20),
+              version: verify.data.updatedAt,
+              idempotencyKey: randomUUID(),
+            });
+            assert.equal(refund.status, 201, JSON.stringify(refund.json));
+            assert.equal(refund.data.status, status);
+            assert.equal(refund.data.amountRefundedMinor, 150000);
+            const recorded = await pool.query(
+              "SELECT status, refund_of_payment_id FROM payments WHERE reservation_id=$1 AND type='refund'",
+              [r.id],
+            );
+            assert.deepEqual(recorded.rows, [
+              { status: 'paid', refund_of_payment_id: original.id },
+            ]);
+          }
         },
       );
       await t.test(

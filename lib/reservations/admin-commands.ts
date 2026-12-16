@@ -27,11 +27,13 @@ import {
 } from '@/lib/booking/store';
 import { buildCheckoutQuote } from '@/lib/checkout/quote';
 import { getCheckoutSettings } from '@/lib/checkout/settings';
-import { nightsBetween } from '@/lib/dates';
+import { nightsBetween, zonedClock } from '@/lib/dates';
 import { createReference } from '@/lib/db/reference';
 import { findAvailableRoom } from '@/lib/db/repositories/rooms.repo';
 import { reservationTransaction, type Executor } from '@/lib/db/transaction';
 import { formatMinor } from '@/lib/format';
+import { previewCancellation } from '@/lib/manage/rules';
+import { getManageSettings } from '@/lib/manage/settings';
 import { isPaymentProviderId } from '@/lib/payments/provider';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import { requestReservationRefund } from '@/lib/reservations/refund-allocation';
@@ -371,7 +373,11 @@ export async function verifyBankTransfer(
       .limit(1)
       .for('update');
     if (!pay) throw new Error(ERROR_MESSAGES.PAYMENT_RECORD_NOT_FOUND);
-    if (pay.status !== 'pending') {
+    if (
+      pay.provider !== 'bank_transfer' ||
+      pay.type === 'refund' ||
+      pay.status !== 'pending'
+    ) {
       throw new Error(ERROR_MESSAGES.ONLY_PENDING_BANK_TRANSFERS);
     }
     const [res] = await tx
@@ -382,7 +388,8 @@ export async function verifyBankTransfer(
       .for('update');
     if (!res) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
     verifyVersion(res.updatedAt, version);
-    if (res.status === 'expired' || res.status === 'cancelled')
+    const closed = res.status === 'expired' || res.status === 'cancelled';
+    if (closed && action === 'reject')
       throw new Error(ERROR_MESSAGES.HOLD_EXPIRED);
     if (action === 'verify') {
       const verifiedMinor = verifiedAmountMinor ?? pay.amountMinor;
@@ -399,6 +406,27 @@ export async function verifyBankTransfer(
           updatedAt: new Date(),
         })
         .where(eq(payments.id, paymentId));
+
+      // The money arrived, but the closed booking must not be reopened or changed.
+      if (closed) {
+        await recomputeReservationFinancials(tx, id, res.totalMinor);
+        await tx.insert(auditLogs).values({
+          actorId: staffId,
+          actorRole: staffRole,
+          entity: 'reservation_payment',
+          entityId: paymentId,
+          action: 'verify_transfer',
+          reason: note || 'Verified bank transfer for a closed reservation',
+          changes: { verifiedMinor, reservationStatus: res.status },
+        });
+        const [updated] = await tx
+          .select()
+          .from(reservations)
+          .where(eq(reservations.id, id))
+          .limit(1);
+        return updated;
+      }
+
       const [pendingChange] = pay.note
         ? await tx
             .select()
@@ -860,6 +888,16 @@ export async function cancelReservationAdmin(
     if (!['pending', 'confirmed'].includes(res.status)) {
       throw new Error(ERROR_MESSAGES.ONLY_PENDING_CONFIRMED_CANCEL);
     }
+    const overrideReason = data.overrideReason?.trim();
+    if (overrideReason) {
+      if (!can(staffRole, 'payments.refund'))
+        throw new Error(
+          ERROR_MESSAGES.YOUR_ROLE_DOES_NOT_INCLUDE_THIS_PERMISSION,
+        );
+      if (overrideReason.length < 3)
+        throw new Error(ERROR_MESSAGES.CANCELLATION_OVERRIDE_REASON);
+    }
+
     const netPaid = Math.max(0, res.amountPaidMinor - res.amountRefundedMinor);
     if (data.refundAmountMinor > netPaid) {
       throw new Error(
@@ -868,6 +906,23 @@ export async function cancelReservationAdmin(
           netPaid,
         ),
       );
+    }
+    // The amount in a staff request is an acknowledgement of the preview,
+    // not permission to forfeit the guest's refund. Recheck under the same
+    // reservation lock as cancellation and allocation.
+    if (!overrideReason) {
+      let policyRefundMinor = 0;
+      if (netPaid > 0) {
+        const stored = await loadStoredReservation(res.reference, tx);
+        if (!stored) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
+        policyRefundMinor = previewCancellation(
+          stored,
+          zonedClock(new Date(), stored.snapshot.times.timeZone),
+          await getManageSettings(),
+        ).refundMinor;
+      }
+      if (data.refundAmountMinor !== policyRefundMinor)
+        throw new Error(ERROR_MESSAGES.REFUND_PREVIEW_CHANGED);
     }
     if (data.refundAmountMinor > 0)
       await requestReservationRefund(
@@ -903,7 +958,7 @@ export async function cancelReservationAdmin(
       reason: data.reason,
       changes: {
         refundAmountMinor: data.refundAmountMinor,
-        overrideReason: data.overrideReason,
+        overrideReason,
         doNotEmailGuest: data.doNotEmailGuest,
       },
     });

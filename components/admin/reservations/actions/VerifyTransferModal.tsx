@@ -97,6 +97,8 @@ export function VerifyTransferModal({
   onRefresh,
 }: VerifyTransferModalProps) {
   const verifyTransfer = useVerifyReservationTransfer();
+  const closed =
+    reservation.status === 'cancelled' || reservation.status === 'expired';
   const form = useForm<
     VerifyTransferFormInput,
     unknown,
@@ -125,6 +127,7 @@ export function VerifyTransferModal({
 
   const onSubmit = async (input: VerifyTransferFormOutput) => {
     setError(null);
+    if (closed && input.action !== 'verify') return;
 
     try {
       const body =
@@ -178,7 +181,11 @@ export function VerifyTransferModal({
       open={open}
       onClose={handleRequestClose}
       title="Verify Bank Transfer Proof"
-      description={`Inspect transfer receipt and confirm receipt of funds for ${reservation.reference}.`}
+      description={
+        closed
+          ? `Record funds received for ${reservation.reference}. This will not reopen the booking or issue a refund.`
+          : `Inspect transfer receipt and confirm receipt of funds for ${reservation.reference}.`
+      }
       error={error}
       maxWidth="xl"
       onRefresh={onRefresh}
@@ -253,7 +260,7 @@ export function VerifyTransferModal({
             disabled={busy}
             className="gap-2 sm:grid-cols-2"
           >
-            {DECISIONS.map((decision) => {
+            {(closed ? DECISIONS.slice(0, 1) : DECISIONS).map((decision) => {
               const selected = mode === decision.value;
               const Icon = decision.icon;
               return (
