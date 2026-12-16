@@ -97,8 +97,9 @@ export function VerifyTransferModal({
   onRefresh,
 }: VerifyTransferModalProps) {
   const verifyTransfer = useVerifyReservationTransfer();
-  const closed =
-    reservation.status === 'cancelled' || reservation.status === 'expired';
+  const closed = ['cancelled', 'expired', 'no_show', 'checked_out'].includes(
+    reservation.status,
+  );
   const form = useForm<
     VerifyTransferFormInput,
     unknown,
@@ -127,7 +128,6 @@ export function VerifyTransferModal({
 
   const onSubmit = async (input: VerifyTransferFormOutput) => {
     setError(null);
-    if (closed && input.action !== 'verify') return;
 
     try {
       const body =
@@ -180,11 +180,11 @@ export function VerifyTransferModal({
     <ActionModal
       open={open}
       onClose={handleRequestClose}
-      title="Verify Bank Transfer Proof"
+      title="Review Bank Transfer Proof"
       description={
         closed
-          ? `Record funds received for ${reservation.reference}. This will not reopen the booking or issue a refund.`
-          : `Inspect transfer receipt and confirm receipt of funds for ${reservation.reference}.`
+          ? `Review the transfer for ${reservation.reference}. This will not reopen the booking or issue a refund.`
+          : `Compare the receipt with the bank statement for ${reservation.reference}.`
       }
       error={error}
       maxWidth="xl"
@@ -260,7 +260,7 @@ export function VerifyTransferModal({
             disabled={busy}
             className="gap-2 sm:grid-cols-2"
           >
-            {(closed ? DECISIONS.slice(0, 1) : DECISIONS).map((decision) => {
+            {DECISIONS.map((decision) => {
               const selected = mode === decision.value;
               const Icon = decision.icon;
               return (
@@ -287,7 +287,9 @@ export function VerifyTransferModal({
                       <span>{decision.label}</span>
                     </span>
                     <span className="block text-caption text-muted-foreground">
-                      {decision.text}
+                      {closed && decision.value === 'reject'
+                        ? 'No matching funds. Record the reason for staff without emailing the guest.'
+                        : decision.text}
                     </span>
                   </span>
                 </Label>
@@ -319,7 +321,11 @@ export function VerifyTransferModal({
             id="rejection-reason"
             label="Rejection Reason *"
             error={errors.rejectionReason?.message}
-            hint="This message will be emailed to the guest. Their booking hold will remain active until normal expiration."
+            hint={
+              closed
+                ? 'Saved in the audit log. The booking stays closed.'
+                : 'This message will be emailed to the guest. Their booking hold will remain active until normal expiration.'
+            }
           >
             {(a) => (
               <Textarea

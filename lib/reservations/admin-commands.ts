@@ -395,8 +395,6 @@ export async function verifyBankTransfer(
     const closed = ['expired', 'cancelled', 'no_show', 'checked_out'].includes(
       res.status,
     );
-    if (closed && action === 'reject')
-      throw new Error(ERROR_MESSAGES.HOLD_EXPIRED);
     if (action === 'verify') {
       const verifiedMinor = verifiedAmountMinor ?? pay.amountMinor;
       await tx
@@ -654,7 +652,8 @@ export async function verifyBankTransfer(
           updatedAt: new Date(),
         })
         .where(eq(payments.id, paymentId));
-      if (pay.note)
+      // A closed stay cannot resume a date change or accept a replacement proof.
+      if (!closed && pay.note)
         await tx
           .update(reservationChanges)
           .set({
@@ -668,7 +667,7 @@ export async function verifyBankTransfer(
               eq(reservationChanges.reservationId, id),
             ),
           );
-      if (res.guestEmail) {
+      if (!closed && res.guestEmail) {
         await tx.insert(notificationLogs).values({
           reservationId: id,
           templateKey: 'transfer_rejected',
@@ -686,7 +685,12 @@ export async function verifyBankTransfer(
         entityId: paymentId,
         action: 'reject_transfer',
         reason,
-        changes: { status: 'failed', rejectionReason: reason },
+        changes: {
+          status: 'failed',
+          rejectionReason: reason,
+          internalNote: note?.trim() || null,
+          reservationStatus: res.status,
+        },
       });
       return res;
     }

@@ -123,7 +123,7 @@ export function ReservationAlerts({
           onClick={onVerifyTransfer}
           className="col-start-1 row-start-2 shrink-0 justify-self-start sm:col-start-2 sm:row-start-1 sm:self-center"
         >
-          Verify transfer receipt
+          Review transfer receipt
         </Button>
       ) : undefined,
     });

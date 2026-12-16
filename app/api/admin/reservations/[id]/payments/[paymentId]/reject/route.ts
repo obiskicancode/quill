@@ -25,30 +25,34 @@ export async function POST(
 
   const body = await request.json().catch(() => null);
   const parsed = verifyTransferSchema.safeParse(body);
-  if (!parsed.success) {
+  if (!parsed.success || parsed.data.action !== 'reject') {
     return apiFail(
       422,
       ERROR_MESSAGES.INVALID_REJECTION_PAYLOAD,
-      parsed.error.flatten(),
+      parsed.success ? undefined : parsed.error.flatten(),
     );
   }
 
   const idKey = `admin:reject:${parsed.data.idempotencyKey}`;
 
   try {
-    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
-      verifyBankTransfer(
-        id,
-        paymentId,
-        'reject',
-        parsed.data.version,
-        undefined,
-        parsed.data.rejectionReason,
-        parsed.data.note,
-        guard.context.user.id,
-        guard.context.role,
-        tx,
-      ),
+    const updated = await reservationCommand(
+      idKey,
+      { ...parsed.data, paymentId },
+      id,
+      (tx) =>
+        verifyBankTransfer(
+          id,
+          paymentId,
+          'reject',
+          parsed.data.version,
+          undefined,
+          parsed.data.rejectionReason,
+          parsed.data.note,
+          guard.context.user.id,
+          guard.context.role,
+          tx,
+        ),
     );
 
     return apiOk(updated, { noCache: true });

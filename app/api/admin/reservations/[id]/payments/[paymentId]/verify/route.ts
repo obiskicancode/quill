@@ -25,30 +25,34 @@ export async function POST(
 
   const body = await request.json().catch(() => null);
   const parsed = verifyTransferSchema.safeParse(body);
-  if (!parsed.success) {
+  if (!parsed.success || parsed.data.action !== 'verify') {
     return apiFail(
       422,
       ERROR_MESSAGES.INVALID_VERIFICATION_PAYLOAD,
-      parsed.error.flatten(),
+      parsed.success ? undefined : parsed.error.flatten(),
     );
   }
 
   const idKey = `admin:verify:${parsed.data.idempotencyKey}`;
 
   try {
-    const updated = await reservationCommand(idKey, parsed.data, id, (tx) =>
-      verifyBankTransfer(
-        id,
-        paymentId,
-        'verify',
-        parsed.data.version,
-        parsed.data.amountMinor,
-        undefined,
-        parsed.data.note,
-        guard.context.user.id,
-        guard.context.role,
-        tx,
-      ),
+    const updated = await reservationCommand(
+      idKey,
+      { ...parsed.data, paymentId },
+      id,
+      (tx) =>
+        verifyBankTransfer(
+          id,
+          paymentId,
+          'verify',
+          parsed.data.version,
+          parsed.data.amountMinor,
+          undefined,
+          parsed.data.note,
+          guard.context.user.id,
+          guard.context.role,
+          tx,
+        ),
     );
 
     return apiOk(updated, { noCache: true });

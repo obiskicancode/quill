@@ -119,7 +119,7 @@ export function PaymentsPanel({
                         onClick={() => onVerifyTransfer(p)}
                       >
                         <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                        <span>Verify transfer</span>
+                        <span>Review transfer</span>
                       </Button>
                     )}
 

@@ -1500,7 +1500,7 @@ test(
         },
       );
       await t.test(
-        'staff can verify received funds and record a manual refund without reopening closed stays',
+        'staff can verify, refund or reject transfers without reopening closed stays',
         async () => {
           const { createAccessToken } = await import('../lib/auth/tokens');
           const { createCsrfToken } = await import('../lib/http/csrf');
@@ -1625,6 +1625,82 @@ test(
             assert.deepEqual(recorded.rows, [
               { status: 'paid', refund_of_payment_id: original.id },
             ]);
+
+            const [unmatched] = await db
+              .insert(payments)
+              .values({
+                reservationId: r.id,
+                reference: randomUUID().slice(0, 20),
+                provider: 'bank_transfer',
+                type: 'full',
+                status: 'pending',
+                amountMinor: 200000,
+                currency: 'NGN',
+              })
+              .returning();
+            await pool.query(
+              "INSERT INTO payment_proofs(payment_id,storage_key,mime_type,size_bytes) VALUES($1,'test/unmatched.pdf','application/pdf',10)",
+              [unmatched.id],
+            );
+            const path = `${reservationPath}/payments/${unmatched.id}`;
+            const reject = {
+              action: 'reject',
+              version: refund.data.updatedAt,
+              rejectionReason: 'No matching bank credit',
+              idempotencyKey: randomUUID(),
+            };
+            assert.equal(
+              (await staff.request(path + '/verify', reject)).status,
+              422,
+            );
+            assert.equal(
+              (
+                await staff.request(path + '/reject', {
+                  ...reject,
+                  rejectionReason: '   ',
+                  idempotencyKey: randomUUID(),
+                })
+              ).status,
+              400,
+            );
+            for (let replay = 0; replay < 2; replay++) {
+              const result = await staff.request(path + '/reject', reject);
+              assert.equal(result.status, 200, JSON.stringify(result.json));
+              assert.equal(result.data.status, status);
+              assert.equal(result.data.amountPaidMinor, 150000);
+              assert.equal(result.data.amountRefundedMinor, 150000);
+              assert.equal(result.data.balanceMinor, 0);
+            }
+            assert.deepEqual(
+              (
+                await pool.query(
+                  `SELECT status,paid_at,reconciled,
+              (SELECT count(*)::int FROM audit_logs WHERE entity_id=$1::text AND action='reject_transfer' AND reason=$3) AS audits,
+              (SELECT count(*)::int FROM notification_logs WHERE reservation_id=$2 AND template_key='transfer_rejected') AS emails
+              FROM payments WHERE id=$1::uuid`,
+                  [unmatched.id, r.id, reject.rejectionReason],
+                )
+              ).rows,
+              [
+                {
+                  status: 'failed',
+                  paid_at: null,
+                  reconciled: false,
+                  audits: 1,
+                  emails: 0,
+                },
+              ],
+            );
+            assert.equal(
+              (
+                await staff.request(path + '/verify', {
+                  action: 'verify',
+                  version: reject.version,
+                  idempotencyKey: randomUUID(),
+                })
+              ).status,
+              400,
+            );
           }
         },
       );
