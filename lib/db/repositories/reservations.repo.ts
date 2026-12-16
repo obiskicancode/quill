@@ -177,7 +177,7 @@ function buildWhereConditions(
   }
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
-function reservationOrder(params:ReservationsListQueryParams) {
+function reservationOrder(params: ReservationsListQueryParams) {
   const sortMap = {
     check_in: reservations.checkIn,
     created_at: reservations.createdAt,
@@ -187,7 +187,7 @@ function reservationOrder(params:ReservationsListQueryParams) {
   const selectedSort = sortMap[params.sort] ?? reservations.checkIn;
   const orderDirection =
     params.order === 'desc' ? desc(selectedSort) : selectedSort;
-  return [orderDirection,desc(reservations.createdAt),reservations.id];
+  return [orderDirection, desc(reservations.createdAt), reservations.id];
 }
 export async function getReservationsAdminList(
   params: ReservationsListQueryParams,
@@ -810,17 +810,27 @@ export async function getReservationNeighbors(
   today: ISODate,
 ): Promise<ReservationNeighbors> {
   const where = buildWhereConditions(params, today);
-  const order=sql.join(reservationOrder(params),sql`, `);
-  const ordered=db.select({
-    id:reservations.id,
-    prevId:sql<string|null>`lag(${reservations.id}) over (order by ${order})`.as('prev_id'),
-    nextId:sql<string|null>`lead(${reservations.id}) over (order by ${order})`.as('next_id'),
-  }).from(reservations)
+  const order = sql.join(reservationOrder(params), sql`, `);
+  const ordered = db
+    .select({
+      id: reservations.id,
+      prevId: sql<
+        string | null
+      >`lag(${reservations.id}) over (order by ${order})`.as('prev_id'),
+      nextId: sql<
+        string | null
+      >`lead(${reservations.id}) over (order by ${order})`.as('next_id'),
+    })
+    .from(reservations)
     .innerJoin(rooms, eq(reservations.roomId, rooms.id))
     .innerJoin(roomTypes, eq(reservations.roomTypeId, roomTypes.id))
-    .where(where).as('ordered_stays');
-  const [neighbors]=await db.select({prevId:ordered.prevId,nextId:ordered.nextId}).from(ordered).where(eq(ordered.id,currentId));
-  return neighbors??{prevId:null,nextId:null};
+    .where(where)
+    .as('ordered_stays');
+  const [neighbors] = await db
+    .select({ prevId: ordered.prevId, nextId: ordered.nextId })
+    .from(ordered)
+    .where(eq(ordered.id, currentId));
+  return neighbors ?? { prevId: null, nextId: null };
 }
 /** Records that a staff member viewed a payment proof. */
 export async function logProofViewAudit(

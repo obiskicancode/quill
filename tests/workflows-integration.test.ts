@@ -1562,6 +1562,10 @@ test(
             const reservationPath = `/api/admin/reservations/${r.id}`;
             const proofPath = `${reservationPath}/payments/${original.id}/verify`;
             const reviewPath = '/api/admin/payments/reconcile';
+            const neighbors = await staff.request(
+              `${reservationPath}/neighbors`,
+            );
+            assert.equal(neighbors.status, 200, JSON.stringify(neighbors.json));
             const pendingReview = await staff.request(reviewPath, {
               paymentIds: [original.id],
             });
