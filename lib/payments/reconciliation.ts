@@ -62,7 +62,11 @@ export function computePaymentSummary(params: {
           awaitingReconciledCount += p.count ?? 1;
           awaitingReconciledMinor += p.amountMinor;
         }
-      } else if (p.status === 'pending' && p.method === 'bank_transfer') {
+      } else if (
+        p.status === 'pending' &&
+        p.type !== 'refund' &&
+        p.method === 'bank_transfer'
+      ) {
         pendingTransfersCount += p.count ?? 1;
         pendingTransfersMinor += p.amountMinor;
       } else if (p.status === 'failed') {
