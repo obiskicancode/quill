@@ -772,6 +772,7 @@ export async function approveOrDeclineBooking(
         .update(reservations)
         .set({
           status: 'cancelled',
+          balanceMinor: 0,
           cancelledAt: new Date(),
           cancellationReason: `Declined: ${reason}`,
           updatedAt: new Date(),

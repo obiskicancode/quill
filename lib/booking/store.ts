@@ -1242,6 +1242,7 @@ async function releaseOwnHold(
     .update(reservations)
     .set({
       status: 'expired',
+      balanceMinor: 0,
       holdExpiresAt: new Date(),
       updatedAt: new Date(),
     })
@@ -1310,7 +1311,7 @@ export async function insertReservation(
   const createdId = await inTransaction(executor, async (tx) => {
     await tx.execute(sql`
       UPDATE reservations r
-      SET status = 'expired', updated_at = now()
+      SET status = 'expired', balance_minor = 0, updated_at = now()
       WHERE r.status = 'pending'
         AND r.hold_expires_at IS NOT NULL
         AND r.hold_expires_at < now()

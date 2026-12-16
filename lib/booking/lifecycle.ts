@@ -33,7 +33,7 @@ export async function expireStaleHolds(
         ORDER BY r.hold_expires_at,r.id LIMIT 100 FOR UPDATE ${id ? sql`` : sql`SKIP LOCKED`}
       )
       UPDATE reservations r
-      SET status = 'expired', updated_at = now()
+      SET status = 'expired', balance_minor = 0, updated_at = now()
       WHERE r.id IN (SELECT id FROM candidates) AND r.status = 'pending'
         AND r.hold_expires_at IS NOT NULL
         AND r.hold_expires_at < now()

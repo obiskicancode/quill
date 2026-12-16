@@ -1140,6 +1140,33 @@ test(
           assert.equal(declined.status, 400, JSON.stringify(declined.json));
           assert.match(JSON.stringify(declined.json), /unrefunded payment/i);
           assert.equal((await refundRows(fixture.reference)).length, 0);
+          const unpaid = await booking(153);
+          const request = (
+            await pool.query(
+              "UPDATE reservations SET confirmation_mode='manual_approval' WHERE reference=$1 RETURNING id, updated_at, balance_minor",
+              [unpaid.reference],
+            )
+          ).rows[0];
+          assert.ok(request.balance_minor > 0);
+          const rejected = await staff.request(
+            `/api/admin/reservations/${request.id}/decline`,
+            {
+              action: 'decline',
+              reason: 'Hotel unavailable',
+              version: request.updated_at.toISOString(),
+              idempotencyKey: randomUUID(),
+            },
+          );
+          assert.equal(rejected.status, 200, JSON.stringify(rejected.json));
+          assert.equal(
+            (
+              await pool.query(
+                'SELECT balance_minor FROM reservations WHERE id=$1',
+                [request.id],
+              )
+            ).rows[0].balance_minor,
+            0,
+          );
           const preview = await staff.request(route + '/cancellation-preview');
           assert.equal(preview.status, 200, JSON.stringify(preview.json));
           assert.ok(preview.data.calculatedRefundMinor > 0);
@@ -1453,6 +1480,15 @@ test(
           );
           const { expireStaleHolds } = await import('../lib/booking/lifecycle');
           assert.ok((await expireStaleHolds()) > 0);
+          assert.equal(
+            (
+              await pool.query(
+                'SELECT balance_minor FROM reservations WHERE reference=$1',
+                [b.reference],
+              )
+            ).rows[0].balance_minor,
+            0,
+          );
           assert.equal(
             (await store.loadStoredReservation(b.reference))?.status,
             'expired',
