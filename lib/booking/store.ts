@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
+import { config } from '@/config';
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -36,8 +37,10 @@ import {
   findAvailableRoom,
   findRoomTypeBySlug,
 } from '@/lib/db/repositories/rooms.repo';
+import { formatMinorExact } from '@/lib/format';
 import { logger } from '@/lib/logger';
 import { cancellationNoticeVariables } from '@/lib/notifications/cancellation';
+import { installmentDue } from '@/lib/reservations/ledger';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { GuestInfo, ReservationSnapshot } from '@/types/booking.types';
 import type {
@@ -211,7 +214,10 @@ async function writeStoredReservation(
           ? new Date(r.cancellation?.at ?? Date.now())
           : null,
       cancellationReason: r.cancellation?.reason ?? null,
-      confirmedAt: r.status === 'confirmed' ? new Date() : undefined,
+      confirmedAt:
+        r.status === 'confirmed'
+          ? sql`coalesce(${reservations.confirmedAt},now())`
+          : undefined,
       snapshot: snapshot as unknown as Record<string, unknown>,
       updatedAt: new Date(),
     })
@@ -753,6 +759,7 @@ async function recordLatePaymentRefund(
   r: StoredReservation,
   payment: typeof payments.$inferSelect,
   reason: string,
+  amountMinor = payment.amountMinor,
 ): Promise<void> {
   const [existing] = await executor
     .select({ id: payments.id })
@@ -774,7 +781,7 @@ async function recordLatePaymentRefund(
     provider: payment.provider,
     type: 'refund',
     status: 'pending',
-    amountMinor: payment.amountMinor,
+    amountMinor,
     currency: payment.currency,
     channel: 'provider',
     note: reason,
@@ -782,7 +789,7 @@ async function recordLatePaymentRefund(
   await executor.insert(refunds).values({
     reservationId: r.id,
     paymentId: refundPaymentId,
-    amountMinor: payment.amountMinor,
+    amountMinor,
     method: 'original_payment',
     status: 'initiated',
     reason,
@@ -975,29 +982,16 @@ export async function completeOnlinePayment(
       });
       return { ok: true };
     }
-    if (r.status === 'cancelled' || r.status === 'expired') {
+    if (
+      ['cancelled', 'expired', 'no_show', 'checked_out', 'checked_in'].includes(
+        r.status,
+      )
+    ) {
       await markPaid();
-      if (changeRow) {
-        await tx
-          .update(reservationChanges)
-          .set({ status: 'cancelled', updatedAt: new Date() })
-          .where(eq(reservationChanges.id, changeRow.id));
-      }
-      logEvent(
-        r,
-        'payment_received',
-        r.status === 'cancelled'
-          ? 'Payment received after cancellation.'
-          : ERROR_MESSAGES.PAYMENT_RECEIVED_AFTER_THE_HOLD_EXPIRED,
-      );
-      await recordLatePaymentRefund(
-        tx,
-        r,
-        payment,
-        r.status === 'cancelled'
-          ? 'Payment received after cancellation'
-          : 'Payment received after hold expiry',
-      );
+      const reason =
+        'Online payment received after reservation entered ' + r.status;
+      logEvent(r, 'payment_received', reason);
+      await recordLatePaymentRefund(tx, r, payment, reason);
       await saveStoredReservation(r, tx);
       logger.warn('payment.unapplied', {
         reference: payment.reference,
@@ -1024,10 +1018,13 @@ export async function completeOnlinePayment(
       return { ok: true, already: alreadyPaid || undefined };
     }
     const change = r.pendingChange;
+    const remaining = installmentDue(r);
     if (
-      !isChangePayment &&
-      (payment.amountMinor !== r.totals.dueNowMinor ||
-        r.paidMinor - r.refundedMinor >= r.totals.dueNowMinor)
+      (!isChangePayment &&
+        (remaining === 0 ||
+          payment.amountMinor < remaining ||
+          payment.amountMinor > r.totals.dueNowMinor)) ||
+      (isChangePayment && (!change || change.changeId !== activeChange?.id))
     ) {
       await markPaid();
       await recordLatePaymentRefund(
@@ -1105,35 +1102,58 @@ export async function completeOnlinePayment(
       notify(r, 'booking_changed', SUCCESS_MESSAGES.UPDATED_BOOKING_EMAILED);
     } else {
       await markPaid();
-      if (!alreadyPaid) {
-        logEvent(r, 'payment_received', 'Payment received online.');
-        if (r.confirmationMode === 'instant') {
-          r.status = 'confirmed';
-          logEvent(r, 'approved');
-        }
-        notify(r, 'payment_receipt', SUCCESS_MESSAGES.PAYMENT_RECEIVED);
-      }
+      const surplus = payment.amountMinor - remaining;
+      if (surplus > 0)
+        await recordLatePaymentRefund(
+          tx,
+          r,
+          payment,
+          'Excess online payment after another receipt',
+          surplus,
+        );
+      logEvent(r, 'payment_received', 'Payment received online.');
+      if (r.guest.email)
+        await tx.insert(notificationLogs).values({
+          reservationId: r.id,
+          templateKey: 'payment_receipt',
+          channel: 'email',
+          recipient: r.guest.email,
+          status: 'queued',
+          dedupeKey: 'receipt:' + payment.id,
+          variables: {
+            guest_name: r.guest.fullName,
+            reference: r.reference,
+            payment_reference: payment.reference,
+            amount: formatMinorExact(payment.amountMinor),
+            payment_method: payment.channel ?? payment.provider,
+            payment_date: new Date().toISOString(),
+            hotel_name: r.snapshot.hotel.name,
+            hotel_phone: r.snapshot.hotel.phoneDisplay,
+            manage_url: new URL(
+              '/booking/manage?ref=' + encodeURIComponent(r.reference),
+              config.SITE.URL,
+            ).href,
+          },
+        });
       r.paymentReference = payment.reference;
       r.paidAt = payment.paidAt?.getTime() ?? Date.now();
       r.method =
         payment.channel === 'bank_transfer' ? 'bank_transfer' : 'online';
       if (
         r.confirmationMode === 'instant' &&
-        ['pending_payment', 'awaiting_transfer', 'payment_failed'].includes(
-          r.status,
-        )
+        [
+          'pending_payment',
+          'awaiting_transfer',
+          'awaiting_verification',
+          'payment_failed',
+        ].includes(r.status)
       ) {
         r.status = 'confirmed';
         logEvent(r, 'approved');
       }
     }
     await saveStoredReservation(r, tx);
-    if (alreadyPaid)
-      logger.info('payment.repaired', {
-        reference: payment.reference,
-        reservation: r.reference,
-      });
-    return { ok: true, already: alreadyPaid || undefined };
+    return { ok: true };
   });
 }
 /**

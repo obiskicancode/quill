@@ -29,6 +29,7 @@ import {
   type PaymentProviderAdapter,
 } from '@/lib/payments';
 import { rateLimit } from '@/lib/rate-limit';
+import { installmentDue } from '@/lib/reservations/ledger';
 import { fieldErrorsFrom, paymentInitSchema } from '@/schemas/checkout.schema';
 import type { ApiError, PaymentInitResponse } from '@/types/checkout.types';
 
@@ -190,7 +191,7 @@ export async function POST(req: Request) {
         message: ERROR_MESSAGES.CHANGE_AWAITING_VERIFICATION,
       });
   } else {
-    if (r.mode === 'pay_at_hotel')
+    if (r.mode === 'pay_at_hotel' || installmentDue(r) === 0)
       return fail(400, {
         code: ERROR_CODES.VALIDATION,
         message: ERROR_MESSAGES.NOTHING_TO_PAY_ONLINE,
@@ -220,7 +221,7 @@ export async function POST(req: Request) {
         message: ERROR_MESSAGES.EMAIL_REQUIRED_FOR_ONLINE_PAYMENT,
       });
 
-    const amountMinor = pending ? pending.amountDueMinor : r.totals.dueNowMinor;
+    const amountMinor = pending ? pending.amountDueMinor : installmentDue(r);
     try {
       const session = await openProviderSession({
         provider,
@@ -274,7 +275,7 @@ export async function POST(req: Request) {
         if (change.status === 'awaiting_verification')
           return rejectInit(409, ERROR_MESSAGES.CHANGE_AWAITING_VERIFICATION);
       } else {
-        if (fresh.mode === 'pay_at_hotel')
+        if (fresh.mode === 'pay_at_hotel' || installmentDue(fresh) === 0)
           return rejectInit(400, ERROR_MESSAGES.NOTHING_TO_PAY_ONLINE);
         if (!CHECKOUT_ACTIONABLE_STATUSES.includes(fresh.status))
           return rejectInit(409, ERROR_MESSAGES.RESERVATION_ALREADY_PROCESSING);
@@ -289,7 +290,7 @@ export async function POST(req: Request) {
         } else {
           fresh.status = 'awaiting_transfer';
           await ensureBankTransferPayment(
-            { reservationId: fresh.id, amountMinor: fresh.totals.dueNowMinor },
+            { reservationId: fresh.id, amountMinor: installmentDue(fresh) },
             tx,
           );
         }
@@ -298,7 +299,7 @@ export async function POST(req: Request) {
           await queueGuestPaymentNotice(tx, fresh, {
             kind: 'bank_transfer',
             bank: settings.bank,
-            amountMinor: change?.amountDueMinor ?? fresh.totals.dueNowMinor,
+            amountMinor: change?.amountDueMinor ?? installmentDue(fresh),
             dueAt: change?.holdExpiresAt ?? fresh.holdExpiresAt,
             changeId: change?.changeId,
           });
@@ -306,17 +307,13 @@ export async function POST(req: Request) {
           response: {
             kind: 'bank_transfer',
             bank: settings.bank,
-            amountMinor: change
-              ? change.amountDueMinor
-              : fresh.totals.dueNowMinor,
+            amountMinor: change ? change.amountDueMinor : installmentDue(fresh),
             reference,
           },
         };
       }
 
-      const expected = change
-        ? change.amountDueMinor
-        : fresh.totals.dueNowMinor;
+      const expected = change ? change.amountDueMinor : installmentDue(fresh);
       if (plan.amountMinor !== expected)
         return rejectInit(409, ERROR_MESSAGES.PRICE_CHANGED);
       await tx

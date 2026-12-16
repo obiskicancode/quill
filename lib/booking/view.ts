@@ -6,6 +6,7 @@
 import { cookies } from 'next/headers';
 
 import { nightsBetween, zonedClock } from '@/lib/dates';
+import { installmentDue } from '@/lib/reservations/ledger';
 import { arrivalOptions } from '@/schemas/checkout.schema';
 import type { GuestReservation } from '@/types/booking.types';
 import type {
@@ -121,10 +122,11 @@ export async function buildGuestReservation(
       totalMinor: r.totals.totalMinor,
       paidMinor: r.paidMinor,
       refundedMinor: r.refundedMinor,
-      dueNowMinor:
-        r.status === 'cancelled' || r.status === 'expired'
-          ? 0
-          : Math.max(0, r.totals.dueNowMinor - r.paidMinor + r.refundedMinor),
+      dueNowMinor: ['cancelled', 'expired', 'no_show', 'checked_out'].includes(
+        r.status,
+      )
+        ? 0
+        : installmentDue(r),
       balanceMinor:
         r.status === 'cancelled' || r.status === 'expired'
           ? 0
@@ -139,7 +141,7 @@ export async function buildGuestReservation(
       paidAt: r.paidAt ? new Date(r.paidAt).toISOString() : null,
     },
     bank: settings
-      ? { details: settings.bank, amountMinor: r.totals.dueNowMinor }
+      ? { details: settings.bank, amountMinor: installmentDue(r) }
       : null,
     proofUploaded: r.proof !== null,
     holdExpiresAt: new Date(r.holdExpiresAt).toISOString(),

@@ -18,6 +18,7 @@ import { loadStoredReservation } from '@/lib/booking/store';
 import { addDays, hotelClock } from '@/lib/dates';
 import { getBankAccountRows, getHotelRow } from '@/lib/db/queries/content-data';
 import { formatMinorExact } from '@/lib/format';
+import { installmentDue } from '@/lib/reservations/ledger';
 import type { BankDetails } from '@/types/checkout.types';
 
 type Executor = Pick<typeof db, 'insert'>;
@@ -273,6 +274,11 @@ export async function isGuestEventObsolete(
         status: payments.status,
         amountMinor: payments.amountMinor,
         reservationStatus: reservations.status,
+        paidMinor: reservations.amountPaidMinor,
+        refundedMinor: reservations.amountRefundedMinor,
+        totalMinor: reservations.totalMinor,
+        dueNowMinor: reservations.depositRequiredMinor,
+        note: payments.note,
         email: reservations.guestEmail,
       })
       .from(payments)
@@ -286,7 +292,11 @@ export async function isGuestEventObsolete(
     return (
       row?.status !== 'pending' ||
       row.email?.trim().toLowerCase() !== log.recipient.toLowerCase() ||
-      ['cancelled', 'expired'].includes(row.reservationStatus) ||
+      ['cancelled', 'expired', 'checked_in', 'checked_out', 'no_show'].includes(
+        row.reservationStatus,
+      ) ||
+      (!row.note &&
+        installmentDue({ ...row, totals: row }) !== row.amountMinor) ||
       variables?.amount_due !== formatMinorExact(row.amountMinor) ||
       !(Date.parse(variables?.due_date ?? '') > now.getTime())
     );
@@ -316,7 +326,7 @@ export async function isGuestEventObsolete(
       variables?.amount_due !==
         formatMinorExact(
           paymentScope === log.reservationId
-            ? booking.totals.dueNowMinor
+            ? installmentDue(booking)
             : (booking.pendingChange?.amountDueMinor ?? 0),
         ) ||
       !(Date.parse(variables?.hold_expires_at ?? '') > now.getTime())

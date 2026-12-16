@@ -40,3 +40,16 @@ export function balanceFromLedger(
 ): number {
   return Math.max(0, totalMinor - paidMinor + refundedMinor);
 }
+
+/** Remaining installment, independent of the checkout attempt's original quote. */
+export function installmentDue(r: {
+  totals: { dueNowMinor: number; totalMinor: number };
+  paidMinor: number;
+  refundedMinor: number;
+}) {
+  return balanceFromLedger(
+    Math.min(r.totals.totalMinor, r.totals.dueNowMinor),
+    r.paidMinor,
+    r.refundedMinor,
+  );
+}

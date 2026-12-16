@@ -278,7 +278,7 @@ export async function recordAdminPayment(
     if (balanceMinor <= 0 && res.status !== 'pending') {
       throw new Error(ERROR_MESSAGES.RESERVATION_FULLY_PAID);
     }
-    if (data.amountMinor > balanceMinor + 100) {
+    if (data.amountMinor > balanceMinor) {
       throw new Error(
         ERROR_MESSAGES.PAYMENT_EXCEEDS_BALANCE(data.amountMinor, balanceMinor),
       );
@@ -392,7 +392,9 @@ export async function verifyBankTransfer(
       .for('update');
     if (!res) throw new Error(ERROR_MESSAGES.RESERVATION_NOT_FOUND);
     verifyVersion(res.updatedAt, version);
-    const closed = res.status === 'expired' || res.status === 'cancelled';
+    const closed = ['expired', 'cancelled', 'no_show', 'checked_out'].includes(
+      res.status,
+    );
     if (closed && action === 'reject')
       throw new Error(ERROR_MESSAGES.HOLD_EXPIRED);
     if (action === 'verify') {
@@ -575,6 +577,25 @@ export async function verifyBankTransfer(
         return updated;
       }
 
+      const excess = Math.max(
+        0,
+        verifiedMinor -
+          balanceFromLedger(
+            res.totalMinor,
+            res.amountPaidMinor,
+            res.amountRefundedMinor,
+          ),
+      );
+      if (excess > 0)
+        await insertRefundPayment(tx, {
+          reservationId: id,
+          originalPaymentId: paymentId,
+          amountMinor: excess,
+          method: 'manual_bank',
+          provider: 'bank_transfer',
+          status: 'pending',
+          reason: 'Excess transfer after another receipt',
+        });
       const ledger = await recomputeReservationFinancials(
         tx,
         id,
