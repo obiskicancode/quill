@@ -21,7 +21,6 @@ export interface RefundInput {
   timelines: { original: string; manual: string };
 }
 
-const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
 /**
  * Applies the reservation's saved cancellation policy to the amount paid and
  * returns the refund, retained amount, method and expected timeline.
@@ -68,12 +67,18 @@ export function calculateRefund(i: RefundInput): RefundResult {
   } else {
     const after = i.policy.afterDeadline;
     if (after.kind === 'first_night') {
-      retained = Math.min(paid, roundToNaira(i.firstNightMinor));
+      retained = Math.min(paid, i.firstNightMinor);
       rule =
         'The free cancellation window has ended, so the first night is kept.';
     } else if (after.kind === 'refund_percent') {
-      retained =
-        paid - Math.min(paid, roundToNaira((paid * after.percent) / 100));
+      // Round the guest's share once, to the nearest kobo. Retain the exact remainder.
+      const bps = Math.round(after.percent * 100);
+      // Integer basis points preserve exact half-kobo ties for current settings.
+      const share =
+        bps / 100 === after.percent
+          ? (paid * bps) / 10_000
+          : (paid * after.percent) / 100;
+      retained = paid - Math.min(paid, Math.round(share));
       rule = `The free cancellation window has ended, so ${after.percent}% of the amount paid is refunded.`;
     } else {
       retained = paid;

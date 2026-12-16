@@ -17,7 +17,7 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { calendarEventFor, googleCalendarUrl } from '@/lib/booking/ics';
 import { headerOwnsCalendar } from '@/lib/booking/status';
-import { formatCountdown, formatMinor } from '@/lib/format';
+import { formatCountdown, formatMinor, formatMinorExact } from '@/lib/format';
 import type { GuestReservation, HeaderKind } from '@/types/booking.types';
 
 import { useHoldCountdown } from '../checkout/useHoldCountdown';
@@ -73,9 +73,9 @@ function copyFor(
     const c = v.cancellation;
     const refund =
       c.refundStatus === 'initiated'
-        ? `A refund of ${formatMinor(c.refundMinor)} has been started to your original payment method. Expect it in ${c.timeline}.`
+        ? `A refund of ${formatMinorExact(c.refundMinor)} has been started to your original payment method. Expect it in ${c.timeline}.`
         : c.refundStatus === 'pending_manual'
-          ? `The hotel will refund ${formatMinor(c.refundMinor)} to your bank by transfer, usually in ${c.timeline}. They may contact you for your account details.`
+          ? `The hotel will refund ${formatMinorExact(c.refundMinor)} to your bank by transfer, usually in ${c.timeline}. They may contact you for your account details.`
           : 'No refund is due under the cancellation policy.';
     return {
       title: 'Your booking was cancelled',

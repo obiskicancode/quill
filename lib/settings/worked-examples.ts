@@ -5,8 +5,6 @@ import type {
   PricingWorkedExampleResult,
 } from '@/types/settings-admin.types';
 
-const roundToNaira = (minor: number) => Math.round(minor / 100) * 100;
-
 /**
  * Calculates pricing breakdown for a sample stay under given tax, service charge, and levy rules.
  */
@@ -124,8 +122,8 @@ export function calculateCancellationWorkedExample(
       refundMinor = samplePaidMinor;
       ruleExplanation = `Within free cancellation window (ended ${deadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}). 100% refund.`;
     } else {
-      refundMinor = roundToNaira(
-        (samplePaidMinor * refundPercentAfterWindow) / 100,
+      refundMinor = Math.round(
+        (samplePaidMinor * refundBpsAfterWindow) / 10_000,
       );
       ruleExplanation = `Free cancellation window closed. ${refundPercentAfterWindow}% refund policy applies.`;
     }

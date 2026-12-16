@@ -27,7 +27,7 @@ import {
   useCancellationPreview,
   useCancelReservation,
 } from '@/hooks/services/admin/use-reservations';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { cancelSchema } from '@/schemas/reservation.schema';
 import type { ReservationDetail } from '@/types/reservation.types';
@@ -202,13 +202,13 @@ export function CancelModal({
                 Calculated Policy Refund:
               </span>
               <span className="font-bold text-success">
-                {formatMinor(preview.calculatedRefundMinor)}
+                {formatMinorExact(preview.calculatedRefundMinor)}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Amount Retained:</span>
               <span className="font-medium text-ink">
-                {formatMinor(preview.retainedMinor)}
+                {formatMinorExact(preview.retainedMinor)}
               </span>
             </div>
           </div>
@@ -244,7 +244,7 @@ export function CancelModal({
                 id="cancel-refund-amount"
                 label="Custom Refund Amount (₦)"
                 error={errors.refundNaira?.message}
-                hint={`Maximum refundable: ${formatMinor(preview?.maxRefundMinor ?? 0)}`}
+                hint={`Maximum refundable: ${formatMinorExact(preview?.maxRefundMinor ?? 0)}`}
               >
                 {(a) => (
                   <Input

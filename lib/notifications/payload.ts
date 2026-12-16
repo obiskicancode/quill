@@ -7,7 +7,7 @@ import { reservations } from '@/db/schema';
 import type { NotificationLog } from '@/db/types';
 import { loadStoredReservation } from '@/lib/booking/store';
 import { getBankAccountRows, getHotelRow } from '@/lib/db/queries/content-data';
-import { formatMinor } from '@/lib/format';
+import { formatMinor, formatMinorExact } from '@/lib/format';
 
 import type { NotificationInput } from './client';
 import {
@@ -84,7 +84,9 @@ export async function buildNotificationInput(
       cancellation_date: r.cancellation
         ? new Date(r.cancellation.at).toISOString()
         : '',
-      refund_amount: formatMinor((r.pendingRefundMinor ?? 0) + r.refundedMinor),
+      refund_amount: formatMinorExact(
+        (r.pendingRefundMinor ?? 0) + r.refundedMinor,
+      ),
       refund_timeline:
         (r.pendingRefundMinor ?? 0) > 0
           ? 'Pending provider or reception processing. Contact the hotel for progress.'

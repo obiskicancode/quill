@@ -24,12 +24,14 @@ import {
   roomTypes,
   staffUsers,
 } from '@/db/schema';
-import { addDays, fromISO } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
 import {
   computeBalanceDue,
   computePaymentState,
 } from '@/lib/reservations/payment-state';
+import { projectAdminPolicySnapshot } from '@/lib/reservations/policy-snapshot';
 import type { AdminRole } from '@/types/auth.types';
+import type { ReservationSnapshot } from '@/types/booking.types';
 import type { ISODate } from '@/types/dates.types';
 import type {
   AdminAllowedActions,
@@ -42,7 +44,6 @@ import type {
   ReservationNightItem,
   ReservationNotificationLogItem,
   ReservationPaymentItem,
-  ReservationPolicySnapshot,
   ReservationsListQueryParams,
   ReservationStatusHistoryItem,
 } from '@/types/reservation.types';
@@ -658,19 +659,11 @@ export async function getReservationAdminDetail(
       createdAt: a.createdAt.toISOString(),
     }));
   }
-  const freeHours = hotelSetting?.freeCancellationHours ?? 48;
-  const checkInDate = fromISO(res.checkIn);
-  const freeCancellationUntilDate = new Date(
-    checkInDate.getTime() - freeHours * 60 * 60 * 1000,
+  const policySnapshot = projectAdminPolicySnapshot(
+    res.snapshot as ReservationSnapshot | null,
+    res.checkIn,
+    hotelSetting,
   );
-  const policySnapshot: ReservationPolicySnapshot = {
-    cancellationPolicyType: hotelSetting?.cancellationPolicyType ?? 'moderate',
-    freeCancellationHours: freeHours,
-    freeCancellationUntil: freeCancellationUntilDate.toISOString(),
-    checkInTime: hotelSetting?.checkInTime ?? '14:00',
-    checkOutTime: hotelSetting?.checkOutTime ?? '12:00',
-    houseRules: hotelSetting?.houseRules ?? [],
-  };
   const tenMinutesFromNow = new Date(now.getTime() + 10 * 60 * 1000);
   const twoDaysLater = addDays(today, 2);
   const hasPendingProof = paymentsRaw.some(
