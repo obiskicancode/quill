@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import { nairaToMinor, percentageToBps } from '@/lib/rate-resolution';
+import { nairaToMinor } from '@/lib/rate-resolution';
 import {
   AmenityInputSchema,
   ExtraInputSchema,
@@ -97,10 +97,12 @@ export const extraFormSchema = ExtraInputSchema.omit({
 
 export const rateRuleFormSchema = RateRuleFieldsSchema.omit({
   adjustmentValue: true,
+  roomTypeId: true,
   minNights: true,
   maxNights: true,
 })
   .extend({
+    roomTypeId: z.union([z.literal(''), z.uuid()]).nullish(),
     name: z.string().trim().min(1, ERROR_MESSAGES.RULE_NAME_REQUIRED).max(150),
     startDate: z
       .string()
@@ -122,22 +124,59 @@ export const rateRuleFormSchema = RateRuleFieldsSchema.omit({
     path: ['endDate'],
   })
   .superRefine((data, ctx) => {
+    const raw = data.adjustmentInput.trim();
+    const decimal = /^-?\d+(?:\.\d{1,2})?$/;
+    const money = /^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
+    const pct = data.adjustmentType === 'percent_markup';
+    const value = Number(raw.replace(/,/g, ''));
+    const min = pct
+      ? -100
+      : data.adjustmentType === 'fixed_price'
+        ? 0
+        : -21_474_836.48;
     if (
-      data.adjustmentType === 'percent_markup' &&
-      Number.isNaN(parseFloat(data.adjustmentInput))
+      !(pct ? decimal : money).test(raw) ||
+      value < min ||
+      value > 21_474_836.47
     ) {
       ctx.addIssue({
         code: ERROR_CODES.VALIDATION_CUSTOM,
         path: ['adjustmentInput'],
-        message: ERROR_MESSAGES.INVALID_PERCENTAGE,
+        message: pct
+          ? 'Enter a valid percentage (minimum -100%).'
+          : 'Enter a valid naira amount.',
+      });
+    }
+    for (const key of ['minNights', 'maxNights'] as const) {
+      if (
+        data[key] &&
+        (!/^\d+$/.test(data[key]) ||
+          Number(data[key]) < 1 ||
+          Number(data[key]) > 32767)
+      ) {
+        ctx.addIssue({
+          code: ERROR_CODES.VALIDATION_CUSTOM,
+          path: [key],
+          message: 'Enter a whole number from 1 to 32,767.',
+        });
+      }
+    }
+    if (
+      data.minNights &&
+      data.maxNights &&
+      Number(data.minNights) > Number(data.maxNights)
+    ) {
+      ctx.addIssue({
+        code: ERROR_CODES.VALIDATION_CUSTOM,
+        path: ['maxNights'],
+        message: 'Maximum stay cannot be shorter than minimum stay.',
       });
     }
   })
   .transform((data) => {
-    const adjustmentValue =
-      data.adjustmentType === 'percent_markup'
-        ? percentageToBps(parseFloat(data.adjustmentInput))
-        : nairaToMinor(data.adjustmentInput);
+    const adjustmentValue = Math.round(
+      Number(data.adjustmentInput.trim().replace(/,/g, '')) * 100,
+    );
     const { adjustmentInput, ...rest } = data;
     void adjustmentInput;
     return {

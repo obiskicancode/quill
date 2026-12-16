@@ -115,6 +115,7 @@ export interface HotelPricingSettings {
   sameDayCutoff: string;
   /** null = no free cancellation. */
   freeCancellationHours: number | null;
+  nonRefundable?: boolean;
   cancellationSummary: string;
   childrenPolicy: string;
   childrenAllowed?: boolean;

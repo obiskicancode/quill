@@ -180,7 +180,7 @@ export default async function RoomPage({ params, searchParams }: PageProps) {
         initial.checkIn,
         initial.checkOut,
         initial.extraBed && needs,
-        clock.today,
+        clock,
       ).totalMinor;
       offerHref = bookingHref(site.bookingHref, room.slug, initial);
     }

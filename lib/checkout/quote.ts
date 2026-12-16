@@ -1,11 +1,7 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
-import {
-  cancellationDeadline,
-  clockInstant,
-  nightsBetween,
-  zonedClock,
-} from '@/lib/dates';
+import { nightsBetween, zonedClock } from '@/lib/dates';
 import { unitLabels } from '@/lib/format';
+import { activeFreeCancellationDeadline } from '@/lib/rooms/stay-rules';
 import type {
   BreakdownExtraLine,
   CheckoutQuoteResponse,
@@ -57,21 +53,20 @@ function cancellationPolicy(
       freeCancellationUntil: null,
       note: 'Non-refundable',
     };
-  if (settings.freeCancellationHours !== null) {
-    const deadline = cancellationDeadline(
-      checkIn,
-      settings.checkInTime24,
-      settings.freeCancellationHours,
-      timeZone,
-    );
-    const passed = Date.parse(deadline.instant) < clockInstant(clock, timeZone);
-    if (!passed)
-      return {
-        nonRefundable: false,
-        freeCancellationUntil: deadline,
-        note: 'Free cancellation',
-      };
-  }
+  const deadline = activeFreeCancellationDeadline(
+    checkIn,
+    settings.checkInTime24,
+    settings.freeCancellationHours,
+    settings.nonRefundable,
+    timeZone,
+    clock,
+  );
+  if (deadline)
+    return {
+      nonRefundable: false,
+      freeCancellationUntil: deadline,
+      note: 'Free cancellation',
+    };
   return {
     nonRefundable: false,
     freeCancellationUntil: null,

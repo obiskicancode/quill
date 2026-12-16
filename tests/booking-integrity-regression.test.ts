@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { RateRule } from '../db/types';
-import { isValidDate } from '../lib/dates';
+import { isValidDate, zonedClock } from '../lib/dates';
 import { mapRateRule } from '../lib/db/mappers/rooms.mapper';
 import { resolveNightlyRate } from '../lib/rate-resolution';
 import { priceStay } from '../lib/rooms/pricing';
@@ -45,8 +45,14 @@ test('guest and admin pricing preserve rule units, room scope and year', () => {
     activeRules: [rule],
   }).resolvedRateMinor;
   assert.equal(
-    priceStay(room, hotel, '2026-12-07', '2026-12-08', false, '2026-12-05')
-      .totalMinor,
+    priceStay(
+      room,
+      hotel,
+      '2026-12-07',
+      '2026-12-08',
+      false,
+      zonedClock(new Date('2026-12-05T12:00:00Z')),
+    ).totalMinor,
     expected,
   );
   assert.equal(expected, 120000);
@@ -57,13 +63,19 @@ test('guest and admin pricing preserve rule units, room scope and year', () => {
       '2026-12-07',
       '2026-12-08',
       false,
-      '2026-12-05',
+      zonedClock(new Date('2026-12-05T12:00:00Z')),
     ).totalMinor,
     100000,
   );
   assert.equal(
-    priceStay(room, hotel, '2027-12-07', '2027-12-08', false, '2026-12-05')
-      .totalMinor,
+    priceStay(
+      room,
+      hotel,
+      '2027-12-07',
+      '2027-12-08',
+      false,
+      zonedClock(new Date('2026-12-05T12:00:00Z')),
+    ).totalMinor,
     100000,
   );
 });

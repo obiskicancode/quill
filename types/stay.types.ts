@@ -47,7 +47,11 @@ export interface StayQuote {
   taxIncluded: boolean;
   totalMinor: number;
   /** Last day to cancel free of charge, or null when it does not apply. */
-  freeCancellationUntil: ISODate | null;
+  freeCancellationUntil: {
+    date: ISODate;
+    time: string;
+    instant: string;
+  } | null;
 }
 
 export type QuoteResponse =

@@ -164,6 +164,7 @@ export function mapRoomHotelSettings(
     bookingWindowDays: row.maxAdvanceBookingDays,
     sameDayCutoff: row.sameDayCutoff,
     freeCancellationHours: row.freeCancellationHours,
+    nonRefundable: row.cancellationPolicyType === 'non_refundable',
     cancellationSummary:
       'Cancellation terms are shown on your booking confirmation.',
     childrenAllowed: row.childrenAllowed,
