@@ -1561,6 +1561,21 @@ test(
             const version = before.rows[0].updated_at.toISOString();
             const reservationPath = `/api/admin/reservations/${r.id}`;
             const proofPath = `${reservationPath}/payments/${original.id}/verify`;
+            const reviewPath = '/api/admin/payments/reconcile';
+            const pendingReview = await staff.request(reviewPath, {
+              paymentIds: [original.id],
+            });
+            assert.equal(
+              pendingReview.status,
+              200,
+              JSON.stringify(pendingReview.json),
+            );
+            assert.deepEqual(pendingReview.data, {
+              reconciledCount: 0,
+              skippedCount: 1,
+              missingCount: 0,
+              unverifiedCount: 0,
+            });
             const verify = await staff.request(proofPath, {
               action: 'verify',
               version,
@@ -1571,13 +1586,15 @@ test(
             assert.equal(verify.data.status, status);
             assert.equal(verify.data.amountPaidMinor, 150000);
             const collected = await pool.query(
-              'SELECT status, amount_minor, reconciled_by FROM payments WHERE id=$1',
+              'SELECT status, amount_minor, recorded_by, reconciled, reconciled_by FROM payments WHERE id=$1',
               [original.id],
             );
             assert.deepEqual(collected.rows[0], {
               status: 'paid',
               amount_minor: 150000,
-              reconciled_by: owner,
+              recorded_by: owner,
+              reconciled: false,
+              reconciled_by: null,
             });
             assert.equal(
               (
@@ -2183,6 +2200,100 @@ test(
           assert.deepEqual(after.extras, [
             { id: 'workflow-breakfast', quantity: 2 },
           ]);
+        },
+      );
+      await t.test(
+        'cash and POS require a second reviewer and audit once under retries',
+        async () => {
+          const {
+            reconcilePaymentsBulk,
+            unreconcilePayment,
+            getPaymentDetail,
+          } = await import('../lib/db/repositories/payments.repo');
+          const owner = (
+            await pool.query("SELECT id FROM staff_users WHERE role='owner'")
+          ).rows[0].id;
+          const manager = randomUUID();
+          await pool.query(
+            "INSERT INTO staff_users(id,email,password_hash,first_name,last_name,role) VALUES($1,'reviewer@example.test','synthetic-hash','Test','Reviewer','manager')",
+            [manager],
+          );
+          const { rows: transactions } = await pool.query(
+            `INSERT INTO payments(reservation_id,reference,provider,type,status,amount_minor,currency,paid_at,recorded_by,note)
+        SELECT r.id,gen_random_uuid()::text,method::payment_provider,'full','paid',12345,'NGN',now(),$1,'original receipt'
+        FROM (SELECT id FROM reservations LIMIT 1) r CROSS JOIN unnest(array['cash','pos']) method RETURNING id`,
+            [owner],
+          );
+          const ids = transactions.map((t) => t.id);
+          assert.equal(ids.length, 2);
+          const input = {
+            actorId: manager,
+            actorRole: 'manager' as const,
+            paymentIds: [...ids, ids[0], randomUUID()],
+            note: 'Till and terminal matched',
+          };
+          assert.equal(
+            (
+              await reconcilePaymentsBulk({
+                ...input,
+                actorId: owner,
+                actorRole: 'owner',
+              })
+            ).reconciledCount,
+            0,
+          );
+          const results = await Promise.all([
+            reconcilePaymentsBulk(input),
+            reconcilePaymentsBulk(input),
+          ]);
+          assert.equal(
+            results[0].reconciledCount + results[1].reconciledCount,
+            2,
+          );
+          assert.equal(results[0].skippedCount + results[1].skippedCount, 2);
+          assert.equal(results[0].missingCount, 1);
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT id FROM audit_logs WHERE action='reconcile' AND entity_id=ANY($1::text[])",
+                [ids],
+              )
+            ).rowCount,
+            2,
+          );
+          const detail = await getPaymentDetail(ids[0]);
+          assert.equal(detail?.recordedBy, owner);
+          assert.equal(detail?.reconciledBy, manager);
+          assert.equal(detail?.note, 'original receipt');
+          assert.equal(detail?.reconciliationNote, input.note);
+          const undo = {
+            actorId: owner,
+            actorRole: 'owner' as const,
+            paymentId: ids[0],
+            reason: 'Terminal mismatch',
+          };
+          assert.equal(
+            (
+              await unreconcilePayment({
+                ...undo,
+                actorId: manager,
+                actorRole: 'manager',
+              })
+            ).ok,
+            false,
+          );
+          assert.equal((await unreconcilePayment(undo)).ok, true);
+          assert.equal((await unreconcilePayment(undo)).ok, false);
+          assert.equal((await getPaymentDetail(ids[0]))?.recordedBy, owner);
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT id FROM audit_logs WHERE action='unreconcile' AND entity_id=$1",
+                [ids[0]],
+              )
+            ).rowCount,
+            1,
+          );
         },
       );
       await t.test(

@@ -140,20 +140,15 @@ export function useMarkManualRefundPaidOut() {
   });
 }
 
-export function useRecheckRefundStatus() {
+export function useRecheckPaymentStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) =>
-      (await adminService.recheckRefundStatus(id)).data,
-    onSuccess: async (_data, id) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.admin.payments.refunds(''),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.admin.payments.detail(id),
-        }),
-      ]);
+      (await adminService.recheckPaymentStatus(id)).data,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.payments.all,
+      });
     },
   });
 }

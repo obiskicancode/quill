@@ -125,7 +125,8 @@ describe('Payments & Reconciliation Helpers', () => {
     assert.strictEqual(reconciled.reconciled, true);
     assert.strictEqual(reconciled.reconciledBy, 'staff-manager-1');
     assert.ok(reconciled.reconciledAt);
-    assert.match(reconciled.note!, /Matched cash ledger #44/);
+    assert.equal(reconciled.note, originalPayment.note);
+    assert.match(reconciled.reconciliationNote!, /Matched cash ledger #44/);
 
     const managerUnreconcile = unreconcilePayment({
       payment: reconciled,
@@ -151,9 +152,65 @@ describe('Payments & Reconciliation Helpers', () => {
     assert.strictEqual(ownerSuccess.updatedPayment?.reconciled, false);
     assert.strictEqual(ownerSuccess.updatedPayment?.reconciledAt, null);
     assert.strictEqual(ownerSuccess.updatedPayment?.reconciledBy, null);
-    assert.match(
-      ownerSuccess.updatedPayment?.note ?? '',
-      /\[Unreconciled\]: Physical receipt does not match/,
-    );
+    assert.equal(ownerSuccess.updatedPayment?.note, originalPayment.note);
+    assert.equal(ownerSuccess.updatedPayment?.reconciliationNote, null);
+  });
+  it('skips unpaid, failed, already reviewed and self-recorded cash or POS items', () => {
+    const p: RawPaymentRecord = {
+      id: 'pending',
+      type: 'full',
+      status: 'pending',
+      provider: 'bank_transfer',
+      method: 'bank_transfer',
+      amountMinor: 12345,
+      reconciled: false,
+      createdAt: new Date(),
+    };
+    for (const payment of [
+      p,
+      { ...p, status: 'failed' as const },
+      { ...p, status: 'paid' as const, reconciled: true },
+      {
+        ...p,
+        status: 'paid' as const,
+        recordedBy: 'self',
+        provider: 'cash' as const,
+      },
+      {
+        ...p,
+        status: 'paid' as const,
+        recordedBy: 'self',
+        provider: 'pos' as const,
+      },
+    ])
+      assert.equal(reconcilePayment({ payment, staffUserId: 'self' }), payment);
+  });
+  it('counts both completed receipts and payouts in review without inflating revenue', () => {
+    const p: RawPaymentRecord = {
+      id: 'pos',
+      type: 'full',
+      status: 'paid',
+      provider: 'pos',
+      method: 'card',
+      amountMinor: 12000,
+      reconciled: false,
+      createdAt: new Date(),
+    };
+    const result = computePaymentSummary({
+      currentPayments: [
+        p,
+        {
+          ...p,
+          id: 'refund',
+          provider: 'paystack',
+          type: 'refund',
+          amountMinor: 2000,
+        },
+      ],
+      range: { from: '2026-12-01', to: '2026-12-02', label: 'test' },
+    });
+    assert.equal(result.awaitingReconciledCount, 2);
+    assert.equal(result.awaitingReconciledMinor, 14000);
+    assert.equal(result.netRevenueMinor, 10000);
   });
 });

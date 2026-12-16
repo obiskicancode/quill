@@ -23,15 +23,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatHotelDate, formatMinorExact } from '@/lib/format';
+import { canReconcile } from '@/lib/payments/reconciliation';
 import type { PaymentListItem } from '@/types/payments.types';
 
 export function PaymentsTable({
+  actorId,
   items,
   selectedIds,
   onToggleSelect,
   onSelectAll,
   onRowClick,
 }: {
+  actorId: string;
   items: PaymentListItem[];
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
@@ -47,8 +50,9 @@ export function PaymentsTable({
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const eligible = items.filter((p) => canReconcile(p, actorId));
   const isAllSelected =
-    items.length > 0 && items.every((i) => selectedIds.includes(i.id));
+    eligible.length > 0 && eligible.every((i) => selectedIds.includes(i.id));
 
   return (
     <div>
@@ -61,7 +65,8 @@ export function PaymentsTable({
             <TableRow className="border-line hover:bg-transparent">
               <TableHead scope="col" className="w-10 px-4 py-3">
                 <Checkbox
-                  aria-label="Select all payments on this page"
+                  disabled={!eligible.length}
+                  aria-label="Select all eligible payments on this page"
                   checked={isAllSelected}
                   onCheckedChange={(checked) => onSelectAll(!!checked)}
                 />
@@ -120,6 +125,7 @@ export function PaymentsTable({
                   >
                     <Checkbox
                       aria-label={`Select payment ${payment.reference}`}
+                      disabled={!canReconcile(payment, actorId)}
                       checked={isSelected}
                       onCheckedChange={() => onToggleSelect(payment.id)}
                     />
@@ -201,7 +207,9 @@ export function PaymentsTable({
                     )}
                   </TableCell>
                   <TableCell className="px-3 py-3">
-                    {payment.reconciled ? (
+                    {payment.status !== 'paid' ? (
+                      <span>Not applicable</span>
+                    ) : payment.reconciled ? (
                       <span className="inline-flex items-center gap-1 text-micro font-medium text-success">
                         <ShieldCheck className="size-3.5" /> Reconciled
                       </span>
@@ -242,6 +250,7 @@ export function PaymentsTable({
                   <div onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       aria-label={`Select payment ${payment.reference}`}
+                      disabled={!canReconcile(payment, actorId)}
                       checked={isSelected}
                       onCheckedChange={() => onToggleSelect(payment.id)}
                     />
@@ -273,7 +282,9 @@ export function PaymentsTable({
                   {payment.method.replace('_', ' ')} ({payment.provider})
                 </span>
                 <span>
-                  {payment.reconciled ? (
+                  {payment.status !== 'paid' ? (
+                    <span>Not applicable</span>
+                  ) : payment.reconciled ? (
                     <span className="font-medium text-success">Reconciled</span>
                   ) : (
                     <span>Unreconciled</span>

@@ -122,8 +122,8 @@ export function ReconciliationModal({
           <DialogBody className="space-y-4">
             <DialogDescription>
               {isReconcile
-                ? `You are marking ${paymentIds.length} payment(s) as verified against the hotel bank or physical cash records.`
-                : 'Unreconciling will reset this payment to unverified and clear reconciliation timestamps. This action will be audited.'}
+                ? `Confirm you matched all ${paymentIds.length} selected transactions against bank entries, cash counts or terminal settlements. Gateway approval alone does not establish settlement.`
+                : 'This returns the transaction to the review queue. Payment status and amounts stay unchanged. Your reason and the previous review are kept in the audit log.'}
             </DialogDescription>
 
             <Field

@@ -113,6 +113,7 @@ import type {
   PaymentListItem,
   PaymentsBreakdownResponse,
   PaymentSummaryResponse,
+  ReconcileResult,
   WebhookEventItem,
 } from '@/types/payments.types';
 import type {
@@ -1111,7 +1112,7 @@ class AdminService extends BaseService {
   }
 
   reconcilePaymentsBulk(body: { paymentIds: string[]; note?: string }) {
-    return this.httpPost<typeof body, { reconciledCount: number }>(
+    return this.httpPost<typeof body, ReconcileResult>(
       '/payments/reconcile',
       body,
     );
@@ -1135,7 +1136,7 @@ class AdminService extends BaseService {
     >(`/payments/${encodeURIComponent(id)}/mark-paid-out`, body);
   }
 
-  recheckRefundStatus(id: string) {
+  recheckPaymentStatus(id: string) {
     return this.httpPost<
       Record<string, never>,
       { success: boolean; providerStatus: string; message: string }

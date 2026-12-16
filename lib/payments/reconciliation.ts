@@ -18,7 +18,9 @@ export interface RawPaymentRecord {
   provider:
     'paystack' | 'flutterwave' | 'stripe' | 'bank_transfer' | 'cash' | 'pos';
   amountMinor: number;
+  recordedBy?: string | null;
   reconciled: boolean;
+  reconciliationNote?: string | null;
   reconciledAt?: Date | string | null;
   reconciledBy?: string | null;
   note?: string | null;
@@ -55,11 +57,7 @@ export function computePaymentSummary(params: {
           grossCollected += p.amountMinor;
         }
 
-        // Cash and bank-transfer payments must be reconciled against the hotel's own records
-        if (
-          !p.reconciled &&
-          (p.method === 'cash' || p.method === 'bank_transfer')
-        ) {
+        if (!p.reconciled) {
           awaitingReconciledCount += p.count ?? 1;
           awaitingReconciledMinor += p.amountMinor;
         }
@@ -177,21 +175,39 @@ export function checkPayoutIdempotency(params: {
   return { isDuplicate: false };
 }
 
+type ReviewEntry = {
+  status: string;
+  reconciled: boolean;
+  provider: string;
+  method?: string | null;
+  recordedBy?: string | null;
+};
+
+export function needsAnotherReviewer(p: ReviewEntry, actorId: string) {
+  return (
+    p.recordedBy === actorId &&
+    (p.provider === 'pos' || p.provider === 'cash' || p.method === 'cash')
+  );
+}
+
+export function canReconcile(p: ReviewEntry, actorId: string) {
+  return (
+    p.status === 'paid' && !p.reconciled && !needsAnotherReviewer(p, actorId)
+  );
+}
+
 export function reconcilePayment(params: {
   payment: RawPaymentRecord;
   staffUserId: string;
   note?: string;
 }): RawPaymentRecord {
+  if (!canReconcile(params.payment, params.staffUserId)) return params.payment;
   return {
     ...params.payment,
     reconciled: true,
     reconciledAt: new Date(),
     reconciledBy: params.staffUserId,
-    note: params.note
-      ? params.payment.note
-        ? `${params.payment.note}\n${params.note}`
-        : params.note
-      : params.payment.note,
+    reconciliationNote: params.note?.trim() || null,
   };
 }
 
@@ -210,6 +226,11 @@ export function unreconcilePayment(params: {
     };
   }
 
+  if (params.payment.status !== 'paid' || !params.payment.reconciled)
+    return {
+      ok: false,
+      error: 'Only a reconciled, completed payment can be reversed.',
+    };
   const trimmedReason = params.reason?.trim();
   if (!trimmedReason || trimmedReason.length < 5) {
     return {
@@ -218,16 +239,12 @@ export function unreconcilePayment(params: {
     };
   }
 
-  const updatedNote = params.payment.note
-    ? `${params.payment.note}\n[Unreconciled]: ${trimmedReason}`
-    : `[Unreconciled]: ${trimmedReason}`;
-
   const updatedPayment: RawPaymentRecord = {
     ...params.payment,
     reconciled: false,
     reconciledAt: null,
     reconciledBy: null,
-    note: updatedNote,
+    reconciliationNote: null,
   };
 
   return { ok: true, updatedPayment };

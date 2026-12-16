@@ -29,7 +29,7 @@ import {
   usePaymentDetail,
   usePayments,
   usePaymentsSummary,
-  useRecheckRefundStatus,
+  useRecheckPaymentStatus,
   useReconcilePayments,
   useReprocessWebhookEvent,
   useUnreconcilePayment,
@@ -39,6 +39,7 @@ import { useUrlQuery } from '@/hooks/use-url-query';
 import { hotelClock } from '@/lib/dates';
 import { HOTEL_TIME_ZONE } from '@/lib/format';
 import { StepUpCancelledError } from '@/lib/forms/step-up';
+import { canReconcile } from '@/lib/payments/reconciliation';
 import {
   parsePaymentReportPreset,
   paymentReportPeriod,
@@ -106,9 +107,11 @@ function parseFilters(params: URLSearchParams): PaymentsQueryParams {
 }
 
 export function PaymentsClient({
+  actorId,
   isOwner = false,
   timeZone = HOTEL_TIME_ZONE,
 }: {
+  actorId: string;
   isOwner?: boolean;
   timeZone?: string;
 }) {
@@ -157,7 +160,7 @@ export function PaymentsClient({
     key: string;
     ids: string[];
   }>({ key: '', ids: [] });
-  const selectedPaymentIds =
+  const currentSelection =
     paymentSelection.key === viewKey ? paymentSelection.ids : [];
 
   const updatePaymentSelection = (next: (prev: string[]) => string[]) =>
@@ -191,7 +194,7 @@ export function PaymentsClient({
   const reconcilePayments = useReconcilePayments();
   const unreconcilePayment = useUnreconcilePayment();
   const markRefundPaidOut = useMarkManualRefundPaidOut();
-  const recheckRefundStatus = useRecheckRefundStatus();
+  const recheckPaymentStatus = useRecheckPaymentStatus();
   const reprocessWebhookEvent = useReprocessWebhookEvent();
 
   const { refetch: refetchSummary } = summaryQuery;
@@ -202,6 +205,12 @@ export function PaymentsClient({
   const summary = summaryQuery.data?.summary ?? null;
   const breakdown = summaryQuery.data?.breakdown ?? null;
   const payments = paymentsQuery.data?.items ?? [];
+  const eligibleIds = payments
+    .filter((p) => canReconcile(p, actorId))
+    .map((p) => p.id);
+  const selectedPaymentIds = currentSelection.filter((id) =>
+    eligibleIds.includes(id),
+  );
   const totalPayments = paymentsQuery.data?.total ?? 0;
   const manualRefunds = refundsQuery.data ?? [];
   const webhooks = webhooksQuery.data?.items ?? [];
@@ -257,7 +266,7 @@ export function PaymentsClient({
   };
 
   const handleSelectAll = (checked: boolean) => {
-    updatePaymentSelection(() => (checked ? payments.map((p) => p.id) : []));
+    updatePaymentSelection(() => (checked ? eligibleIds : []));
   };
 
   const handleOpenDetail = (paymentItem: PaymentListItem) => {
@@ -266,7 +275,7 @@ export function PaymentsClient({
 
   const handleConfirmReconcile = async (note?: string) => {
     try {
-      await withStepUp(() =>
+      const result = await withStepUp(() =>
         reconcilePayments.mutateAsync({
           paymentIds: reconcileModalState.paymentIds,
           note,
@@ -280,8 +289,18 @@ export function PaymentsClient({
       updatePaymentSelection(() => []);
       setDetailId(null);
       toast.add({
-        title: SUCCESS_MESSAGES.PAYMENTS_RECONCILED,
-        type: 'success',
+        title: `${result.reconciledCount} reconciled, ${result.skippedCount} skipped, ${result.missingCount} missing.`,
+        description: result.unverifiedCount
+          ? `Gateway verification failed for ${result.unverifiedCount} skipped payments. Check the provider records before retrying.`
+          : result.skippedCount
+            ? 'Only eligible completed transactions can be reconciled. Refresh and review the remaining items.'
+            : undefined,
+        type:
+          result.reconciledCount === 0
+            ? 'error'
+            : result.missingCount || result.skippedCount
+              ? 'warning'
+              : 'success',
       });
     } catch (err: unknown) {
       if (err instanceof StepUpCancelledError) return;
@@ -327,7 +346,7 @@ export function PaymentsClient({
   };
 
   const handleRecheckProviderRefund = async (id: string) => {
-    const res = await recheckRefundStatus.mutateAsync(id);
+    const res = await recheckPaymentStatus.mutateAsync(id);
     return res.message || SUCCESS_MESSAGES.STATUS_VERIFIED;
   };
 
@@ -507,6 +526,7 @@ export function PaymentsClient({
           ) : (
             <div className="space-y-3">
               <PaymentsTable
+                actorId={actorId}
                 items={payments}
                 selectedIds={selectedPaymentIds}
                 onToggleSelect={handleToggleSelect}
@@ -601,6 +621,25 @@ export function PaymentsClient({
 
       {detailId && (
         <PaymentDetailDrawer
+          actorId={actorId}
+          checking={recheckPaymentStatus.isPending}
+          onRecheck={async (id) => {
+            try {
+              const result = await recheckPaymentStatus.mutateAsync(id);
+              toast.add({
+                title: result.message,
+                type: result.providerStatus === 'paid' ? 'success' : 'info',
+              });
+            } catch (err) {
+              toast.add({
+                title:
+                  err instanceof Error
+                    ? err.message
+                    : ERROR_MESSAGES.PROVIDER_RECHECK_FAILED,
+                type: 'error',
+              });
+            }
+          }}
           isOpen
           payment={detailPayment}
           error={detailError}

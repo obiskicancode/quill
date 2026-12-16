@@ -2,11 +2,9 @@ import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { requireStepUp } from '@/lib/auth/step-up';
-import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { unreconcilePayment } from '@/lib/db/repositories/payments.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
-import { logger } from '@/lib/logger';
 import { UnreconcileInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -56,6 +54,8 @@ export async function POST(request: Request) {
     paymentId,
     actorId: context.user.id,
     actorRole: context.role,
+    ipAddress: clientIp(request),
+    userAgent: userAgent(request),
     reason: parsed.data.reason,
   });
 
@@ -69,22 +69,6 @@ export async function POST(request: Request) {
       },
     );
   }
-
-  await recordAuditLog({
-    actorId: context.user.id,
-    actorRole: context.role,
-    entity: 'payment',
-    entityId: paymentId,
-    action: 'unreconcile',
-    reason: parsed.data.reason,
-    ipAddress: clientIp(request),
-    userAgent: userAgent(request),
-  }).catch((error: unknown) => {
-    logger.warn('audit.write_failed', {
-      error,
-      source: 'app/api/admin/payments/unreconcile/route.ts',
-    });
-  });
 
   return apiOk(
     { success: true, message: SUCCESS_MESSAGES.PAYMENT_UNRECONCILED },

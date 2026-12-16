@@ -1,4 +1,5 @@
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
@@ -26,6 +27,7 @@ import { sendRefundIssuedEmail } from '@/lib/mail';
 import { createPaymentProvider as getPaymentProvider } from '@/lib/payments/factory';
 import { isPaymentProviderId } from '@/lib/payments/provider';
 import {
+  canReconcile,
   computePaymentSummary,
   unreconcilePayment as unreconcilePaymentHelper,
   validateManualRefundPayout,
@@ -35,6 +37,7 @@ import {
   insertRefundPayment,
   recomputeReservationFinancials,
 } from '@/lib/reservations/payment-ledger';
+import type { AdminRole } from '@/types/auth.types';
 import type {
   DailyPaymentStripItem,
   ManualRefundItem,
@@ -45,6 +48,7 @@ import type {
   PaymentsBreakdownResponse,
   PaymentsQueryParams,
   PaymentSummaryResponse,
+  ReconcileResult,
   WebhookEventItem,
   WebhookEventsQueryParams,
 } from '@/types/payments.types';
@@ -55,6 +59,8 @@ import type {
  * values are integer minor units; state-changing flows validate provider
  * status and payment state before updating.
  */
+
+const recorder = alias(staffUsers, 'payment_recorder');
 
 function resolveMethod(
   channel: string | null,
@@ -286,15 +292,22 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
   if (params.method && params.method !== 'all') {
     conditions.push(eq(payments.channel, params.method));
   }
+  if (params.reconciled === 'yes' || params.reconciled === 'no')
+    conditions.push(eq(payments.status, 'paid'));
   if (params.reconciled === 'yes') {
     conditions.push(eq(payments.reconciled, true));
   } else if (params.reconciled === 'no') {
     conditions.push(eq(payments.reconciled, false));
   }
 
+  // Review periods follow the same settlement date as the summary.
+  const col =
+    params.dateField === 'paid' ||
+    params.reconciled === 'no' ||
+    params.reconciled === 'yes'
+      ? payments.paidAt
+      : payments.createdAt;
   if (params.from) {
-    const col =
-      params.dateField === 'paid' ? payments.paidAt : payments.createdAt;
     conditions.push(
       params.from.length > 10
         ? sql`${col} >= ${params.from}::timestamptz`
@@ -302,8 +315,6 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
     );
   }
   if (params.to) {
-    const col =
-      params.dateField === 'paid' ? payments.paidAt : payments.createdAt;
     conditions.push(
       params.to.length > 10
         ? sql`${col} <= ${params.to}::timestamptz`
@@ -350,6 +361,7 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
   const rows = await db
     .select({
       payment: payments,
+      recorder,
       hasProof: sql<boolean>`exists (select 1 from ${paymentProofs} where ${paymentProofs.paymentId} = ${payments.id})`,
       reservation: reservations,
       reconciledUser: staffUsers,
@@ -357,13 +369,20 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
     .from(payments)
     .leftJoin(reservations, eq(payments.reservationId, reservations.id))
     .leftJoin(staffUsers, eq(payments.reconciledBy, staffUsers.id))
+    .leftJoin(recorder, eq(payments.recordedBy, recorder.id))
     .where(whereClause)
     .orderBy(desc(payments.createdAt))
     .limit(params.pageSize)
     .offset(offset);
 
   const items: PaymentListItem[] = rows.map(
-    ({ payment: p, reservation: r, reconciledUser: u, hasProof }) => ({
+    ({
+      payment: p,
+      reservation: r,
+      reconciledUser: u,
+      recorder: author,
+      hasProof,
+    }) => ({
       id: p.id,
       reference: p.reference,
       reservationId: p.reservationId,
@@ -389,8 +408,9 @@ export async function listPayments(params: PaymentsQueryParams): Promise<{
         : null,
       failureReason: null,
       idempotencyKey: p.id,
-      recordedBy: p.reconciledBy,
-      recordedByName: u ? `${u.firstName} ${u.lastName}` : null,
+      reconciliationNote: p.reconciliationNote,
+      recordedBy: p.recordedBy,
+      recordedByName: author ? `${author.firstName} ${author.lastName}` : null,
       paidAt: p.paidAt?.toISOString() || null,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
@@ -420,16 +440,24 @@ export async function getPaymentDetail(
       reservation: reservations,
       roomType: roomTypes,
       staff: staffUsers,
+      recorder,
     })
     .from(payments)
     .leftJoin(reservations, eq(payments.reservationId, reservations.id))
     .leftJoin(roomTypes, eq(reservations.roomTypeId, roomTypes.id))
     .leftJoin(staffUsers, eq(payments.reconciledBy, staffUsers.id))
+    .leftJoin(recorder, eq(payments.recordedBy, recorder.id))
     .where(eq(payments.id, id))
     .limit(1);
 
   if (!row) return null;
-  const { payment: p, reservation: r, roomType, staff: u } = row;
+  const {
+    payment: p,
+    reservation: r,
+    roomType,
+    staff: u,
+    recorder: author,
+  } = row;
   if (!r) return null;
 
   const [proof] = await db
@@ -475,8 +503,9 @@ export async function getPaymentDetail(
     proofMimeType: proof?.mimeType ?? null,
     failureReason: null,
     idempotencyKey: p.id,
-    recordedBy: p.reconciledBy,
-    recordedByName: u ? `${u.firstName} ${u.lastName}` : null,
+    reconciliationNote: p.reconciliationNote,
+    recordedBy: p.recordedBy,
+    recordedByName: author ? `${author.firstName} ${author.lastName}` : null,
     paidAt: p.paidAt?.toISOString() || null,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
@@ -509,60 +538,116 @@ export async function getPaymentDetail(
   };
 }
 
-/** Marks a batch of eligible payments as reconciled in one transaction. */
-export async function reconcilePaymentsBulk(params: {
-  paymentIds: string[];
-  staffUserId: string;
-  note?: string;
-}): Promise<{
-  reconciledCount: number;
-  skippedCount: number;
-  missingCount: number;
-}> {
+interface ReviewActor {
+  actorId: string;
+  actorRole: AdminRole;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
+
+/** Keep network calls outside the transaction. Lock eligible rows in a stable order before signing off. */
+export async function reconcilePaymentsBulk(
+  params: ReviewActor & {
+    paymentIds: string[];
+    note?: string;
+  },
+): Promise<ReconcileResult> {
+  const ids = [...new Set(params.paymentIds.map((id) => id.toLowerCase()))];
   const rows = await db
-    .select({
-      id: payments.id,
-      status: payments.status,
-      type: payments.type,
-      provider: payments.provider,
-      providerRef: payments.providerRef,
-      reference: payments.reference,
-    })
+    .select()
     .from(payments)
-    .where(inArray(payments.id, params.paymentIds));
-
-  const eligible: string[] = [];
-  for (const row of rows) {
-    if (row.status !== 'paid') continue;
-
-    if (row.type !== 'refund' && isPaymentProviderId(row.provider)) {
-      const provider = getPaymentProvider(row.provider);
-      if (provider.isConfigured() && provider.verifyTransaction) {
-        const verified = await provider
-          .verifyTransaction(row.providerRef ?? row.reference)
-          .catch(() => null);
-        if (!verified || verified.status !== 'paid') continue;
+    .where(inArray(payments.id, ids));
+  const eligible = new Map<string, (typeof rows)[number]>();
+  let unverifiedCount = 0;
+  for (const p of rows) {
+    if (!canReconcile({ ...p, method: p.channel }, params.actorId)) continue;
+    if (p.type !== 'refund' && isPaymentProviderId(p.provider)) {
+      try {
+        const provider = getPaymentProvider(p.provider);
+        const result =
+          provider.isConfigured() &&
+          (await provider.verifyTransaction?.(p.providerRef ?? p.reference));
+        if (
+          !result ||
+          result.status !== 'paid' ||
+          result.amountMinor !== p.amountMinor ||
+          result.currency !== p.currency
+        ) {
+          unverifiedCount++;
+          continue;
+        }
+      } catch {
+        unverifiedCount++;
+        continue;
       }
     }
-    eligible.push(row.id);
+    eligible.set(p.id, p);
   }
-
-  if (eligible.length > 0)
-    await db
-      .update(payments)
-      .set({
-        reconciled: true,
-        reconciledAt: new Date(),
-        reconciledBy: params.staffUserId,
-        note: params.note || undefined,
-        updatedAt: new Date(),
-      })
-      .where(inArray(payments.id, eligible));
-
+  const reconciledCount =
+    eligible.size === 0
+      ? 0
+      : await db.transaction(async (tx) => {
+          const locked = await tx
+            .select()
+            .from(payments)
+            .where(inArray(payments.id, [...eligible.keys()]))
+            .orderBy(payments.id)
+            .for('update');
+          let count = 0;
+          for (const p of locked) {
+            const candidate = eligible.get(p.id);
+            if (
+              !candidate ||
+              !canReconcile({ ...p, method: p.channel }, params.actorId) ||
+              p.updatedAt.getTime() !== candidate.updatedAt.getTime() ||
+              p.amountMinor !== candidate.amountMinor ||
+              p.currency !== candidate.currency ||
+              p.providerRef !== candidate.providerRef ||
+              p.provider !== candidate.provider ||
+              p.reference !== candidate.reference ||
+              p.type !== candidate.type
+            )
+              continue;
+            const now = new Date();
+            await tx
+              .update(payments)
+              .set({
+                reconciled: true,
+                reconciledAt: now,
+                reconciledBy: params.actorId,
+                reconciliationNote: params.note || null,
+                updatedAt: now,
+              })
+              .where(eq(payments.id, p.id));
+            await recordAuditLog(
+              {
+                actorId: params.actorId,
+                actorRole: params.actorRole,
+                ipAddress: params.ipAddress,
+                userAgent: params.userAgent,
+                entity: 'payment',
+                entityId: p.id,
+                action: 'reconcile',
+                reason: params.note || 'Matched against hotel records',
+                changes: {
+                  reconciled: true,
+                  amountMinor: p.amountMinor,
+                  currency: p.currency,
+                  type: p.type,
+                  recordedBy: p.recordedBy,
+                },
+              },
+              tx,
+            );
+            count++;
+          }
+          return count;
+        });
   return {
-    reconciledCount: eligible.length,
-    skippedCount: rows.length - eligible.length,
-    missingCount: params.paymentIds.length - rows.length,
+    reconciledCount,
+    skippedCount: rows.length - reconciledCount,
+    missingCount: ids.length - rows.length,
+    unverifiedCount,
   };
 }
 
@@ -672,12 +757,12 @@ export async function recheckPayment(paymentId: string): Promise<{
 }
 
 /** Reverts a reconciliation; owner-only and audit-logged. */
-export async function unreconcilePayment(params: {
-  paymentId: string;
-  actorId: string;
-  actorRole: string;
-  reason: string;
-}): Promise<{ ok: boolean; error?: string }> {
+export async function unreconcilePayment(
+  params: ReviewActor & {
+    paymentId: string;
+    reason: string;
+  },
+): Promise<{ ok: boolean; error?: string }> {
   if (params.actorRole !== 'owner') {
     return {
       ok: false,
@@ -685,46 +770,68 @@ export async function unreconcilePayment(params: {
     };
   }
 
-  const [p] = await db
-    .select()
-    .from(payments)
-    .where(eq(payments.id, params.paymentId))
-    .limit(1);
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .select()
+      .from(payments)
+      .where(eq(payments.id, params.paymentId))
+      .limit(1)
+      .for('update');
 
-  if (!p) {
-    return { ok: false, error: ERROR_MESSAGES.PAYMENT_NOT_FOUND };
-  }
+    if (!p) {
+      return { ok: false, error: ERROR_MESSAGES.PAYMENT_NOT_FOUND };
+    }
 
-  const helperRes = unreconcilePaymentHelper({
-    payment: {
-      id: p.id,
-      type: p.type,
-      status: p.status,
-      method: resolveMethod(p.channel, p.provider),
-      provider: p.provider,
-      amountMinor: p.amountMinor,
-      reconciled: p.reconciled,
-      note: p.note,
-      createdAt: p.createdAt,
-    },
-    actorRole: params.actorRole,
-    reason: params.reason,
+    const helperRes = unreconcilePaymentHelper({
+      payment: {
+        id: p.id,
+        type: p.type,
+        status: p.status,
+        method: resolveMethod(p.channel, p.provider),
+        provider: p.provider,
+        amountMinor: p.amountMinor,
+        reconciled: p.reconciled,
+        note: p.note,
+        createdAt: p.createdAt,
+      },
+      actorRole: params.actorRole,
+      reason: params.reason,
+    });
+
+    if (!helperRes.ok) return helperRes;
+
+    await tx
+      .update(payments)
+      .set({
+        reconciled: false,
+        reconciledAt: null,
+        reconciledBy: null,
+        reconciliationNote: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(payments.id, params.paymentId));
+
+    await recordAuditLog(
+      {
+        actorId: params.actorId,
+        actorRole: params.actorRole,
+        ipAddress: params.ipAddress,
+        userAgent: params.userAgent,
+        entity: 'payment',
+        entityId: p.id,
+        action: 'unreconcile',
+        reason: params.reason,
+        changes: {
+          reconciled: false,
+          previousReviewer: p.reconciledBy,
+          previousReview: p.reconciledAt,
+          previousNote: p.reconciliationNote,
+        },
+      },
+      tx,
+    );
+    return { ok: true };
   });
-
-  if (!helperRes.ok) return helperRes;
-
-  await db
-    .update(payments)
-    .set({
-      reconciled: false,
-      reconciledAt: null,
-      reconciledBy: null,
-      note: helperRes.updatedPayment?.note,
-      updatedAt: new Date(),
-    })
-    .where(eq(payments.id, params.paymentId));
-
-  return { ok: true };
 }
 
 export async function listManualRefunds(): Promise<ManualRefundItem[]> {
@@ -853,9 +960,7 @@ export async function markManualRefundPaidOut(params: {
         paidAt: new Date(params.input.paidDate),
         channel: params.input.method,
         providerRef: params.input.reference,
-        reconciled: true,
-        reconciledAt: new Date(),
-        reconciledBy: params.staffUserId,
+        recordedBy: params.staffUserId,
         note: params.input.note,
         updatedAt: new Date(),
       })

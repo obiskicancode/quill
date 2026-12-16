@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     p.status,
     formatMinorExact(p.amountMinor),
     p.providerRef || '',
-    p.reconciled ? 'Yes' : 'No',
+    p.status !== 'paid' ? 'Not applicable' : p.reconciled ? 'Yes' : 'No',
     p.reconciledByName || '',
     p.reconciledAt || '',
   ]);

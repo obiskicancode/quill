@@ -1,11 +1,9 @@
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { guardAdminApi } from '@/lib/auth/guards';
 import { requireStepUp } from '@/lib/auth/step-up';
-import { recordAuditLog } from '@/lib/db/repositories/audit.repo';
 import { reconcilePaymentsBulk } from '@/lib/db/repositories/payments.repo';
 import { apiFail, apiOk } from '@/lib/http/envelope';
 import { clientIp, userAgent } from '@/lib/http/request';
-import { logger } from '@/lib/logger';
 import { ReconcileBulkInputSchema } from '@/schemas/payments.schema';
 
 export const dynamic = 'force-dynamic';
@@ -39,25 +37,11 @@ export async function POST(request: Request) {
 
   const result = await reconcilePaymentsBulk({
     paymentIds: parsed.data.paymentIds,
-    staffUserId: context.user.id,
-    note: parsed.data.note,
-  });
-
-  await recordAuditLog({
     actorId: context.user.id,
     actorRole: context.role,
-    entity: 'payment',
-    entityId: parsed.data.paymentIds.join(','),
-    action: 'reconcile_bulk',
-    reason:
-      parsed.data.note || `Bulk reconciled ${result.reconciledCount} payments`,
     ipAddress: clientIp(request),
     userAgent: userAgent(request),
-  }).catch((error: unknown) => {
-    logger.warn('audit.write_failed', {
-      error,
-      source: 'app/api/admin/payments/reconcile/route.ts',
-    });
+    note: parsed.data.note,
   });
 
   return apiOk(result, { noCache: true });

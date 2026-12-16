@@ -24,7 +24,7 @@ export async function POST(
     actorRole: context.role,
     entity: 'payment',
     entityId: id,
-    action: 'recheck_refund',
+    action: 'recheck_payment',
     reason: `Manual status check: ${result.providerStatus}`,
   }).catch((error: unknown) => {
     logger.warn('audit.write_failed', {

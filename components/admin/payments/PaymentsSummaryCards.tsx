@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import {
   PAYMENT_REPORT_LABELS,
   PAYMENT_REPORT_PRESETS,
@@ -85,7 +85,7 @@ export function PaymentsSummaryCards({
             <CreditCard className="size-4 text-success" />
           </div>
           <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
-            {formatMinor(summary.collectedMinor)}
+            {formatMinorExact(summary.collectedMinor)}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1 text-caption">
             {delta.collectedPercent > 0 ? (
@@ -105,7 +105,7 @@ export function PaymentsSummaryCards({
             <span className="text-muted-foreground">vs prior period</span>
           </div>
           <div className="mt-1 text-caption text-muted-foreground">
-            Net after refunds: {formatMinor(summary.netRevenueMinor)}
+            Net after refunds: {formatMinorExact(summary.netRevenueMinor)}
           </div>
         </div>
 
@@ -117,7 +117,7 @@ export function PaymentsSummaryCards({
             <RefreshCcw className="size-4 text-warning" />
           </div>
           <div className="mt-2 text-figure font-semibold break-words text-ink tabular-nums">
-            {formatMinor(summary.refundsMinor)}
+            {formatMinorExact(summary.refundsMinor)}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1 text-caption">
             {delta.refundsPercent > 0 ? (
@@ -146,7 +146,7 @@ export function PaymentsSummaryCards({
             {summary.pendingTransfersCount}
           </div>
           <div className="mt-1 text-caption text-muted-foreground">
-            Totaling {formatMinor(summary.pendingTransfersMinor)}
+            Totaling {formatMinorExact(summary.pendingTransfersMinor)}
           </div>
         </div>
 
@@ -176,7 +176,8 @@ export function PaymentsSummaryCards({
             {summary.awaitingReconciledCount}
           </div>
           <div className="mt-1 text-caption text-muted-foreground">
-            {formatMinor(summary.awaitingReconciledMinor)} cash & transfers
+            {formatMinorExact(summary.awaitingReconciledMinor)} in receipts and
+            refunds
           </div>
         </div>
       </div>

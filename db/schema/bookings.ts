@@ -214,6 +214,8 @@ export const payments = pgTable(
     refundOfPaymentId: uuid('refund_of_payment_id'),
     channel: varchar('channel', { length: 50 }),
     ipAddress: inet('ip_address'),
+    recordedBy: uuid('recorded_by').references(() => staffUsers.id),
+    reconciliationNote: text('reconciliation_note'),
     reconciled: boolean('reconciled').notNull().default(false),
     reconciledAt: timestamp('reconciled_at', { withTimezone: true }),
     reconciledBy: uuid('reconciled_by').references(() => staffUsers.id),

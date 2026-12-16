@@ -61,6 +61,7 @@ export type PaymentsQueryParams = z.infer<typeof PaymentsQuerySchema>;
 export const ReconcileBulkInputSchema = z.object({
   paymentIds: z
     .array(z.string().uuid())
+    .max(100)
     .min(1, ERROR_MESSAGES.SELECT_AT_LEAST_ONE_PAYMENT),
   note: z.string().trim().max(500).optional(),
 });

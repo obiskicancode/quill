@@ -176,6 +176,13 @@
       "when": 1797440000000,
       "tag": "0024_pos",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797526400000,
+      "tag": "0025_payment_review",
+      "breakpoints": true
     }
   ]
 }

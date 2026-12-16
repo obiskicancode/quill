@@ -230,3 +230,13 @@ For an ordinary departure, settle the balance first. Record only money actually 
 Apply migration 0024 before deploying writers that use the POS provider. Upgrade the worker and API together. Retain the additive enum value if rolling back. A legacy process must not route a POS return to an online gateway. Pause such work until compatible readers are active.
 
 Review historical manual card receipts with the hotel's terminal records before releasing any associated online refunds. Do not relabel all card transactions. For previously cancelled bookings compare settled and pending refund records to the agreed cancellation fee before correcting any historical balance or retention. The migration does not rewrite old receipts or initiate payments.
+
+## Payment reconciliation
+
+Apply migration 0025 before deploying the app and worker. It adds nullable recorder and review-note fields. Keep them during rollback. Older writers automatically mark some entries reconciled, so check any transactions recorded during a rollback. No historical review or recorder is inferred.
+
+1. Review pending transfers against the hotel bank statement from the reservation. Confirm received funds or reject an unmatched proof. Review pending refunds separately. A gateway status check establishes the payment status only.
+2. In Payments, choose **Needs Reconciliation**. The review queue uses the payment date. Its amount adds receipts and refunds as positive values to review. Net revenue subtracts refunds.
+3. Match each completed transaction to the cash count, terminal settlement, bank statement or payout evidence. For gateway batches, check fees and the batch total against the deposit. A different manager or owner must review cash and POS entries where Quill knows the recorder. For older entries without that attribution, verify who recorded them independently.
+4. Select only matched entries. Record a statement or till reference without bank credentials. Review skipped and missing counts. Unverified online charges stay open for investigation.
+5. Only an owner can undo a review with a reason. Both decisions are audited per transaction. Neither changes the amount received, booking state or payout status.

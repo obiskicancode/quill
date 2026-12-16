@@ -300,9 +300,7 @@ export async function recordAdminPayment(
       amountMinor: data.amountMinor,
       currency: 'NGN',
       channel: data.method,
-      reconciled: true,
-      reconciledAt: new Date(),
-      reconciledBy: staffId,
+      recordedBy: staffId,
       note: data.note,
       paidAt: data.paidAt ? new Date(data.paidAt) : new Date(),
     });
@@ -403,9 +401,7 @@ export async function verifyBankTransfer(
           status: 'paid',
           amountMinor: verifiedMinor,
           paidAt: new Date(),
-          reconciled: true,
-          reconciledAt: new Date(),
-          reconciledBy: staffId,
+          recordedBy: staffId,
           note: note ?? pay.note,
           updatedAt: new Date(),
         })
@@ -1189,9 +1185,7 @@ export async function issueRefundAdmin(
       currency: 'NGN',
       channel: data.method,
       note: data.reason,
-      reconciled: isManual,
-      reconciledAt: isManual ? new Date() : null,
-      reconciledBy: isManual ? staffId : null,
+      recordedBy: isManual ? staffId : null,
       paidAt: isManual ? new Date() : null,
     });
     await tx.insert(refunds).values({
@@ -1539,9 +1533,7 @@ export async function adminCreateReservation(
         currency: 'NGN',
         channel: pChoice.method,
         note: pChoice.note,
-        reconciled: true,
-        reconciledAt: new Date(),
-        reconciledBy: staffId,
+        recordedBy: staffId,
         paidAt: new Date(),
       });
     }

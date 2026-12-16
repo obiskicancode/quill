@@ -88,8 +88,6 @@ export async function settleProviderRefund(
             ? result.status
             : null,
         paidAt: status === 'paid' ? new Date() : null,
-        reconciled: status === 'paid',
-        reconciledAt: status === 'paid' ? new Date() : null,
         updatedAt: new Date(),
       })
       .where(eq(payments.id, payment.id));

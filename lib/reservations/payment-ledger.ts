@@ -127,8 +127,6 @@ export async function insertRefundPayment(
     currency: 'NGN',
     channel: input.method,
     note: input.reason,
-    reconciled: input.status === 'paid',
-    reconciledAt: input.status === 'paid' ? new Date() : null,
     paidAt: input.status === 'paid' ? new Date() : null,
   });
 

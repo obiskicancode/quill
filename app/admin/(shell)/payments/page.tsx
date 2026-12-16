@@ -15,6 +15,7 @@ export default async function AdminPaymentsPage() {
     <div className="space-y-6">
       <PageHeader title="Payments" />
       <PaymentsClient
+        actorId={context.user.id}
         isOwner={context.role === 'owner'}
         timeZone={settings?.timezone}
       />

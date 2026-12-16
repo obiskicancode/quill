@@ -37,9 +37,17 @@ import {
   formatHotelTime,
   formatMinorExact,
 } from '@/lib/format';
+import { isPaymentProviderId } from '@/lib/payments/provider';
+import {
+  canReconcile,
+  needsAnotherReviewer,
+} from '@/lib/payments/reconciliation';
 import type { PaymentDetailResponse } from '@/types/payments.types';
 
 export function PaymentDetailDrawer({
+  actorId,
+  checking,
+  onRecheck,
   isOpen,
   payment,
   error,
@@ -49,6 +57,9 @@ export function PaymentDetailDrawer({
   onUnreconcile,
   isOwner = false,
 }: {
+  actorId: string;
+  checking: boolean;
+  onRecheck: (id: string) => Promise<void>;
   isOpen: boolean;
   payment: PaymentDetailResponse | null;
   error: string | null;
@@ -250,7 +261,9 @@ export function PaymentDetailDrawer({
                   <span className="text-caption font-semibold text-muted-foreground uppercase">
                     Reconciliation
                   </span>
-                  {payment.reconciled ? (
+                  {payment.status !== 'paid' ? (
+                    <span>Not applicable</span>
+                  ) : payment.reconciled ? (
                     <span className="inline-flex items-center gap-1 text-caption font-semibold text-success">
                       <ShieldCheck className="size-4" /> Reconciled
                     </span>
@@ -259,7 +272,12 @@ export function PaymentDetailDrawer({
                   )}
                 </div>
 
-                {payment.reconciled && (
+                {payment.note && (
+                  <p className="text-caption break-words">
+                    Transaction note: {payment.note}
+                  </p>
+                )}
+                {payment.status === 'paid' && payment.reconciled && (
                   <div className="space-y-1 text-caption text-muted-foreground">
                     <div>
                       Reconciled by:{' '}
@@ -275,16 +293,42 @@ export function PaymentDetailDrawer({
                         </span>
                       </div>
                     )}
-                    {payment.note && (
+                    {payment.reconciliationNote && (
                       <div className="mt-1 rounded-sm border border-line bg-card p-2 whitespace-pre-wrap text-ink">
-                        {payment.note}
+                        {payment.reconciliationNote}
                       </div>
                     )}
                   </div>
                 )}
 
                 <div className="flex items-center gap-2 pt-2">
-                  {!payment.reconciled ? (
+                  {payment.status === 'pending' && payment.type === 'refund' ? (
+                    <span>
+                      Review this payout in Refunds before reconciliation.
+                    </span>
+                  ) : payment.status === 'pending' &&
+                    payment.provider === 'bank_transfer' ? (
+                    <Link
+                      className="text-brand-ink underline"
+                      href={`/admin/reservations/${payment.reservationId}`}
+                    >
+                      Review transfer to confirm or reject the proof
+                    </Link>
+                  ) : payment.status === 'pending' &&
+                    isPaymentProviderId(payment.provider) ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={checking}
+                      onClick={() => void onRecheck(payment.id)}
+                    >
+                      Recheck payment status
+                    </Button>
+                  ) : payment.status !== 'paid' ? (
+                    <span>
+                      Only completed payments and refunds can be reconciled.
+                    </span>
+                  ) : canReconcile(payment, actorId) ? (
                     <Button
                       type="button"
                       size="sm"
@@ -292,6 +336,12 @@ export function PaymentDetailDrawer({
                     >
                       Mark as Reconciled
                     </Button>
+                  ) : !payment.reconciled &&
+                    needsAnotherReviewer(payment, actorId) ? (
+                    <span>
+                      Another manager or owner must check this transaction
+                      against the cash register or terminal settlement.
+                    </span>
                   ) : isOwner ? (
                     <Button
                       type="button"

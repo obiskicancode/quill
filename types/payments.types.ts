@@ -66,6 +66,7 @@ export interface PaymentListItem {
   netAmountMinor: number;
   currency: string;
   providerRef: string | null;
+  reconciliationNote: string | null;
   reconciled: boolean;
   reconciledAt: string | null;
   reconciledBy: string | null;
@@ -148,4 +149,11 @@ export interface WebhookEventItem {
   processedAt: string | null;
   isOverdue: boolean; // unprocessed for > 10m
   payloadMasked?: Record<string, unknown>;
+}
+
+export interface ReconcileResult {
+  reconciledCount: number;
+  skippedCount: number;
+  missingCount: number;
+  unverifiedCount: number;
 }

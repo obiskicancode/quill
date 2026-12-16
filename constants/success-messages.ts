@@ -85,7 +85,6 @@ export const SUCCESS_MESSAGES = {
       : `${count} ${count === 1 ? 'session was' : 'sessions were'} signed out.`,
 
   // Payments, refunds and reconciliation
-  PAYMENTS_RECONCILED: 'Payments reconciled.',
   PAYMENT_UNRECONCILED: 'Payment marked as unreconciled.',
   REFUND_PAYOUT_MARKED_PAID: 'Refund payout marked as paid.',
   WEBHOOK_REPROCESSED: 'Payment event reprocessed.',
