@@ -47,6 +47,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm exec eslint .
       - run: pnpm format:check
+      - run: pnpm ui:check
       - run: pnpm db:migrate
       - run: pnpm db:verify
       - run: pnpm exec playwright install --with-deps chromium

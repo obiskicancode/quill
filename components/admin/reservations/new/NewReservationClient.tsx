@@ -49,11 +49,11 @@ import {
 } from '@/hooks/services/admin/use-reservations-data';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { addDays, nightsBetween } from '@/lib/dates';
-import { formatMinor, formatNaira } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { cn } from '@/lib/utils';
 import {
-  createReservationSchema,
+  reservationFields,
   type CreateReservationInput,
 } from '@/schemas/reservation.schema';
 import type { AdminRole } from '@/types/auth.types';
@@ -73,7 +73,7 @@ interface NewReservationClientProps {
   today: string;
 }
 
-const newReservationFormSchema = createReservationSchema
+const newReservationFormSchema = reservationFields
   .omit({
     idempotencyKey: true,
     paymentChoice: true,
@@ -100,6 +100,10 @@ const newReservationFormSchema = createReservationSchema
     termsAccepted: z.boolean().refine((val) => val === true, {
       message: ERROR_MESSAGES.STAFF_TERMS_REQUIRED,
     }),
+  })
+  .refine((v) => v.checkOut > v.checkIn, {
+    path: ['checkOut'],
+    message: 'Departure must be after arrival.',
   })
   .superRefine((data, ctx) => {
     if (!data.noEmail && !data.guest.email?.trim()) {
@@ -704,7 +708,7 @@ export function NewReservationClient({
                             </span>
                           </span>
                           <span className="text-small font-bold text-ink">
-                            {formatMinor(rt.basePriceMinor)}/nt
+                            {formatMinorExact(rt.basePriceMinor)}/nt
                           </span>
                         </Label>
                       );
@@ -1017,7 +1021,7 @@ export function NewReservationClient({
                             {extra.name}
                           </p>
                           <p className="text-caption text-muted-foreground">
-                            {formatMinor(extra.priceMinor)} / {extra.unit}
+                            {formatMinorExact(extra.priceMinor)} / {extra.unit}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
@@ -1468,10 +1472,28 @@ export function NewReservationClient({
                       Room Subtotal:
                     </span>
                     <span>
-                      {formatMinor(quote.breakdown.roomSubtotalMinor)}
+                      {formatMinorExact(quote.breakdown.roomSubtotalMinor)}
                     </span>
                   </div>
 
+                  {quote.breakdown.extraBed && (
+                    <div className="flex justify-between">
+                      <span>Extra bed</span>
+                      <span>
+                        {formatMinorExact(quote.breakdown.extraBed.totalMinor)}
+                      </span>
+                    </div>
+                  )}
+                  {quote.breakdown.otherLevy && (
+                    <div className="flex justify-between">
+                      <span>{quote.breakdown.otherLevy.label}</span>
+                      <span>
+                        {formatMinorExact(
+                          quote.breakdown.otherLevy.amountMinor,
+                        )}
+                      </span>
+                    </div>
+                  )}
                   {quote.breakdown.extras.map((extra) => (
                     <div
                       key={extra.id}
@@ -1480,7 +1502,7 @@ export function NewReservationClient({
                       <span>
                         {extra.name} (x{extra.quantity}):
                       </span>
-                      <span>{formatMinor(extra.totalMinor)}</span>
+                      <span>{formatMinorExact(extra.totalMinor)}</span>
                     </div>
                   ))}
 
@@ -1489,9 +1511,7 @@ export function NewReservationClient({
                       <span>{quote.breakdown.discount.label}:</span>
                       <span>
                         -
-                        {formatNaira(
-                          quote.breakdown.discount.amountMinor / 100,
-                        )}
+                        {formatMinorExact(quote.breakdown.discount.amountMinor)}
                       </span>
                     </div>
                   )}
@@ -1499,18 +1519,20 @@ export function NewReservationClient({
                   <div className="flex justify-between text-caption text-muted-foreground">
                     <span>Service Charge:</span>
                     <span>
-                      {formatMinor(quote.breakdown.serviceChargeMinor)}
+                      {formatMinorExact(quote.breakdown.serviceChargeMinor)}
                     </span>
                   </div>
 
                   <div className="flex justify-between text-caption text-muted-foreground">
-                    <span>Tax:</span>
-                    <span>{formatMinor(quote.breakdown.taxMinor)}</span>
+                    <span>
+                      {quote.breakdown.taxIncluded ? 'Tax included' : 'Tax'}
+                    </span>
+                    <span>{formatMinorExact(quote.breakdown.taxMinor)}</span>
                   </div>
 
                   <div className="flex justify-between border-t border-line pt-2 text-body font-bold text-ink">
                     <span>Total Amount:</span>
-                    <span>{formatMinor(quote.breakdown.totalMinor)}</span>
+                    <span>{formatMinorExact(quote.breakdown.totalMinor)}</span>
                   </div>
                 </div>
               ) : quote?.status === 'unavailable' ||

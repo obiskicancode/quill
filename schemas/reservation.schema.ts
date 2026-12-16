@@ -35,7 +35,7 @@ export type ReservationsListQueryParams = z.infer<
   typeof reservationsListQuerySchema
 >;
 
-export const createReservationSchema = z.object({
+export const reservationFields = z.object({
   checkIn: z.iso.date(ERROR_MESSAGES.INVALID_CHECKIN_DATE),
   checkOut: z.iso.date(ERROR_MESSAGES.INVALID_CHECKOUT_DATE),
   adults: z.number().int().min(1, ERROR_MESSAGES.AT_LEAST_ONE_ADULT_REQUIRED),
@@ -52,13 +52,13 @@ export const createReservationSchema = z.object({
     )
     .default([]),
   guest: z.object({
-    fullName: z.string().min(2, ERROR_MESSAGES.NAME_MIN_TWO),
+    fullName: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO),
     email: z
       .string()
       .email(ERROR_MESSAGES.INVALID_EMAIL_ADDRESS)
       .optional()
       .or(z.literal('')),
-    phone: z.string().min(6, ERROR_MESSAGES.PHONE_INVALID),
+    phone: z.string().trim().min(6, ERROR_MESSAGES.PHONE_INVALID),
     country: z.string().default('NG'),
     arrivalTime: z.string().optional(),
     specialRequests: z.string().optional(),
@@ -73,6 +73,10 @@ export const createReservationSchema = z.object({
       value: z.number().positive(),
       reason: z.string().min(3, ERROR_MESSAGES.DISCOUNT_REASON_REQUIRED),
     })
+    .refine(
+      (d) => d.type !== 'percentage' || d.value <= 100,
+      'Discount cannot exceed 100%.',
+    )
     .optional(),
   paymentChoice: z.discriminatedUnion('mode', [
     z.object({
@@ -95,17 +99,24 @@ export const createReservationSchema = z.object({
   }),
   idempotencyKey: z.string().min(8),
 });
+export const createReservationSchema = reservationFields.refine(
+  (v) => v.checkOut > v.checkIn,
+  {
+    path: ['checkOut'],
+    message: 'Departure must be after arrival.',
+  },
+);
 
 export type CreateReservationInput = z.infer<typeof createReservationSchema>;
 
 export const editDetailsSchema = z.object({
-  fullName: z.string().min(2, ERROR_MESSAGES.NAME_MIN_TWO),
+  fullName: z.string().trim().min(2, ERROR_MESSAGES.NAME_MIN_TWO),
   email: z
     .string()
     .email(ERROR_MESSAGES.INVALID_EMAIL_ADDRESS)
     .optional()
     .or(z.literal('')),
-  phone: z.string().min(6, ERROR_MESSAGES.PHONE_INVALID),
+  phone: z.string().trim().min(6, ERROR_MESSAGES.PHONE_INVALID),
   country: z.string().optional(),
   arrivalTime: z.string().optional(),
   specialRequests: z.string().optional(),
@@ -126,7 +137,7 @@ export const reassignRoomSchema = z.object({
 export type ReassignRoomInput = z.infer<typeof reassignRoomSchema>;
 
 export const recordPaymentSchema = z.object({
-  amountMinor: z.number().int().min(100, ERROR_MESSAGES.MINIMUM_PAYMENT),
+  amountMinor: z.number().int().min(1, ERROR_MESSAGES.MINIMUM_PAYMENT),
   type: z.enum(['deposit', 'balance', 'full']),
   method: z.enum(['cash', 'bank_transfer', 'card']),
   reference: z.string().min(2, ERROR_MESSAGES.PAYMENT_REFERENCE_REQUIRED),

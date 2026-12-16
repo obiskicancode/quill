@@ -632,7 +632,7 @@ export const ERROR_MESSAGES = {
   INVALID_PAYMENT_REQUEST:
     "We couldn't start that payment. Check your details and try again.",
   INVALID_SIGNATURE: "We couldn't verify that payment. Please try again.",
-  MINIMUM_PAYMENT: 'The minimum payment is ₦1.00.',
+  MINIMUM_PAYMENT: 'The minimum payment is one kobo.',
   MISSING_PAYMENT_ID:
     "We couldn't identify that payment. Refresh the page and try again.",
   NETWORK_ERROR_ATTEMPTING_CONNECTION_TEST:

@@ -139,7 +139,7 @@ export function SocialLinksManager({
             key={link.id}
             className="flex items-center justify-between gap-3 rounded-control border border-line bg-card p-3 text-small"
           >
-            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <span className="text-caption font-semibold tracking-wider uppercase">
                 {link.platform}
               </span>

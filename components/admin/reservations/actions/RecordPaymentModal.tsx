@@ -20,7 +20,7 @@ import { ERROR_CODES } from '@/constants/error-codes';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { SUCCESS_MESSAGES } from '@/constants/success-messages';
 import { useRecordReservationPayment } from '@/hooks/services/admin/use-reservations';
-import { formatMinor, formatNaira } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { recordPaymentSchema } from '@/schemas/reservation.schema';
 import type { ReservationDetail } from '@/types/reservation.types';
@@ -34,16 +34,16 @@ function makeRecordPaymentFormSchema(maxNaira: number) {
       amountNaira: z.string().superRefine((value, ctx) => {
         const amount = Number.parseFloat(value);
 
-        if (Number.isNaN(amount) || amount <= 0) {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(value) || amount <= 0) {
           ctx.addIssue({
             code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.POSITIVE_PAYMENT_AMOUNT,
           });
-        } else if (amount > maxNaira + 1) {
+        } else if (amount > maxNaira) {
           ctx.addIssue({
             code: ERROR_CODES.VALIDATION_CUSTOM,
             message: ERROR_MESSAGES.AMOUNT_EXCEEDS_BALANCE(
-              formatNaira(maxNaira),
+              formatMinorExact(Math.round(maxNaira * 100)),
             ),
           });
         }
@@ -145,7 +145,7 @@ export function RecordPaymentModal({
         <div className="flex items-center justify-between rounded-control border border-line bg-muted p-3.5 text-small">
           <span className="text-muted-foreground">Balance Due:</span>
           <span className="font-bold text-ink">
-            {formatMinor(reservation.balanceMinor)}
+            {formatMinorExact(reservation.balanceMinor)}
           </span>
         </div>
 
@@ -160,8 +160,8 @@ export function RecordPaymentModal({
                 {...a}
                 {...register('amountNaira')}
                 type="number"
-                step="any"
-                min="1"
+                step="0.01"
+                min="0.01"
                 max={maxNaira}
                 disabled={busy}
                 className={inputClass(errors.amountNaira?.message)}
