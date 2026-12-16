@@ -37,6 +37,7 @@ import {
   findRoomTypeBySlug,
 } from '@/lib/db/repositories/rooms.repo';
 import { logger } from '@/lib/logger';
+import { cancellationNoticeVariables } from '@/lib/notifications/cancellation';
 import { recomputeReservationFinancials } from '@/lib/reservations/payment-ledger';
 import type { GuestInfo, ReservationSnapshot } from '@/types/booking.types';
 import type {
@@ -109,7 +110,9 @@ function dbPaymentModeOf(mode: StoredReservation['mode']) {
 function paymentStatusOf(r: StoredReservation): PaymentStatus {
   if (r.status === 'cancelled') return 'cancelled';
   if (r.status === 'payment_failed') return 'failed';
-  if (r.paidMinor - r.refundedMinor > 0) return 'paid';
+  const netPaid = r.paidMinor - r.refundedMinor;
+  if (netPaid > 0)
+    return netPaid >= r.totals.totalMinor ? 'paid' : 'partially_paid';
   if (
     r.status === 'pending_payment' ||
     r.status === 'awaiting_transfer' ||
@@ -284,6 +287,16 @@ async function writeStoredReservation(
         channel: 'email' as const,
         recipient: r.guest.email || 'guest@example.invalid',
         subject: n.detail,
+        variables:
+          n.kind === 'cancellation_notice' && r.cancellation
+            ? cancellationNoticeVariables({
+                guestName: r.guest.fullName,
+                reference: r.reference,
+                cancelledAt: new Date(r.cancellation.at),
+                refundMinor: r.cancellation.refund.refundMinor,
+                hotel: r.snapshot.hotel,
+              })
+            : null,
         status: 'queued' as const,
         dedupeKey: `${r.reference}:${n.kind}:${Date.now()}`,
       })),

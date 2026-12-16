@@ -82,6 +82,7 @@ export interface GuestInfo {
 export type PaymentLabel =
   | 'Paid'
   | 'Deposit paid'
+  | 'Partially paid'
   | 'Awaiting verification'
   | 'Awaiting confirmation'
   | 'Awaiting hotel approval'
@@ -89,13 +90,23 @@ export type PaymentLabel =
   | 'Not paid'
   | 'Refund started'
   | 'Refund pending'
+  | 'Refund partly paid'
+  | 'Refund paid'
+  | 'Refund needs review'
   | 'Cancelled';
 
 export interface GuestCancellation {
   at: string;
   refundMinor: number;
   retainedMinor: number;
-  refundStatus: RefundStatus;
+  refundStatus:
+    | RefundStatus
+    | 'processed'
+    | 'partially_processed'
+    | 'attention_required'
+    | 'unknown';
+  refundProcessedMinor: number;
+  refundPendingMinor: number;
   refundMethod: RefundMethod;
   timeline: string | null;
 }
@@ -146,6 +157,7 @@ export interface GuestReservation {
   amounts: {
     totalMinor: number;
     paidMinor: number;
+    refundedMinor: number;
     dueNowMinor: number;
     balanceMinor: number;
   };

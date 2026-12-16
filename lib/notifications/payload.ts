@@ -26,7 +26,10 @@ export async function buildNotificationInput(
         ERROR_MESSAGES.NOTIFICATION_VARIABLES_ARE_MISSING,
       );
     const [row] = await db
-      .select({ reference: reservations.reference })
+      .select({
+        reference: reservations.reference,
+        cancelledAt: reservations.cancelledAt,
+      })
       .from(reservations)
       .where(eq(reservations.id, log.reservationId));
     const r = row && (await loadStoredReservation(row.reference));
@@ -50,7 +53,7 @@ export async function buildNotificationInput(
     );
     variables = {
       guest_name: r.guest.fullName,
-      amount_due: formatMinor(balance),
+      amount_due: formatMinorExact(balance),
       payment_url: manageUrl,
       due_date: new Date(r.holdExpiresAt).toISOString(),
       hold_expires_at: new Date(r.holdExpiresAt).toISOString(),
@@ -83,14 +86,16 @@ export async function buildNotificationInput(
       reason: r.history.at(-1)?.detail ?? 'Contact reception for details.',
       cancellation_date: r.cancellation
         ? new Date(r.cancellation.at).toISOString()
-        : '',
-      refund_amount: formatMinorExact(
-        (r.pendingRefundMinor ?? 0) + r.refundedMinor,
-      ),
+        : (row.cancelledAt?.toISOString() ?? ''),
+      refund_amount:
+        key !== 'cancellation_notice'
+          ? formatMinorExact((r.pendingRefundMinor ?? 0) + r.refundedMinor)
+          : r.cancellation
+            ? formatMinorExact(r.cancellation.refund.refundMinor)
+            : 'Contact the hotel for the refund amount.',
       refund_timeline:
-        (r.pendingRefundMinor ?? 0) > 0
-          ? 'Pending provider or reception processing. Contact the hotel for progress.'
-          : 'No outstanding refund obligation.',
+        r.cancellation?.refund.timeline ??
+        'Contact the hotel for refund details.',
       booking_status: r.status,
       reference: r.reference,
       room_name: r.snapshot.room.name,

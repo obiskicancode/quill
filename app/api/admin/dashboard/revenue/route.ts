@@ -35,7 +35,11 @@ export async function GET(request: NextRequest) {
   const clock = zonedClock(new Date(), timezone);
 
   try {
-    const revenue = await getDashboardRevenue(parsed.data.range, clock.today);
+    const revenue = await getDashboardRevenue(
+      parsed.data.range,
+      clock.today,
+      timezone,
+    );
     const response: DashboardRevenueResponse = { revenue };
     return apiOk(response, { noCache: true });
   } catch (error) {

@@ -36,7 +36,14 @@ import {
   useWebhookEvents,
 } from '@/hooks/services/admin/use-payments';
 import { useUrlQuery } from '@/hooks/use-url-query';
+import { hotelClock } from '@/lib/dates';
+import { HOTEL_TIME_ZONE } from '@/lib/format';
 import { StepUpCancelledError } from '@/lib/forms/step-up';
+import {
+  PAYMENT_REPORT_PRESETS,
+  paymentReportPeriod,
+  type PaymentReportPreset,
+} from '@/lib/payments/report-period';
 import { queryUuid } from '@/lib/url-query';
 import type {
   ManualRefundPayoutInput,
@@ -52,55 +59,6 @@ import { PaymentsSummaryCards } from './PaymentsSummaryCards';
 import { PaymentsTable } from './PaymentsTable';
 import { ReconciliationModal } from './ReconciliationModal';
 import { WebhooksTab } from './WebhooksTab';
-
-const RANGE_PRESETS = ['today', '7d', 'this_month', 'last_month'] as const;
-type RangePreset = (typeof RANGE_PRESETS)[number];
-
-/** The date window a summary preset covers, in ISO instants (local day bounds). */
-function rangeToDates(preset: RangePreset): { from: string; to: string } {
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  );
-  const endOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    23,
-    59,
-    59,
-    999,
-  );
-  switch (preset) {
-    case 'today':
-      return { from: startOfToday.toISOString(), to: endOfToday.toISOString() };
-    case '7d': {
-      const from = startOfToday;
-      from.setDate(from.getDate() - 6);
-      return { from: from.toISOString(), to: endOfToday.toISOString() };
-    }
-    case 'last_month':
-      return {
-        from: new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString(),
-        to: new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          0,
-          23,
-          59,
-          59,
-          999,
-        ).toISOString(),
-      };
-    default:
-      return {
-        from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
-        to: endOfToday.toISOString(),
-      };
-  }
-}
 
 const FILTER_KEYS = [
   'status',
@@ -148,7 +106,13 @@ function parseFilters(params: URLSearchParams): PaymentsQueryParams {
   };
 }
 
-export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
+export function PaymentsClient({
+  isOwner = false,
+  timeZone = HOTEL_TIME_ZONE,
+}: {
+  isOwner?: boolean;
+  timeZone?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -159,11 +123,20 @@ export function PaymentsClient({ isOwner = false }: { isOwner?: boolean }) {
     tabParam === 'refunds' || tabParam === 'webhooks' ? tabParam : 'payments';
 
   const rangeParam = searchParams.get('range');
-  const rangePreset: RangePreset =
-    rangeParam && (RANGE_PRESETS as readonly string[]).includes(rangeParam)
-      ? (rangeParam as RangePreset)
+  const rangePreset: PaymentReportPreset =
+    rangeParam &&
+    (PAYMENT_REPORT_PRESETS as readonly string[]).includes(rangeParam)
+      ? (rangeParam as PaymentReportPreset)
       : 'this_month';
-  const range = rangeToDates(rangePreset);
+  const period = paymentReportPeriod(
+    rangePreset,
+    hotelClock(new Date(), timeZone).today,
+    timeZone,
+  );
+  const range = {
+    from: period.from.toISOString(),
+    to: period.to.toISOString(),
+  };
 
   const filters = parseFilters(searchParams);
 

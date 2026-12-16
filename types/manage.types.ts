@@ -33,6 +33,8 @@ export interface RefundResult {
 
 export interface CancellationPreview extends RefundResult {
   paidMinor: number;
+  alreadyRefundedMinor: number;
+  pendingRefundMinor: number;
   totalMinor: number;
   evaluatedAt: string;
 }
@@ -103,7 +105,8 @@ export interface RefundRecord {
   at: number;
   amountMinor: number;
   method: RefundMethod;
-  status: RefundStatus;
+  status: RefundStatus | 'processed' | 'failed';
+  reason?: string | null;
 }
 
 export type PendingChangeStatus =

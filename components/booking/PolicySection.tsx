@@ -53,11 +53,27 @@ export function PolicySection({
             <p className="font-semibold">If you cancelled right now</p>
             <dl className="mt-2 space-y-1">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">You would get back</dt>
+                <dt className="text-muted-foreground">
+                  New refund for this cancellation
+                </dt>
                 <dd className="font-semibold tabular-nums">
                   {formatMinorExact(refundNow.refundMinor)}
                 </dd>
               </div>
+              {(refundNow.alreadyRefundedMinor ?? 0) > 0 && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Already refunded</dt>
+                  <dd>{formatMinorExact(refundNow.alreadyRefundedMinor)}</dd>
+                </div>
+              )}
+              {(refundNow.pendingRefundMinor ?? 0) > 0 && (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    Prior refunds pending
+                  </dt>
+                  <dd>{formatMinorExact(refundNow.pendingRefundMinor)}</dd>
+                </div>
+              )}
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">The hotel would keep</dt>
                 <dd className="tabular-nums">

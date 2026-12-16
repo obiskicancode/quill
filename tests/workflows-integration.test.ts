@@ -1913,20 +1913,27 @@ test(
           const from = new Date(Date.now() - 86400000).toISOString(),
             to = new Date(Date.now() + 86400000).toISOString();
           const rows = (await pool.query('SELECT * FROM payments')).rows;
-          const raw = rows.map((p) => ({
-            id: p.id,
-            type: p.type,
-            status: p.status,
-            amountMinor: p.amount_minor,
-            reconciled: p.reconciled,
-            provider: p.provider,
-            method:
-              p.channel === 'manual_bank'
-                ? 'card'
-                : (p.channel ??
-                  (p.provider === 'bank_transfer' ? 'bank_transfer' : 'card')),
-            createdAt: p.created_at,
-          }));
+          const raw = rows
+            .filter((p) => {
+              const date = p.status === 'paid' ? p.paid_at : p.created_at;
+              return date && new Date(from) <= date && date <= new Date(to);
+            })
+            .map((p) => ({
+              id: p.id,
+              type: p.type,
+              status: p.status,
+              amountMinor: p.amount_minor,
+              reconciled: p.reconciled,
+              provider: p.provider,
+              method:
+                p.channel === 'manual_bank'
+                  ? 'card'
+                  : (p.channel ??
+                    (p.provider === 'bank_transfer'
+                      ? 'bank_transfer'
+                      : 'card')),
+              createdAt: p.created_at,
+            }));
           assert.deepEqual(
             await getPaymentsSummary(from, to),
             computePaymentSummary({

@@ -139,7 +139,12 @@ export function DeliveryLogClient({
     setIsBulkRetrying(true);
     try {
       const res = await retryFailedNotificationsMutation.mutateAsync([
-        currentChannel !== 'all' ? currentChannel : undefined,
+        {
+          channel: currentChannel !== 'all' ? currentChannel : undefined,
+          templateKey: searchParams.get('templateKey') ?? undefined,
+          startDate: searchParams.get('startDate') ?? undefined,
+          endDate: searchParams.get('endDate') ?? undefined,
+        },
       ]);
 
       const data = res.data;
@@ -453,10 +458,9 @@ export function DeliveryLogClient({
           <DialogHeader>
             <DialogTitle>Resend failed notifications?</DialogTitle>
             <DialogDescription>
-              This will retry submissions or create new sends for confirmed
-              failures matching the current filter that have not exceeded the
-              5-attempt limit. Messages that have already succeeded will not be
-              duplicated.
+              Retry up to 50 eligible failed email deliveries matching the
+              current channel, template, and date filters. Messages already
+              retried or no longer applicable will not be queued again.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

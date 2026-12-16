@@ -81,7 +81,7 @@ export function PaymentsSummaryCards({
         <div className="rounded-card border border-line bg-card p-4 shadow-raised">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-caption font-semibold tracking-wider uppercase">
-              Collected
+              Gross collected
             </span>
             <CreditCard className="size-4 text-success" />
           </div>
@@ -104,6 +104,9 @@ export function PaymentsSummaryCards({
               </span>
             )}
             <span className="text-muted-foreground">vs prior period</span>
+          </div>
+          <div className="mt-1 text-caption text-muted-foreground">
+            Net after refunds: {formatMinor(summary.netRevenueMinor)}
           </div>
         </div>
 

@@ -22,6 +22,10 @@ test('staff email outbox for first booking confirmations and enquiry submissions
   Object.assign(process.env, {
     DATABASE_URL: url.toString(),
     NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+    NOTIFICATION_API_URL: 'http://127.0.0.1:1/api/v1',
+    NOTIFICATION_API_KEY: 'synthetic-test-secret',
+    NOTIFICATION_APPLICATION_ID: '11111111-1111-4111-8111-111111111111',
+    NOTIFICATION_WEBHOOK_SECRET: 'synthetic-webhook-secret-32-characters',
     OWNER_EMAIL: 'owner@example.test',
     OWNER_PASSWORD: 'Synthetic-Owner-Password42!',
   });
@@ -224,14 +228,14 @@ test('staff email outbox for first booking confirmations and enquiry submissions
     const dueAt = Date.now() + 600_000;
     await queueGuestPaymentNotice(db, r, {
       kind: 'online',
-      amountMinor: 750_000,
+      amountMinor: 750_075,
       dueAt,
       url: 'https://pay.example.test/checkout/fixture',
       paymentReference: 'E2E-HOSTED',
     });
     await queueGuestPaymentNotice(db, r, {
       kind: 'bank_transfer',
-      amountMinor: 750_000,
+      amountMinor: 750_075,
       dueAt,
       bank: {
         bankName: 'Fixture Bank',
@@ -245,9 +249,52 @@ test('staff email outbox for first booking confirmations and enquiry submissions
         .from(notificationLogs)
         .where(eq(notificationLogs.templateKey, key));
       assert.equal(notice.recipient, email);
-      assert.equal((await buildNotificationInput(notice)).template_code, key);
+      const payload = await buildNotificationInput(notice);
+      assert.equal(payload.template_code, key);
+      assert.equal(payload.variables.amount_due, '₦7,500.75');
+      const { prepareNotification } =
+        await import('../lib/notifications/worker');
+      await pool.query(
+        'UPDATE notification_logs SET submission_payload=$2 WHERE id=$1',
+        [notice.id, JSON.stringify({ ...payload, from: 'tests@example.test' })],
+      );
+      const decision = await prepareNotification(notice.id);
+      assert.equal(decision.state, 'dead');
+      await db.transaction(async (tx) => decision.apply?.(tx));
       assert.equal(await isGuestEventObsolete(notice), true);
     }
+    const { queueFailedNotificationLogs } =
+      await import('../lib/db/repositories/notifications.repo');
+    await pool.query(`
+      INSERT INTO notification_logs(template_key,channel,recipient,status,provider_response)
+      SELECT 'payment_link','email','already@example.test','failed','{"resendNotificationId":"already-queued"}'::jsonb
+      FROM generate_series(1, 50)
+    `);
+    const accepted = await pool.query<{ id: string }>(`
+      INSERT INTO notification_logs(template_key,channel,recipient,status,service_notification_id)
+      VALUES('payment_link','email','retry@example.test','failed','22222222-2222-4222-8222-222222222222')
+      RETURNING id
+    `);
+    const bulkRetries = await Promise.all([
+      queueFailedNotificationLogs({ templateKey: 'payment_link' }),
+      queueFailedNotificationLogs({ templateKey: 'payment_link' }),
+    ]);
+    assert.equal(
+      bulkRetries.reduce((sum, run) => sum + run.retriedCount, 0),
+      1,
+    );
+    const resends = await pool.query(
+      "SELECT id FROM notification_logs WHERE provider_response->>'resendOf'=$1",
+      [accepted.rows[0].id],
+    );
+    assert.equal(resends.rowCount, 1);
+    assert.deepEqual(
+      await queueFailedNotificationLogs({ templateKey: 'payment_link' }),
+      {
+        eligibleCount: 0,
+        retriedCount: 0,
+      },
+    );
   } finally {
     try {
       await Promise.all([closeDb(), pool.end()]);

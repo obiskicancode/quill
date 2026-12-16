@@ -202,10 +202,12 @@ export async function getNotificationLogById(
   return row ?? null;
 }
 
-/** Retry an unaccepted request unchanged; confirmed service failures get a new identity. */
-export async function queueNotificationLogRetry(
+type RetryActor = Pick<AuditLog, 'actorId' | 'actorRole'>;
+
+async function retryNotificationLog(
   id: string,
-  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
+  actor: RetryActor | undefined,
+  returnExistingResend: boolean,
 ) {
   return db.transaction(async (tx) => {
     const [log] = await tx
@@ -214,14 +216,17 @@ export async function queueNotificationLogRetry(
       .where(eq(notificationLogs.id, id))
       .for('update');
     if (!log || log.status !== 'failed' || log.channel !== 'email') return null;
-    const priorResend = (
-      log.providerResponse as { resendNotificationId?: string } | null
-    )?.resendNotificationId;
-    if (priorResend) {
+    const response = log.providerResponse as {
+      resendNotificationId?: string;
+      obsolete?: boolean;
+    } | null;
+    if (response?.obsolete) return null;
+    if (response?.resendNotificationId) {
+      if (!returnExistingResend) return null;
       const [existing] = await tx
         .select()
         .from(notificationLogs)
-        .where(eq(notificationLogs.id, priorResend));
+        .where(eq(notificationLogs.id, response.resendNotificationId));
       return existing ?? null;
     }
     if (log.serviceNotificationId) {
@@ -239,6 +244,7 @@ export async function queueNotificationLogRetry(
           recipient: log.recipient,
           reservationId: log.reservationId,
           subject: log.subject,
+          dedupeKey: log.dedupeKey,
           variables: log.submissionPayload?.variables ?? log.variables,
           status: 'queued',
           providerResponse: { resendOf: log.id },
@@ -271,6 +277,14 @@ export async function queueNotificationLogRetry(
   });
 }
 
+/** Retry an unaccepted request unchanged; confirmed service failures get a new identity. */
+export async function queueNotificationLogRetry(
+  id: string,
+  actor?: RetryActor,
+) {
+  return retryNotificationLog(id, actor, true);
+}
+
 /** Bounded explicit retries. Each row is locked and rechecked before a resend. */
 export async function queueFailedNotificationLogs(
   filters: {
@@ -279,11 +293,13 @@ export async function queueFailedNotificationLogs(
     startDate?: Date;
     endDate?: Date;
   },
-  actor?: Pick<AuditLog, 'actorId' | 'actorRole'>,
+  actor?: RetryActor,
 ) {
   const conditions = [
     eq(notificationLogs.status, 'failed'),
     eq(notificationLogs.channel, 'email'),
+    sql`${notificationLogs.providerResponse}->>'resendNotificationId' IS NULL`,
+    sql`COALESCE(${notificationLogs.providerResponse}->>'obsolete', 'false') <> 'true'`,
   ];
   if (filters.templateKey)
     conditions.push(eq(notificationLogs.templateKey, filters.templateKey));
@@ -297,9 +313,10 @@ export async function queueFailedNotificationLogs(
     .select({ id: notificationLogs.id })
     .from(notificationLogs)
     .where(and(...conditions))
+    .orderBy(notificationLogs.createdAt, notificationLogs.id)
     .limit(50);
   let retriedCount = 0;
   for (const { id } of eligible)
-    if (await queueNotificationLogRetry(id, actor)) retriedCount++;
+    if (await retryNotificationLog(id, actor, false)) retriedCount++;
   return { eligibleCount: eligible.length, retriedCount };
 }

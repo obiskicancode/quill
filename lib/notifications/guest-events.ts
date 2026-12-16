@@ -17,7 +17,7 @@ import type { StoredReservation } from '@/lib/booking/model';
 import { loadStoredReservation } from '@/lib/booking/store';
 import { addDays, hotelClock } from '@/lib/dates';
 import { getBankAccountRows, getHotelRow } from '@/lib/db/queries/content-data';
-import { formatMinor } from '@/lib/format';
+import { formatMinorExact } from '@/lib/format';
 import type { BankDetails } from '@/types/checkout.types';
 
 type Executor = Pick<typeof db, 'insert'>;
@@ -125,7 +125,7 @@ export async function queueGuestPaymentNotice(
   const variables = {
     guest_name: booking.guest.fullName,
     reference: booking.reference,
-    amount_due: formatMinor(input.amountMinor),
+    amount_due: formatMinorExact(input.amountMinor),
     hotel_name: booking.snapshot.hotel.name,
   };
   if (input.kind === 'online') {
@@ -232,7 +232,15 @@ export async function isGuestEventObsolete(
   log: NotificationLog,
   now: Date = new Date(),
 ) {
-  if (!log.reservationId || !log.dedupeKey) return false;
+  if (!log.reservationId) return false;
+  // Older retries without event identity cannot prove that an actionable instruction is current.
+  if (!log.dedupeKey)
+    return [
+      'payment_link',
+      'bank_transfer_instructions',
+      'arrival_reminder',
+    ].includes(log.templateKey ?? '');
+  const variables = log.submissionPayload?.variables ?? log.variables;
   if (
     log.templateKey === 'arrival_reminder' &&
     log.dedupeKey.startsWith('arrival:')
@@ -263,6 +271,8 @@ export async function isGuestEventObsolete(
     const [row] = await db
       .select({
         status: payments.status,
+        amountMinor: payments.amountMinor,
+        reservationStatus: reservations.status,
         email: reservations.guestEmail,
       })
       .from(payments)
@@ -276,7 +286,9 @@ export async function isGuestEventObsolete(
     return (
       row?.status !== 'pending' ||
       row.email?.trim().toLowerCase() !== log.recipient.toLowerCase() ||
-      Date.parse(log.variables?.due_date ?? '') <= now.getTime()
+      ['cancelled', 'expired'].includes(row.reservationStatus) ||
+      variables?.amount_due !== formatMinorExact(row.amountMinor) ||
+      !(Date.parse(variables?.due_date ?? '') > now.getTime())
     );
   }
   if (
@@ -300,15 +312,22 @@ export async function isGuestEventObsolete(
       !stillAwaitingTransfer ||
       booking.guest.email?.trim().toLowerCase() !==
         log.recipient.toLowerCase() ||
-      Date.parse(log.variables?.hold_expires_at ?? '') <= now.getTime()
+      ['cancelled', 'expired'].includes(booking.status) ||
+      variables?.amount_due !==
+        formatMinorExact(
+          paymentScope === log.reservationId
+            ? booking.totals.dueNowMinor
+            : (booking.pendingChange?.amountDueMinor ?? 0),
+        ) ||
+      !(Date.parse(variables?.hold_expires_at ?? '') > now.getTime())
     )
       return true;
     const [bank] = await getBankAccountRows();
     return (
       !bank ||
-      bank.accountNumber !== log.variables?.account_number ||
-      bank.bankName !== log.variables?.bank_name ||
-      bank.accountName !== log.variables?.account_name
+      bank.accountNumber !== variables?.account_number ||
+      bank.bankName !== variables?.bank_name ||
+      bank.accountName !== variables?.account_name
     );
   }
   return false;

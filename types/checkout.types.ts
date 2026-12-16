@@ -163,7 +163,7 @@ export type GuestReservationStatus =
   | 'no_show';
 
 export type PaymentStatus =
-  'none' | 'pending' | 'paid' | 'failed' | 'cancelled';
+  'none' | 'pending' | 'partially_paid' | 'paid' | 'failed' | 'cancelled';
 
 export interface ReservationResponse {
   reference: string;

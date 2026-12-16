@@ -180,13 +180,24 @@ export function previewCancellation(
     clock,
     timelines: { original: s.refundTimeline, manual: s.manualRefundTimeline },
   });
+  const alreadyRefundedMinor = r.refundedMinor;
+  const pendingRefundMinor = r.pendingRefundMinor ?? 0;
+  const refundMinor = Math.max(
+    0,
+    result.refundMinor - alreadyRefundedMinor - pendingRefundMinor,
+  );
   return {
     ...result,
-    refundMinor: Math.max(
+    refundMinor,
+    retainedMinor: Math.max(
       0,
-      result.refundMinor - r.refundedMinor - (r.pendingRefundMinor ?? 0),
+      r.paidMinor - alreadyRefundedMinor - pendingRefundMinor - refundMinor,
     ),
+    refundMethod: refundMinor > 0 ? result.refundMethod : 'none',
+    timeline: refundMinor > 0 ? result.timeline : null,
     paidMinor: r.paidMinor,
+    alreadyRefundedMinor,
+    pendingRefundMinor,
     totalMinor: r.totals.totalMinor,
     evaluatedAt: new Date().toISOString(),
   };

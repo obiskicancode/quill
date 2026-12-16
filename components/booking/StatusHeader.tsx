@@ -16,8 +16,9 @@ import { bookingService } from '@/app/api/services/booking.service';
 import { ERROR_MESSAGES } from '@/constants/error-messages';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { calendarEventFor, googleCalendarUrl } from '@/lib/booking/ics';
+import { cancellationRefundCopy } from '@/lib/booking/refund-copy';
 import { headerOwnsCalendar } from '@/lib/booking/status';
-import { formatCountdown, formatMinor, formatMinorExact } from '@/lib/format';
+import { formatCountdown, formatMinor } from '@/lib/format';
 import type { GuestReservation, HeaderKind } from '@/types/booking.types';
 
 import { useHoldCountdown } from '../checkout/useHoldCountdown';
@@ -70,16 +71,9 @@ function copyFor(
       tone: 'closed',
     };
   if (v.status === 'cancelled' && v.cancellation) {
-    const c = v.cancellation;
-    const refund =
-      c.refundStatus === 'initiated'
-        ? `A refund of ${formatMinorExact(c.refundMinor)} has been started to your original payment method. Expect it in ${c.timeline}.`
-        : c.refundStatus === 'pending_manual'
-          ? `The hotel will refund ${formatMinorExact(c.refundMinor)} to your bank by transfer, usually in ${c.timeline}. They may contact you for your account details.`
-          : 'No refund is due under the cancellation policy.';
     return {
       title: 'Your booking was cancelled',
-      text: refund,
+      text: cancellationRefundCopy(v.cancellation),
       icon: icon(AlertTriangle),
       tone: 'closed',
     };
@@ -88,7 +82,10 @@ function copyFor(
     case 'confirmed':
       return {
         title: 'Your booking is confirmed',
-        text: `Thank you, ${first}. Your room is reserved and we look forward to welcoming you.`,
+        text:
+          v.amounts.balanceMinor > 0
+            ? `Your room is reserved. ${formatMinor(v.amounts.balanceMinor)} remains due. Contact reception if you have questions about the balance.`
+            : `Thank you, ${first}. Your room is reserved and we look forward to welcoming you.`,
         icon: icon(CheckCircle2),
         tone: 'success',
       };
@@ -99,8 +96,9 @@ function copyFor(
           <>
             Your deposit has been received.{' '}
             <strong className="font-semibold">
-              Balance of {formatMinor(v.amounts.balanceMinor)} is due at the
-              hotel.
+              {v.amounts.balanceMinor > 0
+                ? `Balance of ${formatMinor(v.amounts.balanceMinor)} is due at the hotel.`
+                : 'No balance remains due.'}
             </strong>
           </>
         ),

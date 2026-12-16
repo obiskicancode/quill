@@ -28,7 +28,7 @@ export interface RawPaymentRecord {
 /**
  * Calculates payment summary metrics and delta against a prior period.
  * Reuse the revenue definitions from the dashboard:
- * Collected = paid payments (deposit, balance, full) minus paid refunds.
+ * Gross collected and signed net cash flow are separate measures.
  */
 export function computePaymentSummary(params: {
   currentPayments: RawPaymentRecord[];
@@ -74,9 +74,9 @@ export function computePaymentSummary(params: {
       }
     }
 
-    const collectedMinor = Math.max(0, grossCollected - refunds);
     return {
-      collectedMinor,
+      collectedMinor: grossCollected,
+      netRevenueMinor: grossCollected - refunds,
       refundsMinor: refunds,
       pendingTransfersCount,
       pendingTransfersMinor,
@@ -105,7 +105,7 @@ export function computePaymentSummary(params: {
     range,
     collectedMinor: curr.collectedMinor,
     refundsMinor: curr.refundsMinor,
-    netRevenueMinor: curr.collectedMinor,
+    netRevenueMinor: curr.netRevenueMinor,
     pendingTransfersCount: curr.pendingTransfersCount,
     pendingTransfersMinor: curr.pendingTransfersMinor,
     failedCount: curr.failedCount,

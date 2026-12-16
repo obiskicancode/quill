@@ -36,6 +36,7 @@ import { reservationTransaction, type Executor } from '@/lib/db/transaction';
 import { formatMinor } from '@/lib/format';
 import { freeDeadline, previewCancellation } from '@/lib/manage/rules';
 import { getManageSettings } from '@/lib/manage/settings';
+import { cancellationNoticeVariables } from '@/lib/notifications/cancellation';
 import { isPaymentProviderId } from '@/lib/payments/provider';
 import {
   insertRefundPayment,
@@ -1061,6 +1062,17 @@ export async function cancelReservationAdmin(
         channel: 'email',
         recipient: res.guestEmail,
         subject: `Booking Cancelled: ${res.reference}`,
+        variables: cancellationNoticeVariables({
+          guestName: res.guestName,
+          reference: res.reference,
+          cancelledAt: updated.cancelledAt!,
+          refundMinor: data.refundAmountMinor,
+          hotel: (
+            res.snapshot as {
+              hotel?: { name?: string; phoneDisplay?: string };
+            } | null
+          )?.hotel,
+        }),
         status: 'queued',
         dedupeKey: `${res.reference}:cancelled:${Date.now()}`,
       });

@@ -134,13 +134,30 @@ export async function loadStoredReservation(
         policy: change.policy as unknown as PendingChange['policy'],
       }
     : null;
-  const refundRecords: RefundRecord[] = refundRows.map((r) => ({
-    id: r.id,
-    at: r.createdAt.getTime(),
-    amountMinor: r.amountMinor,
-    method: r.method as RefundRecord['method'],
-    status: r.status as RefundRecord['status'],
-  }));
+  const linkedPayments = new Map(
+    paymentRows.map((payment) => [payment.id, payment]),
+  );
+  const refundRecords: RefundRecord[] = refundRows.map((record) => {
+    const payment = record.paymentId
+      ? linkedPayments.get(record.paymentId)
+      : null;
+    const isOnline = record.method === 'original_payment';
+    return {
+      id: record.id,
+      at: record.createdAt.getTime(),
+      amountMinor: record.amountMinor,
+      reason: record.reason,
+      method: isOnline ? 'original_payment' : 'manual_bank',
+      status:
+        payment?.status === 'paid' || record.status === 'processed'
+          ? 'processed'
+          : payment?.status === 'failed' || record.status === 'failed'
+            ? 'failed'
+            : isOnline
+              ? 'initiated'
+              : 'pending_manual',
+    };
+  });
   const stored: StoredReservation = {
     version: row.updatedAt?.toISOString(),
     id: row.id,
@@ -202,6 +219,7 @@ export async function loadStoredReservation(
     })),
     changeCount: row.changeCount,
     cancellation: snapshot.cancellation ?? null,
+    cancelledAt: row.cancelledAt?.getTime() ?? null,
     refunds: refundRecords,
     pendingChange,
   };
